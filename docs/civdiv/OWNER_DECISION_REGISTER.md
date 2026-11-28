@@ -190,3 +190,7 @@ Sources: [../unification/LATEST_OWNER_AMENDMENT.md](../unification/LATEST_OWNER_
 ## D12: Brain perception input map 2 confirmed (owner, 28 Nov 2026)
 
 D12.1 The founder network keeps input map 2 (R89): rescaled Obs v1 fields plus derived nearest fresh water and nearest edible forage inputs computed only from the agent's own percept. Proceed with slice 2.
+
+## D13: Slice 2 V4 training direction (owner, 28 Nov 2026)
+
+D13.1 Train FounderPolicyV4 with the needs that shelters physically relieve switched on, so that building pays off through the body's needs rather than through a building reward. Thresholds are unchanged; V3's result stands.
