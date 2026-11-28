@@ -320,8 +320,9 @@ namespace God.Sim.Tests
             Assert.IsTrue(SimInvariants.Check(s).Any(x => x.StartsWith("U-C6")), "an over-full site");
             Goods.BinById(s.Population, siteBin).WeightCap = 4;
             // (f) an expired reservation left open
-            s.Unification.Buildings.Add(new UBuilding { Id = s.Unification.NextBuildingId++, Node = a.Node });
-            s.Unification.Reservations.Add(new Reservation { Building = 1, Npc = a.Id, Units = 1, Expires = s.Tick + 10 });
+            // UN3b hunk (flagged): the reservation is opened through UN3b's API at a storing building (its invariants check room and the id list)
+            var rb = Buildings.Create(s, null, 2005, 1, a.Node, 0, 0, null, s.Tick);
+            Reservations.Open(s, null, rb.Id, a.Id, 1);
             Assert.IsEmpty(SimInvariants.Check(s));
             var rv = s.Unification.Reservations[0]; rv.Expires = s.Tick - 1; s.Unification.Reservations[0] = rv;
             Assert.IsTrue(SimInvariants.Check(s).Any(x => x.StartsWith("U-C6")), "an expired reservation");
@@ -465,7 +466,9 @@ namespace God.Sim.Tests
             Assert.AreEqual(MotorStatus.Disabled, t.Validate(Game(14, false).State, in call), "nothing applies outside a unified game");
             for (int k = 1; k <= 20; k++) Assert.IsNotNull(EffectRegistry.OwnerOf((EffectKind)k), "owner of kind " + k);
             Assert.IsNull(EffectRegistry.OwnerOf((EffectKind)21));
-            Assert.AreEqual(MotorStatus.Disabled, EffectRegistry.Validate(s, in call), "the game's table is empty at UN0");
+            // UN3b hunk (flagged): the game's table now holds UN1's and UN3b's handlers; a reserved kind still answers Disabled
+            Assert.IsTrue(EffectRegistry.Table.IsRegistered(EffectKind.Eat), "UN3b registered Eat");
+            Assert.AreEqual(MotorStatus.Disabled, EffectRegistry.Validate(s, new EffectCall { Actor = call.Actor, Effect = new EffectDef((EffectKind)21) }), "an unregistered (reserved) kind in the game's table");
             Assert.AreEqual(Catalogue.Objects.Count == 0 && Catalogue.Buildings.Count == 0, Catalogue.IsEmpty, "IsEmpty agrees with the tables (UN3a fills them)");
         }
 
