@@ -131,7 +131,7 @@ namespace God.Runner.Tests
             // the default (generated, empty at UN0) catalogue and the empty registry: NoInteraction, never an exception
             var d = UN2MotorTests.Two(7, out var a2, out _);
             int l2 = d.Ground(a2.Node, Ware.Log, 1);
-            Assert.AreEqual(Catalogue.IsEmpty ? MotorStatus.NoInteraction : Motor.Check(d.S, d.C(Prim.Use, a2, T(TargetKind.Lot, l2))), d.Submit(d.C(Prim.Use, a2, T(TargetKind.Lot, l2))));
+            Assert.AreEqual(God.Sim.Unified.Catalogue.IsEmpty ? MotorStatus.NoInteraction : Motor.Check(d.S, d.C(Prim.Use, a2, T(TargetKind.Lot, l2))), d.Submit(d.C(Prim.Use, a2, T(TargetKind.Lot, l2))));
             Assert.IsEmpty(f.Invariants());
             TestContext.WriteLine($"T7: rows applied {string.Join(",", h.Applied)}; durations 10/10/5/2; OutOfReach, NoInteraction, NotKnown, Occupied refused");
         }
