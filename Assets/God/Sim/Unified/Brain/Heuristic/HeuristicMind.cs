@@ -125,6 +125,9 @@ namespace God.Sim.Unified
         public readonly int[] CollectedOf = new int[64];
         public readonly int[] GoalDecisions = new int[8];
         public int Refusals;
+        /// <summary>Per design: decisions spent searching for a site without finding one, and until when it gave the design up (not worthwhile now).</summary>
+        public readonly Dictionary<int, int> SiteSearch = new Dictionary<int, int>();
+        public readonly Dictionary<int, long> GaveUpUntil = new Dictionary<int, long>();
 
         public int FindMem(TargetKind kind, int id)
         {

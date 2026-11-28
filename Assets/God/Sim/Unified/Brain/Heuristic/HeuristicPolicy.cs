@@ -35,6 +35,8 @@ namespace God.Sim.Unified
         public long PlanCalls, PlanExpansions;
         /// <summary>Bounded planning: at most this chain depth and this many candidate expansions per decision.</summary>
         public int MaxDepth = 3, MaxExpansions = 96;
+        /// <summary>Decisions a person spends searching for a design's site before it gives the design up for a while (plus patience / 10).</summary>
+        public int SearchBudget = 80;
 
         public HeuristicMind MindOf(int id) => _minds.TryGetValue(id, out var m) ? m : null;
         public IEnumerable<int> MindIds() { var l = new List<int>(_minds.Keys); l.Sort(); return l; }
@@ -274,6 +276,7 @@ namespace God.Sim.Unified
             foreach (var d in CatalogueMeans.Designs)
             {
                 if (d.PlaceRow == null || !Knowledge.KnowsDesign(_b, d.Design)) continue;
+                if (m.GaveUpUntil.TryGetValue(d.Design, out long gu) && gu > tick) continue;
                 int v = InvestmentValue(d, night);
                 if (v <= 0) continue;
                 _cands.Add(new Cand { Goal = HGoal.Build, Arg = d.Design, Score = v * (500 + P.Patience) / 1000 - opportunity });
@@ -460,7 +463,7 @@ namespace God.Sim.Unified
             foreach (var nm in CatalogueMeans.ByNeed[(int)ch])
             {
                 if (++_expansions > MaxExpansions) break;
-                HPlanStep s; int gain = nm.Periodic ? System.Math.Min(lv, nm.Amount * 4) : System.Math.Min(lv, nm.Amount);
+                HPlanStep s; int gain = nm.Periodic ? Min(lv, nm.Amount * 4) : Min(lv, nm.Amount);
                 if (nm.Kind == TargetKind.None)
                 {
                     // SLEEP (body control): in a known shelter that relieves Energy when one is near, else where it stands
@@ -507,6 +510,8 @@ namespace God.Sim.Unified
             }
             return found;
         }
+
+        private static int Min(int a, int b) => a < b ? a : b;
 
         private static bool Better(int gain, int cost, ref long best)
         {
@@ -703,6 +708,14 @@ namespace God.Sim.Unified
             if (best < 0)
             {
                 Finding("Build " + CatId.Code(design) + ": no remembered node satisfies its placement rule near the source (searching)");
+                int n0 = _m.SiteSearch.TryGetValue(design, out int q) ? q + 1 : 1;
+                _m.SiteSearch[design] = n0;
+                if (n0 > SearchBudget + _m.P.Patience / 10)
+                {
+                    _m.SiteSearch[design] = 0; _m.GaveUpUntil[design] = _p.Tick + 3000;
+                    Finding("Build " + CatId.Code(design) + ": gave up (no legal site found near any remembered source)");
+                    return false;
+                }
                 step = new HPlanStep { Kind = HStep.Explore, Node = anchor, Cost = 400 + d.Labour, Depth = depth, Why = "look for a site" };
                 return true;
             }
@@ -851,7 +864,7 @@ namespace God.Sim.Unified
                     for (int k = 0; k < 6; k++) { int nb = _g.Neighbour(n, k); if (nb >= 0 && m.Terrain[nb] < 0) unknown++; }
                     if (m.Terrain[n] < 0) unknown += 3;
                     if (anchor >= 0) unknown -= _g.Distance(n, anchor);
-                    int sc = unknown * 10 - (int)System.Math.Min(30, m.Visited[n] > 0 ? 30 : 0) - System.Math.Abs(d - range);
+                    int sc = unknown * 10 - (m.Visited[n] > 0 ? 30 : 0) - (d > range ? d - range : range - d);
                     if (sc > bs) { bs = sc; best = n; }
                 }
                 m.ExploreNode = best; m.ExploreSince = tick;

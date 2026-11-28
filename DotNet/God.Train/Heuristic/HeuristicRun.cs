@@ -21,6 +21,8 @@ namespace God.Train.Heuristic
         public bool Designs = true;
         /// <summary>0 = the default carry strength; otherwise a supplementary variant (an owner decision, never the default result).</summary>
         public int CarryWeight;
+        /// <summary>0 = the default calendar life scale (100); a lower value slows ageing (a supplementary variant).</summary>
+        public int LifeScale;
     }
 
     public sealed class HRunResult
@@ -31,7 +33,7 @@ namespace God.Train.Heuristic
         public int[] PeakNeed = new int[NeedChannels.Count];
         public long Samples, SitesPlaced, SitesCompleted, OccupancyEntered, OccupancySamples, LabourUnits, Materials;
         public Dictionary<string, int> CompletedByDesign = new Dictionary<string, int>();
-        public Dictionary<string, long> Collected = new Dictionary<string, long>(), Deposited = new Dictionary<string, long>(), Carried = new Dictionary<string, long>();
+        public Dictionary<string, long> Collected = new Dictionary<string, long>(), Materialised = new Dictionary<string, long>(), Deposited = new Dictionary<string, long>(), Carried = new Dictionary<string, long>();
         public long CarriedDistance, Drinks, Forages, Sleeps, SleepsInShelter;
         public Dictionary<string, long> Refused = new Dictionary<string, long>();
         public Dictionary<string, long> Interactions = new Dictionary<string, long>();
@@ -67,6 +69,7 @@ namespace God.Train.Heuristic
             }
             int factions = Math.Max(2, spec.Tribes);
             var setup = new GameSetup((ulong)spec.Seed, GameSetup.NoHuman, factions) { Population = true, StartNpcsPerFaction = spec.PerTribe, Victory = VictorySpec.SandboxOnly() };
+            if (spec.LifeScale > 0) setup.LifeScale = spec.LifeScale;
             var sim = GodSim.Create(setup, tuning);
             var s = sim.State;
             var ids = new List<int>();
@@ -145,6 +148,7 @@ namespace God.Train.Heuristic
                                 collectedAt.Remove((dp.Actor, (int)dp.Ware));
                             }
                             break;
+                        case RawMaterialised rm: Inc(res.Materialised, rm.Ware.ToString(), rm.Units); break;
                         case InteractionCompleted ic when idset.Contains(ic.Actor) && ic.Status == MotorStatus.Accepted: per[ic.Actor].Uses++; break;
                     }
                 }
@@ -229,25 +233,56 @@ namespace God.Train.Heuristic
         private static void Inc(Dictionary<string, long> d, string k, long by = 1) => d[k] = (d.TryGetValue(k, out long v) ? v : 0) + by;
         private static void Inc(Dictionary<string, int> d, string k) => d[k] = (d.TryGetValue(k, out int v) ? v : 0) + 1;
 
+        /// <summary>World-balance probe (truth, runner side only): per raw ware, its nodes' terrain codes as the percept shows them and how many land nodes within each collector's radius satisfy its placement rule.</summary>
+        public static void Probe(long seed, System.IO.TextWriter o)
+        {
+            var tuning = new SimTuning(); tuning.Unification.Enabled = 1;
+            var sim = GodSim.Create(new GameSetup((ulong)seed, GameSetup.NoHuman, 2) { Population = true, StartNpcsPerFaction = 12, Victory = VictorySpec.SandboxOnly() }, tuning);
+            var s = sim.State; var g = s.Territory.Grid;
+            int Code(int n) { int h = g.HexOf(n); return h >= 0 ? (int)s.Board.TerrainAt(h) + 1 : 0; }
+            o.WriteLine($"seed {seed}: grid {g.Count} nodes, land {Enumerable.Range(0, g.Count).Count(n => g.IsLand(n))}, walkable {Enumerable.Range(0, g.Count).Count(n => s.Unification.Index.Walkable(s, n))}, water points {s.Unification.WaterPoints.Count} (fresh {s.Unification.WaterPoints.Count(w => w.Fresh)})");
+            foreach (var grp in s.Unification.RawNodes.GroupBy(r => (Ware)r.Ware))
+            {
+                var d = CatalogueMeans.Designs.FirstOrDefault(x => x.Collects == grp.Key);
+                int ok = 0; var why = new SortedDictionary<string, int>();
+                foreach (var r in grp) for (int n = 0; n < g.Count; n++) if (d != null && g.Distance(n, r.Node) <= d.Radius) { var k = Sites.Legal(s, -1, d.Design, n).ToString(); why[k] = (why.TryGetValue(k, out int q) ? q : 0) + 1; }
+                foreach (var r in grp)
+                    for (int n = 0; n < g.Count; n++)
+                        if (g.Distance(n, r.Node) <= (d?.Radius ?? 2) && d != null && Sites.Legal(s, -1, d.Design, n) is var st && (st == MotorStatus.Accepted || st == MotorStatus.Dead || st == MotorStatus.OutOfReach)) { ok++; break; }
+                var wider = new int[5];
+                foreach (var r in grp)
+                    for (int rad = 2; rad <= 4; rad++)
+                    {
+                        bool any = false;
+                        for (int n = 0; n < g.Count && !any; n++) if (d != null && g.Distance(n, r.Node) <= rad) { var st2 = Sites.Legal(s, -1, d.Design, n); any = st2 == MotorStatus.Dead; }
+                        if (any) wider[rad]++;
+                    }
+                o.WriteLine($"  {grp.Key}: nodes with a legal site within radius 2/3/4: {wider[2]}/{wider[3]}/{wider[4]}");
+                o.WriteLine($"  {grp.Key}: {grp.Count()} nodes, node terrain codes [{string.Join(",", grp.Select(r => Code(r.Node)).Distinct())}], walkable {grp.Count(r => s.Unification.Index.Walkable(s, r.Node))}, nodes with a legal {CatId.Code(d?.Design ?? 0)} placement in radius: {ok}, stock {grp.Sum(r => r.Stock)}; statuses in radius {string.Join(" ", why.Select(kv => kv.Key + "=" + kv.Value))}");
+            }
+        }
+
         // ---------------- the command ----------------
 
         public static int Command(Dictionary<string, string> a, System.IO.TextWriter o, System.IO.TextWriter e)
         {
+            if (a.ContainsKey("probe")) { foreach (var sd in God.Train.Honesty.SeedPolicy.ParseSeeds(a["seeds"])) Probe(sd, o); return 0; }
             var seeds = God.Train.Honesty.SeedPolicy.ParseSeeds(a.TryGetValue("seeds", out var sv) ? sv : "900001-900020");
             var arms = (a.TryGetValue("arms", out var av) ? av : "heuristic").Split(',');
             int tribes = a.TryGetValue("tribes", out var tv) ? int.Parse(tv) : 1, days = a.TryGetValue("days", out var dv) ? int.Parse(dv) : 30;
             int mask = a.TryGetValue("needmask", out var mv) ? Convert.ToInt32(mv, 16) : 0x437;
             int carry = a.TryGetValue("carry", out var cv) ? int.Parse(cv) : 0;
+            int life = a.TryGetValue("lifescale", out var lv) ? int.Parse(lv) : 0;
             int workers = a.TryGetValue("workers", out var wv) ? int.Parse(wv) : 8;
             string outFile = a.TryGetValue("json", out var jv) ? jv : "heuristic.json";
             var jobs = new List<HRunSpec>();
-            foreach (var arm in arms) foreach (var sd in seeds) jobs.Add(new HRunSpec { Seed = sd, Arm = arm, Tribes = tribes, Days = days, NeedMask = mask, CarryWeight = carry });
+            foreach (var arm in arms) foreach (var sd in seeds) jobs.Add(new HRunSpec { Seed = sd, Arm = arm, Tribes = tribes, Days = days, NeedMask = mask, CarryWeight = carry, LifeScale = life });
             var results = new HRunResult[jobs.Count];
             Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = workers }, j => results[j] = Run(jobs[j]));
             var doc = new Dictionary<string, object>
             {
                 ["label"] = "D14 heuristic reference brain: mechanical/reference evidence (scripted reasoning over the catalogue), never learned or emergent",
-                ["tribes"] = tribes, ["per_tribe"] = 12, ["days"] = days, ["need_mask"] = "0x" + mask.ToString("x3"), ["carry_weight"] = carry > 0 ? carry : new SimTuning().Population.CarryWeight,
+                ["tribes"] = tribes, ["per_tribe"] = 12, ["days"] = days, ["need_mask"] = "0x" + mask.ToString("x3"), ["carry_weight"] = carry > 0 ? carry : new SimTuning().Population.CarryWeight, ["life_scale"] = life > 0 ? life : 100,
                 ["designs_known_at_start"] = "adults: the six L1 collection designs (slice-2 start rule)",
                 ["summary"] = arms.ToDictionary(x => x, x => Summary(results.Where(r => r.Arm == x).ToList())),
                 ["runs"] = results,
@@ -275,7 +310,7 @@ namespace God.Train.Heuristic
             d["occupancy_share_of_samples"] = Math.Round((double)rs.Sum(r => r.OccupancySamples) / Math.Max(1, rs.Sum(r => r.Samples)), 3);
             d["sleeps"] = rs.Sum(r => r.Sleeps); d["sleeps_in_shelter"] = rs.Sum(r => r.SleepsInShelter);
             d["labour_units"] = rs.Sum(r => r.LabourUnits);
-            d["collected"] = Merge(rs.Select(r => r.Collected)); d["deposited"] = Merge(rs.Select(r => r.Deposited)); d["carried_collect_to_store"] = Merge(rs.Select(r => r.Carried));
+            d["raw_materialised_world_supply"] = Merge(rs.Select(r => r.Materialised)); d["collected"] = Merge(rs.Select(r => r.Collected)); d["deposited"] = Merge(rs.Select(r => r.Deposited)); d["carried_collect_to_store"] = Merge(rs.Select(r => r.Carried));
             d["carried_distance_unit_edges"] = rs.Sum(r => r.CarriedDistance);
             d["runs_by_raw_types_collected"] = Enumerable.Range(0, 7).ToDictionary(k => k.ToString(), k => rs.Count(r => r.Collected.Count == k));
             d["drinks"] = rs.Sum(r => r.Drinks); d["forages"] = rs.Sum(r => r.Forages);
