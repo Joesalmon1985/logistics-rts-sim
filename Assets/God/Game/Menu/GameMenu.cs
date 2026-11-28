@@ -118,8 +118,16 @@ namespace God.Game
         public void StartLivingIsland()
         {
             ulong seed = ParsedSeed(); Close();
-            if (LivingIslandGodOnly) GodBootstrap.StartGodOnly(seed, MythicChoice); else GodBootstrap.StartPopulation(seed, false);
+            if (LivingIslandUnified) GodBootstrap.StartUnified(seed, MythicChoice); // UN9 (R79, R86): the unified game, labelled UNTRAINED
+            else if (LivingIslandGodOnly) GodBootstrap.StartGodOnly(seed, MythicChoice); else GodBootstrap.StartPopulation(seed, false);
         }
+
+        /// <summary>
+        /// UN9: the one flag of the UA-mech flip (UN9 spec 5.2, R86): true makes "Living island (you as a god)" start the unified game
+        /// (no faction AI, no Stage 3 systems, the people labelled UNTRAINED until UA-learned); false (until the lead declares UA-mech
+        /// and flips it in that merge) keeps today's god-only game exactly. "Play as Amber" and "Watch 6 AIs" stay the Stage 3 game.
+        /// </summary>
+        public static bool LivingIslandUnified = false;
 
         /// <summary>
         /// U2a: the one flag of the Checkpoint B flip: true makes the "Living island" button start the god-only game (the player is a god, never a
@@ -236,8 +244,8 @@ namespace God.Game
             if (GUILayout.Button("Watch 6 AIs", st.Btn, GUILayout.Height(40f))) StartWatch();
             GUILayout.EndHorizontal();
             if (GUILayout.Button(new GUIContent("Tutorial", "A guided first game on a fixed island, for new players."), st.Btn, GUILayout.Height(30f))) StartTutorial();
-            if (GUILayout.Button(new GUIContent(LivingIslandGodOnly ? "Living island (you as a god)" : "Living island (people, sandbox)", "20 people per faction forage, build huts and learn from their own lives." + (LivingIslandGodOnly ? " You are a god: suggest, command, compel and work miracles." : " Click a person to inspect them.")), st.Btn, GUILayout.Height(30f))) StartLivingIsland();
-            if (LivingIslandGodOnly)
+            if (GUILayout.Button(new GUIContent(LivingIslandGodOnly ? (LivingIslandUnified ? "Living island (you as a god)  UNTRAINED" : "Living island (you as a god)") : "Living island (people, sandbox)", "20 people per faction forage, build huts and learn from their own lives." + (LivingIslandGodOnly ? " You are a god: suggest, command, compel and work miracles." : " Click a person to inspect them.")), st.Btn, GUILayout.Height(30f))) StartLivingIsland();
+            if (LivingIslandGodOnly || LivingIslandUnified)
             {
                 GUILayout.BeginHorizontal();
                 GUILayout.Label("Mythic", st.Row, GUILayout.Width(60f));

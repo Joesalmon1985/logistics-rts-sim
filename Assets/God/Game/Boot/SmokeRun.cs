@@ -130,11 +130,16 @@ namespace God.Game
             var over = _verdict.Finish(s, out var warning);
             if (warning != null) Debug.LogWarning(warning);
             Debug.Log(over);
+            // UN9: a unified game has no wars, captures or winner to judge: it passes on no exceptions and no invariant failure
+            bool unified = God.Sim.Unified.Unified.On(s);
+            bool ok = unified ? _verdict.Exceptions == 0 && _verdict.InvariantFailures == 0 : _verdict.Ok == true;
+            if (unified) Debug.Log("SMOKE UNIFIED " + (ok ? "OK" : "FAIL") + " exceptions " + _verdict.Exceptions + " invariant failures " + _verdict.InvariantFailures
+                + " legacy systems [" + string.Join(",", God.Sim.Unified.LegacyIsolation.LegacySystemsIn(sim)) + "] brains " + (AiHost.Director != null && AiHost.Director.Sim == sim ? AiHost.Director.Brains.Count : 0));
             Debug.Log(LastHashLine = "SMOKE HASH END " + s.Tick + " " + Hex.Of(sim.StateHash()));
             Debug.Log(_verdict.LastLine);
             if (_replay != null) { _replay.End(s.Tick, sim.StateHash(), s.IsGameOver ? "gameOver" : "maxTicks"); _replay.Dispose(); _replay = null; }
             enabled = false;
-            if (_quit) Application.Quit(_verdict.Ok == true ? 0 : 1);
+            if (_quit) Application.Quit(ok ? 0 : 1);
         }
 
         private void OnDestroy() { _replay?.Dispose(); _replay = null; }

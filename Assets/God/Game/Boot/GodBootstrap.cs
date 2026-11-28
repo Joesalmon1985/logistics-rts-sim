@@ -162,7 +162,7 @@ namespace God.Game
         private static bool HasArg(string name) => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), name) >= 0;
 
         /// <summary>Command-line flags that skip the start card: the player (or a script) has already chosen.</summary>
-        private static readonly string[] SkipCardFlags = { "-godseed", "-godwatch", "-godplay", "-godsmoke", "-godsample", "-godfight", "-godrun", "-godonly" };
+        private static readonly string[] SkipCardFlags = { "-godseed", "-godwatch", "-godplay", "-godsmoke", "-godsample", "-godfight", "-godrun", "-godonly", "-godunified" };
 
         private void Awake()
         {
@@ -188,6 +188,8 @@ namespace God.Game
                 PendingSetup = null;
                 var tuning = PendingTuning;
                 PendingTuning = null;
+                // UN9: -godunified deals the unified god-only game (UnifiedHost: no faction AI, no Stage 3 systems, no title)
+                if (HasArg("-godunified") && !hadSetup) { setup = God.Sim.Unified.UnifiedHost.Setup(seed); tuning = God.Sim.Unified.UnifiedHost.Tuning(); }
                 // M3: -godpopulation starts a game with a living population (founders, wild food, huts) in a sandbox
                 if ((HasArg("-godpopulation") || (GodOnly && !hadSetup)) && !setup.Population)
                 {
@@ -223,11 +225,16 @@ namespace God.Game
                 LegacyIsland = HexDressingView.Create(Sim.State.Board, transform);
             else
                 Island = IslandView.Create(Sim.State.Board, seed, Sim, transform);
-            Territory = TerritoryView.Create(Sim, transform);
-            Territory.Built = () => { int n = 0; foreach (var eb in Sim.State.Economy.Buildings) if (eb.Built) n++; return n; };
-            Economy = EconomyView.Create(Sim, transform);
-            Military = MilitaryView.Create(Sim, transform);
-            Standards = StandardLayer.Create(Sim, transform);
+            bool unified = God.Sim.Unified.Unified.On(Sim.State); // UN9: a unified game shows no Stage 3 territory, economy or military views
+            if (!unified)
+            {
+                Territory = TerritoryView.Create(Sim, transform);
+                Territory.Built = () => { int n = 0; foreach (var eb in Sim.State.Economy.Buildings) if (eb.Built) n++; return n; };
+                Economy = EconomyView.Create(Sim, transform);
+                Military = MilitaryView.Create(Sim, transform);
+            }
+            else UnifiedBadge.Attach(this); // R86: the UNTRAINED / FALLBACK label of the unified people
+            if (!unified) Standards = StandardLayer.Create(Sim, transform); // UN9: no HQ standards in a unified game
             if (Sim.State.Population != null) { People = NpcLayer.Create(Sim, transform); DivineFx = DivineFxLayer.Create(this, transform); } // U3b
             ReadRunArgs();
             SmokeRun.StartIfAsked(this);
@@ -365,6 +372,19 @@ namespace God.Game
         }
 
         /// <summary>
+        /// UN9 (R79, R86): starts the unified god-only game on the next scene load (<see cref="God.Sim.Unified.UnifiedHost"/>): six tribes,
+        /// no human faction, the player is the god of the first tribe, no faction AI, no Stage 3 systems or views, goods without title.
+        /// </summary>
+        public static void StartUnified(ulong seed, God.Sim.Divinity.DivinityMode mode = God.Sim.Divinity.DivinityMode.Standard)
+        {
+            PendingSeed = seed;
+            PendingSetup = God.Sim.Unified.UnifiedHost.Setup(seed);
+            PendingTuning = God.Sim.Unified.UnifiedHost.Tuning(mode);
+            PendingStartAi = true; // the god director only: AiHost attaches nothing to a unified game
+            ReloadScene();
+        }
+
+        /// <summary>
         /// Starts the tutorial on the next scene load: the fixed island (<see cref="TutorialIsland.Seed"/>), you as Amber,
         /// the AIs at peace with you, and the pop-up cards. The setup carries <c>Tutorial</c>, so a save keeps it.
         /// </summary>
@@ -396,6 +416,13 @@ namespace God.Game
             }
             PendingSeed = next;
             var old = Sim.State.Setup;
+            if (God.Sim.Unified.Unified.On(Sim.State)) // UN9: a restarted unified game stays unified
+            {
+                PendingSetup = God.Sim.Unified.UnifiedHost.Setup(next);
+                PendingTuning = God.Sim.Unified.UnifiedHost.Tuning(Sim.State.Tuning.Divinity.Mode);
+                PendingStartAi = true;
+                return next;
+            }
             PendingSetup = new GameSetup(next, old.Human, old.FactionCount) { Tutorial = tutorial, Population = old.Population, StartNpcsPerFaction = old.StartNpcsPerFaction };
             if (old.Population)
             {

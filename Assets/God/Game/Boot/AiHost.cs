@@ -27,10 +27,11 @@ namespace God.Game
             return Director;
         }
 
-        /// <summary>A brain for every faction but the human one (all six in watch mode), unless <c>-godnoai</c> is given.</summary>
+        /// <summary>A brain for every faction but the human one (all six in watch mode), unless <c>-godnoai</c> is given or the game is unified (UN9: then none, as if <c>-godnoai</c> were the default).</summary>
         public static AiDirector StartForGame(GodSim sim)
         {
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-godnoai") >= 0) { Director = null; return null; }
+            if (God.Sim.Unified.Unified.On(sim.State)) { Director = null; return null; } // UN9 (R79): a unified game (new or loaded) never gets a faction AI
             return Start(sim, AiDirector.NonHuman(sim.State));
         }
 

@@ -338,5 +338,39 @@ namespace God.Game.Tests
             Assert.IsNotNull(Boot.Economy.Buildings.ModelOf(hq.Id));
             Assert.AreEqual(Vector3.one, Boot.Economy.Buildings.ModelOf(hq.Id).transform.localScale, "not a scaled HQ");
         }
+
+        // ---------------------------------------------------------------- UN9-T11: the unified gate of "Living island"
+
+        [UnityTest]
+        public IEnumerator UN9_Menu_Unified_Gate_LivingIslandUnifiedOnlyAfterTheFlip()
+        {
+            bool godOnly = GameMenu.LivingIslandGodOnly;
+            try
+            {
+                yield return Load();
+                GameMenu.LivingIslandGodOnly = true; GameMenu.LivingIslandUnified = false;
+                Boot.Menu.StartLivingIsland();
+                yield return Frames(6);
+                Assert.IsNull(Sim.State.Unification, "before the flip: today's god-only game");
+                Assert.IsNotNull(AiHost.Director, "with its Stage 3 faction AI");
+                Assert.IsNotNull(Boot.Territory);
+
+                GameMenu.LivingIslandUnified = true;
+                Boot.Menu.StartLivingIsland();
+                yield return Frames(6);
+                Assert.IsTrue(God.Sim.Unified.Unified.On(Sim.State), "after the flip: the unified game");
+                Assert.IsNull(AiHost.Director, "no faction AI");
+                Assert.IsTrue(Boot.GodOnly);
+                Assert.IsNull(Boot.Territory); Assert.IsNull(Boot.Economy); Assert.IsNull(Boot.Military); Assert.IsNull(Boot.Standards);
+                CollectionAssert.IsEmpty(God.Sim.Unified.LegacyIsolation.LegacySystemsIn(Sim));
+                var badge = Boot.GetComponent<UnifiedBadge>();
+                Assert.IsNotNull(badge); Assert.AreEqual("UNTRAINED", badge.Label, "R86: the visible label");
+                Boot.Running = true;
+                long t = Sim.State.Tick;
+                yield return new WaitForSeconds(0.6f);
+                Assert.Greater(Sim.State.Tick, t, "the unified game runs");
+            }
+            finally { GameMenu.LivingIslandUnified = false; GameMenu.LivingIslandGodOnly = godOnly; }
+        }
     }
 }
