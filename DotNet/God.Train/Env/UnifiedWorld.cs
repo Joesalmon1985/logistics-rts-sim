@@ -68,6 +68,8 @@ namespace God.Train.Env
         private long _decisions0, _submitted0, _accepted0;
         private bool _evaluation;
         public string Violation;
+        /// <summary>Read-only observer of the events drained in each <see cref="Step"/> (the replay trace exporter). Never changes state.</summary>
+        public Action<IReadOnlyList<SimEvent>> EventSink;
         /// <summary>Accepted (ControlApplied) and refused-or-failed (ControlFailed) controls per Prim this episode.</summary>
         public readonly long[] Applied = new long[13], Failed = new long[13];
         public readonly Dictionary<string, long> Refused = new Dictionary<string, long>();
@@ -183,6 +185,7 @@ namespace God.Train.Env
             var s = Sim.State;
             _events.Clear();
             Sim.DrainInto(_events);
+            EventSink?.Invoke(_events);
             foreach (var e in _events)
             {
                 switch (e)

@@ -52,6 +52,7 @@ namespace God.Train
                     case "eval": return EvalCmd(a, o, e);
                     case "artifact": return ArtifactCmd(a, o, e);
                     case "report": return ReportCmd(a, o, e);
+                    case "trace": return TraceCmd(a, o, e);
                     default: e.WriteLine(Help); return Usage;
                 }
             }
@@ -60,7 +61,7 @@ namespace God.Train
             catch (EvaluationAbortedException x) { e.WriteLine(x.Message); return Refused; }
         }
 
-        public const string Help = "god-train <thresholds-hash|env-check|demo|bc|es|eval|artifact|report> [--stub] [--stage S2] [--seeds 1-8] [--workers N] [--out DIR] [--thresholds-hash H] ...";
+        public const string Help = "god-train <thresholds-hash|env-check|demo|bc|es|eval|artifact|report|trace> [--stub] [--stage S2] [--seeds 1-8] [--workers N] [--out DIR] [--thresholds-hash H] ...";
 
         private static Dictionary<string, string> Parse(string[] args)
         {
@@ -338,6 +339,32 @@ namespace God.Train
                 long ret = 0; foreach (var s in arm.PerSeed) ret += s.Return;
                 o.WriteLine($"  {arm.Name}: T1 {t1.Value:0.000} {(t1.Met ? "met" : "not met")}, T2 {t2.Value:0.000} {(t2.Met ? "met" : "not met")}, mean return {ret / Math.Max(1, arm.PerSeed.Count)}");
             }
+            return Ok;
+        }
+
+        /// <summary>Replay trace of one seed of the real unified world for tools/replay-viewer (read-only; never changes a hash).</summary>
+        private static int TraceCmd(Dictionary<string, string> a, TextWriter o, TextWriter e)
+        {
+            var opt = new Trace.TraceOptions { Seed = Int(a, "seed", 1), Persons = Int(a, "persons", 12), Days = Int(a, "days", 10), Every = Int(a, "every", 20) };
+            if (!Trace.TraceExporter.ParseBrain(Opt(a, "brain", "untrained"), opt, out var err)) { e.WriteLine(err); return Usage; }
+            if (a.ContainsKey("designs")) opt.Designs = Opt(a, "designs") != "0";
+            if (a.ContainsKey("mask")) opt.NeedMask = Convert.ToInt32(Opt(a, "mask"), 16);
+            if (opt.Persons < 1 || opt.Days < 1 || opt.Every < 1) { e.WriteLine("--persons, --days and --every must be positive"); return Usage; }
+            var outFile = Opt(a, "out", "trace.json");
+            if (SeedPolicy.IsHeldOut(opt.Seed))
+            {
+                // viewing a held-out seed is evaluation-side use (nothing is trained on it): authorised with the committed thresholds file's own hash
+                var t = Thresholds.Load(Opt(a, "thresholds"));
+                opt.Access = Evaluator.Authorise(t, t.Hash);
+            }
+            if (RealWorldRefused(a, e)) return Unavailable;
+            var json = Trace.TraceExporter.Run(opt, out ulong hash);
+            var dir = Path.GetDirectoryName(Path.GetFullPath(outFile));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(outFile, json, new System.Text.UTF8Encoding(false));
+            // --js: also write <out>.js so the viewer can load it from a local file (file:// pages cannot fetch sibling JSON)
+            if (Flag(a, "js")) File.WriteAllText(outFile + ".js", "(window.REPLAY_TRACES=window.REPLAY_TRACES||[]).push(" + json + ");", new System.Text.UTF8Encoding(false));
+            o.WriteLine($"trace: seed {opt.Seed}, {opt.Persons} persons, {opt.Days} days, brain {opt.BrainLabel}, every {opt.Every} ticks, {json.Length / 1024} KB, final hash {hash:x16} -> {outFile}");
             return Ok;
         }
 
