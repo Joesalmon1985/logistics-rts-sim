@@ -33,6 +33,8 @@ namespace God.Train
             var a = Parse(args);
             Pipeline.Starts = Opt(a, "starts", "generator") == "varied" ? 1 : 0;
             Pipeline.PerceptTeacher = Opt(a, "teacher", "v1") == "percept";
+            Pipeline.Slice2 = Opt(a, "slice", "1") == "2";
+            Pipeline.MaskOverride = a.ContainsKey("mask") ? Convert.ToInt32(Opt(a, "mask"), 16) : 0;
             try
             {
                 switch (args[0])
@@ -40,6 +42,7 @@ namespace God.Train
                     case "thresholds-hash": { var t = Thresholds.Load(Opt(a, "thresholds")); o.WriteLine(t.Hash); return Ok; }
                     case "env-check": return EnvCheck(a, o, e);
                     case "probe": return Probe(a, o, e);
+                    case "widen": return Widen(a, o, e);
                     case "dagger": return Dagger(a, o, e);
                     case "s1-report": return SliceReportCmd(a, o, e);
                     case "validate": return ValidateCmd(a, o, e);
@@ -108,23 +111,59 @@ namespace God.Train
         private static int Probe(Dictionary<string, string> a, TextWriter o, TextWriter e)
         {
             long seed = Int(a, "seed", 1);
-            var cfg = new UnifiedConfig { Persons = Int(a, "persons", 1), NeedMask = Convert.ToInt32(Opt(a, "mask", "0x033"), 16), Overlay = Int(a, "overlay", 1), Sample = Int(a, "sample", 1), TemperatureSpread = Int(a, "spread", 300), Starts = Pipeline.Starts };
+            var cfg = new UnifiedConfig { Persons = Int(a, "persons", 1), NeedMask = Convert.ToInt32(Opt(a, "mask", "0x033"), 16), Overlay = Int(a, "overlay", 1), Sample = Int(a, "sample", 1), TemperatureSpread = Int(a, "spread", 300), Starts = Pipeline.Starts, Designs = Pipeline.Slice2 };
             var w = new UnifiedWorld(cfg, seed, Honesty.Layout.Train, null);
             string which = Opt(a, "actor", "teacher");
             IActor actor = which == "teacher" ? Pipeline.Teacher() : which == "game" ? new GameBrainActor()
-                : new NetActor((Opt(a, "ckpt") != null ? Checkpoint.Load(Opt(a, "ckpt")) : Checkpoint.Untrained(NetShape.Unified, 1, "unified")).ToQNet());
+                : new NetActor((Opt(a, "ckpt") != null ? Checkpoint.Load(Opt(a, "ckpt")) : Checkpoint.Untrained(Pipeline.UnifiedShape, 1, "unified")).ToQNet());
             int days = Int(a, "days", 3);
+            System.IO.StreamWriter trace = null;
+            if (Opt(a, "trace") != null && actor is Teacher.SurvivalTeacher tt) { trace = new System.IO.StreamWriter(Opt(a, "trace")); tt.Trace = trace; }
             var sw = Stopwatch.StartNew();
             var ep = Rollout.Run(w, actor, seed, (long)days * w.TicksPerDay, evaluation: false);
             double sec = sw.Elapsed.TotalSeconds;
+            trace?.Dispose();
             o.WriteLine($"probe (diagnostic, not a result): seed {seed}, {w.People.Count} persons, actor {which}, {days} days x {w.TicksPerDay} ticks, {sec:0.00} s ({ep.Ticks / Math.Max(sec, 1e-9):0} ticks/s), decisions {ep.Decisions}, accepted {w.Facts.Accepted}/{w.Facts.Submissions}; drinks {w.Drinks}, forages {w.Forages}, sleeps {w.Sleeps}");
+            o.WriteLine($"  construction: sites placed {w.SitesPlaced}, labour units {w.LabourUnits}, completed {w.SitesCompleted} (first L1 shelter tick {w.Facts.FirstShelterTick}); raw collected {w.Collected}, collected raw deposited {w.RawDeposited} (first tick {w.Facts.FirstRawDepositTick})");
             var line = new System.Text.StringBuilder("  applied by control:");
             for (int c = 1; c < 13; c++) if (w.Applied[c] + w.Failed[c] > 0) line.Append($" {(God.Sim.Unified.Prim)c} {w.Applied[c]}/{w.Applied[c] + w.Failed[c]}");
             o.WriteLine(line.ToString());
             o.WriteLine("  refused: " + string.Join(", ", System.Linq.Enumerable.Select(w.Refused, kv => kv.Key + " " + kv.Value)));
             if (actor is Teacher.SurvivalTeacher stt) o.WriteLine($"  teacher: steered by percept/memory {stt.Steered}, explored {stt.Explored}, oracle steps {stt.OracleSteps}");
+            {
+                var gs = w.State; var gg = gs.Territory.Grid;
+                foreach (var b in gs.Unification.Buildings)
+                {
+                    var lv = God.Sim.Unified.Buildings.LevelOf(gs, b);
+                    var near = new System.Text.StringBuilder();
+                    foreach (var r in gs.Unification.RawNodes) if (gg.Distance(r.Node, b.Node) <= 3) near.Append($" raw{r.Id}({(God.Sim.Ware)r.Ware} d{gg.Distance(r.Node, b.Node)} stock {r.Stock})");
+                    o.WriteLine($"  building {b.Id} cat {b.Cat} node {b.Node} collects {lv?.CollectWare} stored {God.Sim.Unified.Buildings.Stored(gs, b)}:{near}");
+                }
+            }
             foreach (var p in ep.People)
                 o.WriteLine($"  person {p.Person}: adult {p.Adult}, death tick {p.DeathTick} ({p.Cause}), cells {p.CellsVisited}, pain(h|t) {p.PainTicksHungerThirst}/{p.PersonTicks}, return {p.Return}");
+            return Ok;
+        }
+
+        /// <summary>
+        /// Slice 2: a map-2 unified checkpoint (V2) widened to input map 3: the two appended inputs get zero weights and the twelve
+        /// observation positions map 3 reuses (claims, recipe words, divine inputs: always 0 in slice 1, so V2's weights there were
+        /// never trained) are zeroed, so the widened network acts exactly as V2 until a map-3 input is non-zero. Kind and metrics kept.
+        /// </summary>
+        private static int Widen(Dictionary<string, string> a, TextWriter o, TextWriter e)
+        {
+            var ck = Checkpoint.Load(Opt(a, "from"));
+            var from = ck.NetShape; var to = NetShape.UnifiedV3;
+            if (from.In != ObsSchema.Length + BrainInput.Derived) { e.WriteLine("widen: the source is not a map-2 unified checkpoint"); return Usage; }
+            var p = new float[to.Count];
+            for (int r = 0; r < to.Enc; r++)
+                for (int c = 0; c < to.In; c++)
+                    p[to.W1 + r * to.In + c] = c < from.In ? ck.P[from.W1 + r * from.In + c] : 0f;
+            for (int k = 0; k < 12; k++) { int c = BrainInput.V3Slot(k, ObsSchema.Length + BrainInput.Derived); for (int r = 0; r < to.Enc; r++) p[to.W1 + r * to.In + c] = 0f; }
+            Array.Copy(ck.P, from.B1, p, to.B1, from.Count - from.B1);
+            var w = new Checkpoint { Kind = ck.Kind, Stage = ck.Stage, Shape = to.Text, World = ck.World, Step = 0, SeedsText = ck.SeedsText + "; widened to input map 3", P = p, M = new float[0], V = new float[0], MetricsJson = ck.MetricsJson };
+            w.Save(Opt(a, "out"));
+            o.WriteLine($"widened {from.Text} -> {to.Text} ({to.MacPerDecision} MAC); source weights {ck.ToQNet().WeightsSha256()} -> {Opt(a, "out")} (weights {w.ToQNet().WeightsSha256()})");
             return Ok;
         }
 
@@ -135,7 +174,7 @@ namespace God.Train
             SeedPolicy.CheckTraining(seeds);
             if (RealWorldRefused(a, e)) return Unavailable;
             var st = CurriculumData.Load(Opt(a, "stage", "S2"));
-            var net = (Opt(a, "from") != null ? Checkpoint.Load(Opt(a, "from")) : Checkpoint.Untrained(NetShape.Unified, 1, "unified")).ToQNet();
+            var net = (Opt(a, "from") != null ? Checkpoint.Load(Opt(a, "from")) : Checkpoint.Untrained(Pipeline.UnifiedShape, 1, "unified")).ToQNet();
             int beta = Int(a, "beta", 300), workers = Int(a, "workers", 8), persons = Int(a, "persons", st.Population);
             long ticks = Int(a, "days", st.Days) * (long)God.Sim.SimCalendar.DefaultTicksPerDay;
             var per = new List<Sequence>[seeds.Length];
@@ -143,7 +182,7 @@ namespace God.Train
             System.Threading.Tasks.Parallel.For(0, seeds.Length, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, workers) }, i =>
             {
                 var rec = new List<Sequence>();
-                var world = new UnifiedWorld(new UnifiedConfig { Persons = persons, NeedMask = st.NeedMask, Starts = Pipeline.Starts }, seeds[i], Layout.Train, null);
+                var world = new UnifiedWorld(new UnifiedConfig { Persons = persons, NeedMask = Pipeline.MaskOf(st), Starts = Pipeline.Starts, Designs = Pipeline.Slice2 }, seeds[i], Layout.Train, null);
                 stats[i] = Rollout.Run(world, new DaggerActor(net, Pipeline.Teacher(), beta), seeds[i], ticks, evaluation: false, record: rec);
                 per[i] = rec;
             });
@@ -153,7 +192,8 @@ namespace God.Train
             long n = 0; foreach (var sq in all) n += sq.Samples.Count;
             long alive = 0, adults = 0, pain = 0, pt = 0;
             foreach (var x in stats) { alive += x.AdultsAliveAt(x.Ticks); adults += x.AdultsAtStart(); foreach (var p in x.People) { pain += p.PainTicksHungerThirst; pt += p.PersonTicks; } }
-            o.WriteLine($"dagger (TRAINING ONLY, teacher labels, beta {beta}/1000): {all.Count} sequences, {n} decisions -> {path}; rollouts alive {alive}/{adults}, pain(h|t) {(double)pain / Math.Max(1, pt):0.000}");
+            int shelters = 0, deposits = 0; foreach (var x in stats) { if (x.Facts.FirstShelterTick >= 0) shelters++; if (x.Facts.FirstRawDepositTick >= 0) deposits++; }
+            o.WriteLine($"dagger (TRAINING ONLY, teacher labels, beta {beta}/1000): {all.Count} sequences, {n} decisions -> {path}; rollouts alive {alive}/{adults}, pain(h|t) {(double)pain / Math.Max(1, pt):0.000}; seeds with an L1 shelter {shelters}/{stats.Length}, with raw deposited {deposits}/{stats.Length}");
             return Ok;
         }
 
@@ -201,7 +241,7 @@ namespace God.Train
             if (Opt(a, "demos") != null) { demos = new List<Sequence>(); foreach (var f in Opt(a, "demos").Split(',')) demos.AddRange(DemoFile.Read(f)); }
             else demos = Pipeline.Demos(st, seeds, workers, -1, stub);
             var ckPath = Path.Combine(dir, "bc.ckpt");
-            var start = Flag(a, "resume") && File.Exists(ckPath) ? Checkpoint.Load(ckPath) : Checkpoint.Untrained(stub ? NetShape.Default : NetShape.Unified, (ulong)Int(a, "init-seed", 1), stub ? "stub" : "unified");
+            var start = Flag(a, "resume") && File.Exists(ckPath) ? Checkpoint.Load(ckPath) : Opt(a, "from") != null ? Checkpoint.Load(Opt(a, "from")) : Checkpoint.Untrained(stub ? NetShape.Default : Pipeline.UnifiedShape, (ulong)Int(a, "init-seed", 1), stub ? "stub" : "unified");
             start.Stage = st.Id; start.SeedsText = "demo seeds " + Opt(a, "seeds", "1-8");
             var cfg = new BcConfig { Epochs = Int(a, "epochs", st.BcEpochs), Workers = workers, Batch = Int(a, "batch", 4), Lr = double.Parse(Opt(a, "lr", "0.003"), System.Globalization.CultureInfo.InvariantCulture) };
             var ck = BehaviourCloning.Train(start, demos, cfg, (start.Kind == "bc" ? start.Step : 0) + cfg.Epochs, (ep, loss) => o.WriteLine($"bc epoch {ep}: loss {loss:0.0000}"));
@@ -259,7 +299,7 @@ namespace God.Train
             bool stub = Flag(a, "stub");
             var seeds = SeedPolicy.ParseSeeds(Opt(a, "seeds", stub ? $"{t.SelfTestSeeds[0]}-{t.SelfTestSeeds[1]}" : $"{t.HeldOutSeeds[0]}-{t.HeldOutSeeds[1]}"));
             var arms = Opt(a, "arms", "untrained,frozen,trained").Split(',');
-            var setup = new EvalSetup { World = stub ? "stub" : "unified", Seeds = seeds, Workers = Int(a, "workers", 8), Persons = Int(a, "persons", 0) };
+            var setup = new EvalSetup { World = stub ? "stub" : "unified", Seeds = seeds, Workers = Int(a, "workers", 8), Persons = Int(a, "persons", 0), Designs = Pipeline.Slice2 };
             string stageId = null;
             foreach (var name in arms)
             {
@@ -274,7 +314,7 @@ namespace God.Train
                     if (stageId == null) stageId = Opt(a, "stage");
                     continue;
                 }
-                if (name == "untrained") { ck = Checkpoint.Untrained(stub ? NetShape.Default : NetShape.Unified, t.UntrainedInitSeed, stub ? "stub" : "unified"); brain = "untrained"; }
+                if (name == "untrained") { ck = Checkpoint.Untrained(stub ? NetShape.Default : Pipeline.UnifiedShape, t.UntrainedInitSeed, stub ? "stub" : "unified"); brain = "untrained"; }
                 else if (name == "frozen") { ck = Checkpoint.Load(Opt(a, "frozen", Path.Combine(dir, "bc.ckpt"))); brain = ck.Kind == "bc" ? "frozen" : "not-frozen:" + ck.Kind; }
                 else if (name == "trained") { ck = Checkpoint.Load(Opt(a, "trained", Path.Combine(dir, "es.ckpt"))); brain = ck.Kind == "es" ? "trained" : "not-trained:" + ck.Kind; }
                 else { e.WriteLine("unknown arm " + name + " (arms: untrained, frozen, trained)"); return Usage; }
@@ -284,13 +324,14 @@ namespace God.Train
                 string status = name == "untrained" ? "same shape, init seed " + t.UntrainedInitSeed + ", injected" : name == "frozen" ? "last BC checkpoint, injected" : "checkpoint, injected";
                 setup.Arms.Add(new ArmSpec { Name = name, Brain = brain, WeightsSha256 = net.WeightsSha256(), ArtifactStatus = status, Actor = () => new NetActor(net) { Label = label } });
             }
-            setup.NeedMask = CurriculumData.Load(Opt(a, "stage", stageId ?? "S2")).NeedMask;
+            setup.NeedMask = Pipeline.MaskOf(CurriculumData.Load(Opt(a, "stage", stageId ?? "S2")));
             var res = Evaluator.Run(t, Opt(a, "thresholds-hash"), setup);
             var path = Path.Combine(dir, "eval.json");
             res.Save(path);
             o.WriteLine($"{res.Label}: {res.Verdict.Headline}; thresholds {res.ThresholdsHash}; {res.RolloutSecondsTotal:0.0} s, {res.TicksPerSecondPerWorker:0} ticks/s per worker -> {path}");
             foreach (var arm in res.Arms)
             {
+                foreach (var m in arm.Measures) if (m.Id != "T1" && m.Id != "T2") o.WriteLine($"  {arm.Name} {m.Id}: {(m.Evaluable ? m.Count + "/" + m.Of + (m.Met ? " met" : " not met") : "not evaluable")}");
                 var t1 = arm.Measures.Find(x => x.Id == "T1"); var t2 = arm.Measures.Find(x => x.Id == "T2");
                 long ret = 0; foreach (var s in arm.PerSeed) ret += s.Return;
                 o.WriteLine($"  {arm.Name}: T1 {t1.Value:0.000} {(t1.Met ? "met" : "not met")}, T2 {t2.Value:0.000} {(t2.Met ? "met" : "not met")}, mean return {ret / Math.Max(1, arm.PerSeed.Count)}");

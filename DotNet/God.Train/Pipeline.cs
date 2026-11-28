@@ -18,9 +18,19 @@ namespace God.Train
         /// <summary>Slice 1 V2 (training side only): the start variation of every training/validation world (<see cref="UnifiedConfig.Starts"/>) and the percept-only teacher. Set by the CLI's <c>--starts varied</c> and <c>--teacher percept</c>; defaults reproduce V1.</summary>
         public static int Starts = 0;
         public static bool PerceptTeacher = false;
+        /// <summary>Slice 2 (CLI <c>--slice 2</c>): adults know the level-1 collection designs at tick 0 (<see cref="UnifiedConfig.Designs"/>), the network shape is input map 3's, and the teacher builds and collects.</summary>
+        public static bool Slice2 = false;
+        /// <summary>A need mask replacing the stage's (CLI <c>--mask 0x033</c>; 0 = the stage's own). Recorded with every result.</summary>
+        public static int MaskOverride = 0;
+
+        /// <summary>The unified world's network shape under the current options.</summary>
+        public static NetShape UnifiedShape => Slice2 ? NetShape.UnifiedV3 : NetShape.Unified;
+
+        /// <summary>The need mask of a stage under the current options.</summary>
+        public static int MaskOf(Stage st) => MaskOverride != 0 ? MaskOverride : st.NeedMask;
 
         /// <summary>The training-only teacher of the real world under the current options.</summary>
-        public static SurvivalTeacher Teacher() => new SurvivalTeacher { PerceptOnly = PerceptTeacher };
+        public static SurvivalTeacher Teacher() => new SurvivalTeacher { PerceptOnly = PerceptTeacher, Builds = Slice2 };
 
         /// <summary>A training-side stub world of a stage (train layout, trainer-visible seeds only).</summary>
         public static StubWorld Stub(Stage st, long seed, StubConfig baseCfg = null)
@@ -37,7 +47,7 @@ namespace God.Train
         public static long Ticks(Stage st, StubConfig cfg = null) => (long)st.Days * (cfg ?? new StubConfig()).TicksPerDay;
 
         /// <summary>A training-side real unified world of a stage (train layout, trainer-visible seeds only).</summary>
-        public static UnifiedWorld Real(Stage st, long seed) => new UnifiedWorld(new UnifiedConfig { Persons = st.Population, NeedMask = st.NeedMask, Starts = Starts }, seed, Layout.Train, null);
+        public static UnifiedWorld Real(Stage st, long seed) => new UnifiedWorld(new UnifiedConfig { Persons = st.Population, NeedMask = MaskOf(st), Starts = Starts, Designs = Slice2 }, seed, Layout.Train, null);
 
         /// <summary>The world of a stage: the stub (harness self-test) or the real unified world.</summary>
         public static IWorld World(Stage st, long seed, bool stub) => stub ? (IWorld)Stub(st, seed) : Real(st, seed);

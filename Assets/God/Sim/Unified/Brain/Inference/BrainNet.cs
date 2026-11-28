@@ -18,7 +18,7 @@ namespace God.Sim.Unified
 
         public BrainShape(int input, int enc, int dense, int rec, int act)
         {
-            if (input != ObsSchema.Length && input != ObsSchema.Length + BrainInput.Derived)
+            if (input != ObsSchema.Length && input != ObsSchema.Length + BrainInput.Derived && input != ObsSchema.Length + BrainInput.DerivedV3)
                 throw new ArgumentException("brain shape: input " + input + " is neither the Obs v1 length " + ObsSchema.Length + " nor that plus input map 2's " + BrainInput.Derived + " derived inputs");
             if (act != ActSchema.Length) throw new ArgumentException("brain shape: heads " + act + " are not the Act v1 length " + ActSchema.Length);
             if (rec < 1 || rec > BrainState.RecurrentSize) throw new ArgumentException("brain shape: recurrent state " + rec + " outside 1-" + BrainState.RecurrentSize);
