@@ -159,18 +159,18 @@ namespace God.Runner.Tests
             }
             Assert.AreEqual(1, damage.Distinct().Count(), "origin changes nothing physical");
             // static: the conflict code never issues a control and never reads a faction, group or military system
-            foreach (var (name, text) in ConflictSources())
+            foreach (var (name, text) in ConflictSources(false))
             {
                 Assert.IsFalse(Regex.IsMatch(text, @"\bMotor\.Submit\b|\bSubmitPossessed\b"), name + " issues no control");
                 Assert.IsFalse(Regex.IsMatch(text, @"\b(MilitarySystem|GroupBattle|MilUnit|FactionSystem|AiBrain|EnemyInSight)\b"), name + " uses no faction military");
             }
         }
 
-        /// <summary>The UN8a sim sources, comments and strings removed.</summary>
-        internal static IEnumerable<(string, string)> ConflictSources()
+        /// <summary>The UN8a sim sources, comments and strings removed (with <paramref name="measure"/>: also the CF-02 harness, which submits controls as an arm).</summary>
+        internal static IEnumerable<(string, string)> ConflictSources(bool measure = true)
         {
             string root = Path.Combine(UN0RunTests.SimRoot(), "Unified");
-            var files = Directory.GetFiles(Path.Combine(root, "Conflict"), "*.cs", SearchOption.AllDirectories).ToList();
+            var files = Directory.GetFiles(Path.Combine(root, "Conflict"), "*.cs", measure ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly).ToList();
             files.Add(Path.Combine(root, "Interactions", "EffectHandlers.UN8a.cs"));
             files.Add(Path.Combine(root, "UnifiedState.UN8a.cs"));
             files.Add(Path.Combine(root, "Events", "UnifiedEvents.UN8a.cs"));
@@ -521,6 +521,28 @@ namespace God.Runner.Tests
             f.Submit(f.C(Prim.Use, w, T(TargetKind.Npc, b.Id), h)); f.UntilIdle(w);
             foreach (var x in f.Events.OfType<DomainEvent>()) Assert.IsTrue(EventCatalog.TryOf(x.GetType(), out _), x.GetType().Name);
             foreach (var t in types) Assert.IsTrue(f.Events.Any(x => x.GetType() == t), t.Name + " emitted by the trace");
+        }
+
+        // ---------------------------------------------------------------- spec 5.6: gestures carry no engine meaning
+
+        [Test]
+        public void Gestures_Threat_Submission_Protest_NoEngineMeaning()
+        {
+            var f = Pair(23, out var a, out var b);
+            var w = f.Person(2); f.Place(w, NodeAt(f, a.Node, 2, b.Node), 0);
+            int fearB = b.Drives[Drive.Fear], hb = b.Health;
+            foreach (var act in new[] { God.Sim.Comms.GestureAct.Threaten, God.Sim.Comms.GestureAct.Surrender, God.Sim.Comms.GestureAct.Accuse })
+            {
+                Assert.AreEqual(MotorStatus.Accepted, f.Submit(new PrimitiveControl { Control = Prim.Gesture, Actor = a.Id, Target = T(TargetKind.Npc, b.Id), Gesture = (byte)act }));
+                f.UntilIdle(a);
+            }
+            var made = f.Of<God.Sim.Social.GestureMade>().ToList();
+            Assert.AreEqual(3, made.Count, "emitted through the existing messages (who perceived them is the delivery record)");
+            Assert.IsTrue(made.All(m => m.Listeners > 0), "heard or seen by someone");
+            Assert.AreEqual(0, f.Of<StrikeAttempted>().Count() + f.Of<FearFromViolence>().Count(), "a threat is not a strike and frightens no one by rule");
+            Assert.LessOrEqual(b.Drives[Drive.Fear], fearB, "fear only decays");
+            Assert.GreaterOrEqual(b.Health, hb);
+            Assert.IsFalse(f.Of<ControlApplied>().Any(x => x.Actor == b.Id), "no forced answer to a gesture");
         }
 
         // ---------------------------------------------------------------- the headless demonstration (spec 14), mechanical

@@ -1,0 +1,19 @@
+{
+  "scenarioVersion": 1,
+  "name": "unif_conflict",
+  "description": "UN8a conflict slice in the unified game: the conflict effects (strike, equip, treat), witness-local fear and strike memories are on. No brain exists before UN6 and nothing in the engine starts a fight (no faction military, no scripted aggression), so a run of this scenario is expected to show zero strikes: the CF-01 strikes are demonstrated by the fixture tests (UN8aConflictTests, labelled mechanical) and CF-02 by its harness (CF02HarnessTests). Used with --days 2.",
+  "setup": {
+    "factionCount": 6,
+    "human": -1,
+    "population": true,
+    "startNpcsPerFaction": 3,
+    "victory": [ { "kind": "sandbox" } ]
+  },
+  "tuning": {
+    "Unification.Enabled": 1,
+    "Unification.Conflict": 1
+  },
+  "record": { "level": "full" },
+  "stop": { "maxDays": 2 },
+  "checks": [ "invariants", "no-exceptions" ]
+}
