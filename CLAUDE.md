@@ -1,6 +1,6 @@
 # God of the Island (Unity 6000.3.28f1)
 
-Read `docs/UNITY_POC_PLAN.md` first. It is the current plan. The rest of `docs/` describes the older Godot version.
+Current work: the headless artificial-life simulation (owner decisions D11 and D14 in `docs/civdiv/OWNER_DECISION_REGISTER.md`). The only plan in force is `docs/unification/IMPLEMENTATION_CHECKLIST.md`; start or resume a run with `docs/unification/NEXT_RUN_PROMPT.md`. `docs/UNITY_POC_PLAN.md` describes the earlier Stage 1-4 game; older `docs/` describe the Godot version.
 
 Rules that always apply:
 

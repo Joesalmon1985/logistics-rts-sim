@@ -1,3 +1,5 @@
+> **Superseded for current work (28 Nov 2026, owner D11 and D14).** The plan in force is [docs/unification/IMPLEMENTATION_CHECKLIST.md](./unification/IMPLEMENTATION_CHECKLIST.md); decisions in [OWNER_DECISION_REGISTER.md](./civdiv/OWNER_DECISION_REGISTER.md) (D14: heuristic reference brain first, neural training paused). Start or resume a run with [docs/unification/NEXT_RUN_PROMPT.md](./unification/NEXT_RUN_PROMPT.md). This file is kept for history and for the package specs it describes.
+
 # God of the Island: Unity proof of concept plan (24 Nov 2026)
 
 Branch `unity/poc` (from `main` 42cadf0). It replaces the Godot project with a Unity 6000.3.28f1 project. `main` changes only when the owner says so. Nothing is pushed without asking.
