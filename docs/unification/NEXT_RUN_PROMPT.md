@@ -87,8 +87,8 @@ See the end of `docs/stage4/DEV_LOG.md` for detail. Filled in at the end of each
 - Report: `docs/unification/heuristic/HEURISTIC_H0_H3_REPORT.md`, including its "Resume here" section.
 
 **Step 0: integrate the work left running on the evening of 28 Nov.** Two branches were still being worked on when the session ended, so they are NOT in unity/poc:
-- **unity/p1** (`..\wt-lrs-p1`), the R90 world fixes. Committed so far: younger founders, harsher night cold, 4 shelter places, a guaranteed shelter site per raw cluster. Sheep herding may be unfinished. Read its DEV_LOG "P1 record".
-- **unity/p5** (`..\wt-lrs-p5`), minimal combat. A 55-minute attempt at strike damage, death by wound, injury slowing and retreat, and heuristic strike, take and retaliation options. Salvaged from unity/un8a. Read its DEV_LOG "P5 minimal combat record".
+- **unity/p1** (`..\wt-lrs-p1`), the R90 world fixes. Committed so far: younger founders, harsher night cold, 4 shelter places, a guaranteed shelter site per raw cluster. Sheep herding was committed as 61080bf (P1e); check for uncommitted leftovers. Read its DEV_LOG "P1 record".
+- **unity/p5** (`..\wt-lrs-p5`), minimal combat. A 55-minute attempt at strike damage, death by wound, injury slowing and retreat, and heuristic strike, take and retaliation options. Salvaged from unity/un8a. Finished and pushed: 4 commits, 35/35 targeted tests; the full suite has not been run. In the 6x100, 25-day run on seed 900003: 221 strikes, 127 takes, 18 deaths by wound, and 261/600 alive against the no-combat baseline of 272. Open issues: every strike happens in days 1-6, with the cause unknown; the percept does not show what others are holding; Treat and Equip are not registered; retreat may oscillate. Read its DEV_LOG "P5 minimal combat record".
 
 For each branch:
 1. Check `git status` in its worktree. Commit any clean, finished work with a WIP label; leave out half-done work.

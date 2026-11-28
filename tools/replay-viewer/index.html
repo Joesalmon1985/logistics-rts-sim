@@ -105,7 +105,7 @@ $("file").addEventListener("change", function(e){
   box.appendChild(document.createTextNode("Samples: "));
   list.forEach(function(t,i){
     var b = document.createElement("button"), m = t.meta;
-    b.textContent = (m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)";
+    b.textContent = (m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"+((t.events||[]).some(function(e){return e[1]==="strike";})?" combat":"");
     b.onclick = function(){ loadTrace(t, b.textContent); };
     box.appendChild(b); box.appendChild(document.createTextNode(" "));
   });
@@ -289,13 +289,14 @@ draw();
 <script src="samples/trace_heuristic72_long_500004.json.js" onerror="void 0"></script>
 <!-- local only (7 MB, not committed): regenerate with god-train trace --seed 900003 --tribes 6 --persons 100 --days 25 --brain kind:3 --mask 0x437 --designs --every 240 --js -->
 <script src="samples/trace_heuristic600_900003.json.js" onerror="void 0"></script>
+<script src="samples/trace_heuristic600_combat_900003.json.js" onerror="void 0"></script>
 <script>
 // the sample scripts load after the main script, so (re)build the sample buttons and open the first one
 (function(){
   var list = window.REPLAY_TRACES||[], box = document.getElementById("samples"); box.innerHTML = ""; box.style.color = "";
   if(!list.length){ box.textContent = "(no sample scripts found next to the page: use the file picker)"; box.style.color="var(--dim)"; return; }
   box.appendChild(document.createTextNode("Samples: "));
-  list.forEach(function(t){ var b = document.createElement("button"), m = t.meta; b.textContent = (m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"; b.onclick = function(){ loadTrace(t,b.textContent); }; box.appendChild(b); box.appendChild(document.createTextNode(" ")); });
+  list.forEach(function(t){ var b = document.createElement("button"), m = t.meta; b.textContent = (m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"+((t.events||[]).some(function(e){return e[1]==="strike";})?" combat":""); b.onclick = function(){ loadTrace(t,b.textContent); }; box.appendChild(b); box.appendChild(document.createTextNode(" ")); });
   loadTrace(list[list.length-1], "sample");
 })();
 </script>
