@@ -44,5 +44,16 @@ namespace God.Sim.Unified
         public int NeedSleepPermille = 500;
         /// <summary>Thirst health coupling (D9.4 d): from this pressure, health falls by this many micro per day (health is 1,000,000).</summary>
         public int ThirstDamageAt = 900, ThirstLossPerDay = 500000;
+
+        // ---- P1 / R90 (4): night cold (unified only; 0 keeps the legacy population numbers) ----
+        /// <summary>Cold per day at night in the open (legacy 1600 peaks near 400, under the exposure band 800; 3600 peaks near 900).
+        /// A person occupying a shelter place or bedding is covered (cold falls as in a hut, no exposure); the hearth relieves through its row.</summary>
+        public int NightColdOpenPerDay = 3600;
+        /// <summary>Health loss per day (of 1000) while cold is at the pain band in the open, uncovered (legacy 40).</summary>
+        public int ExposureLossPerDay = 400;
+
+        // ---- P1 / R90 (2): shelter sites ----
+        /// <summary>1: world generation guarantees each raw cluster a free node its collection shelter may stand on within its collection radius.</summary>
+        public int GuaranteeShelterSites = 1;
     }
 }

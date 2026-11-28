@@ -319,8 +319,16 @@ namespace God.Sim.Population
             if (a.Asleep) Add(npc, Drive.Fatigue, -PerTick(inHut ? tu.SleepHutPerDay : tu.SleepOpenPerDay, tpd));
             else Add(npc, Drive.Fatigue, PerTick(tu.FatiguePerDay + (working ? tu.FatigueWorkPerDay : 0) + (walking ? tu.FatigueWalkPerDay : 0)
                 + (TimeOf(cal, s.Tick) != TimeOfDay.Day ? tu.FatigueNightPerDay : 0), tpd));
+            // P1 / R90 (4), unified worlds only: night in the open is colder (it reaches the exposure band); a person occupying a
+            // shelter place or bedding (Person.Occupying) is out of the wind: its cold falls as in a hut and it takes no exposure damage. The hearth
+            // and occupancy reliefs stay the catalogue's NeedRelief rows; no reward changes.
+            var u1 = s.Unification != null ? s.Tuning.Unification.UN1 : null;
+            bool covered = u1 != null && u1.NightColdOpenPerDay > 0 && (night || npc.DriveOf(Drive.Cold) >= tu.BandPain) && (s.Unification.PersonOf(npc.Id)?.Occupying ?? 0) != 0; // looked up only when it matters
+            int coldNight = u1 == null || u1.NightColdOpenPerDay <= 0 ? tu.ColdNightPerDay : u1.NightColdOpenPerDay;
+            int exposureLoss = u1 != null && u1.NightColdOpenPerDay > 0 ? u1.ExposureLossPerDay : tu.ExposureLossPerDay;
+            if (covered) inHut = true;
             if (inHut) Add(npc, Drive.Cold, -PerTick(tu.ColdHutFallPerDay, tpd));
-            else if (night) Add(npc, Drive.Cold, PerTick(tu.ColdNightPerDay, tpd));
+            else if (night) Add(npc, Drive.Cold, PerTick(coldNight, tpd));
             else Add(npc, Drive.Cold, -PerTick(tu.ColdDayFallPerDay, tpd));
             Add(npc, Drive.Fear, -PerTick(tu.FearFallPerDay, tpd));
             // pain: the injury, or a decaying extra (a toxic meal), whichever is higher
@@ -341,7 +349,7 @@ namespace God.Sim.Population
             if (loss > 0 && npc.Life != null) loss = loss * Households.HouseholdHooks.StarvePermille(s, npc) / 1000; // M4: children and elders take 1.5x
             if (!inHut && npc.DriveOf(Drive.Cold) >= tu.BandPain)
             {
-                int ex = PerTick(tu.ExposureLossPerDay, tpd);
+                int ex = PerTick(exposureLoss, tpd);
                 if (ex > loss) cause = DeathCause.Exposure;
                 loss += ex;
             }

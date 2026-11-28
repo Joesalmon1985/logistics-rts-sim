@@ -1764,3 +1764,38 @@ From unity/poc `6937a66` (D14). Report `docs/unification/heuristic/HEURISTIC_H0_
 - Viewer sample `tools/replay-viewer/samples/trace_heuristic_900002.json` (kind:3, 12p, 10d): all alive, 7 sites placed, 6 buildings done, 18 deposits.
 - R90 records the lead defaults for the heuristic world-balance findings; the owner may override.
 - Next run: `docs/unification/NEXT_RUN_PROMPT.md` (State at hand-over).
+
+## P1 record (branch unity/p1, R90 world-balance defaults)
+
+From unity/poc `3cf627f`. Unified mode only; legacy worlds take none of the new numbers (no unification state, no catalogue). Summaries after each sub-step: `docs/unification/heuristic/p1/P1_BEFORE_AFTER.json`. Heuristic 12p (1 tribe), validation seeds 500001-500005, 30 days, mask 0x437 (`god-train heuristic --seeds 500001-500005 --days 30`). Mechanical/reference evidence, nothing learned.
+
+- **(a) Younger founders** (`b748b4d`): `UN5.YoungFounders` 1, adult founders 1000-1050 milli-years, no elders (`FounderElderPermille` 0); child share and calendar unchanged (life speed unchanged). Limit: base maximum age 3500 +- lifespan with 10-day years means even the youngest adults reach old age near day 25-35, so some founders still die of old age in 30 days (10 of 60).
+- **(b) Night cold** (`8ba30ab`): `UN1.NightColdOpenPerDay` 3600 (legacy 1600, peak ~400 < band 800; now ~900) and `UN1.ExposureLossPerDay` 400 (legacy 40). A person occupying a shelter place or bedding (`Person.Occupying`) is covered: cold falls as in a hut, no exposure damage. The hearth keeps its catalogue relief. No reward change.
+- **(c) L1 places 4** (`b270798`): the six L1 collection shelters 2 -> 4 sleeping places (catalogue.json + UaContent, regenerated). CatalogueHash `23b9f4c3...bedb70` -> `09c9bb58...1c2690`.
+- **(d) Shelter sites** (`a8716f3`): `UN1.GuaranteeShelterSites` 1. After raw nodes are placed, each raw cluster gets a free node its collector's rule accepts within the collection radius; if every candidate holds a water point, the nearest one's point is removed (salt first, ties to lowest node, no draws). `Sites.SiteStatus` = actor-free part of `Sites.Legal`.
+- **(e) Sheep herded** (`61080bf`): new effect kind `Herd` 21 (catalogue convention; Spec/Audits allow 1-21). OBJ-042's row `collect` (CollectRaw) became `herd` (Herd Sheep 1 BLD-052, 120 ticks, EmptyHand). Physics: `UnifiedGoods.Led(w)` (a ware whose object has a Herd row) fits the carry when the hands are empty, one animal at a time; weight 10 unchanged and still fills the carry (both hands on the lead); it moves with the person and is deposited by the normal Deposit row. Heuristic: `WareMeans.Led`, `FreeHands` (deposit or set down to take a lead), collect goal accepts Herd/free-hands steps. CatalogueHash -> `7e053aae52adbcfdfc0579301007a5fc88e49a07cd4877e8662aab9944c4f21b`. Found: the earlier "no sheep even at carry 10" cause was the collect goal accepting only `CollectRaw` steps (it also rejects make-room steps).
+- V1-V3: artifacts check `Catalogue.WorkbookSha` (unchanged), so they still load; `BrainInput` maps Herd rows like CollectRaw so their inputs are unchanged. Nothing marked historical, nothing retrained.
+
+| 12p x 5 seeds x 30 days | before | a | b | c | d | e |
+|---|---|---|---|---|---|---|
+| alive at end | 0.033 | 0.833 | 0.767 | 0.783 | 0.800 | 0.817 |
+| deaths | oldage 58 | oldage 10 | oldage 10, starv 3, exposure 1 | oldage 10, starv 3 | oldage 10, starv 2 | oldage 10, starv 1 |
+| shelters completed | 25 | 25 | 19 | 19 | 23 | 30 |
+| fisher's / clay / shepherd's | 0/0/2 | 0/0/2 | 0/0/2 | 0/0/2 | 2/1/3 | 2/1/9 |
+| collected Log/Stone/Hay | 55/50/36 | 55/50/36 | 50/31/33 | 45/41/39 | 42/40/40 | 47/35/37 |
+| collected Fish/Clay/Sheep | 0/0/0 | 0/0/0 | 0/0/0 | 0/0/0 | 5/5/0 | 8/10/10 |
+| sheep attempts (Herd submitted) | 0 (88 "impossible") | 0 | 0 | 0 | 0 | 11 |
+| Occupied refusals | 1,037 | 1,484 | 1,477 | 308 | 307 | 344 |
+| peak Warmth | 398 | 398 | 898 | 898 | 898 | 898 |
+| sleeps in shelter | 1,104 | 1,265 | 1,309 | 2,253 | 2,920 | 3,482 |
+
+All six raw wares are now collected and deposited (H3 shown on these seeds; deposited equals collected for every ware in e).
+
+Tests (after the fix-up commit): `check-game-compile.ps1` 0 errors; God.Runner.Tests targeted (UN0/UN1/S1World/S2World/HeuristicBrain/Neutral/P1WorldBalance/Catalogue_/DemogConception) 69/69 before the fix-up, P1/HeuristicBrain/Catalogue_ 27/27 after it; God.Sim.Tests UN0+UN1 44/45: **`World_Scale_NoAllPairs` fails its per-tick budget (0.51-0.54 ms against < 0.5 ms for 1,200 persons)**, not compared against the 3cf627f baseline (no time). The fix-up commit also bounds the shelter-site search to the radius (world generation had failed its 200 ms budget: 961 ms), uses `RawNodeById`, and updates three UN0/UN1 assertions (kind 21 is no longer reserved; wetland/coast nodes may be cleared of water for a shelter site). The full suite was not run.
+
+### Resume here (P1)
+- First: `World_Scale_NoAllPairs` per-tick budget. Measure at 3cf627f on the same machine; if P1b's cover lookup (`PersonOf` per person per tick in `PopulationSystem.Body`, now only at night or in the pain band) is the cost, cache `Occupying` on the Npc or skip the lookup by day.
+- Lead: run the full suite (`dotnet test DotNet -c Release`) and the held-out 900001-900020 heuristic run once; merge unity/p1.
+- (a) remains partial for full 30-day survival: owner/lead choice between founders as near-adult youths (e.g. 900-1000) or a longer `MaxAgeBaseMilli` in unified mode (life speed itself unchanged).
+- Tune collection share and store capacity (R90.7) and the unified motor's catalogue weights (R90.6): not done here.
+- Then P2 (scarcity and storage).

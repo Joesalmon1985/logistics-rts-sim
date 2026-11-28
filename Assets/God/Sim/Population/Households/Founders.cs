@@ -24,6 +24,7 @@ namespace God.Sim.Population.Households
             var cal = SimCalendar.Of(s);
             var gt = s.Tuning.Genetics;
             if (ft.Generator == 1) { foreach (var f in s.Setup.Factions) Established(s, f); return; }
+            var young = Unified.Unified.Requested(s.Tuning) && s.Tuning.Unification.UN5.YoungFounders != 0 ? s.Tuning.Unification.UN5 : null;
             foreach (var npc in p.Npcs)
             {
                 if (!npc.Founder || !Bodies.IsPerson(npc)) continue;
@@ -33,7 +34,14 @@ namespace God.Sim.Population.Households
                 var mix = s.Rng.Fork("founder-mix", npc.Id);
                 int u = mix.NextInt(1000);
                 int age;
-                if (u < ft.ChildPermille) age = mix.NextRange(ft.ChildMinMilli, ft.ChildMaxMilli + 1);
+                if (young != null)
+                {
+                    // P1 / R90 (3), unified worlds only: younger founders (same draws, other ranges; legacy keeps the branch below)
+                    if (u < ft.ChildPermille) age = mix.NextRange(ft.ChildMinMilli, ft.ChildMaxMilli + 1);
+                    else if (u < ft.ChildPermille + young.FounderElderPermille) age = mix.NextRange(3000, 3301);
+                    else age = mix.NextRange(young.FounderAgeMinMilli, young.FounderAgeMaxMilli + 1);
+                }
+                else if (u < ft.ChildPermille) age = mix.NextRange(ft.ChildMinMilli, ft.ChildMaxMilli + 1);
                 else if (u < ft.ChildPermille + ft.ElderPermille) age = mix.NextRange(3000, 3301);
                 else age = mix.NextRange(ft.AgeMinMilli, ft.AgeMaxMilli + 1);
                 npc.Mind.Kin = new KinMind();

@@ -126,7 +126,7 @@ namespace God.Catalogue
                           + "; buildings: UA " + doc.Buildings.Count(x => x.Stage == "UA-initial") + ", UB " + doc.Buildings.Count(x => x.Stage == "UB") + ", Later " + doc.Buildings.Count(x => x.Stage == "Later"));
             r.Summary.Add("active definitions: " + Rows.ActiveObjects(doc).Count() + " objects, " + Rows.ActiveBuildings(doc).Count() + " buildings, "
                           + Rows.ActiveBuildings(doc).Sum(b => b.Def.Recipes.Count) + " recipes, " + (Rows.ActiveObjects(doc).Sum(x => x.Def.Interactions.Count) + Rows.ActiveBuildings(doc).Sum(b => b.Def.Interactions.Count)) + " interaction rows");
-            r.Summary.Add("audits: counts, manifest join, ids and aliases, effects (kinds 1-20, slots 0-3, args), no ownership wording, UA closure, cycles (" + cycles.Count + " found), reachability (" + order.Count + " steps), need relief");
+            r.Summary.Add("audits: counts, manifest join, ids and aliases, effects (kinds 1-21, slots 0-3, args), no ownership wording, UA closure, cycles (" + cycles.Count + " found), reachability (" + order.Count + " steps), need relief");
             return r;
         }
     }

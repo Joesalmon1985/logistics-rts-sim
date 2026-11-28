@@ -189,14 +189,15 @@ namespace God.Sim.Tests
             foreach (int h in nodesOf.Keys.OrderBy(x => x))
             {
                 var type = u.HexKinds[h]; var nodes = nodesOf[h];
-                if (type == HexType.Wetland) foreach (int v in nodes) Assert.IsTrue(fresh.Contains(v), "wetland node fresh");
+                // P1 / R90.2: a wetland node may be cleared of its water point to leave a clay gatherer's site (no forage or raw node on it)
+                if (type == HexType.Wetland) foreach (int v in nodes) Assert.IsTrue(fresh.Contains(v) || (!u.RawNodes.Any(r => r.Node == v) && !u.ForagePlaces.Any(f => f.Node == v)), "wetland node fresh");
                 else if (type == HexType.Forest || type == HexType.Mountain || type == HexType.Pastures || type == HexType.Fields) { Assert.AreEqual(1, nodes.Count(fresh.Contains), "exactly one spring in " + type + " hex " + h); springs++; }
                 else if (type == HexType.Desert) Assert.AreEqual(0, nodes.Count(fresh.Contains), "no fresh water on a desert hex");
             }
             Assert.Greater(springs, 0);
             foreach (var w in u.WaterPoints.Where(w => !w.Fresh)) Assert.IsTrue(UnifiedBoard.IsCoast(g, w.Node), "salt water on a coast node only");
             for (int v = 0; v < g.Count; v++)
-                if (UnifiedBoard.IsCoast(g, v) && u.HexKinds[g.HexOf(v)] != HexType.Wetland) Assert.IsNotNull(World.WaterAt(u, v), "every coast node carries water (salt unless wetland)");
+                if (UnifiedBoard.IsCoast(g, v) && u.HexKinds[g.HexOf(v)] != HexType.Wetland) Assert.IsTrue(World.WaterAt(u, v) != null || (!u.RawNodes.Any(r => r.Node == v) && !u.ForagePlaces.Any(f => f.Node == v)), "every coast node carries water (salt unless wetland), except one cleared for a shelter site (P1 / R90.2)");
             var n = Person(s);
             var salt = u.WaterPoints.First(w => !w.Fresh); var spring = u.WaterPoints.First(w => w.Fresh);
             var up = u.PersonOf(n.Id);
