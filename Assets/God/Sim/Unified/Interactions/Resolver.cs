@@ -209,7 +209,8 @@ namespace God.Sim.Unified
     /// </summary>
     public sealed class InteractionBook
     {
-        public static readonly InteractionBook Default = new InteractionBook(Catalogue.Objects, Catalogue.Buildings);
+        // UN8a (flagged additive hunk): the bodily rows the catalogue has no object for (the empty-hand strike, ConflictRows).
+        public static readonly InteractionBook Default = new InteractionBook(Catalogue.Objects, Catalogue.Buildings, ConflictRows.BodyRows());
 
         private readonly ReadOnlyArray<ObjectDef> _objects;   // by CatId
         private readonly ReadOnlyArray<ObjectDef> _byWare;    // by ware (first CatId of a ware wins)
