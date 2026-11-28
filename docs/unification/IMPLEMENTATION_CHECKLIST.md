@@ -26,6 +26,15 @@ The only plan in force. Decisions: `docs/civdiv/OWNER_DECISION_REGISTER.md` (D9,
 - [ ] Owner: input map 3 (percept-only construction inputs, 12 reused empty positions); designs known at tick 0 (UN5 rule); mask 0x033; V3 label; ES fitness for construction stages
 - [ ] UN4-b (upgrades, destruction, save/load, scale) and the T5 interruption fixture run
 
+## Seven-day sequence (D16; controls the order below)
+- [ ] S1 Viable world, all six raw chains (P1, H3)
+- [ ] S2 Manufacturing and recipe planning, useful objects and buildings, upgrades; planner subgoals and persistent multi-step intentions (P4, H4-H6)
+- [ ] S3 Families, housing, generations (P3, H13); save/load and hashing of minds
+- [ ] S4 Communication, exchange, promises, deception, sharing, contested goods, specialisation, informal communities (H7-H10, H12, H14)
+- [ ] S5 Competition, disputes, combat, retaliation, kin protection, collective defence (P5, H11; minimal combat on `unity/p5`)
+- [ ] S6 Communities, new settlements, scale 600-1,200 (P6, H15); scarcity (P2) wherever it is needed earlier
+- [ ] S7 Integration, long runs, behavioural analysis, life histories, demonstration recording (P7)
+
 ## Heuristic reference brain (D14; current priority)
 Same percept, 12 controls and physics as the neural brains (`Brain.Kind` heuristic). Per-individual utility + bounded backward planning over catalogue data; no per-object code, no central coordinator.
 - [x] H0 brain seam, knowledge/memory/intention state, personality parameters; generic catalogue planner (outcome -> object -> recipe/building -> materials/facility -> interactions) (branch `unity/h1`: `Brain.Kind` 3 `HeuristicPolicy`, `CatalogueMeans`, `MixedPolicy`; `docs/unification/heuristic/HEURISTIC_H0_H3_REPORT.md`)

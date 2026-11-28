@@ -11,7 +11,7 @@ reasonable defaults.
 
 Read, in this order, and nothing else up front:
 1. CLAUDE.md (repo rules).
-2. docs/civdiv/OWNER_DECISION_REGISTER.md: D9, D11-D15. D14 and D15
+2. docs/civdiv/OWNER_DECISION_REGISTER.md: D9, D11-D16. D14, D15 and D16
    control.
 3. docs/unification/IMPLEMENTATION_CHECKLIST.md: the only plan in force.
    Tick it as you go; never write new planning documents.
@@ -31,7 +31,8 @@ controls and Motor.Submit/Motor.Legal as the neural brains. No oracle, no
 central coordinator, no build orders, no professions, and no per-object
 decision code. D15: the world must make goods -> buildings -> housing ->
 children -> numbers -> power -> territory pay off physically. Work through
-checklist P1-P7, which carry H3-H15 in D15 order. Prove each before
+checklist stages S1-S7 (D16), which carry P1-P7 and H3-H15. Goal: a functioning artificial society;
+ cooperation before territorial warfare; every need a motivation. Prove each before
 substantially extending the next. Next milestone: 72 heuristic NPCs on a
 headless island for multiple generations, with a productive economy and
 communities of their own. Log world-balance findings, such as impossible
@@ -95,7 +96,7 @@ For each branch:
 3. Run the full suite once, then push.
 4. Record six-tribes-of-100 traces, without and with combat, for the owner.
 
-After step 0, work in this order: finish P1, then P3 births, then the rest of P5 combat (equip, treat, fear, numbers), then P2, P4, P6 and P7. The owner wants to see tribes fight and dominate neighbours soon after births exist.
+After step 0, follow D16's seven-stage sequence, the checklist's S1-S7: viable world (finish P1); manufacturing and recipe planning, with planner subgoals; families and generations, plus save/load of minds; exchange, cooperation and specialisation; then competition and combat (expand unity/p5); then communities and scale; then integration and demonstrations. Cooperation comes before territorial warfare. All twelve needs are motivations; growth and conquest are possible outcomes, not goals.
 
 **Then:**
 1. Apply the R90 world-balance defaults (unified mode only; legacy pins unchanged):
@@ -107,7 +108,7 @@ After step 0, work in this order: finish P1, then P3 births, then the rest of P5
 2. Find why the planner never attempts sheep.
 3. Raise the collection share through utility and data.
 4. Prove H3 for all six raw goods (12 and 72 persons, 20 seeds, 30+ days).
-5. Then follow D15 in the order given in step 0: P3, P5, P2, P4, P6, P7. Prove each step in the report and in a viewer sample before starting the next.
+5. Then follow D16 stages S2-S7 (checklist). Prove each step in the report and in a viewer sample before starting the next.
    - **P2:** forage regrows at a finite rate, with a lean season and spoilage, so stores and cooking matter.
    - **P3:** dwellings with sleeping places. Conception and infant survival depend on condition and housing.
    - **P4:** tools, cooking, bedding and a buildable workstation (H4–H6), through the same planner.
