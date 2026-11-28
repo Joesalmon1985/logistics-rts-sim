@@ -151,7 +151,7 @@ namespace God.Sim.Unified
             for (int i = 0; i < o.Interactions.Count; i++)
             {
                 var r = o.Interactions[i];
-                if (r.TargetKind == TargetKind.RawNode && r.Effects.Count > 0 && r.Effects[0].Kind == EffectKind.CollectRaw) return r.Effects[0].C;
+                if (r.TargetKind == TargetKind.RawNode && r.Effects.Count > 0 && (r.Effects[0].Kind == EffectKind.CollectRaw || r.Effects[0].Kind == EffectKind.Herd)) return r.Effects[0].C;
             }
             return 0;
         }

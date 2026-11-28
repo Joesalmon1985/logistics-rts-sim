@@ -25,6 +25,8 @@ namespace God.Sim.Unified
         public Ware Ware;
         public int Units;
         public EffectKind Effect;
+        /// <summary>P1 / R90.1: a Herd row (planned as a raw collection; the animal is led with empty hands, its weight is not carried).</summary>
+        public bool Led;
         public TargetKind Kind;
         public ushort Cat;
         public InteractionDef Row;
@@ -67,6 +69,8 @@ namespace God.Sim.Unified
         public readonly List<DesignMeans> Designs = new List<DesignMeans>();
         /// <summary>Every ware a CollectRaw row produces (the raw wares), in catalogue order.</summary>
         public readonly List<Ware> RawWares = new List<Ware>();
+        /// <summary>P1 / R90.1: raw wares that are led (Herd rows), not carried.</summary>
+        public readonly List<Ware> LedWares = new List<Ware>();
         /// <summary>Every ware with nutrition that a Forage row produces (forage foods), in catalogue order.</summary>
         public readonly List<Ware> ForageFoods = new List<Ware>();
         /// <summary>The fresh-water catalogue object (the row set USE on any water point resolves to).</summary>
@@ -133,10 +137,13 @@ namespace God.Sim.Unified
                     if (o != null && o.Nutrition > 0 && !ForageFoods.Contains((Ware)e0.A)) ForageFoods.Add((Ware)e0.A);
                     break;
                 case EffectKind.CollectRaw:
+                case EffectKind.Herd:
                     if (r.Source != SourceReq.EmptyHand) break; // tool rows only shorten the same collection
                     var bd = Catalogue.Building((ushort)e0.C);
                     int radius = bd != null && bd.Levels.Count > 0 ? bd.Levels[0].CollectRadius : 0;
-                    Add(new WareMeans { Ware = (Ware)e0.A, Units = e0.B > 0 ? e0.B : 1, Effect = EffectKind.CollectRaw, Kind = r.TargetKind, Cat = owner, Row = r, NeedsBuilding = (ushort)e0.C, Radius = radius });
+                    bool led = e0.Kind == EffectKind.Herd;
+                    Add(new WareMeans { Ware = (Ware)e0.A, Units = e0.B > 0 ? e0.B : 1, Effect = EffectKind.CollectRaw, Led = led, Kind = r.TargetKind, Cat = owner, Row = r, NeedsBuilding = (ushort)e0.C, Radius = radius });
+                    if (led && !LedWares.Contains((Ware)e0.A)) LedWares.Add((Ware)e0.A);
                     if (!RawWares.Contains((Ware)e0.A)) RawWares.Add((Ware)e0.A);
                     break;
             }

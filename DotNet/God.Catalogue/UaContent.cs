@@ -56,7 +56,7 @@ namespace God.Catalogue
             d["OBJ-024"] = O("Log", 3, 0, "raw", Collect("OBJ-024", "Log", 60, "BLD-005"),
                 I("collect-tool", "RawNode", "OBJ-024", 1, "Tool", "OBJ-069", 1, 60, E("CollectRaw", "Log", 1, "BLD-005")));
             d["OBJ-041"] = O("Clay", 3, 0, "raw", Collect("OBJ-041", "Clay", 60, "BLD-051"));
-            d["OBJ-042"] = O("Sheep", 10, 0, "raw", Collect("OBJ-042", "Sheep", 120, "BLD-052"));
+            d["OBJ-042"] = O("Sheep", 10, 0, "raw", I("herd", "RawNode", "OBJ-042", 1, "EmptyHand", null, 1, 120, E("Herd", "Sheep", 1, "BLD-052"))); // P1 / R90.1: herded, not carried
             d["OBJ-043"] = O("Hay", 1, 0, "raw", Collect("OBJ-043", "Hay", 60, "BLD-053"));
             // water: a fresh-water point (natural or well); drink and wash are separate slots (E, G3)
             d["OBJ-039"] = O("Water", 1, 0, "water",

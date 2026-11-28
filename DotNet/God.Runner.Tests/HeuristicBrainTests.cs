@@ -56,8 +56,8 @@ namespace God.Runner.Tests
             Assert.That(r.Collected.Count, Is.GreaterThanOrEqualTo(2));
             Assert.That(r.Deposited.Values.Sum(), Is.GreaterThan(0));
             Assert.That(r.Drinks, Is.GreaterThan(0));
-            // the known balance finding: sheep cannot be carried
-            Assert.That(r.Findings.Keys.Any(k => k.Contains("Sheep") && k.Contains("carries")), Is.True);
+            // P1 / R90.1: sheep are herded (a Herd row), so the old "sheep cannot be carried" finding is gone
+            Assert.That(r.Findings.Keys.Any(k => k.Contains("Sheep") && k.Contains("impossible")), Is.False);
         }
 
         [Test]

@@ -299,7 +299,7 @@ namespace God.Runner.Tests
                 foreach (var rec in b.Recipes) { Assert.AreEqual(b.CatId, rec.Station); Assert.IsTrue(Cat.Recipes.Contains(rec) || Cat.Recipes.Any(x => x.Id == rec.Id)); Assert.Greater(rec.LabourTicks, 0); }
             }
             Assert.IsNull(Cat.Object(1012 + 500)); Assert.IsNull(Cat.Building(2999));
-            // every row: a valid target kind, source requirement, slot 0-3, effect kinds 1-20 only, args within the int16 range
+            // every row: a valid target kind, source requirement, slot 0-3, effect kinds 1-21 only (Herd 21: P1 / R90.1), args within the int16 range
             int rows = 0;
             foreach (var (who, row) in all)
             {
@@ -310,8 +310,8 @@ namespace God.Runner.Tests
                 Assert.Greater(row.Effects.Count, 0, who);
                 foreach (var e in row.Effects)
                 {
-                    Assert.IsTrue(Enum.IsDefined(typeof(EffectKind), e.Kind) && e.Kind >= EffectKind.Forage && e.Kind <= EffectKind.Play, who + " " + e.Kind);
-                    Assert.That((int)e.Kind, Is.InRange(1, 20));
+                    Assert.IsTrue(Enum.IsDefined(typeof(EffectKind), e.Kind) && e.Kind >= EffectKind.Forage && e.Kind <= EffectKind.Herd, who + " " + e.Kind);
+                    Assert.That((int)e.Kind, Is.InRange(1, 21));
                 }
                 if (row.Source == SourceReq.Ware) Assert.IsTrue(Enum.IsDefined(typeof(Ware), (Ware)row.SourceArg), who);
                 if (row.Source == SourceReq.Tool) { var tool = Cat.Object((ushort)row.SourceArg); Assert.IsNotNull(tool, who); Assert.IsTrue(tool.ToolMultiplier.Count > 0 || tool.StrikeAttack > 0, who); }

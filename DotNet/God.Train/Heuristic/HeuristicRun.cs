@@ -120,7 +120,11 @@ namespace God.Train.Heuristic
                 {
                     switch (e)
                     {
-                        case ControlFailed f when idset.Contains(f.Actor): Inc(res.Refused, f.Control + ":" + f.Status); per[f.Actor].Refused++; break;
+                        case ControlFailed f when idset.Contains(f.Actor):
+                            Inc(res.Refused, f.Control + ":" + f.Status); per[f.Actor].Refused++;
+                            // P1: refusals while leading a sheep (herding diagnostics)
+                            { var fn = s.Population.Find(f.Actor); if (fn != null && fn.Carry.Any(l => !l.Empty && l.Ware == Ware.Sheep)) Inc(res.Refused, "leading sheep " + f.Control + ":" + f.Status); }
+                            break;
                         case WaterUsed w when idset.Contains(w.Actor): res.Drinks++; Inc(res.Interactions, "DrinkWash"); break;
                         case ForageCollected fc when idset.Contains(fc.Actor): res.Forages++; Inc(res.Interactions, "Forage"); break;
                         case Slept sl when idset.Contains(sl.Npc) && !sl.Woke:

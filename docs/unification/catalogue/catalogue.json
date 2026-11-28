@@ -49,6 +49,10 @@
       "text": "A ware, B units, C the CatId of the collection building that must stand within its radius of the node; a Tool source only shortens Ticks by ToolMultiplier"
     },
     {
+      "key": "Herd",
+      "text": "P1 / R90.1: A live ware, B units, C the collection building as CollectRaw; the animal follows the person on a lead (held, not carried: its weight does not count against the carry strength); hands must be empty"
+    },
+    {
       "key": "Deposit",
       "text": "A ware (0 any), B capacity override of the target container (0 = the building's storage bin)"
     },
@@ -1785,7 +1789,7 @@
         "toolMultipliers": [],
         "interactions": [
           {
-            "name": "collect",
+            "name": "herd",
             "target": "RawNode",
             "targetCat": "OBJ-042",
             "slot": 1,
@@ -1794,7 +1798,7 @@
             "ticks": 120,
             "effects": [
               {
-                "kind": "CollectRaw",
+                "kind": "Herd",
                 "a": "Sheep",
                 "b": 1,
                 "c": "BLD-052"

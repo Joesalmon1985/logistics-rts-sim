@@ -105,7 +105,7 @@ namespace God.Catalogue
                 foreach (var f in i.Effects)
                 {
                     int k = Spec.KindId(f.Kind);
-                    if (k < 1 || k > 20) { e.Add(at + ": effect kind " + f.Kind + " outside 1-20"); continue; }
+                    if (k < 1 || k > 21) { e.Add(at + ": effect kind " + f.Kind + " outside 1-21"); continue; }
                     var spec = Spec.ArgTypes(f.Kind);
                     var args = new[] { f.A, f.B, f.C };
                     for (int a = 0; a < 3; a++)

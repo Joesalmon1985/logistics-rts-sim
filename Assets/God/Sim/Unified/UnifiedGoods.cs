@@ -10,6 +10,24 @@ namespace God.Sim.Unified
     /// </summary>
     public static class UnifiedGoods
     {
+        private static bool[] _led;
+
+        /// <summary>P1 / R90.1: a ware led on a lead (its catalogue object has a Herd row): it walks beside the person, so the person
+        /// needs empty hands to take it, not the strength to carry its weight (the weight is unchanged and still fills the carry).</summary>
+        public static bool Led(Ware w)
+        {
+            if (_led == null)
+            {
+                var a = new bool[256];
+                foreach (var o in Catalogue.Objects)
+                    foreach (var r in o.Interactions)
+                        if (r.Effects.Count > 0 && r.Effects[0].Kind == EffectKind.Herd && (int)o.Ware >= 0 && (int)o.Ware < a.Length) a[(int)o.Ware] = true;
+                _led = a;
+            }
+            int i = (int)w;
+            return i >= 0 && i < _led.Length && _led[i];
+        }
+
         /// <summary>The merge rule of unified mode: same ware, spoil day and uses, and not a unique ware. Owner and provenance never block a merge.</summary>
         public static bool Mergeable(in ItemLot a, in ItemLot b) =>
             !a.Empty && a.Ware == b.Ware && a.SpoilDay == b.SpoilDay && a.Uses == b.Uses && !Wares.IsUnique(b.Ware);

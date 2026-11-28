@@ -15,6 +15,7 @@ namespace God.Sim.Unified
             r.Register(EffectKind.Eat, new EatHandler());
             r.Register(EffectKind.NeedRelief, new NeedReliefHandler());
             r.Register(EffectKind.CollectRaw, new CollectRawHandler());
+            r.Register(EffectKind.Herd, new CollectRawHandler { Lead = true });
             r.Register(EffectKind.Deposit, new DepositHandler());
             r.Register(EffectKind.Install, new InstallHandler());
             r.Register(EffectKind.Occupy, new OccupyHandler());
@@ -139,9 +140,13 @@ namespace God.Sim.Unified
     /// </summary>
     public sealed class CollectRawHandler : IEffectHandler
     {
+        /// <summary>P1 / R90.1 (Herd 21): the animal follows on a lead in the person's hand: the hands must be empty and one animal is
+        /// led at a time; its weight is unchanged but does not count against the carry strength (it walks). Otherwise as CollectRaw.</summary>
+        public bool Lead;
+
         static int UnitsOf(in EffectCall c) => c.Effect.B > 0 ? c.Effect.B : 1;
 
-        private static MotorStatus Check(GodState s, in EffectCall c, out Npc npc, out RawNode raw, out Building at)
+        private MotorStatus Check(GodState s, in EffectCall c, out Npc npc, out RawNode raw, out Building at)
         {
             npc = PhysFx.Actor(s, in c); raw = null; at = null;
             if (npc == null) return MotorStatus.Dead;
@@ -154,7 +159,8 @@ namespace God.Sim.Unified
             int units = UnitsOf(in c);
             var st = CollectionGate.Find(s, raw, (ushort)c.Effect.C, units, out at);
             if (st != MotorStatus.Accepted) return st;
-            if (PopulationModule.Room(s, npc, (Ware)raw.Ware) < units) return MotorStatus.NoRoom;
+            if (Lead) { foreach (var l in npc.Carry) if (!l.Empty) return MotorStatus.NoRoom; if (units != 1) return MotorStatus.Invalid; }
+            else if (PopulationModule.Room(s, npc, (Ware)raw.Ware) < units) return MotorStatus.NoRoom;
             if (raw.Stock < units) return MotorStatus.NotEnough;
             return MotorStatus.Accepted;
         }

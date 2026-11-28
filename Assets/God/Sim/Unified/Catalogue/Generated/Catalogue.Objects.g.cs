@@ -61,7 +61,7 @@ namespace God.Sim.Unified
                     new InteractionDef[]
                     {
                         new InteractionDef(TargetKind.RawNode, 1042, 1, SourceReq.EmptyHand, 0, 1, 120,
-                            new EffectDef(EffectKind.CollectRaw, (short)Ware.Sheep, (short)1, (short)2052))
+                            new EffectDef(EffectKind.Herd, (short)Ware.Sheep, (short)1, (short)2052))
                     }),
                 // OBJ-043 Hay
                 new ObjectDef(1043, Ware.Hay, false, 1, 0, 0, 0,

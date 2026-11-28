@@ -133,5 +133,51 @@ namespace God.Runner.Tests
             }
             return missing;
         }
+
+        [Test]
+        public void P1e_Sheep_AreHerded_ByAUseRow_WeightUnchanged()
+        {
+            var sheep = God.Sim.Unified.Catalogue.OfWare(Ware.Sheep);
+            Assert.That(sheep.Weight, Is.EqualTo(10), "weight unchanged");
+            Assert.That(sheep.Interactions.Count(r => r.Effects.Count > 0 && r.Effects[0].Kind == EffectKind.Herd), Is.EqualTo(1));
+            Assert.That(new SimTuning().Population.CarryWeight, Is.LessThan(sheep.Weight), "a person still cannot carry a sheep");
+            // the means table plans sheep as led, and the planner no longer calls sheep impossible
+            var means = new CatalogueMeans();
+            Assert.That(means.LedWares, Does.Contain(Ware.Sheep));
+            Assert.That(means.Producers(Ware.Sheep).Any(p => p.Led), Is.True);
+            var r = God.Train.Heuristic.HeuristicRun.Run(new God.Train.Heuristic.HRunSpec { Seed = 500001, Days = 3 });
+            Assert.That(r.Findings.Keys.Any(k => k.Contains("Sheep") && k.Contains("impossible")), Is.False);
+        }
+
+        [Test]
+        public void P1e_Herd_LeadsOneSheep_WithEmptyHands_ItFollows_AndIsDeposited()
+        {
+            var sim = Unified(500002);
+            var s = sim.State; var u = s.Unification; var g = s.Territory.Grid;
+            var raw = u.RawNodes.First(x => x.Ware == (short)Ware.Sheep);
+            int site = -1;
+            for (int n = 0; n < g.Count && site < 0; n++) if (g.Distance(raw.Node, n) <= 2 && n != raw.Node && Sites.SiteStatus(s, 2052, n) == MotorStatus.Accepted) site = n;
+            Assert.That(site, Is.GreaterThanOrEqualTo(0));
+            var shelter = Buildings.Create(s, null, 2052, 1, site, 0, 0, new System.Collections.Generic.List<Contribution>(), s.Tick);
+            var n0 = s.Population.Npcs.First(x => x.Alive && Bodies.IsPerson(x) && x.Stage == LifeStage.Adult);
+            var row = God.Sim.Unified.Catalogue.OfWare(Ware.Sheep).Interactions.First(x => x.Effects[0].Kind == EffectKind.Herd);
+            n0.Node = raw.Node; raw.Stock = 2;
+            var h = new CollectRawHandler { Lead = true };
+            var call = new EffectCall { Actor = n0.Id, Row = row, Effect = row.Effects[0], Target = new TargetRef { Kind = God.Sim.Unified.TargetKind.RawNode, Id = raw.Id }, Origin = ControlOrigin.Policy };
+            bool emptyHands = n0.Carry.All(l => l.Empty);
+            var st = h.Validate(s, in call);
+            if (!emptyHands) Assert.That(st, Is.EqualTo(MotorStatus.NoRoom), "a lead needs empty hands");
+            foreach (var l in n0.Carry.Where(l => !l.Empty).ToList()) Goods.Consume(s, null, Holder.Carry(n0.Id), l.Id, l.Count, ConsumeReason.Eaten, n0.Id);
+            Assert.That(h.Validate(s, in call), Is.EqualTo(MotorStatus.Accepted), "empty hands: the sheep can be led although it weighs more than the carry strength");
+            Assert.That(h.Apply(s, new EventBuffer(), in call), Is.EqualTo(MotorStatus.Accepted));
+            var led = n0.Carry.Single(l => !l.Empty);
+            Assert.That(led.Ware, Is.EqualTo(Ware.Sheep));
+            Assert.That(h.Validate(s, in call), Is.EqualTo(MotorStatus.NoRoom), "one animal on the lead at a time");
+            // it follows: the lot is held by the person wherever it walks; the shelter's deposit row takes it
+            n0.Node = shelter.Node;
+            var dep = God.Sim.Unified.Catalogue.Building(2052).Interactions.First(x => x.Effects[0].Kind == EffectKind.Deposit);
+            var dc = new EffectCall { Actor = n0.Id, Row = dep, Effect = dep.Effects[0], Target = new TargetRef { Kind = God.Sim.Unified.TargetKind.Building, Id = shelter.Id }, SourceLot = led.Id, Origin = ControlOrigin.Policy };
+            Assert.That(EffectRegistry.Validate(s, in dc), Is.EqualTo(MotorStatus.Accepted));
+        }
     }
 }
