@@ -1,0 +1,245 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Reflection;
+using System.Text;
+using God.Sim;
+using God.Sim.Population;
+using God.Sim.Unified;
+using God.Train.Env;
+using God.Train.Honesty;
+
+namespace God.Train.Trace
+{
+    /// <summary>What to trace: one seed of the real unified headless world, one brain, a sampling interval.</summary>
+    public sealed class TraceOptions
+    {
+        public long Seed = 1;
+        public int Persons = 12, Days = 10, Every = 20;
+        public int BrainKind = God.Sim.Unified.BrainKind.Untrained, Artifact = 0;
+        public string BrainLabel = "untrained";
+        public bool Designs = false;
+        public int NeedMask = 0x033;
+        /// <summary>Evaluation right for held-out seeds (seed >= 900000); null for trainer-visible seeds.</summary>
+        public EvalAccess Access;
+    }
+
+    /// <summary>
+    /// Replay trace exporter (a dev tool): runs the real unified world exactly as the slice evaluations build it (<see cref="UnifiedWorld"/>,
+    /// the game's own brain) and writes a compact JSON trace for tools/replay-viewer. It only READS state (public fields) and events; it
+    /// never submits a control or touches an Rng, so the world hash equals an untraced run's.
+    /// </summary>
+    public static class TraceExporter
+    {
+        private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+        /// <summary>Resolves "untrained", "fallback", "v2", "v3", "kind:N", or any <c>BrainKind</c> constant name (a heuristic kind appears automatically once merged).</summary>
+        public static bool ParseBrain(string name, TraceOptions o, out string error)
+        {
+            error = null;
+            string n = (name ?? "untrained").Trim().ToLowerInvariant();
+            o.BrainLabel = n;
+            if (n.Length >= 2 && n[0] == 'v' && int.TryParse(n.Substring(1), out int ver)) { o.BrainKind = God.Sim.Unified.BrainKind.Trained; o.Artifact = ver; o.Designs = ver >= 3; return true; }
+            if (n.StartsWith("kind:") && int.TryParse(n.Substring(5), out int k)) { o.BrainKind = k; o.Designs = true; return true; }
+            foreach (var f in typeof(God.Sim.Unified.BrainKind).GetFields(BindingFlags.Public | BindingFlags.Static))
+                if (f.IsLiteral && f.FieldType == typeof(int) && string.Equals(f.Name, n, StringComparison.OrdinalIgnoreCase))
+                {
+                    o.BrainKind = (int)f.GetRawConstantValue(); o.Designs = o.BrainKind != God.Sim.Unified.BrainKind.Untrained && o.BrainKind != God.Sim.Unified.BrainKind.Fallback;
+                    return true;
+                }
+            error = "unknown brain '" + name + "'. Available: " + string.Join(", ", AvailableBrains());
+            return false;
+        }
+
+        public static List<string> AvailableBrains()
+        {
+            var l = new List<string>();
+            foreach (var f in typeof(God.Sim.Unified.BrainKind).GetFields(BindingFlags.Public | BindingFlags.Static))
+                if (f.IsLiteral && f.FieldType == typeof(int)) l.Add(f.Name.ToLowerInvariant());
+            l.Add("v<N> (FounderPolicyV<N> artifact, e.g. v2, v3)"); l.Add("kind:<N>");
+            return l;
+        }
+
+        public static UnifiedWorld NewWorld(TraceOptions o)
+        {
+            var layout = o.Access != null ? Layouts.ForEvalSeed(o.Seed) : Layout.Train;
+            return new UnifiedWorld(new UnifiedConfig { Persons = o.Persons, NeedMask = o.NeedMask, PainBand = 800, BrainKind = o.BrainKind, Artifact = o.Artifact, Designs = o.Designs }, o.Seed, layout, o.Access);
+        }
+
+        /// <summary>Runs the episode and returns the trace JSON; <paramref name="finalHash"/> is the world's state hash at the end.</summary>
+        public static string Run(TraceOptions o, out ulong finalHash)
+        {
+            var w = NewWorld(o);
+            var s = w.State;
+            var g = s.Territory.Grid;
+            int every = Math.Max(1, o.Every);
+            long ticks = (long)o.Days * w.TicksPerDay;
+            var actor = new GameBrainActor();
+            actor.Begin(w, o.Seed);
+            w.Bind(actor, null, false);
+
+            var ev = new StringBuilder(); int evCount = 0;
+            long curTick = 0;
+            void Ev(string kind, int actorId, int a = 0, int b = 0, int c = 0)
+            {
+                if (evCount++ > 0) ev.Append(',');
+                ev.Append('[').Append(curTick).Append(",\"").Append(kind).Append("\",").Append(actorId).Append(',').Append(a).Append(',').Append(b).Append(',').Append(c).Append(']');
+            }
+            // structures: sites placed and buildings completed (positions static, progress per frame)
+            var structs = new SortedDictionary<int, StructRec>();
+            var buildings = new SortedDictionary<int, StructRec>();
+            w.EventSink = list =>
+            {
+                curTick = w.Tick;
+                foreach (var e in list)
+                {
+                    curTick = e.Tick;
+                    switch (e)
+                    {
+                        case SitePlaced sp:
+                            structs[sp.Site] = new StructRec { Id = sp.Site, Design = sp.Design, Level = sp.Level, X = g.X(sp.Node), Z = g.Z(sp.Node), Placed = e.Tick, Founder = sp.Founder };
+                            Ev("place", sp.Founder, sp.Site, sp.Design, sp.Level); break;
+                        case SiteCompleted sc:
+                            if (structs.TryGetValue(sc.Site, out var sr)) { sr.Building = sc.Building; sr.Done = e.Tick; }
+                            buildings[sc.Building] = new StructRec { Id = sc.Building, Design = sc.Design, Level = sc.Level, X = g.X(sc.Node), Z = g.Z(sc.Node), Placed = structs.TryGetValue(sc.Site, out var sr2) ? sr2.Placed : e.Tick, Done = e.Tick, Founder = sc.Founder, Site = sc.Site };
+                            Ev("done", sc.Founder, sc.Building, sc.Design, sc.Level); break;
+                        case RawCollected rc: Ev("collect", rc.Actor, (int)rc.Ware, rc.Units, rc.Node); break;
+                        case Deposited dp: Ev("deposit", dp.Actor, dp.Building, (int)dp.Ware, dp.Units); break;
+                        case Ate at: Ev("eat", at.Npc, (int)at.Ware, at.Relief); break;
+                        case WaterUsed wu: if (wu.Slot == 0) Ev("drink", wu.Actor, wu.Point, wu.Fresh ? 1 : 0); break;
+                        case ForageCollected fc: Ev("forage", fc.Actor, (int)fc.Ware, fc.Place); break;
+                    }
+                }
+            };
+
+            var ids = w.People;
+            var wasAlive = new bool[ids.Count];
+            for (int i = 0; i < wasAlive.Length; i++) wasAlive[i] = true;
+            var body = new BodyReading();
+            var fr = new StringBuilder(); int frCount = 0;
+
+            void Frame()
+            {
+                if (frCount++ > 0) fr.Append(',');
+                fr.Append("{\"t\":").Append(w.Tick).Append(",\"p\":[");
+                for (int i = 0; i < ids.Count; i++)
+                {
+                    if (i > 0) fr.Append(',');
+                    int id = ids[i];
+                    var n = s.Population.Find(id); var u = s.Unification.PersonOf(id);
+                    UnifiedWorld.ReadBody(s, id, body);
+                    int held = 0;
+                    var carry = new StringBuilder("[");
+                    if (n.Carry != null)
+                    {
+                        bool first = true;
+                        foreach (var lot in n.Carry)
+                        {
+                            if (lot.Id == 0 || lot.Count <= 0) continue;
+                            if (!first) carry.Append(','); first = false;
+                            carry.Append((int)lot.Ware).Append(',').Append(lot.Count);
+                            if (held == 0 || lot.Id == u.Equipped) held = (int)lot.Ware;
+                        }
+                    }
+                    carry.Append(']');
+                    var nd = body.Needs;
+                    fr.Append('[').Append(id).Append(',').Append(((int)n.Faction).ToString(Inv)).Append(',').Append(F(g.X(n.Node))).Append(',').Append(F(g.Z(n.Node))).Append(',')
+                      .Append(u.Facing).Append(',').Append(n.Alive ? 1 : 0).Append(',').Append(held).Append(',')
+                      .Append((int)u.ActionKind).Append(',').Append((int)u.ActionTarget.Kind).Append(',').Append(u.ActionTarget.Id).Append(',')
+                      .Append(nd[(int)NeedChannel.Hunger]).Append(',').Append(nd[(int)NeedChannel.Thirst]).Append(',').Append(nd[(int)NeedChannel.Energy]).Append(',')
+                      .Append(nd[(int)NeedChannel.Warmth]).Append(',').Append(nd[(int)NeedChannel.Comfort]).Append(',').Append(nd[(int)NeedChannel.Pain]).Append(',')
+                      .Append(body.Health).Append(',').Append(carry).Append(']');
+                }
+                fr.Append("],\"s\":[");
+                bool f1 = true;
+                foreach (var x in s.Unification.Sites) { if (!f1) fr.Append(','); f1 = false; fr.Append('[').Append(x.Id).Append(',').Append(x.LabourDone).Append(',').Append(x.LabourNeed).Append(']'); }
+                fr.Append("],\"b\":[");
+                f1 = true;
+                foreach (var b in s.Unification.Buildings)
+                {
+                    if (!f1) fr.Append(','); f1 = false;
+                    fr.Append('[').Append(b.Id).Append(',').Append(b.Condition);
+                    foreach (int oc in b.Occupants) fr.Append(',').Append(oc);
+                    fr.Append(']');
+                }
+                fr.Append("]}");
+            }
+
+            Frame();
+            for (long t = 0; t < ticks; t++)
+            {
+                w.Step();
+                curTick = w.Tick;
+                for (int i = 0; i < ids.Count; i++)
+                    if (wasAlive[i] && !w.Alive(ids[i])) { wasAlive[i] = false; Ev("death", ids[i], 0, 0, 0); DeathCause(ev, w.CauseOf(ids[i])); }
+                if ((t + 1) % every == 0 || t == ticks - 1) Frame();
+            }
+            finalHash = w.StateHash();
+
+            var sb = new StringBuilder(fr.Length + ev.Length + 8192);
+            sb.Append("{\"v\":1,\"meta\":{\"seed\":").Append(o.Seed).Append(",\"persons\":").Append(o.Persons).Append(",\"days\":").Append(o.Days)
+              .Append(",\"every\":").Append(every).Append(",\"tpd\":").Append(w.TicksPerDay).Append(",\"ticks\":").Append(ticks)
+              .Append(",\"brain\":\"").Append(Esc(o.BrainLabel)).Append("\",\"brainKind\":").Append(o.BrainKind).Append(",\"artifact\":").Append(o.Artifact)
+              .Append(",\"designs\":").Append(o.Designs ? 1 : 0).Append(",\"layout\":\"").Append(Layouts.Name(w.Layout)).Append("\",\"hash\":\"").Append(finalHash.ToString("x16"))
+              .Append("\",\"pf\":[\"id\",\"tribe\",\"x\",\"z\",\"face\",\"alive\",\"held\",\"act\",\"tkind\",\"tid\",\"hunger\",\"thirst\",\"energy\",\"warmth\",\"comfort\",\"pain\",\"health\",\"carry\"]}");
+            // static
+            var topo = g.Topology;
+            sb.Append(",\"static\":{\"hexEdge\":").Append(F(BoardTopology.HexEdgeLength)).Append(",\"hexTypes\":[\"\",\"forest\",\"mountain\",\"wetland\",\"pastures\",\"fields\",\"desert\",\"sea\"],\"hexes\":[");
+            var kinds = s.Unification.HexKinds;
+            for (int h = 0; h < topo.HexCount; h++)
+            {
+                if (h > 0) sb.Append(',');
+                sb.Append('[').Append(F(topo.HexX(h))).Append(',').Append(F(topo.HexZ(h))).Append(',').Append(h < kinds.Length ? (int)kinds[h] : 7).Append(']');
+            }
+            // facing vectors: the unit step of each direction at node 0's lattice cell
+            sb.Append("],\"dirs\":[");
+            int i0 = g.IMin + 5, j0 = g.JMin + 5;
+            for (int d = 0; d < 6; d++)
+            {
+                if (d > 0) sb.Append(',');
+                sb.Append('[').Append(F(Lattice.X(i0 + NodeGrid.DI[d], j0 + NodeGrid.DJ[d]) - Lattice.X(i0, j0))).Append(',').Append(F(Lattice.Z(i0 + NodeGrid.DI[d], j0 + NodeGrid.DJ[d]) - Lattice.Z(i0, j0))).Append(']');
+            }
+            sb.Append("],\"water\":[");
+            bool first2 = true;
+            foreach (var wp in s.Unification.WaterPoints) { if (!first2) sb.Append(','); first2 = false; sb.Append('[').Append(wp.Id).Append(',').Append(F(g.X(wp.Node))).Append(',').Append(F(g.Z(wp.Node))).Append(',').Append(wp.Fresh ? 1 : 0).Append(']'); }
+            sb.Append("],\"forage\":[");
+            first2 = true;
+            foreach (var fp in s.Unification.ForagePlaces) { if (!first2) sb.Append(','); first2 = false; sb.Append('[').Append(fp.Id).Append(',').Append(F(g.X(fp.Node))).Append(',').Append(F(g.Z(fp.Node))).Append(',').Append(fp.Ware).Append(']'); }
+            sb.Append("],\"raw\":[");
+            first2 = true;
+            foreach (var rn in s.Unification.RawNodes) { if (!first2) sb.Append(','); first2 = false; sb.Append('[').Append(rn.Id).Append(',').Append(F(g.X(rn.Node))).Append(',').Append(F(g.Z(rn.Node))).Append(',').Append(rn.Ware).Append(',').Append(rn.Cap).Append(']'); }
+            sb.Append("],\"wares\":{");
+            first2 = true;
+            foreach (Ware wr in Enum.GetValues(typeof(Ware))) { if (!first2) sb.Append(','); first2 = false; sb.Append('"').Append((int)wr).Append("\":\"").Append(wr).Append('"'); }
+            sb.Append("},\"designs\":{");
+            first2 = true;
+            foreach (var d in Catalogue.Buildings)
+            {
+                if (!first2) sb.Append(','); first2 = false;
+                sb.Append('"').Append(d.CatId).Append("\":{\"collect\":").Append(d.Levels.Count > 0 ? (int)d.Levels[0].CollectWare : 0).Append('}');
+            }
+            sb.Append("},\"sites\":[");
+            first2 = true;
+            foreach (var x in structs.Values) { if (!first2) sb.Append(','); first2 = false; sb.Append("[").Append(x.Id).Append(',').Append(x.Design).Append(',').Append(x.Level).Append(',').Append(F(x.X)).Append(',').Append(F(x.Z)).Append(',').Append(x.Placed).Append(',').Append(x.Done).Append(',').Append(x.Building).Append(',').Append(x.Founder).Append(']'); }
+            sb.Append("],\"buildings\":[");
+            first2 = true;
+            foreach (var x in buildings.Values) { if (!first2) sb.Append(','); first2 = false; sb.Append("[").Append(x.Id).Append(',').Append(x.Design).Append(',').Append(x.Level).Append(',').Append(F(x.X)).Append(',').Append(F(x.Z)).Append(',').Append(x.Placed).Append(',').Append(x.Done).Append(',').Append(x.Site).Append(',').Append(x.Founder).Append(']'); }
+            sb.Append("]}");
+            sb.Append(",\"frames\":[").Append(fr).Append("],\"events\":[").Append(ev).Append("]}");
+            return sb.ToString();
+        }
+
+        // death events carry the cause as a trailing string: [tick,"death",id,0,0,0,"cause"]
+        private static void DeathCause(StringBuilder ev, string cause)
+        {
+            // ev ends with ...,0]; replace the last ']' with ,"cause"]
+            ev.Length -= 1;
+            ev.Append(",\"").Append(Esc(cause)).Append("\"]");
+        }
+
+        private sealed class StructRec { public int Id, Design, Level, Building, Founder, Site; public double X, Z; public long Placed, Done = -1; }
+
+        private static string F(double v) => Math.Round(v, 1).ToString("0.#", Inv);
+        private static string Esc(string s) => (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"");
+    }
+}

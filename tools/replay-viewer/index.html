@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>God of the Island replay viewer</title>
+<style>
+:root{--bg:#10151c;--panel:#18202b;--line:#2a3646;--fg:#d9e1ea;--dim:#8394a8;--acc:#5fb0ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.35 system-ui,Segoe UI,Arial,sans-serif}
+#app{display:grid;grid-template-columns:1fr 320px;grid-template-rows:auto 1fr auto;height:100%}
+#top{grid-column:1/3;display:flex;gap:10px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+#top b{color:var(--acc)}
+button,select,input[type=file]{background:#223044;color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:3px 8px;font:inherit}
+button{cursor:pointer}button:hover{background:#2d4059}
+#stage{position:relative;overflow:hidden}
+canvas{display:block;width:100%;height:100%;cursor:grab;background:#0d3a5c}
+canvas.drag{cursor:grabbing}
+#hint{position:absolute;left:8px;bottom:6px;color:#cfe3f5;opacity:.7;font-size:11px;pointer-events:none}
+#side{background:var(--panel);border-left:1px solid var(--line);overflow:auto;display:flex;flex-direction:column;min-height:0}
+#side section{padding:8px 10px;border-bottom:1px solid var(--line)}
+#side h3{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
+#bar{grid-column:1/3;display:flex;gap:10px;align-items:center;padding:6px 10px;background:var(--panel);border-top:1px solid var(--line)}
+#scrub{flex:1}
+#clock{min-width:230px;font-variant-numeric:tabular-nums}
+.kv{display:grid;grid-template-columns:auto auto;gap:1px 12px;justify-content:start}
+.kv span:nth-child(odd){color:var(--dim)}
+.nb{display:grid;grid-template-columns:62px 1fr 34px;gap:4px;align-items:center;margin:1px 0}
+.nb i{display:block;height:7px;background:#2a3646;border-radius:3px;overflow:hidden}
+.nb i b{display:block;height:100%}
+#log{flex:1;overflow:auto;min-height:120px;font-size:12px}
+#log div{padding:1px 0;border-bottom:1px dotted #22303f}
+#log .t{color:var(--dim);margin-right:6px}
+.death{color:#ff7a7a}.done{color:#8bf08b}.place{color:#e8d27a}
+a.p{color:var(--acc);cursor:pointer;text-decoration:none}
+@media (max-width:760px){#app{grid-template-columns:1fr;grid-template-rows:auto 55vh auto auto;height:auto;min-height:100%}#top,#bar{grid-column:1}#side{border-left:0}}
+.tag{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <b>God of the Island replay</b>
+    <input type="file" id="file" accept=".json,application/json">
+    <span id="samples"></span>
+    <span id="meta" style="color:var(--dim)"></span>
+  </div>
+  <div id="stage"><canvas id="cv"></canvas><div id="hint">drag = pan, wheel = zoom, click a person to inspect, space = play/pause, F = fit</div></div>
+  <div id="side">
+    <section><h3>Counters</h3><div class="kv" id="counters"></div></section>
+    <section id="sel"><h3>Person</h3><div id="selbody" style="color:var(--dim)">Click a person.</div></section>
+    <section style="flex:1;display:flex;flex-direction:column;min-height:160px"><h3>Event log <label style="float:right;text-transform:none;letter-spacing:0"><input type="checkbox" id="onlysel"> selected only</label></h3><div id="log"></div></section>
+  </div>
+  <div id="bar">
+    <button id="play">Play</button>
+    <select id="speed" title="speed"><option value="2">1x</option><option value="4">2x</option><option value="8" selected>4x</option><option value="16">8x</option><option value="32">16x</option><option value="64">32x</option><option value="128">64x</option></select>
+    <input type="range" id="scrub" min="0" max="0" value="0" step="any">
+    <span id="clock"></span>
+  </div>
+</div>
+<script>
+"use strict";
+// ---- constants (names of the sim's enums, as exported by the trace) ----
+var PRIM = ["none","turn left","turn right","step forward","step back","step left","step right","take","drop","use","gesture","sleep","wait"];
+var TKIND = ["","self","person","lot","node","facing","building","site","fixture","forage place","raw node","water point","placement"];
+var TRIBE = ["#ff6b6b","#5fb0ff","#ffd24d","#7be37b","#c58cff","#ff9d4d"];
+var HEXCOL = ["#000","#2f6b3a","#7d7d86","#4f7f7a","#9bbd5a","#d6c25f","#d9b779","#1d5f8f"];
+var NEEDS = [["hunger",10,"#e0a040"],["thirst",11,"#4aa8e8"],["energy",12,"#a58cf0"],["warmth",13,"#e8704a"],["comfort",14,"#6fcf97"],["pain",15,"#e04a4a"],["health",16,"#7be37b"]];
+var P = {id:0,tribe:1,x:2,z:3,face:4,alive:5,held:6,act:7,tkind:8,tid:9,carry:17};
+
+var T = null;            // loaded trace
+var cam = {s:1,x:0,y:0}; // screen = (world - cam) * s
+var pos = 0, playing = false, last = 0, sel = 0;
+var idx = {};            // lookup maps built per trace
+var cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+var $ = function(i){return document.getElementById(i);};
+
+// ---- loading ----
+function loadTrace(obj, name){
+  if(!obj || !obj.frames || !obj.static){ alert("Not a replay trace"); return; }
+  T = obj; T.name = name||"trace";
+  var st = T.static; idx = {sites:{},bld:{},ware:st.wares,personRow:{}};
+  st.sites.forEach(function(r){idx.sites[r[0]]=r;});
+  st.buildings.forEach(function(r){idx.bld[r[0]]=r;});
+  T.frames.forEach(function(f){f.pm={}; f.p.forEach(function(p){f.pm[p[0]]=p;});});
+  T.events.sort(function(a,b){return a[0]-b[0];});
+  var m = T.meta;
+  $("meta").textContent = T.name+" | seed "+m.seed+" | brain "+m.brain+(m.artifact?(" artifact "+m.artifact):"")+" | "+m.persons+" persons | "+m.days+" days | layout "+m.layout+" | hash "+m.hash;
+  $("scrub").max = T.frames.length-1; pos = 0; sel = 0; playing = false; $("play").textContent="Play";
+  fit(); refreshUI(); draw();
+}
+$("file").addEventListener("change", function(e){
+  var f = e.target.files[0]; if(!f) return;
+  var r = new FileReader();
+  r.onload = function(){ try{ loadTrace(JSON.parse(r.result), f.name);}catch(x){alert("Bad JSON: "+x.message);} };
+  r.readAsText(f);
+});
+(function samples(){
+  var list = window.REPLAY_TRACES||[], box = $("samples");
+  if(!list.length){ box.textContent="(no sample scripts found next to the page: use the file picker)"; box.style.color="var(--dim)"; return; }
+  box.appendChild(document.createTextNode("Samples: "));
+  list.forEach(function(t,i){
+    var b = document.createElement("button"), m = t.meta;
+    b.textContent = m.brain+" seed "+m.seed+" ("+m.days+"d)";
+    b.onclick = function(){ loadTrace(t, b.textContent); };
+    box.appendChild(b); box.appendChild(document.createTextNode(" "));
+  });
+})();
+
+// ---- camera ----
+function size(){ var r = cv.getBoundingClientRect(), d = window.devicePixelRatio||1; cv.width = Math.max(10,r.width*d); cv.height = Math.max(10,r.height*d); return {w:r.width,h:r.height,d:d}; }
+function fit(){
+  var z = size(); if(!T) return;
+  var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9, L = T.static.hexEdge;
+  T.static.hexes.forEach(function(h){ if(h[2]===7) return; x0=Math.min(x0,h[0]-L);x1=Math.max(x1,h[0]+L);y0=Math.min(y0,h[1]-L);y1=Math.max(y1,h[1]+L); });
+  cam.s = Math.min(z.w/(x1-x0), z.h/(y1-y0))*0.95; cam.x = (x0+x1)/2 - z.w/2/cam.s; cam.y = (y0+y1)/2 - z.h/2/cam.s;
+}
+function sx(x){return (x-cam.x)*cam.s;} function sy(y){return (y-cam.y)*cam.s;}
+cv.addEventListener("wheel", function(e){
+  e.preventDefault(); var r = cv.getBoundingClientRect(), mx = e.clientX-r.left, my = e.clientY-r.top;
+  var wx = mx/cam.s+cam.x, wy = my/cam.s+cam.y, k = e.deltaY<0?1.2:1/1.2;
+  cam.s = Math.max(0.2,Math.min(40,cam.s*k)); cam.x = wx-mx/cam.s; cam.y = wy-my/cam.s; draw();
+},{passive:false});
+var drag = null;
+cv.addEventListener("mousedown", function(e){ drag = {x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false}; cv.classList.add("drag"); });
+window.addEventListener("mousemove", function(e){
+  if(!drag) return; var dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+  if(Math.abs(dx)+Math.abs(dy)>3) drag.moved = true;
+  cam.x = drag.cx-dx/cam.s; cam.y = drag.cy-dy/cam.s; draw();
+});
+window.addEventListener("mouseup", function(e){
+  if(drag && !drag.moved && T){ pick(e); }
+  drag = null; cv.classList.remove("drag");
+});
+function pick(e){
+  var r = cv.getBoundingClientRect(), mx = e.clientX-r.left, my = e.clientY-r.top, best = 0, bd = 14*14;
+  curPeople().forEach(function(p){ var dx = sx(p.x)-mx, dy = sy(p.z)-my, d = dx*dx+dy*dy; if(d<bd){bd=d;best=p.id;} });
+  sel = best; refreshUI(); draw();
+}
+window.addEventListener("resize", function(){ size(); draw(); });
+
+// ---- playback ----
+$("play").onclick = toggle;
+function toggle(){ if(!T) return; playing = !playing; if(playing && pos>=T.frames.length-1) pos=0; $("play").textContent = playing?"Pause":"Play"; last = performance.now(); }
+window.addEventListener("keydown", function(e){ if(e.target.tagName==="INPUT"&&e.target.type!=="range"&&e.target.type!=="checkbox")return; if(e.code==="Space"){e.preventDefault();toggle();} if(e.key==="f"||e.key==="F"){fit();draw();} if(e.key==="ArrowRight"){pos=Math.min(T.frames.length-1,Math.floor(pos)+1);refreshUI();draw();} if(e.key==="ArrowLeft"){pos=Math.max(0,Math.ceil(pos)-1);refreshUI();draw();} });
+$("scrub").addEventListener("input", function(){ pos = parseFloat(this.value); refreshUI(); draw(); });
+function loop(now){
+  if(playing && T){
+    var dt = Math.min(0.1,(now-last)/1000); last = now;
+    pos += dt*parseFloat($("speed").value);
+    if(pos>=T.frames.length-1){ pos = T.frames.length-1; playing=false; $("play").textContent="Play"; }
+    refreshUI(); draw();
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ---- state at the playhead ----
+function curFrame(){ return T.frames[Math.min(T.frames.length-1,Math.floor(pos))]; }
+function curTick(){ var i = Math.floor(pos), f = T.frames[Math.min(T.frames.length-1,i)], g = T.frames[Math.min(T.frames.length-1,i+1)]; return Math.round(f.t+(g.t-f.t)*(pos-i)); }
+function curPeople(){
+  var i = Math.min(T.frames.length-1,Math.floor(pos)), f = T.frames[i], g = T.frames[Math.min(T.frames.length-1,i+1)], a = pos-i, out = [];
+  f.p.forEach(function(p){
+    var q = g.pm[p[0]], x = p[2], z = p[3];
+    if(q && p[5] && q[5] && Math.abs(q[2]-x)+Math.abs(q[3]-z) < 60){ x += (q[2]-x)*a; z += (q[3]-z)*a; }
+    out.push({id:p[0],tribe:p[1],x:x,z:z,face:p[4],alive:p[5],held:p[6],act:p[7],tkind:p[8],tid:p[9],raw:p});
+  });
+  return out;
+}
+function wareName(w){ return (idx.ware&&idx.ware[w])||("ware "+w); }
+function describe(p){
+  var a = p[7], k = p[8];
+  if(!p[5]) return "dead";
+  if(a===0) return "idle";
+  if(a===9){
+    if(k===11) return "drinking"; if(k===9) return "foraging"; if(k===10) return "collecting raw"; if(k===7) return "building (labour)";
+    if(k===12) return "placing a site"; if(k===6) return "using building"; if(k===1) return "using self/eating"; return "use "+(TKIND[k]||"");
+  }
+  if(a===11) return "sleeping"; if(a===12) return "waiting";
+  if(a>=3&&a<=6) return "walking"; if(a===7) return "taking"; if(a===8) return "dropping"; if(a===10) return "gesturing";
+  return PRIM[a]||("act "+a);
+}
+function icon(p){
+  var a=p[7],k=p[8]; if(!p[5]) return "";
+  if(a===9){ return k===11?"💧":k===9?"🌿":k===10?"⛏":k===7?"🔨":k===12?"📐":k===6?"🏠":"✦"; }
+  if(a===11) return "💤"; if(a===7) return "✋"; if(a===8) return "⬇"; if(a===10) return "💬"; return "";
+}
+
+// ---- drawing ----
+function hexPath(cx,cy,r){ ctx.beginPath(); for(var k=0;k<6;k++){ var an=(30+60*k)*Math.PI/180; var x=cx+r*Math.cos(an), y=cy+r*Math.sin(an); if(k===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);} ctx.closePath(); }
+function draw(){
+  var z = size(); if(!T){ ctx.fillStyle="#0d3a5c"; ctx.fillRect(0,0,cv.width,cv.height); ctx.fillStyle="#cfe3f5"; ctx.font=(16*z.d)+"px system-ui"; ctx.fillText("Load a trace JSON or pick a sample",20*z.d,40*z.d); return; }
+  var d = z.d; ctx.setTransform(d,0,0,d,0,0);
+  ctx.fillStyle="#0d3a5c"; ctx.fillRect(0,0,z.w,z.h);
+  var st = T.static, L = st.hexEdge, f = curFrame(), tick = curTick(), s = cam.s;
+  st.hexes.forEach(function(h){ hexPath(sx(h[0]),sy(h[1]),L*s); ctx.fillStyle=HEXCOL[h[2]]; ctx.fill(); ctx.strokeStyle=h[2]===7?"rgba(255,255,255,.05)":"rgba(0,0,0,.35)"; ctx.lineWidth=1; ctx.stroke(); });
+  if(s>0.9){ ctx.fillStyle="#7a5a3a"; st.raw.forEach(function(r){ var x=sx(r[1]),y=sy(r[2]); ctx.fillRect(x-1.5,y-1.5,3,3); }); }
+  st.water.forEach(function(w){ ctx.fillStyle = w[3]?"#6cc8ff":"#8fb0c8"; var r = Math.max(1,s*1.2); ctx.fillRect(sx(w[1])-r/2,sy(w[2])-r/2,r,r); });
+  st.forage.forEach(function(w){ ctx.fillStyle="#b6f06a"; var r = Math.max(2,s*3); ctx.beginPath(); ctx.arc(sx(w[1]),sy(w[2]),r,0,6.3); ctx.fill(); });
+  // sites under construction (progress bar) and finished buildings
+  f.s.forEach(function(r){ var q = idx.sites[r[0]]; if(!q) return; var x=sx(q[3]),y=sy(q[4]), w=Math.max(10,s*14); ctx.setLineDash([3,2]); ctx.strokeStyle="#ffe27a"; ctx.lineWidth=1.5; ctx.strokeRect(x-w/2,y-w/2,w,w); ctx.setLineDash([]); var pr = r[2]>0?r[1]/r[2]:0; ctx.fillStyle="rgba(255,226,122,.55)"; ctx.fillRect(x-w/2,y+w/2-w*pr,w,w*pr); ctx.fillStyle="#fff"; ctx.font="10px system-ui"; ctx.fillText(Math.round(pr*100)+"%",x-w/2,y-w/2-3); });
+  f.b.forEach(function(r){ var q = idx.bld[r[0]]; if(!q) return; var x=sx(q[3]),y=sy(q[4]), w=Math.max(10,s*14); ctx.fillStyle="#a9805a"; ctx.fillRect(x-w/2,y-w/2,w,w); ctx.strokeStyle="#3a2a1a"; ctx.lineWidth=2; ctx.strokeRect(x-w/2,y-w/2,w,w); var oc=r.length-2; ctx.fillStyle="#fff"; ctx.font="bold 10px system-ui"; ctx.fillText("B"+q[1]+(oc?" ("+oc+")":""),x-w/2,y-w/2-3); });
+  curPeople().forEach(function(p){
+    var x=sx(p.x), y=sy(p.z), col = TRIBE[p.tribe%TRIBE.length], r = Math.max(3.5,Math.min(9,s*3.2));
+    if(!p.alive){ ctx.strokeStyle="#c8c8c8"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x-r,y-r); ctx.lineTo(x+r,y+r); ctx.moveTo(x+r,y-r); ctx.lineTo(x-r,y+r); ctx.stroke(); return; }
+    ctx.fillStyle=col; ctx.strokeStyle = p.id===sel?"#fff":"rgba(0,0,0,.6)"; ctx.lineWidth = p.id===sel?3:1.2; ctx.beginPath(); ctx.arc(x,y,r,0,6.3); ctx.fill(); ctx.stroke();
+    var dv = st.dirs[p.face%6]; if(dv){ var n=Math.hypot(dv[0],dv[1])||1; ctx.strokeStyle="#111"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+dv[0]/n*(r+5),y+dv[1]/n*(r+5)); ctx.stroke(); }
+    var ic = icon(p.raw); if(ic){ ctx.font="13px system-ui"; ctx.fillStyle="#fff"; ctx.fillText(ic,x+r+1,y-r); }
+    if(p.held && s>2.2){ ctx.font="10px system-ui"; ctx.fillStyle="#fff"; ctx.fillText(wareName(p.held),x+r+1,y+r+9); }
+    if(s>3.5){ ctx.font="9px system-ui"; ctx.fillStyle="rgba(255,255,255,.8)"; ctx.fillText("#"+p.id,x-r,y-r-2); }
+  });
+  ctx.font="12px system-ui"; ctx.fillStyle="rgba(255,255,255,.8)";
+  var day = Math.floor(tick/T.meta.tpd); ctx.fillText("day "+(day+1)+"  tick "+tick,10,18);
+}
+
+// ---- side panel ----
+function eventsUpTo(tick){ var n = 0, lo=0, hi=T.events.length; while(lo<hi){ var m=(lo+hi)>>1; if(T.events[m][0]<=tick) lo=m+1; else hi=m; } return lo; }
+function evText(e){
+  var k=e[1], a="<a class=p data-p='"+e[2]+"'>#"+e[2]+"</a>";
+  switch(k){
+    case "death": return a+" died ("+(e[6]||"?")+")";
+    case "place": return a+" placed site "+e[3]+" (design "+e[4]+" L"+e[5]+")";
+    case "done": return a+" completed building "+e[3]+" (design "+e[4]+" L"+e[5]+")";
+    case "collect": return a+" collected "+e[4]+" "+wareName(e[3]);
+    case "deposit": return a+" deposited "+e[5]+" "+wareName(e[4])+" in building "+e[3];
+    case "eat": return a+" ate "+wareName(e[3]);
+    case "drink": return a+" drank"+(e[4]?"":" (salt)");
+    case "forage": return a+" foraged "+wareName(e[3]);
+  } return a+" "+k;
+}
+var lastUI = -1;
+function refreshUI(){
+  if(!T) return;
+  $("scrub").value = pos;
+  var tick = curTick(), n = eventsUpTo(tick), f = curFrame();
+  $("clock").textContent = "day "+(Math.floor(tick/T.meta.tpd)+1)+"/"+T.meta.days+"  tick "+tick+"/"+T.meta.ticks+"  frame "+(Math.floor(pos)+1)+"/"+T.frames.length;
+  var c = {death:0,done:0,place:0,deposit:0,collect:0,drink:0,forage:0,eat:0}, causes = {};
+  for(var i=0;i<n;i++){ var e=T.events[i]; c[e[1]]++; if(e[1]==="death") causes[e[6]||"?"]=(causes[e[6]||"?"]||0)+1; }
+  var alive = f.p.filter(function(p){return p[5];}).length;
+  var cs = Object.keys(causes).map(function(k){return k+" "+causes[k];}).join(", ")||"none";
+  $("counters").innerHTML = "<span>alive</span><span>"+alive+" / "+f.p.length+"</span><span>deaths</span><span>"+c.death+" ("+cs+")</span><span>sites placed</span><span>"+c.place+"</span><span>buildings done</span><span>"+c.done+"</span><span>collections</span><span>"+c.collect+"</span><span>deposits</span><span>"+c.deposit+"</span><span>drinks</span><span>"+c.drink+"</span><span>forages / eats</span><span>"+c.forage+" / "+c.eat+"</span>";
+  var only = $("onlysel").checked && sel, html = "", shown = 0;
+  for(var j=n-1;j>=0&&shown<60;j--){ var ev=T.events[j]; if(only && ev[2]!==sel) continue; shown++; html += "<div class='"+ev[1]+"'><span class=t>d"+(Math.floor(ev[0]/T.meta.tpd)+1)+" t"+ev[0]+"</span>"+evText(ev)+"</div>"; }
+  $("log").innerHTML = html || "<div style='color:var(--dim)'>no events yet</div>";
+  selPanel(f, tick);
+}
+$("log").addEventListener("click", function(e){ var p = e.target.getAttribute&&e.target.getAttribute("data-p"); if(p){ sel = +p; refreshUI(); draw(); } });
+$("onlysel").addEventListener("change", refreshUI);
+function selPanel(f, tick){
+  var b = $("selbody"); if(!sel){ b.innerHTML = "Click a person."; b.style.color="var(--dim)"; return; }
+  var p = f.pm[sel]; if(!p){ b.textContent="unknown person"; return; }
+  b.style.color="var(--fg)";
+  var h = "<div><span class=tag style='background:"+TRIBE[p[1]%TRIBE.length]+"'></span><b>#"+p[0]+"</b> tribe "+p[1]+" | "+describe(p)+" | face "+p[4]+"</div>";
+  NEEDS.forEach(function(n){ var v = p[n[1]], pct = Math.max(0,Math.min(100,v/10)), good = n[0]==="health"; var col = good ? n[2] : (v>800?"#ff4a4a":v>500?"#ffb84a":n[2]); h += "<div class=nb><span>"+n[0]+"</span><i><b style='width:"+pct+"%;background:"+col+"'></b></i><span>"+v+"</span></div>"; });
+  var cr = p[17], items = []; for(var i=0;i<cr.length;i+=2) items.push(cr[i+1]+" "+wareName(cr[i]));
+  h += "<div>carrying: "+(items.join(", ")||"nothing")+"</div><div style='margin-top:4px;color:var(--dim)'>recent actions</div>";
+  // recent actions: change points over the previous frames
+  var fi = Math.min(T.frames.length-1,Math.floor(pos)), out = [], prev = null;
+  for(var k=fi;k>=0&&out.length<9&&fi-k<400;k--){ var q = T.frames[k].pm[sel]; if(!q) break; var d = describe(q); if(d!==prev){ out.push("t"+T.frames[k].t+" "+d); prev=d; } }
+  h += "<div style='font-size:12px'>"+out.join("<br>")+"</div>";
+  b.innerHTML = h;
+}
+draw();
+</script>
+<!-- sample traces: generated by `god-train trace ... --js`; a local page cannot fetch sibling JSON, so they load as scripts -->
+<script src="samples/trace_v2_900002.json.js" onerror="void 0"></script>
+<script src="samples/trace_v3_900002.json.js" onerror="void 0"></script>
+<script>
+// the sample scripts load after the main script, so (re)build the sample buttons and open the first one
+(function(){
+  var list = window.REPLAY_TRACES||[], box = document.getElementById("samples"); box.innerHTML = ""; box.style.color = "";
+  if(!list.length){ box.textContent = "(no sample scripts found next to the page: use the file picker)"; box.style.color="var(--dim)"; return; }
+  box.appendChild(document.createTextNode("Samples: "));
+  list.forEach(function(t){ var b = document.createElement("button"), m = t.meta; b.textContent = m.brain+" seed "+m.seed+" ("+m.days+"d)"; b.onclick = function(){ loadTrace(t,b.textContent); }; box.appendChild(b); box.appendChild(document.createTextNode(" ")); });
+  loadTrace(list[list.length-1], "sample");
+})();
+</script>
+</body>
+</html>
