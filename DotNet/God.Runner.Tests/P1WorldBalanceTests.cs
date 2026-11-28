@@ -86,5 +86,19 @@ namespace God.Runner.Tests
             var legacy = OneNight(false, false);
             Assert.That(legacy.peak, Is.LessThan(new SimTuning().Population.BandPain), "legacy night stays under the band");
         }
+
+        [Test]
+        public void P1c_L1CollectionShelters_OfferFourPlaces()
+        {
+            int shelters = 0;
+            foreach (ushort cat in new ushort[] { 2002, 2005, 2006, 2051, 2052, 2053 })
+            {
+                var d = God.Sim.Unified.Catalogue.Building(cat);
+                Assert.That(d, Is.Not.Null, cat.ToString());
+                Assert.That(d.Levels[0].SleepSpots, Is.EqualTo(4), cat + " L1 places");
+                shelters++;
+            }
+            Assert.That(shelters, Is.EqualTo(6));
+        }
     }
 }

@@ -362,7 +362,7 @@ namespace God.Runner.Tests
                 Assert.AreEqual(600, b.Levels[2].Labour); Assert.AreEqual(2, b.Levels[2].Materials.Count);
                 Assert.AreEqual(Ware.Log, b.Levels[2].Materials[0].Ware); Assert.AreEqual(20, b.Levels[2].Materials[0].Count); Assert.AreEqual(Ware.Stone, b.Levels[2].Materials[1].Ware); Assert.AreEqual(10, b.Levels[2].Materials[1].Count);
                 CollectionAssert.AreEqual(new[] { 10, 30, 60 }, b.Levels.Select(l => l.Storage).ToArray());
-                CollectionAssert.AreEqual(new[] { 2, 4, 6 }, b.Levels.Select(l => (int)l.SleepSpots).ToArray());
+                CollectionAssert.AreEqual(new[] { 4, 4, 6 }, b.Levels.Select(l => (int)l.SleepSpots).ToArray()); // P1 / R90.5: L1 4 places (D9.4 b had 2)
                 foreach (var l in b.Levels) { Assert.AreEqual(2, l.CollectRadius); Assert.AreEqual(ware, l.CollectWare); }
                 Assert.IsTrue((b.Capabilities & Capabilities.Collect) != 0 && (b.Capabilities & Capabilities.Sleep) != 0 && (b.Capabilities & Capabilities.Storage) != 0);
             }

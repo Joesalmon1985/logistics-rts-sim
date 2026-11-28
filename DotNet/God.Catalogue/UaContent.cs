@@ -135,8 +135,8 @@ namespace God.Catalogue
         {
             var b = new BuildingDefData { Placement = rule, PlacementArg = ruleArg };
             b.Capabilities.AddRange(new[] { "Storage", "Sleep", "Fixtures", "Collect", "Shelter" });
-            // D9.4 b: L1 labour only 600 ticks, storage 10, 2 sleeping spots; L2 10 wood + 300 ticks, 30, 4; L3 20 wood + 10 stone + 600 ticks, 60, 6
-            b.Levels.Add(L(1, 600, 10, 2, 0, ware, 2));
+            // D9.4 b: L1 labour only 600 ticks, storage 10, 4 sleeping spots (P1 / R90.5; was 2); L2 10 wood + 300 ticks, 30, 4; L3 20 wood + 10 stone + 600 ticks, 60, 6
+            b.Levels.Add(L(1, 600, 10, 4, 0, ware, 2));
             b.Levels.Add(L(2, 300, 30, 4, 2, ware, 2, Q("Log", 10)));
             b.Levels.Add(L(3, 600, 60, 6, 4, ware, 2, Q("Log", 20), Q("Stone", 10)));
             b.Interactions.Add(I("deposit", "Building", cat, 1, "Any", null, 1, 10, E("Deposit", 0, 0)));
