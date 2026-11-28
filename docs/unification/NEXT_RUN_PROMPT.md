@@ -21,6 +21,8 @@ Read, in this order, and nothing else up front:
    docs/unification/NEXT_RUN_PROMPT.md "State at hand-over" and
    docs/civdiv/LEAD_RULINGS.md R90 (world-balance defaults).
 5. git log --oneline -15 and git worktree list, to find your position.
+   Then do "Step 0" in the State at hand-over section below: unity/p1 and
+   unity/p5 were left running and are not merged.
 
 Direction (D14): neural training is paused. Build and prove the heuristic
 reference brain: per-individual utility AI with bounded backward planning
@@ -83,7 +85,19 @@ See the end of `docs/stage4/DEV_LOG.md` for detail. Filled in at the end of each
 - H3 is partial: log, stone and hay are collected and stored; sheep, fish and clay are blocked by world findings.
 - Report: `docs/unification/heuristic/HEURISTIC_H0_H3_REPORT.md`, including its "Resume here" section.
 
-**First work in the next run:**
+**Step 0: integrate the work left running on the evening of 28 Nov.** Two branches were still being worked on when the session ended, so they are NOT in unity/poc:
+- **unity/p1** (`..\wt-lrs-p1`), the R90 world fixes. Committed so far: younger founders, harsher night cold, 4 shelter places, a guaranteed shelter site per raw cluster. Sheep herding may be unfinished. Read its DEV_LOG "P1 record".
+- **unity/p5** (`..\wt-lrs-p5`), minimal combat. A 55-minute attempt at strike damage, death by wound, injury slowing and retreat, and heuristic strike, take and retaliation options. Salvaged from unity/un8a. Read its DEV_LOG "P5 minimal combat record".
+
+For each branch:
+1. Check `git status` in its worktree. Commit any clean, finished work with a WIP label; leave out half-done work.
+2. Run the compile check and its targeted tests, then merge with --no-ff. Merge P1 first, then P5.
+3. Run the full suite once, then push.
+4. Record six-tribes-of-100 traces, without and with combat, for the owner.
+
+After step 0, work in this order: finish P1, then P3 births, then the rest of P5 combat (equip, treat, fear, numbers), then P2, P4, P6 and P7. The owner wants to see tribes fight and dominate neighbours soon after births exist.
+
+**Then:**
 1. Apply the R90 world-balance defaults (unified mode only; legacy pins unchanged):
    - sheep are herded by USE rather than carried;
    - world generation guarantees a free shelter site near each raw cluster;
@@ -93,7 +107,7 @@ See the end of `docs/stage4/DEV_LOG.md` for detail. Filled in at the end of each
 2. Find why the planner never attempts sheep.
 3. Raise the collection share through utility and data.
 4. Prove H3 for all six raw goods (12 and 72 persons, 20 seeds, 30+ days).
-5. Then follow D15 in this order: P3 (births, so generations happen), then P2, P4, P5, P6 and P7. Lead ordering, 28 Nov: births moved first. Prove each step in the report and in a viewer sample before starting the next.
+5. Then follow D15 in the order given in step 0: P3, P5, P2, P4, P6, P7. Prove each step in the report and in a viewer sample before starting the next.
    - **P2:** forage regrows at a finite rate, with a lean season and spoilage, so stores and cooking matter.
    - **P3:** dwellings with sleeping places. Conception and infant survival depend on condition and housing.
    - **P4:** tools, cooking, bedding and a buildable workstation (H4–H6), through the same planner.
