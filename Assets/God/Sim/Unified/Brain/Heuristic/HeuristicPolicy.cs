@@ -19,7 +19,7 @@ namespace God.Sim.Unified
     /// building -> design or recipe -> materials and facility -> interaction row) to a next step, and turn that step into one
     /// primitive control. Reference / mechanical evidence: never "learned" or "emergent".</para>
     /// </summary>
-    public sealed class HeuristicPolicy : BrainPolicy
+    public sealed partial class HeuristicPolicy : BrainPolicy
     {
         public const string KindLabel = "HEURISTIC";
         public override int Kind => BrainKind.Heuristic;
@@ -141,6 +141,7 @@ namespace God.Sim.Unified
                 int i = m.FindMem(m.LastTargetKind, m.LastTargetId);
                 if (i >= 0) { var w = (int)CatalogueMeans.WareOfClass(m.Memory[i].Class); if (w >= 0 && w < m.CollectedOf.Length) m.CollectedOf[w]++; }
             }
+            JudgeCombat(st);
             m.LastControl = Prim.None;
         }
 
@@ -298,6 +299,8 @@ namespace God.Sim.Unified
             if (!KnowsMeans(NeedChannel.Hunger)) ex += 350;
             _cands.Add(new Cand { Goal = HGoal.Explore, Score = ex - (ex >= 350 ? 0 : opportunity) });
             _cands.Add(new Cand { Goal = HGoal.Rest, Score = 20 });
+            // ---- P5: strike, take from others, retreat (generic utility over the percept; D15.5) ----
+            AddCombat(opportunity);
             // ---- persistence: the current intention keeps a patience bonus ----
             for (int i = 0; i < _cands.Count; i++)
             {
@@ -455,6 +458,7 @@ namespace God.Sim.Unified
                 }
                 case HGoal.Explore: step = new HPlanStep { Kind = HStep.Explore, Node = -1, Why = "explore" }; return true;
                 case HGoal.Rest: step = new HPlanStep { Kind = HStep.Wait, Why = "rest" }; return true;
+                case HGoal.Strike: case HGoal.TakeStore: case HGoal.TakeCarry: case HGoal.Retreat: return PlanCombat(goal, arg, out step);
             }
             return false;
         }
@@ -807,6 +811,8 @@ namespace God.Sim.Unified
                 }
                 case HStep.UseEntity: return ExecUse(in s, in mask, ref rng);
                 case HStep.Place: return ExecPlace(in s, in mask, ref rng);
+                case HStep.Take: return ExecTake(in s, in mask, ref rng);
+                case HStep.Retreat: return Navigate(s.Node, 0, 0, in mask, ref rng);
                 default: return ExecExplore(s.Node, in mask, ref rng);
             }
         }
@@ -822,6 +828,7 @@ namespace God.Sim.Unified
             {
                 var c = BrainChoice.Of(Prim.Use);
                 c.Target = slot; c.Source = s.Source == Ware.None ? Motor.SourceEmpty : CarrySlotOf(s.Source); c.Slot = s.Row != null ? s.Row.Slot : 0; c.Design = Motor.DesignNone;
+                if (s.Effect == EffectKind.Strike) StrikesTried++;
                 return Remember(c, s.TargetKind, s.TargetId, s.Effect);
             }
             if (dist <= reach)

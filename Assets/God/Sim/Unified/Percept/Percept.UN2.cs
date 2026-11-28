@@ -280,6 +280,17 @@ namespace God.Sim.Unified
                             if (other.Carry != null) foreach (var l in other.Carry) if (!l.Empty) { bits |= Bits.Carrying; break; }
                             if (u.ResistedBy == hit.Id && s.Tick - u.ResistedTick <= s.Tuning.Unification.UN2.ResistedMemoryTicks) bits |= Bits.ResistedMe;
                             foreach (var x in w.HoldOuts) if (x.Npc == hit.Id && (x.To == 0 || x.To == actor) && x.Expires >= s.Tick) { bits |= Bits.HeldOutToMe; break; }
+                            if (Unified.ConflictOn(s))
+                            {
+                                // P5: kin by sight (same faction) and aggression seen (this person struck me: 1000 fading to 0 over the memory)
+                                var t8 = s.Tuning.Unification.UN8;
+                                if (t8.PerceiveKin != 0 && other.Faction == npc.Faction) v[o + 4] = 1;
+                                if (u.StruckBy == hit.Id && u.StruckTick > 0 && t8.StruckMemoryTicks > 0)
+                                {
+                                    long age = s.Tick - u.StruckTick;
+                                    if (age < t8.StruckMemoryTicks) v[o + 7] = (short)(1000 - age * 1000 / t8.StruckMemoryTicks);
+                                }
+                            }
                         }
                         for (int m = 0; m < BrainState.PeopleSlots; m++) if (u.Brain.People[m].Npc == hit.Id) { v[o + 6] = u.Brain.People[m].Trust; break; }
                         break;
