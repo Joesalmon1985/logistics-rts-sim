@@ -1,0 +1,20 @@
+{
+  "scenarioVersion": 1,
+  "name": "unif_un9",
+  "description": "UN9 legacy isolation: the unified god-only game exactly as the Unity player deals it (UnifiedHost.Setup and UnifiedHost.Tuning; a test checks they are equal): six tribes of 12 founders, no human faction, the player is god 1, sandbox victory only, divinity on, Unification.Enabled = 1. No faction AI, no Stage 3 systems, goods without title. The people run without a trained brain (UNTRAINED: until UN2/UN6 land they only live their bodies). Mechanical, not autonomous behaviour.",
+  "setup": {
+    "factionCount": 6,
+    "human": -1,
+    "population": true,
+    "startNpcsPerFaction": 12,
+    "victory": [ { "kind": "sandbox" } ],
+    "control": "godonly",
+    "humanGod": 1
+  },
+  "tuning": {
+    "Divinity.Enabled": 1,
+    "Unification.Enabled": 1
+  },
+  "stop": { "maxDays": 10 },
+  "checks": [ "invariants", "no-exceptions" ]
+}

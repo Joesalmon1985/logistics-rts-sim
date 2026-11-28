@@ -69,8 +69,9 @@ namespace God.Sim.Divinity
                         if (g.Distance(npc.Node, o.Node) > Reach.HandOver) return;
                     }
                     int lot = 0;
+                    bool phys = Unified.Unified.On(s); // UN9 (audit 1.3): in a unified game the body gives what it physically carries
                     foreach (var l in npc.Carry)
-                        if (!l.Empty && l.Ware == ware && l.Owner.Kind == OwnerKind.Npc && l.Owner.Id == npc.Id) { lot = l.Id; break; }
+                        if (!l.Empty && l.Ware == ware && (phys || l.Owner.Kind == OwnerKind.Npc && l.Owner.Id == npc.Id)) { lot = l.Id; break; }
                     if (lot == 0) { Frustrate(s, npc); return; } // holds none of it: never conjured
                     var r = Goods.Move(s, ev, Holder.Carry(npc.Id), lot, 1, Holder.Carry(o.Id), MoveReason.HandOver, npc.Id, OwnerRule.ToReceiver, basis: OwnershipBasis.Gift);
                     if (!r.Ok) { Frustrate(s, npc); return; }

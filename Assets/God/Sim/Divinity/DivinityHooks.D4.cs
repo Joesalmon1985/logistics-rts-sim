@@ -55,10 +55,11 @@ namespace God.Sim.Divinity
             }
             var ware = (Ware)e.Target.Node;
             int lot = 0;
+            bool phys = Unified.Unified.On(s); // UN9 (audit 1.3): in a unified game the body gives what it physically carries
             foreach (var l in npc.Carry)
             {
                 if (l.Empty || ware != Ware.None && l.Ware != ware) continue;
-                if (!avatar && (l.Owner.Kind != OwnerKind.Npc || l.Owner.Id != npc.Id)) continue; // a person gives only its own: never conjured
+                if (!avatar && !phys && (l.Owner.Kind != OwnerKind.Npc || l.Owner.Id != npc.Id)) continue; // a person gives only its own: never conjured
                 lot = l.Id; break;
             }
             if (lot == 0) { Embodiment.EndAct(s, npc, true); return; }

@@ -706,8 +706,9 @@ namespace God.Sim.Social
             }
             ref var d = ref m.Deals[di];
             int lotId = 0, have = 0;
+            bool phys = Unified.Unified.On(s); // UN9 (audit 1.3): in a unified game the hand-over takes what the body physically carries
             foreach (var l in npc.Carry)
-                if (!l.Empty && l.Ware == m.Act.Ware && l.Owner.Kind == OwnerKind.Npc && l.Owner.Id == npc.Id && l.Count > have) { lotId = l.Id; have = l.Count; }
+                if (!l.Empty && l.Ware == m.Act.Ware && (phys || l.Owner.Kind == OwnerKind.Npc && l.Owner.Id == npc.Id) && l.Count > have) { lotId = l.Id; have = l.Count; }
             int count = Math.Min(Math.Min(m.Act.Count, have), Math.Max(0, d.MyCount - d.MyGiven));
             if (lotId == 0 || count <= 0) return Frustrate(s, npc);
             var basis = d.Kind == DealKind.Spot ? OwnershipBasis.Exchanged : OwnershipBasis.Gift;

@@ -31,15 +31,18 @@ namespace God.Sim
         /// </summary>
         public static BuiltSim Create(GameSetup setup, SimTuning tuning = null, bool attachAi = true, PolicyAssignment policies = null)
         {
+            Unified.UnifiedHost.CheckSetup(setup, tuning); // UN9 (R79): a unified tuning refuses a Stage 3 setup with a clear message
             var sim = GodSim.Create(setup, tuning);
             return AttachDirectors(new BuiltSim { Sim = sim }, attachAi, policies);
         }
 
         /// <summary>A loaded game, with the policies re-attached (brains rebuild from state; the trade judge is bound again).</summary>
-        public static BuiltSim FromSave(SaveFile file, bool attachAi = true, PolicyAssignment policies = null)
+        /// <remarks>UN9: with <paramref name="expectUnified"/> given, a save of the other mode is refused (<see cref="SaveException"/>) before anything runs.</remarks>
+        public static BuiltSim FromSave(SaveFile file, bool attachAi = true, PolicyAssignment policies = null, bool? expectUnified = null)
         {
             if (file == null) throw new ArgumentNullException(nameof(file));
             var sim = file.ToSim();
+            if (expectUnified.HasValue) { string why = Unified.UnifiedHost.LoadRefusal(sim.State, expectUnified.Value); if (why != null) throw new SaveException(why); } // UN9
             return AttachDirectors(new BuiltSim { Sim = sim }, attachAi, policies);
         }
 
@@ -72,6 +75,7 @@ namespace God.Sim
         public static AiDirector AttachAi(GodSim sim, IEnumerable<Faction> factions = null, IAiTrader trader = null)
         {
             if (sim == null) throw new ArgumentNullException(nameof(sim));
+            if (Unified.Unified.On(sim.State)) return null; // UN9 (R79, contracts 23.3): no faction AI in a unified game, whichever host asks
             return AiDirector.Attach(sim, factions ?? AiDirector.NonHuman(sim.State), AiTuning.Default, trader ?? new AiTrader());
         }
 
@@ -88,6 +92,9 @@ namespace God.Sim
             trader = trader ?? new AiTrader();
             var registry = StandardPolicies.Registry(sim, AiTuning.Default, trader);
             policies.Validate(registry);
+            // UN9 (R79, audit 8 UN0.3): a unified game seats no faction, institution, military or civilian policy (the faction seat stays a
+            // seam, set to none); its people decide through UnifiedHooks.PersonTick. The god seats are attached by AttachGods.
+            if (Unified.Unified.On(sim.State)) return null;
             // C6 (flagged additive edit, LEAD_RULINGS R31: move into D1's AttachDirectors at the merge): the institution seats (905)
             if (policies.Scoped[(int)PolicyLevel.Institution].Count > 0) throw new PolicyException("policies.institution: per-scope institution policies are not supported (C6)");
             var institution = InstitutionPolicies.Create(policies.Defaults[(int)PolicyLevel.Institution]) ?? throw new PolicyException("policies.institution: unknown policy " + policies.Defaults[(int)PolicyLevel.Institution]);

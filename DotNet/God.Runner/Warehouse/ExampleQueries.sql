@@ -2,6 +2,10 @@
 -- run by the test WarehouseTests.ExampleQueries_Run, so they stay valid when the schema grows. Open the file with any SQLite
 -- client, for example:  sqlite3 out/adhoc/watch6/1/<run id>/warehouse.sqlite < ExampleQueries.sql
 -- Day numbers are sim days (day 0 first); "units" are ware units; integers everywhere.
+-- UN9 (contracts 23.13, QA-02): fact_theft, fact_ownership_spell, fact_use_right and fact_inheritance are LEGACY-ONLY tables: they
+-- record the title, use-right, theft classification and estates of legacy games (M4, C1-C3). A unified game (Unification.Enabled = 1)
+-- has no title, no permission and no theft classification, so it writes zero rows to them (UN9RunTests). Never read them as the
+-- objective record of a unified game: its objective record is the event table (ItemMoved and the unified events) and the tables of 0044-0047.
 
 -- Q1. Goods produced per faction per day. fact_production_day is aggregated before sampling, so it is exact at Summary and Full.
 SELECT d.date_key AS day, f.name AS faction, w.name AS ware, SUM(p.quantity) AS produced

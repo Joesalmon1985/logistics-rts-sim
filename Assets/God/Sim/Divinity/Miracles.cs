@@ -245,7 +245,7 @@ namespace God.Sim.Divinity
                 {
                     Plan f;
                     if ((f = PersonTarget(s, c.Target, out var n)) != null) return f;
-                    pl.Npc = n; pl.Holder = Holder.Carry(n.Id); pl.Holding = Owner.Npc(n.Id); pl.Node = n.Node;
+                    pl.Npc = n; pl.Holder = Holder.Carry(n.Id); pl.Holding = Unified.Unified.On(s) ? Owner.None : Owner.Npc(n.Id); pl.Node = n.Node; // UN9: no title in a unified game (CarryFits merges physically)
                     if (!CarryFits(s, n, w, count, pl.Holding)) return Fail(NoRoom);
                     break;
                 }

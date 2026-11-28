@@ -349,7 +349,7 @@ namespace God.Sim.Population
                 LogsIn = built ? tu.HutLogs : 0, WorkNeeded = tu.HutWorkTicks, Work = built ? tu.HutWorkTicks : 0, Beds = tu.HutBeds,
                 Rights = new int[tu.HutBeds], FoundedTick = s.Tick, BuiltTick = built ? s.Tick : 0,
             };
-            for (int i = 0; i < rights.Length && i < hut.Rights.Length; i++)
+            for (int i = 0; i < rights.Length && i < hut.Rights.Length && !Unified.Unified.On(s); i++) // UN9: no right holders in a unified game
             {
                 hut.Rights[i] = rights[i];
                 var npc = p.Find(rights[i]);

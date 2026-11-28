@@ -141,6 +141,7 @@ namespace God.Sim.Population.Households
 
         public static bool Grant(GodState s, EventBuffer ev, Hut hut, Npc npc, byte source)
         {
+            if (Unified.Unified.On(s)) return false; // UN9 (audit 1.1, D9.6): no bed right in a unified game; a shelter is occupancy and capacity only
             if (!hut.Built || hut.HasRight(npc.Id)) return false;
             if (hut.RightSource == null) { hut.RightSource = new byte[hut.Rights.Length]; for (int i = 0; i < hut.Rights.Length; i++) if (hut.Rights[i] != 0) hut.RightSource[i] = Built; }
             // a free bed, counting two lodging children to a bed
@@ -162,6 +163,7 @@ namespace God.Sim.Population.Households
 
         public static bool GrantLodger(GodState s, EventBuffer ev, Hut hut, Npc child)
         {
+            if (Unified.Unified.On(s)) return false; // UN9: no half-bed right either
             if (!hut.Built || hut.HasRight(child.Id)) return false;
             if (hut.Lodgers == null) hut.Lodgers = new List<int>();
             int beds = hut.FreeBeds * 2 - hut.Lodgers.Count;
