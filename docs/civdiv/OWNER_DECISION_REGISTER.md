@@ -186,3 +186,7 @@ Sources: [../unification/LATEST_OWNER_AMENDMENT.md](../unification/LATEST_OWNER_
 | D11.3 | **Defer:** Unity visuals and UI, god mode and possession UI, HUDs, institutions, courts, industrialisation, full catalogue, heavy performance work. Existing functionality stays compiled and regression-tested but is not extended. |
 | D11.4 | **Token discipline:** one or two agents on the critical path; integrate existing work rather than restart; no further planning rewrites; one short checklist (`docs/unification/IMPLEMENTATION_CHECKLIST.md`) plus this register; targeted tests during development, full suites at checkpoints; test output to files, summaries only. |
 | D11.5 | **Evidence:** a training harness is not intelligence. Each slice is demonstrated by learned behaviour in the real headless simulation on unseen seeds. No scripted survival, construction, trade or community behaviour described as emergence. |
+
+## D12: Brain perception input map 2 confirmed (owner, 28 Nov 2026)
+
+D12.1 The founder network keeps input map 2 (R89): rescaled Obs v1 fields plus derived nearest fresh water and nearest edible forage inputs computed only from the agent's own percept. Proceed with slice 2.
