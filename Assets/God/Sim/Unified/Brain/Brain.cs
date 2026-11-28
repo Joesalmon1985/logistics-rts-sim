@@ -190,6 +190,7 @@ namespace God.Sim.Unified
             {
                 case BrainKind.Untrained: return "Brain: UNTRAINED (random initial weights, seed-fixed; not trained) weights " + b.WeightsSha256;
                 case BrainKind.Fallback: return "Brain: FALLBACK (scripted safety controller; not trained)";
+                case BrainKind.Heuristic: return "Brain: HEURISTIC (D14 reference brain: utility and catalogue planning; not trained)";
                 case BrainKind.Trained: return "Brain: " + b.Label + " (artifact v" + b.ArtifactVersion + ", weights " + b.WeightsSha256 + ")" + (b.Trained ? "" : "; not counted as trained");
                 default: return "Brain: none (not a unified game)";
             }

@@ -70,6 +70,6 @@ namespace God.Sim.Unified
     /// <summary>The brain kinds of <c>Unification.Brain.Kind</c>.</summary>
     public static class BrainKind
     {
-        public const int Untrained = 0, Trained = 1, Fallback = 2;
+        public const int Untrained = 0, Trained = 1, Fallback = 2, Heuristic = 3;
     }
 }
