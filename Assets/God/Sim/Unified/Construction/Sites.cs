@@ -1,0 +1,257 @@
+using God.Sim.Population;
+
+namespace God.Sim.Unified
+{
+    /// <summary>
+    /// UN4 (slice 2; §D9.1 b 4, §D9.4 c, D9.6, contracts 23.7/23.8): construction as physical work reached only by <c>USE</c>.
+    /// A body that <b>knows</b> a design (<c>Knowledge.KnowsDesign</c>, checked by the resolver) and <c>USE</c>s it on a legal
+    /// placement within reach places an unfinished <see cref="ConstructionSite"/> (no goods appear); <c>USE</c> of a carried
+    /// material on the site moves it into the site bin (only wares the level still needs, never above the requirement);
+    /// <c>USE</c> with an empty hand (or a tool) on the site adds one nominal labour unit (the row's ticks) at completion. When the
+    /// labour and every material are present the materials are consumed <c>Built</c> and <see cref="Buildings.Create"/> makes the
+    /// building at once. Anyone may work any site; the founder and contributors are provenance, never title. There is no build
+    /// order, no shelter goal and no "best site": what, where and when is the brain's choice.
+    /// <para>Not in slice 2 (UN4-b): upgrade sites (L2/L3), damage and destruction, stale-site decay.</para>
+    /// </summary>
+    public static class Sites
+    {
+        public static ConstructionSite ById(UnifiedState u, int id)
+        {
+            var l = u.Sites; int lo = 0, hi = l.Count - 1;
+            while (lo <= hi) { int mid = (lo + hi) >> 1; int v = l[mid].Id; if (v == id) return l[mid]; if (v < id) lo = mid + 1; else hi = mid - 1; }
+            return null;
+        }
+
+        /// <summary>The level row of a site (null when the design or level is unknown).</summary>
+        public static BuildingLevelDef LevelOf(GodState s, ConstructionSite x)
+        {
+            var d = s.Unification.Book.Building(x.Design);
+            return d != null && x.Level >= 1 && x.Level <= d.Levels.Count ? d.Levels[x.Level - 1] : null;
+        }
+
+        /// <summary>
+        /// The physical placement rule of a new (level-1) site of <paramref name="design"/> at <paramref name="node"/> for
+        /// <paramref name="actor"/> (the pure query behind the resolver's validation and UN2's <c>LegalPlacement</c> seam): a
+        /// building design whose rule is staged (<c>Settlement</c>, <c>Road</c>) is <c>Disabled</c>; the node must be land and
+        /// walkable (<c>BadSite</c>) and satisfy the row's rule (coast node, terrain of the hex; settlement-only rows need UN5's
+        /// development area) (<c>BadSite</c>); it must hold no building or site on it or on a neighbour, and no water point, forage
+        /// place or raw node on it (<c>Occupied</c>), and lie within touch of the actor (<c>OutOfReach</c>). Knowledge is the
+        /// resolver's check (<c>NotKnown</c>), not this rule's.
+        /// </summary>
+        public static MotorStatus Legal(GodState s, int actor, ushort design, int node)
+        {
+            var u = s.Unification;
+            var def = u.Book.Building(design);
+            if (def == null || def.Levels.Count == 0) return MotorStatus.NoInteraction;
+            if (def.Placement == PlacementRule.Settlement || def.Placement == PlacementRule.Road) return MotorStatus.Disabled;
+            var g = s.Territory.Grid;
+            if (!g.IsValid(node) || !g.IsLand(node) || !u.Index.Walkable(s, node)) return MotorStatus.BadSite;
+            switch (def.Placement)
+            {
+                case PlacementRule.Coast: if (!UnifiedBoard.IsCoast(g, node)) return MotorStatus.BadSite; break;
+                case PlacementRule.Terrain:
+                {
+                    int hex = g.HexOf(node);
+                    if (hex < 0 || (int)s.Board.TerrainAt(hex) != def.PlacementArg) return MotorStatus.BadSite;
+                    break;
+                }
+                case PlacementRule.InSettlement: if (!UnifiedHooks.DevelopmentArea(s, node)) return MotorStatus.BadSite; break;
+            }
+            var ix = u.Index;
+            if (ix.Any(s, node, SpatialKind.Building | SpatialKind.Site | SpatialKind.WaterPoint | SpatialKind.ForagePlace | SpatialKind.RawNode)) return MotorStatus.Occupied;
+            for (int d = 0; d < 6; d++)
+            {
+                int n = g.Neighbour(node, d);
+                if (n >= 0 && ix.Any(s, n, SpatialKind.Building | SpatialKind.Site)) return MotorStatus.Occupied;
+            }
+            var npc = s.Population.Find(actor);
+            if (npc == null || !npc.Alive) return MotorStatus.Dead;
+            if (g.Distance(npc.Node, node) > Reach.Touch) return MotorStatus.OutOfReach;
+            return MotorStatus.Accepted;
+        }
+
+        /// <summary>A new level-1 site (after <see cref="Legal"/>): an empty site bin, labour need from the row, the placer as provenance.</summary>
+        public static ConstructionSite Place(GodState s, EventBuffer ev, int actor, ushort design, int node, byte facing, ControlOrigin origin)
+        {
+            var u = s.Unification;
+            var lv = u.Book.Building(design).Levels[0];
+            var x = new ConstructionSite
+            {
+                Id = u.NextSiteId++, Design = design, Level = 1, Node = node, Facing = facing,
+                Bin = Goods.NewBin(s, BinKind.Site, Owner.None, node, 0), LabourNeed = lv.Labour, Founder = actor, Placed = s.Tick, LastWork = s.Tick,
+            };
+            u.Sites.Add(x); // ids ascend: the list stays sorted
+            u.Index.Reset();
+            ev?.Add(new SitePlaced { Site = x.Id, Design = design, Level = 1, Node = node, Facing = facing, Founder = actor, Origin = origin });
+            return x;
+        }
+
+        /// <summary>Units of <paramref name="w"/> the site still needs (requirement minus what its bin holds).</summary>
+        public static int Needed(GodState s, ConstructionSite x, Ware w)
+        {
+            var lv = LevelOf(s, x);
+            if (lv == null) return 0;
+            int need = 0;
+            foreach (var m in lv.Materials) if (m.Ware == w) need += m.Count;
+            return System.Math.Max(0, need - Held(s, x.Bin, w));
+        }
+
+        public static int Held(GodState s, int bin, Ware w)
+        {
+            var b = Goods.BinById(s.Population, bin);
+            if (b == null) return 0;
+            int n = 0;
+            foreach (var l in b.Lots) if (!l.Empty && l.Ware == w) n += l.Count;
+            return n;
+        }
+
+        /// <summary>Records a share of work (merged by person; the oldest evicted beyond 16): provenance only.</summary>
+        public static void Credit(ConstructionSite x, int npc, int labour, Ware ware, int units, long tick)
+        {
+            var l = x.Contributors;
+            for (int i = 0; i < l.Count; i++)
+                if (l[i].Npc == npc)
+                {
+                    var c = l[i];
+                    c.Labour += labour;
+                    if (units > 0) { c.Ware = (short)ware; c.Units = (short)System.Math.Min(short.MaxValue, c.Units + units); }
+                    c.Last = tick; l[i] = c;
+                    return;
+                }
+            if (l.Count >= ConstructionSite.MaxContributors)
+            {
+                int old = 0; for (int i = 1; i < l.Count; i++) if (l[i].Last < l[old].Last) old = i;
+                l.RemoveAt(old);
+            }
+            l.Add(new Contribution { Npc = npc, Labour = labour, Ware = (short)(units > 0 ? ware : Ware.None), Units = (short)units, Last = tick });
+        }
+
+        /// <summary>Completes the site when its labour and every material are present (materials consumed <c>Built</c> only now); true when it completed.</summary>
+        public static bool TryComplete(GodState s, EventBuffer ev, ConstructionSite x, int actor, ControlOrigin origin)
+        {
+            var lv = LevelOf(s, x);
+            if (lv == null || x.LabourDone < x.LabourNeed) return false;
+            foreach (var m in lv.Materials) if (Held(s, x.Bin, m.Ware) < m.Count) return false;
+            var bin = Goods.BinById(s.Population, x.Bin);
+            foreach (var m in lv.Materials)
+            {
+                int left = m.Count;
+                for (int i = 0; bin != null && i < bin.Lots.Count && left > 0; i++)
+                {
+                    var l = bin.Lots[i];
+                    if (l.Empty || l.Ware != m.Ware) continue;
+                    int k = System.Math.Min(left, l.Count);
+                    if (Goods.Consume(s, ev, Holder.Bin(x.Bin), l.Id, k, ConsumeReason.Built, actor, x.Id)) { left -= k; i = -1; }
+                }
+            }
+            var u = s.Unification;
+            if (Buildings.Units(s, x.Bin) == 0) Goods.RemoveBin(s, x.Bin);
+            u.Sites.Remove(x);
+            var b = Buildings.Create(s, ev, x.Design, x.Level, x.Node, x.Facing, x.Founder, x.Contributors, s.Tick);
+            u.Index.Reset();
+            ev?.Add(new SiteCompleted { Building = b.Id, Site = x.Id, Design = x.Design, Level = x.Level, Node = x.Node, Founder = x.Founder, Contributors = x.Contributors.Count, Origin = origin });
+            return true;
+        }
+    }
+
+    /// <summary>PlaceSite (12): A design, B level. Level 1 on a <c>Placement</c> target places a new site; upgrades (B &gt;= 2) are UN4-b (<c>Disabled</c>).</summary>
+    public sealed class PlaceSiteHandler : IEffectHandler
+    {
+        private static MotorStatus Check(GodState s, in EffectCall c)
+        {
+            var npc = s.Population.Find(c.Actor);
+            if (npc == null || !npc.Alive) return MotorStatus.Dead;
+            if (c.Effect.B != 1 || c.Target.Kind != TargetKind.Placement) return MotorStatus.Disabled;
+            ushort design = (ushort)c.Effect.A;
+            if (c.Control.Design != 0 && c.Control.Design != design) return MotorStatus.NoInteraction;
+            return Sites.Legal(s, c.Actor, design, c.Target.Id);
+        }
+
+        public MotorStatus Validate(GodState s, in EffectCall c) => Check(s, in c);
+
+        public MotorStatus Apply(GodState s, EventBuffer ev, in EffectCall c)
+        {
+            var st = Check(s, in c);
+            if (st != MotorStatus.Accepted)
+            {
+                ev?.Add(new SitePlaceFailed { Actor = c.Actor, Design = (ushort)c.Effect.A, Node = c.Target.Id, Reason = st, Origin = c.Origin });
+                return st;
+            }
+            var u = s.Unification.PersonOf(c.Actor);
+            byte facing = u != null ? u.Facing : (byte)0;
+            Sites.Place(s, ev, c.Actor, (ushort)c.Effect.A, c.Target.Id, facing, c.Origin);
+            return MotorStatus.Accepted;
+        }
+    }
+
+    /// <summary>Labour (14): one nominal unit (the row's ticks; a tool only shortens the duration) on a site; <c>Full</c> when its labour is complete.</summary>
+    public sealed class LabourHandler : IEffectHandler
+    {
+        private static MotorStatus Check(GodState s, in EffectCall c, out ConstructionSite x)
+        {
+            x = null;
+            var npc = s.Population.Find(c.Actor);
+            if (npc == null || !npc.Alive) return MotorStatus.Dead;
+            if (c.Target.Kind != TargetKind.Site) return MotorStatus.Invalid;
+            x = Sites.ById(s.Unification, c.Target.Id);
+            if (x == null) return MotorStatus.Invalid;
+            if (x.LabourDone >= x.LabourNeed) return MotorStatus.Full;
+            return MotorStatus.Accepted;
+        }
+
+        public MotorStatus Validate(GodState s, in EffectCall c) => Check(s, in c, out _);
+
+        public MotorStatus Apply(GodState s, EventBuffer ev, in EffectCall c)
+        {
+            var st = Check(s, in c, out var x);
+            if (st != MotorStatus.Accepted) return st;
+            int unit = c.Row != null && c.Row.Ticks > 0 ? c.Row.Ticks : s.Tuning.Unification.UN4.LabourUnitTicks;
+            int add = System.Math.Min(unit, x.LabourNeed - x.LabourDone);
+            x.LabourDone += add; x.LastWork = s.Tick;
+            Sites.Credit(x, c.Actor, add, Ware.None, 0, s.Tick);
+            ev?.Add(new LabourContributed { Site = x.Id, Actor = c.Actor, Ticks = add, LabourDone = x.LabourDone, LabourNeed = x.LabourNeed, Origin = c.Origin });
+            Sites.TryComplete(s, ev, x, c.Actor, c.Origin);
+            return MotorStatus.Accepted;
+        }
+    }
+
+    /// <summary>Contribute (13): A ware. A carried lot of a ware the site still needs moves (<c>Contribute</c>) into the site bin, at most the remaining requirement (<c>Full</c> when none is needed).</summary>
+    public sealed class ContributeHandler : IEffectHandler
+    {
+        private static MotorStatus Check(GodState s, in EffectCall c, out ConstructionSite x, out ItemLot l, out int units)
+        {
+            x = null; l = default; units = 0;
+            var npc = s.Population.Find(c.Actor);
+            if (npc == null || !npc.Alive) return MotorStatus.Dead;
+            if (c.Target.Kind != TargetKind.Site) return MotorStatus.Invalid;
+            x = Sites.ById(s.Unification, c.Target.Id);
+            if (x == null) return MotorStatus.Invalid;
+            bool found = false;
+            if (npc.Carry != null) foreach (var y in npc.Carry) if (!y.Empty && y.Id == c.SourceLot) { l = y; found = true; break; }
+            if (!found) return MotorStatus.Invalid;
+            if (c.Effect.A != 0 && (short)l.Ware != c.Effect.A) return MotorStatus.NoInteraction;
+            int need = Sites.Needed(s, x, l.Ware);
+            if (need <= 0) return MotorStatus.Full;
+            units = System.Math.Min(need, l.Count);
+            return MotorStatus.Accepted;
+        }
+
+        public MotorStatus Validate(GodState s, in EffectCall c) => Check(s, in c, out _, out _, out _);
+
+        public MotorStatus Apply(GodState s, EventBuffer ev, in EffectCall c)
+        {
+            var st = Check(s, in c, out var x, out var l, out int units);
+            if (st != MotorStatus.Accepted) return st;
+            var r = Goods.Move(s, ev, Holder.Carry(c.Actor), l.Id, units, Holder.Bin(x.Bin), MoveReason.Contribute, c.Actor);
+            if (!r.Ok) return PhysFx.Of(r.Status);
+            var u = s.Unification.PersonOf(c.Actor);
+            var npc = s.Population.Find(c.Actor);
+            if (u != null && u.Equipped == l.Id && Motor.CarrySlotOf(npc, l.Id) < 0) u.Equipped = 0;
+            x.LastWork = s.Tick;
+            Sites.Credit(x, c.Actor, 0, l.Ware, units, s.Tick);
+            ev?.Add(new MaterialContributed { Site = x.Id, Actor = c.Actor, Lot = r.IntoLot, Ware = l.Ware, Units = units, Remaining = Sites.Needed(s, x, l.Ware), Origin = c.Origin });
+            Sites.TryComplete(s, ev, x, c.Actor, c.Origin);
+            return MotorStatus.Accepted;
+        }
+    }
+}

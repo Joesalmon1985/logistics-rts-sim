@@ -38,6 +38,9 @@ namespace God.Train.Net
         /// <summary>The unified world's shape (slice 1): the 284 observation values plus input map 2's derived inputs.</summary>
         public static NetShape Unified => new NetShape(ObsSchema.Length + BrainInput.Derived, 24, 32, 64, ActSchema.Length);
 
+        /// <summary>Slice 2's shape: input map 3 (map 2 + 16 inputs, 12 of them in place of empty observation values): 300 wide, 20,000 MAC.</summary>
+        public static NetShape UnifiedV3 => new NetShape(ObsSchema.Length + BrainInput.DerivedV3, 24, 32, 64, ActSchema.Length);
+
         /// <summary>Worst-case multiply-accumulates of one decision.</summary>
         public int MacPerDecision => In * Enc + Enc * Dense + 2 * Rec * Dense + Rec * Heads.MaxLogitsPerDecision();
 

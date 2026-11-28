@@ -28,6 +28,8 @@ namespace God.Train.Eval
         public int Workers = 1;
         /// <summary>Unified world: persons per episode when not the measure's own (a supplementary run, labelled; never the T1 scenario).</summary>
         public int Persons;
+        /// <summary>Slice 2: adults know the level-1 collection designs at tick 0 (the environment's UN5 founder-knowledge rule).</summary>
+        public bool Designs;
         public StubConfig Stub = new StubConfig();
         public List<ArmSpec> Arms = new List<ArmSpec>();
     }
@@ -83,7 +85,7 @@ namespace God.Train.Eval
             IWorld Make(long seed, ArmSpec arm)
             {
                 if (setup.World == "unified")
-                    return new UnifiedWorld(new UnifiedConfig { Persons = setup.Persons > 0 ? setup.Persons : m1.Population, NeedMask = setup.NeedMask, PainBand = t.PainBandDefault, BrainKind = arm.GameBrainKind, Artifact = arm.GameArtifact },
+                    return new UnifiedWorld(new UnifiedConfig { Persons = setup.Persons > 0 ? setup.Persons : m1.Population, NeedMask = setup.NeedMask, PainBand = t.PainBandDefault, BrainKind = arm.GameBrainKind, Artifact = arm.GameArtifact, Designs = setup.Designs },
                         seed, Layouts.ForEvalSeed(seed), access);
                 var cfg = new StubConfig
                 {
@@ -201,7 +203,7 @@ namespace God.Train.Eval
                         Count(r, m, eps, f => f.CanHandOver, f => f.FirstHandoverTick >= 0 && f.FirstHandoverTick <= by); break;
                     case "interrupted_sites_completed_share":
                         r.Evaluable = false; r.Met = false;
-                        r.Note = stub ? "not evaluable on the stub world (no construction)" : "not evaluable: the interruption fixture needs UN4 (construction, not merged)";
+                        r.Note = stub ? "not evaluable on the stub world (no construction)" : "not evaluable: the T5 interruption fixture is not implemented (slice 2 merged construction but not the fixture run)";
                         break;
                     case "adults_alive_share_each_seed":
                         r.Evaluable = false; r.Met = false;
@@ -223,7 +225,7 @@ namespace God.Train.Eval
             // the file states "count of 20"; with fewer seeds (a self-test subset) the count scales to the same share
             double need = m.Of > 0 ? (double)m.Count / m.Of * eps.Count : m.Count;
             r.Met = ok && k >= need - 1e-9;
-            if (!ok) r.Note = "not evaluable on this world (no buildings, construction, collection or hand-over yet: UN3b/UN4/UN7 not merged)";
+            if (!ok) r.Note = "not evaluable on this world (construction and collection need slice 2's designs-known start; hand-overs need UN7, not merged)";
         }
     }
 

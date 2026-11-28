@@ -19,8 +19,14 @@ The only plan in force. Decisions: `docs/civdiv/OWNER_DECISION_REGISTER.md` (D9,
 - [x] V2 founder policy that finds water from unfamiliar starts in a 12-person tribe (reported beside V1; branch `unity/s1b`: `FounderPolicyV2` INTERIM, held-out T1 0.975, T2 0.022, both met; TR-01 still not passed: T3, T4, T6 not evaluable; `docs/unification/slice1/SLICE1_V2_REPORT.md`)
 - [ ] Owner: V2 label (INTERIM, as frozen) or FAILED-TR01 like V1, since TR-01 cannot pass in slice 1
 
+## Slice 2: one NPC builds and uses a collection shelter (branch `unity/s2`; TR-01 not passed)
+- [x] Merge `unity/un3b` and `unity/un4` (un4 held no construction code); fix integration bugs; UN4 construction subset by USE (place, labour, contribute, complete)
+- [x] Training env and percept-only teacher for S5 (shelter) and S6 (collection part); continue from V2; T1/T2 kept on validation
+- [x] Freeze `FounderPolicyV3` INTERIM (`b98d3dbb...`); held-out run once: trained T1 1.000, T2 0.038 met; T3 11/20, T4 6/20 not met (frozen BC 19/20, 12/20); T5, T6, T7 not evaluable (`docs/unification/slice2/SLICE2_REPORT.md`)
+- [ ] Owner: input map 3 (percept-only construction inputs, 12 reused empty positions); designs known at tick 0 (UN5 rule); mask 0x033; V3 label; ES fitness for construction stages
+- [ ] UN4-b (upgrades, destruction, save/load, scale) and the T5 interruption fixture run
+
 ## Later slices (not started; branches kept)
-- Slice 2 shelter: `unity/un3b` (buildings, collection gate), `unity/un4` (construction)
 - Slice 3 exchange and conflict: `unity/un8a` (strike, equip, treat), UN7 (not started)
 - Legacy isolation polish: `unity/un9`
 - Slices 4–7: population start (UN5), groups, settlements, scale

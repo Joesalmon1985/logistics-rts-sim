@@ -14,9 +14,19 @@ namespace God.Sim.Unified
     /// </summary>
     public static class BrainInput
     {
-        public const int MapRaw = 0, MapV1 = 1, MapV2 = 2, Current = MapV2;
+        public const int MapRaw = 0, MapV1 = 1, MapV2 = 2, MapV3 = 3, Current = MapV3;
         /// <summary>Map 2's derived inputs after the 284 observation values (a network of map 2 has In = 284 + Derived).</summary>
         public const int Derived = 14;
+        /// <summary>
+        /// Map 3 (slice 2): map 2 plus 14 construction and collection inputs. Twelve of them <b>replace</b> observation values that
+        /// carry nothing in the unified world of slices 1-2 (the four claim counts, the four recipe-knowledge words, the four divine
+        /// inputs: no claims, recipes or divinity exist there yet) and two are appended, so a map-3 network has In = 284 + 14 + 2 =
+        /// 300 and stays within the 20,000-MAC decision budget. Every value is a pure function of the observation and the static catalogue.
+        /// </summary>
+        public const int DerivedV3 = Derived + 2;
+
+        /// <summary>The network input width a map implies (raw and map 1: the observation; map 2: + 14; map 3: + 16).</summary>
+        public static int InputsOf(int map) => map == MapV3 ? ObsSchema.Length + DerivedV3 : map == MapV2 ? ObsSchema.Length + Derived : ObsSchema.Length;
 
         private const byte Raw = 0, Turn = 1, Dist = 2, Small = 3, Bits = 4, X100 = 5, X300 = 6, X80 = 7, X60 = 8;
         private static readonly ReadOnlyArray<byte> Kind = new ReadOnlyArray<byte>(Build());
@@ -72,9 +82,118 @@ namespace God.Sim.Unified
             int m = n < obs.Length ? n : obs.Length;
             for (int i = 0; i < m; i++) x[i] = Apply(map, i, obs[i], clamp);
             for (int i = m; i < n; i++) x[i] = 0;
+            if (map == MapV3 && n >= obs.Length + DerivedV3)
+            {
+                Nearest(obs, true, x, obs.Length);
+                Nearest(obs, false, x, obs.Length + 7);
+                Construction(obs, x, obs.Length + Derived);
+                return;
+            }
             if (map != MapV2 || n < obs.Length + Derived) return;
             Nearest(obs, true, x, obs.Length);
             Nearest(obs, false, x, obs.Length + 7);
+        }
+
+        private static readonly int OClaims = ObsSchema.OffsetOf("claims"), ORecipes = ObsSchema.OffsetOf("know_recipes"), ODivine = ObsSchema.OffsetOf("divine"),
+            ODesigns = ObsSchema.OffsetOf("know_designs"), OCells = ObsSchema.OffsetOf("cells"), OCarry = ObsSchema.OffsetOf("carry");
+
+        /// <summary>The 14 map-3 input positions: claims 0-3, recipes 0-3, divine 0-3, then the two appended inputs.</summary>
+        public static int V3Slot(int k, int appendedAt) => k < 4 ? OClaims + k : k < 8 ? ORecipes + k - 4 : k < 12 ? ODivine + k - 8 : appendedAt + k - 12;
+
+        private static int TurnOf(int sector) => sector == 1 ? 333 : sector == 2 ? 667 : sector == 3 ? 1000 : sector == 4 ? -667 : sector == 5 ? -333 : 0;
+
+        /// <summary>
+        /// Map 3's construction and collection inputs, from the observation alone: the nearest perceived level-1 collection
+        /// building (present, signed turn, distance x100, in reach), the nearest perceived construction site (present, signed turn,
+        /// in reach), the nearest perceived raw-material node (present, signed turn, distance x100, in reach), whether a carried lot
+        /// is a raw ware, the known design whose placement rule the facing cell's terrain satisfies (option + 1, x150; 0 none; see
+        /// <see cref="PlaceableAhead"/>), and whether the nearest raw node's ware is collected by the nearest perceived building's design.
+        /// </summary>
+        private static void Construction(short[] obs, int[] x, int appendedAt)
+        {
+            int bE = -1, sE = -1, rE = -1;
+            for (int e = 0; e < ObsSchema.Entities; e++)
+            {
+                int o = OEnt + e * ObsSchema.EntityFields, cls = obs[o];
+                if (cls == 0) break;
+                int kind = obs[o + 3] & 15;
+                if (kind == 3 && bE < 0 && IsCollectionShelter(cls)) bE = e;
+                else if (kind == 4 && sE < 0) sE = e;
+                else if (kind == 5 && rE < 0) rE = e;
+            }
+            for (int k = 0; k < 14; k++) x[V3Slot(k, appendedAt)] = 0;
+            int touch = God.Sim.Population.Reach.Touch;
+            if (bE >= 0) { int o = OEnt + bE * ObsSchema.EntityFields; Put(x, 0, appendedAt, 1000); Put(x, 1, appendedAt, TurnOf(obs[o + 1])); Put(x, 2, appendedAt, (obs[o + 2] >= 10 ? 1000 : obs[o + 2] * 100)); Put(x, 3, appendedAt, obs[o + 2] <= touch ? 1000 : 0); }
+            if (sE >= 0) { int o = OEnt + sE * ObsSchema.EntityFields; Put(x, 4, appendedAt, 1000); Put(x, 5, appendedAt, TurnOf(obs[o + 1])); Put(x, 6, appendedAt, obs[o + 2] <= touch ? 1000 : 0); }
+            if (rE >= 0) { int o = OEnt + rE * ObsSchema.EntityFields; Put(x, 7, appendedAt, 1000); Put(x, 8, appendedAt, TurnOf(obs[o + 1])); Put(x, 9, appendedAt, (obs[o + 2] >= 10 ? 1000 : obs[o + 2] * 100)); Put(x, 10, appendedAt, obs[o + 2] <= touch ? 1000 : 0); }
+            for (int k = 0; k < ObsSchema.CarrySlots; k++) if (IsRawClass(obs[OCarry + k * ObsSchema.CarryFields])) { Put(x, 11, appendedAt, 1000); break; }
+            int opt = PlaceableAhead(obs, out _);
+            if (opt >= 0) Put(x, 12, appendedAt, (opt + 1) * 150);
+            if (bE >= 0 && rE >= 0 && CollectorOf(obs[OEnt + rE * ObsSchema.EntityFields]) == obs[OEnt + bE * ObsSchema.EntityFields]) Put(x, 13, appendedAt, 1000);
+        }
+
+        private static void Put(int[] x, int k, int appendedAt, int v) => x[V3Slot(k, appendedAt)] = v;
+
+        /// <summary>A class that is a level-1 collection shelter design (catalogue: level 1 has a collected ware).</summary>
+        public static bool IsCollectionShelter(int cls)
+        {
+            if (cls <= 0 || cls > ushort.MaxValue || !CatId.IsBuilding((ushort)cls)) return false;
+            var d = Catalogue.Building((ushort)cls);
+            return d != null && d.Levels.Count > 0 && d.Levels[0].CollectWare != Ware.None;
+        }
+
+        /// <summary>The collection design (the CollectRaw row's C) of a raw object's class, 0 when it is not one.</summary>
+        public static int CollectorOf(int cls)
+        {
+            if (cls <= 0 || cls > ushort.MaxValue || !CatId.IsObject((ushort)cls)) return 0;
+            var o = Catalogue.Object((ushort)cls);
+            if (o == null) return 0;
+            for (int i = 0; i < o.Interactions.Count; i++)
+            {
+                var r = o.Interactions[i];
+                if (r.TargetKind == TargetKind.RawNode && r.Effects.Count > 0 && r.Effects[0].Kind == EffectKind.CollectRaw) return r.Effects[0].C;
+            }
+            return 0;
+        }
+
+        public static bool IsRawClass(int cls) => CollectorOf(cls) != 0;
+
+        /// <summary>
+        /// The design option (the i-th known design by row, the Act v1 design head) whose placement rule the facing cell satisfies
+        /// as far as the body perceives it: the cell ahead is passable and holds no water or forage, its terrain is the design's
+        /// terrain (coast rules are not perceivable in Obs v1 and are skipped), no perceived building or site lies within 2 and no
+        /// perceived raw node lies on the cell ahead; a design whose raw ware is perceived within 2 is preferred. -1 when none;
+        /// <paramref name="design"/> is its catalogue id. A percept-only estimate: the motor's placement rule decides.
+        /// </summary>
+        public static int PlaceableAhead(short[] obs, out ushort design)
+        {
+            design = 0;
+            int c0 = OCells;
+            if (obs[c0] == 0 || obs[c0 + 2] != 0 || obs[c0 + 3] != 0) return -1;
+            int terrain = obs[c0 + 1] - 1;
+            if (terrain < 0) return -1;
+            int nearRaw = 0;
+            for (int e = 0; e < ObsSchema.Entities; e++)
+            {
+                int o = OEnt + e * ObsSchema.EntityFields, cls = obs[o];
+                if (cls == 0) break;
+                int kind = obs[o + 3] & 15;
+                if ((kind == 3 || kind == 4) && obs[o + 2] <= 2) return -1;
+                if (kind == 5 && obs[o + 2] == 1 && obs[o + 1] == 0) return -1;
+                if (kind == 5 && obs[o + 2] <= 2 && nearRaw == 0) nearRaw = CollectorOf(cls);
+            }
+            int option = 0, best = -1;
+            for (int row = 0; row < BrainState.DesignBits && option < 32; row++)
+            {
+                int k = row >> 4;
+                if (k >= 5) break;
+                if (((ushort)obs[ODesigns + k] & (1 << (row & 15))) == 0) continue;
+                ushort id = CatId.Building(row);
+                var d = Catalogue.Building(id);
+                if (d != null && d.Placement == PlacementRule.Terrain && d.PlacementArg == terrain && (best < 0 || id == nearRaw)) { best = option; design = id; }
+                option++;
+            }
+            return best;
         }
 
         private static readonly int OEnt = ObsSchema.OffsetOf("entities"), OPl = ObsSchema.OffsetOf("places");

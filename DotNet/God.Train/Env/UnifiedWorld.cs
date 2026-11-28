@@ -29,6 +29,11 @@ namespace God.Train.Env
         /// training and validation boards).
         /// </summary>
         public int Starts = 0;
+        /// <summary>
+        /// Slice 2: every adult of the tribe knows the level-1 collection shelter designs at tick 0 (UN5's founder knowledge rule,
+        /// §D9.5 Start, applied by the environment until UN5 lands; children know none). Off (slice 1) = no designs known.
+        /// </summary>
+        public bool Designs = false;
     }
 
     /// <summary>
@@ -67,6 +72,13 @@ namespace God.Train.Env
         public readonly long[] Applied = new long[13], Failed = new long[13];
         public readonly Dictionary<string, long> Refused = new Dictionary<string, long>();
         public long TeacherEvents, Drinks, Forages, Sleeps;
+        /// <summary>Slice 2 counts: sites placed, labour units, sites completed, raw collections, deposits of collected raw.</summary>
+        public long SitesPlaced, LabourUnits, SitesCompleted, Collected, RawDeposited;
+        // collected raw units not yet deposited, per (collector, ware): T4 counts a deposit of a ware its depositor collected
+        private readonly Dictionary<(int, int), int> _pending = new Dictionary<(int, int), int>();
+
+        /// <summary>A level-1 collection shelter (thresholds file T3: a catalogue building whose level 1 has a non-zero CollectWare).</summary>
+        public static bool IsL1CollectionShelter(God.Sim.Unified.BuildingDef d) => d != null && d.Levels.Count > 0 && d.Levels[0].CollectWare != Ware.None;
         public int StartNode { get; private set; } = -1;
 
         public UnifiedWorld(UnifiedConfig cfg, long seed, Layout layout, EvalAccess access)
@@ -94,10 +106,14 @@ namespace God.Train.Env
             if (_ids.Count > 0) StartNode = s.Population.Find(_ids[0]).Node;
             if (layout != Layout.Train) Relocate(layout);
             else if (cfg.Starts == 1) TrainStart();
+            _facts.CanBuild = _facts.CanCollect = cfg.Designs;
             foreach (int id in _ids)
             {
                 var n = s.Population.Find(id);
                 _adult[id] = n.Stage == LifeStage.Adult;
+                if (cfg.Designs && n.Stage == LifeStage.Adult)
+                    foreach (var d in God.Sim.Unified.Catalogue.Buildings)
+                        if (IsL1CollectionShelter(d)) Knowledge.Learn(s.Unification.PersonOf(id).Brain, KnowledgeKind.Design, CatId.Row(d.CatId));
                 _visited[id] = new HashSet<int> { n.Node };
             }
         }
@@ -183,6 +199,25 @@ namespace God.Train.Env
                     case WaterUsed _: Drinks++; break;
                     case ForageCollected _: Forages++; break;
                     case Slept sl: if (!sl.Woke) Sleeps++; break;
+                    case SitePlaced _: SitesPlaced++; break;
+                    case LabourContributed _: LabourUnits++; break;
+                    case SiteCompleted sc:
+                        SitesCompleted++;
+                        if (_facts.FirstShelterTick < 0 && IsL1CollectionShelter(God.Sim.Unified.Catalogue.Building(sc.Design)) && sc.Level == 1) _facts.FirstShelterTick = Sim.State.Tick;
+                        break;
+                    case RawCollected rc:
+                        Collected++;
+                        _pending[(rc.Actor, (int)rc.Ware)] = (_pending.TryGetValue((rc.Actor, (int)rc.Ware), out int q) ? q : 0) + rc.Units;
+                        break;
+                    case Deposited dp:
+                        _facts.Deposits++;
+                        if (_pending.TryGetValue((dp.Actor, (int)dp.Ware), out int have) && have > 0)
+                        {
+                            RawDeposited++;
+                            _pending[(dp.Actor, (int)dp.Ware)] = Math.Max(0, have - dp.Units);
+                            if (_facts.FirstRawDepositTick < 0) _facts.FirstRawDepositTick = Sim.State.Tick;
+                        }
+                        break;
                 }
             }
             var rt = Runtime;

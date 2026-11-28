@@ -85,6 +85,14 @@ namespace God.Sim.Unified
                     if (Check(s, in probe) == MotorStatus.Accepted) c = ActMask.With(c, (int)Prim.Use);
                 }
             }
+            // USE of a known design on the facing cell (a placement; slice 2): legal when the resolver accepts it for some known design
+            int facingNode = grid.Neighbour(npc.Node, u.Facing);
+            for (int row = 0; row < BrainState.DesignBits && facingNode >= 0 && !ActMask.Allows(c, (int)Prim.Use); row++)
+            {
+                if (!Knowledge.Knows(u.Brain, KnowledgeKind.Design, row)) continue;
+                var probe = new PrimitiveControl { Control = Prim.Use, Actor = actor, Target = new TargetRef(TargetKind.Placement, facingNode), Design = CatId.Building(row) };
+                if (Check(s, in probe) == MotorStatus.Accepted) c = ActMask.With(c, (int)Prim.Use);
+            }
             if (s.Social != null) c = ActMask.With(c, (int)Prim.Gesture);
             c = ActMask.With(c, (int)Prim.Sleep); c = ActMask.With(c, (int)Prim.Wait);
             mask.Control = c;
