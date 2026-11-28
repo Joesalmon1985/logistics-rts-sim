@@ -15,7 +15,7 @@ namespace God.Train.Trace
     public sealed class TraceOptions
     {
         public long Seed = 1;
-        public int Persons = 12, Days = 10, Every = 20;
+        public int Persons = 12, Days = 10, Every = 20, Tribes = 1;
         public int BrainKind = God.Sim.Unified.BrainKind.Untrained, Artifact = 0;
         public string BrainLabel = "untrained";
         public bool Designs = false;
@@ -63,7 +63,7 @@ namespace God.Train.Trace
         public static UnifiedWorld NewWorld(TraceOptions o)
         {
             var layout = o.Access != null ? Layouts.ForEvalSeed(o.Seed) : Layout.Train;
-            return new UnifiedWorld(new UnifiedConfig { Persons = o.Persons, NeedMask = o.NeedMask, PainBand = 800, BrainKind = o.BrainKind, Artifact = o.Artifact, Designs = o.Designs }, o.Seed, layout, o.Access);
+            return new UnifiedWorld(new UnifiedConfig { Persons = o.Persons, NeedMask = o.NeedMask, PainBand = 800, BrainKind = o.BrainKind, Artifact = o.Artifact, Designs = o.Designs, Tribes = o.Tribes }, o.Seed, layout, o.Access);
         }
 
         /// <summary>Runs the episode and returns the trace JSON; <paramref name="finalHash"/> is the world's state hash at the end.</summary>
@@ -177,7 +177,7 @@ namespace God.Train.Trace
             finalHash = w.StateHash();
 
             var sb = new StringBuilder(fr.Length + ev.Length + 8192);
-            sb.Append("{\"v\":1,\"meta\":{\"seed\":").Append(o.Seed).Append(",\"persons\":").Append(o.Persons).Append(",\"days\":").Append(o.Days)
+            sb.Append("{\"v\":1,\"meta\":{\"seed\":").Append(o.Seed).Append(",\"persons\":").Append(o.Persons * o.Tribes).Append(",\"tribes\":").Append(o.Tribes).Append(",\"days\":").Append(o.Days)
               .Append(",\"every\":").Append(every).Append(",\"tpd\":").Append(w.TicksPerDay).Append(",\"ticks\":").Append(ticks)
               .Append(",\"brain\":\"").Append(Esc(o.BrainLabel)).Append("\",\"brainKind\":").Append(o.BrainKind).Append(",\"artifact\":").Append(o.Artifact)
               .Append(",\"designs\":").Append(o.Designs ? 1 : 0).Append(",\"layout\":\"").Append(Layouts.Name(w.Layout)).Append("\",\"hash\":\"").Append(finalHash.ToString("x16"))

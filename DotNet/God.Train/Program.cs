@@ -350,6 +350,7 @@ namespace God.Train
             if (!Trace.TraceExporter.ParseBrain(Opt(a, "brain", "untrained"), opt, out var err)) { e.WriteLine(err); return Usage; }
             if (a.ContainsKey("designs")) opt.Designs = Opt(a, "designs") != "0";
             if (a.ContainsKey("mask")) opt.NeedMask = Convert.ToInt32(Opt(a, "mask"), 16);
+            opt.Tribes = Math.Max(1, Math.Min(6, Int(a, "tribes", 1))); // --persons is per tribe
             if (opt.Persons < 1 || opt.Days < 1 || opt.Every < 1) { e.WriteLine("--persons, --days and --every must be positive"); return Usage; }
             var outFile = Opt(a, "out", "trace.json");
             if (SeedPolicy.IsHeldOut(opt.Seed))

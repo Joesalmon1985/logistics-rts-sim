@@ -93,7 +93,7 @@ See the end of `docs/stage4/DEV_LOG.md` for detail. Filled in at the end of each
 2. Find why the planner never attempts sheep.
 3. Raise the collection share through utility and data.
 4. Prove H3 for all six raw goods (12 and 72 persons, 20 seeds, 30+ days).
-5. Then follow D15 in order (checklist P2–P7). Prove each step in the report and in a viewer sample before starting the next.
+5. Then follow D15 in this order: P3 (births, so generations happen), then P2, P4, P5, P6 and P7. Lead ordering, 28 Nov: births moved first. Prove each step in the report and in a viewer sample before starting the next.
    - **P2:** forage regrows at a finite rate, with a lean season and spoilage, so stores and cooking matter.
    - **P3:** dwellings with sleeping places. Conception and infant survival depend on condition and housing.
    - **P4:** tools, cooking, bedding and a buildable workstation (H4–H6), through the same planner.
@@ -101,6 +101,8 @@ See the end of `docs/stage4/DEV_LOG.md` for detail. Filled in at the end of each
    - **P6:** territory and new settlements.
    - **P7:** a prosperity scorecard per lineage and group, plus per-tribe population and territory in the viewer.
 6. Also: save/load and hashing of heuristic minds.
+
+**Scale check after each step:** six tribes of 100 over 25 or more days, recorded with `--tribes 6 --persons 100 --every 240` (about 7 MB, keep it local; do not commit it). Tonight's 600-person run stopped building and collecting after day 11, with 64 buildings and 314 deposits, which suggests stores are full or there is nothing left to build. 328 died of old age by day 25, and there were no births.
 
 **Viewer:**
 - Record a trace: `dotnet run -c Release --project DotNet/God.Train -- trace --seed S --persons 12 --days 10 --brain kind:3 --mask 0x437 --designs --every 20 --js --out tools/replay-viewer/samples/<name>.json`.

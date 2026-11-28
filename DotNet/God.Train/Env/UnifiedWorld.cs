@@ -34,6 +34,11 @@ namespace God.Train.Env
         /// §D9.5 Start, applied by the environment until UN5 lands; children know none). Off (slice 1) = no designs known.
         /// </summary>
         public bool Designs = false;
+        /// <summary>
+        /// Tribes (factions) kept, each of <see cref="Persons"/> people at the game's own faction starts (viewer traces of several
+        /// tribes). 1 (default, every slice and evaluation) = one tribe, unchanged. Above 1, start layouts are not applied.
+        /// </summary>
+        public int Tribes = 1;
     }
 
     /// <summary>
@@ -95,18 +100,20 @@ namespace God.Train.Env
             tuning.Unification.UN6.Overlay = cfg.Overlay; tuning.Unification.UN6.Sample = cfg.Sample; tuning.Unification.UN6.TemperatureSpread = cfg.TemperatureSpread;
             // GodSim needs 2-6 factions: the second faction's founders are removed before tick 0 (killed, so every ledger stays
             // consistent; their bodies and packs lie at the other start, far away). The episode's tribe is the first faction.
-            var setup = new GameSetup((ulong)seed, GameSetup.NoHuman, 2) { Population = true, StartNpcsPerFaction = cfg.Persons, Victory = VictorySpec.SandboxOnly() };
+            bool many = cfg.Tribes > 1;
+            var setup = new GameSetup((ulong)seed, GameSetup.NoHuman, many ? Math.Min(6, cfg.Tribes) : 2) { Population = true, StartNpcsPerFaction = cfg.Persons, Victory = VictorySpec.SandboxOnly() };
             Sim = GodSim.Create(setup, tuning);
             var s = Sim.State;
             Faction first = s.Setup.Factions[0];
             foreach (var n in s.Population.Npcs.ToArray())
             {
                 if (!Bodies.IsLivingPerson(n) || s.Unification.PersonOf(n.Id) == null) continue;
-                if (n.Faction == first) _ids.Add(n.Id); else PopulationModule.Kill(s, new EventBuffer(), n, DeathCause.None);
+                if (many || n.Faction == first) _ids.Add(n.Id); else PopulationModule.Kill(s, new EventBuffer(), n, DeathCause.None);
             }
             _ids.Sort();
             if (_ids.Count > 0) StartNode = s.Population.Find(_ids[0]).Node;
-            if (layout != Layout.Train) Relocate(layout);
+            if (many) { }
+            else if (layout != Layout.Train) Relocate(layout);
             else if (cfg.Starts == 1) TrainStart();
             _facts.CanBuild = _facts.CanCollect = cfg.Designs;
             foreach (int id in _ids)

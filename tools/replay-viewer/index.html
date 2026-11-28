@@ -48,6 +48,7 @@ a.p{color:var(--acc);cursor:pointer;text-decoration:none}
   <div id="stage"><canvas id="cv"></canvas><div id="hint">drag = pan, wheel = zoom, click a person to inspect, space = play/pause, F = fit</div></div>
   <div id="side">
     <section><h3>Counters</h3><div class="kv" id="counters"></div></section>
+    <section><h3>Tribes <span style="text-transform:none;letter-spacing:0">(observer tally, not a rule)</span></h3><div id="tribes" style="font-size:12px"></div></section>
     <section id="sel"><h3>Person</h3><div id="selbody" style="color:var(--dim)">Click a person.</div></section>
     <section style="flex:1;display:flex;flex-direction:column;min-height:160px"><h3>Event log <label style="float:right;text-transform:none;letter-spacing:0"><input type="checkbox" id="onlysel"> selected only</label></h3><div id="log"></div></section>
   </div>
@@ -63,7 +64,9 @@ a.p{color:var(--acc);cursor:pointer;text-decoration:none}
 // ---- constants (names of the sim's enums, as exported by the trace) ----
 var PRIM = ["none","turn left","turn right","step forward","step back","step left","step right","take","drop","use","gesture","sleep","wait"];
 var TKIND = ["","self","person","lot","node","facing","building","site","fixture","forage place","raw node","water point","placement"];
-var TRIBE = ["#ff6b6b","#5fb0ff","#ffd24d","#7be37b","#c58cff","#ff9d4d"];
+var TRIBE = ["#ffb52e","#5fb0ff","#ff5c5c","#4fd18b","#c58cff","#efe6cf"];
+var TRIBENAME = ["Amber","Azure","Crimson","Jade","Violet","Ivory"]; // Faction.cs order
+var BNAME = {2001:"Communal hall",2002:"Fisher\u0027s shelter",2003:"Gamekeeper\u0027s Hut",2004:"Hunter\u0027s Hut",2005:"Woodcutter\u0027s shelter",2006:"Stonecutter\u0027s shelter",2007:"Ranger\u0027s Hut",2008:"Scout\u0027s Hut",2009:"Sentry",2010:"Well",2011:"Bakery",2012:"Barracks",2013:"Barrier",2014:"Charcoal Kiln",2015:"Ferry Yard",2016:"Lime Kiln",2017:"Metal Workshop",2018:"Micro Brewery",2019:"Reed Yard",2020:"Shipyard",2021:"Smelting Works",2022:"Tavern",2023:"Tower",2024:"Warehouse",2025:"Wood Hardener",2026:"Ax Workshop",2027:"Big Inn",2028:"Brewery",2029:"Inn",2030:"War Mill",2031:"Battle Arena",2032:"Cattle Farm",2033:"Farm",2034:"Fortress",2035:"Helm Smithy",2036:"Market",2037:"Training Camp",2038:"Weaving Mill",2039:"Citadel",2040:"Coal Mine",2041:"Gold Mine",2042:"Granite Mine",2043:"Iron Mine",2044:"Deep Coal Mine",2045:"Deep Gold Mine",2046:"Deep Iron Mine",2047:"Deeper Coal Mine",2048:"Deeper Gold Mine",2049:"Deeper Iron Mine",2050:"Port",2051:"Clay gatherer\u0027s shelter",2052:"Shepherd\u0027s shelter",2053:"Hay gatherer\u0027s shelter",2054:"Primitive hearth",2055:"Carpenter",2056:"Pottery",2057:"Stone workshop",2058:"Sheep pen",2059:"Tannery",2060:"Copper Mine",2061:"Primitive forge",2062:"Settlement",2063:"Road",2064:"Seed plot",2065:"Tin Mine"}; // building names from docs/unification/catalogue/catalogue.json (the sim stores only catalogue ids)
 var HEXCOL = ["#000","#2f6b3a","#7d7d86","#4f7f7a","#9bbd5a","#d6c25f","#d9b779","#1d5f8f"];
 var NEEDS = [["hunger",10,"#e0a040"],["thirst",11,"#4aa8e8"],["energy",12,"#a58cf0"],["warmth",13,"#e8704a"],["comfort",14,"#6fcf97"],["pain",15,"#e04a4a"],["health",16,"#7be37b"]];
 var P = {id:0,tribe:1,x:2,z:3,face:4,alive:5,held:6,act:7,tkind:8,tid:9,carry:17};
@@ -83,6 +86,7 @@ function loadTrace(obj, name){
   st.sites.forEach(function(r){idx.sites[r[0]]=r;});
   st.buildings.forEach(function(r){idx.bld[r[0]]=r;});
   T.frames.forEach(function(f){f.pm={}; f.p.forEach(function(p){f.pm[p[0]]=p;});});
+  idx.tribe = {}; T.frames[0].p.forEach(function(p){ idx.tribe[p[0]] = p[1]; });
   T.events.sort(function(a,b){return a[0]-b[0];});
   var m = T.meta;
   $("meta").textContent = T.name+" | seed "+m.seed+" | brain "+m.brain+(m.artifact?(" artifact "+m.artifact):"")+" | "+m.persons+" persons | "+m.days+" days | layout "+m.layout+" | hash "+m.hash;
@@ -168,6 +172,17 @@ function curPeople(){
   return out;
 }
 function wareName(w){ return (idx.ware&&idx.ware[w])||("ware "+w); }
+function bName(d){ return BNAME[d]||("design "+d); }
+function shortName(d){ var n = bName(d); return n.replace(/'s shelter$/i,"").replace(/ gatherer$/i,"").replace(/^Primitive /,""); }
+function tribeOf(pid){ return (idx.tribe && idx.tribe[pid]!==undefined) ? idx.tribe[pid] : -1; }
+// observer-only tribe tally (not a game rule: unified mode has no victory points, R79)
+function tribeTally(f, n){
+  var t = {}; function g(k){ return t[k]||(t[k]={alive:0,total:0,sites:0,built:0,dep:0,deaths:0}); }
+  f.p.forEach(function(p){ var r = g(p[1]); r.total++; if(p[5]) r.alive++; });
+  for(var i=0;i<n;i++){ var e = T.events[i], tb = tribeOf(e[2]); if(tb<0) continue; var r = g(tb);
+    if(e[1]==="place") r.sites++; else if(e[1]==="done") r.built++; else if(e[1]==="deposit") r.dep += (e[5]||1); else if(e[1]==="death") r.deaths++; }
+  return t;
+}
 function describe(p){
   var a = p[7], k = p[8];
   if(!p[5]) return "dead";
@@ -199,7 +214,7 @@ function draw(){
   st.forage.forEach(function(w){ ctx.fillStyle="#b6f06a"; var r = Math.max(2,s*3); ctx.beginPath(); ctx.arc(sx(w[1]),sy(w[2]),r,0,6.3); ctx.fill(); });
   // sites under construction (progress bar) and finished buildings
   f.s.forEach(function(r){ var q = idx.sites[r[0]]; if(!q) return; var x=sx(q[3]),y=sy(q[4]), w=Math.max(10,s*14); ctx.setLineDash([3,2]); ctx.strokeStyle="#ffe27a"; ctx.lineWidth=1.5; ctx.strokeRect(x-w/2,y-w/2,w,w); ctx.setLineDash([]); var pr = r[2]>0?r[1]/r[2]:0; ctx.fillStyle="rgba(255,226,122,.55)"; ctx.fillRect(x-w/2,y+w/2-w*pr,w,w*pr); ctx.fillStyle="#fff"; ctx.font="10px system-ui"; ctx.fillText(Math.round(pr*100)+"%",x-w/2,y-w/2-3); });
-  f.b.forEach(function(r){ var q = idx.bld[r[0]]; if(!q) return; var x=sx(q[3]),y=sy(q[4]), w=Math.max(10,s*14); ctx.fillStyle="#a9805a"; ctx.fillRect(x-w/2,y-w/2,w,w); ctx.strokeStyle="#3a2a1a"; ctx.lineWidth=2; ctx.strokeRect(x-w/2,y-w/2,w,w); var oc=r.length-2; ctx.fillStyle="#fff"; ctx.font="bold 10px system-ui"; ctx.fillText("B"+q[1]+(oc?" ("+oc+")":""),x-w/2,y-w/2-3); });
+  f.b.forEach(function(r){ var q = idx.bld[r[0]]; if(!q) return; var x=sx(q[3]),y=sy(q[4]), w=Math.max(10,s*14), tb=tribeOf(q[8]); ctx.fillStyle="#a9805a"; ctx.fillRect(x-w/2,y-w/2,w,w); ctx.strokeStyle=tb>=0?TRIBE[tb%TRIBE.length]:"#3a2a1a"; ctx.lineWidth=3; ctx.strokeRect(x-w/2,y-w/2,w,w); var oc=r.length-2; ctx.fillStyle="#fff"; ctx.font="bold 10px system-ui"; ctx.fillText((s>1.6?bName(q[1]):shortName(q[1]))+(oc?" ("+oc+" in)":""),x-w/2,y-w/2-3); });
   curPeople().forEach(function(p){
     var x=sx(p.x), y=sy(p.z), col = TRIBE[p.tribe%TRIBE.length], r = Math.max(3.5,Math.min(9,s*3.2));
     if(!p.alive){ ctx.strokeStyle="#c8c8c8"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x-r,y-r); ctx.lineTo(x+r,y+r); ctx.moveTo(x+r,y-r); ctx.lineTo(x-r,y+r); ctx.stroke(); return; }
@@ -219,8 +234,8 @@ function evText(e){
   var k=e[1], a="<a class=p data-p='"+e[2]+"'>#"+e[2]+"</a>";
   switch(k){
     case "death": return a+" died ("+(e[6]||"?")+")";
-    case "place": return a+" placed site "+e[3]+" (design "+e[4]+" L"+e[5]+")";
-    case "done": return a+" completed building "+e[3]+" (design "+e[4]+" L"+e[5]+")";
+    case "place": return a+" placed a "+bName(e[4])+" site (L"+e[5]+")";
+    case "done": return a+" completed a "+bName(e[4])+" (L"+e[5]+")";
     case "collect": return a+" collected "+e[4]+" "+wareName(e[3]);
     case "deposit": return a+" deposited "+e[5]+" "+wareName(e[4])+" in building "+e[3];
     case "eat": return a+" ate "+wareName(e[3]);
@@ -239,6 +254,10 @@ function refreshUI(){
   var alive = f.p.filter(function(p){return p[5];}).length;
   var cs = Object.keys(causes).map(function(k){return k+" "+causes[k];}).join(", ")||"none";
   $("counters").innerHTML = "<span>alive</span><span>"+alive+" / "+f.p.length+"</span><span>deaths</span><span>"+c.death+" ("+cs+")</span><span>sites placed</span><span>"+c.place+"</span><span>buildings done</span><span>"+c.done+"</span><span>collections</span><span>"+c.collect+"</span><span>deposits</span><span>"+c.deposit+"</span><span>drinks</span><span>"+c.drink+"</span><span>forages / eats</span><span>"+c.forage+" / "+c.eat+"</span>";
+  var tt = tribeTally(f, n), th = "<table style='width:100%;border-collapse:collapse'><tr style='color:var(--dim)'><td>tribe</td><td>alive</td><td>built</td><td>stored</td><td title='buildings + stored goods / 10'>score</td></tr>";
+  Object.keys(tt).sort(function(a,b){ var A=tt[a],B=tt[b]; return (B.built+Math.floor(B.dep/10))-(A.built+Math.floor(A.dep/10)); }).forEach(function(k){ var r = tt[k];
+    th += "<tr><td><span class=tag style='background:"+TRIBE[k%TRIBE.length]+"'></span>"+(TRIBENAME[k%TRIBENAME.length])+"</td><td>"+r.alive+"/"+r.total+"</td><td>"+r.built+"</td><td>"+r.dep+"</td><td><b>"+(r.built+Math.floor(r.dep/10))+"</b></td></tr>"; });
+  $("tribes").innerHTML = th + "</table>";
   var only = $("onlysel").checked && sel, html = "", shown = 0;
   for(var j=n-1;j>=0&&shown<60;j--){ var ev=T.events[j]; if(only && ev[2]!==sel) continue; shown++; html += "<div class='"+ev[1]+"'><span class=t>d"+(Math.floor(ev[0]/T.meta.tpd)+1)+" t"+ev[0]+"</span>"+evText(ev)+"</div>"; }
   $("log").innerHTML = html || "<div style='color:var(--dim)'>no events yet</div>";
@@ -250,7 +269,7 @@ function selPanel(f, tick){
   var b = $("selbody"); if(!sel){ b.innerHTML = "Click a person."; b.style.color="var(--dim)"; return; }
   var p = f.pm[sel]; if(!p){ b.textContent="unknown person"; return; }
   b.style.color="var(--fg)";
-  var h = "<div><span class=tag style='background:"+TRIBE[p[1]%TRIBE.length]+"'></span><b>#"+p[0]+"</b> tribe "+p[1]+" | "+describe(p)+" | face "+p[4]+"</div>";
+  var h = "<div><span class=tag style='background:"+TRIBE[p[1]%TRIBE.length]+"'></span><b>#"+p[0]+"</b> "+TRIBENAME[p[1]%TRIBENAME.length]+" tribe | "+describe(p)+" | face "+p[4]+"</div>";
   NEEDS.forEach(function(n){ var v = p[n[1]], pct = Math.max(0,Math.min(100,v/10)), good = n[0]==="health"; var col = good ? n[2] : (v>800?"#ff4a4a":v>500?"#ffb84a":n[2]); h += "<div class=nb><span>"+n[0]+"</span><i><b style='width:"+pct+"%;background:"+col+"'></b></i><span>"+v+"</span></div>"; });
   var cr = p[17], items = []; for(var i=0;i<cr.length;i+=2) items.push(cr[i+1]+" "+wareName(cr[i]));
   h += "<div>carrying: "+(items.join(", ")||"nothing")+"</div><div style='margin-top:4px;color:var(--dim)'>recent actions</div>";
@@ -267,6 +286,8 @@ draw();
 <script src="samples/trace_v3_900002.json.js" onerror="void 0"></script>
 <script src="samples/trace_heuristic_900002.json.js" onerror="void 0"></script>
 <script src="samples/trace_heuristic72_900002.json.js" onerror="void 0"></script>
+<!-- local only (7 MB, not committed): regenerate with god-train trace --seed 900003 --tribes 6 --persons 100 --days 25 --brain kind:3 --mask 0x437 --designs --every 240 --js -->
+<script src="samples/trace_heuristic600_900003.json.js" onerror="void 0"></script>
 <script>
 // the sample scripts load after the main script, so (re)build the sample buttons and open the first one
 (function(){
