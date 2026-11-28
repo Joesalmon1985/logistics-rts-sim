@@ -1,0 +1,217 @@
+using God.Sim.Learning;
+using God.Sim.Population;
+
+namespace God.Sim.Unified
+{
+    /// <summary>
+    /// P5 minimal combat (D9, D14, D15.5): three more intentions of the heuristic brain, scored by the same generic utility as the
+    /// others and read only from the body's own percept: strike a person, take from others (a store it never stocked, or the carry
+    /// of a person who cannot resist), and retreat when its own pain is high. No raid, no tribe script, no per-object code: the score
+    /// is expected gain (the target is seen carrying, or a store is seen holding goods, valued by the person's hunger and thirst)
+    /// times the odds of winning (perceived kin allies against perceived non-kin defenders, weighted by its own best strike value;
+    /// other people's arms are not in the percept, so they count as an empty hand), plus retaliation (grudges from blows it felt,
+    /// and a fading hostility to outsiders), minus injury risk weighted by risk aversion, scaled by aggression.
+    /// </summary>
+    public sealed partial class HeuristicPolicy
+    {
+        /// <summary>P5 counters: strike and take submissions, retreats chosen.</summary>
+        public long StrikesTried, TakesTried, RetreatsChosen;
+
+        private const int FKin = 4, FAggr = 7, FBits = 3, FDist = 2;
+        private static readonly int OInjury = ObsSchema.OffsetOf("injury");
+        private readonly System.Collections.Generic.List<int> _keys = new System.Collections.Generic.List<int>();
+
+        private int EntField(int e, int f) => _obs[OEnt + e * ObsSchema.EntityFields + f];
+        private bool IsNpc(int e) => _p.EntityKind[e] == SpatialKind.Npc;
+        private bool Awake(int e) => (EntField(e, FBits) & Percept.Bits.Asleep) == 0;
+
+        /// <summary>The best strike it can deal with what it holds (the empty hand is the floor); the ware is None for the hand.</summary>
+        private int BestStrike(out Ware ware)
+        {
+            ware = Ware.None; int best = Catalogue.EmptyHandStrikeAttack;
+            var book = InteractionBook.Default;
+            for (int k = 0; k < ObsSchema.CarrySlots; k++)
+            {
+                if (_carryCount[k] <= 0) continue;
+                var o = book.OfWare(_carryWare[k]);
+                if (o != null && o.StrikeAttack > best && StrikeRow(_carryWare[k]) != null) { best = o.StrikeAttack; ware = _carryWare[k]; }
+            }
+            return best;
+        }
+
+        private static InteractionDef StrikeRow(Ware w)
+        {
+            var book = InteractionBook.Default;
+            int r = Resolver.Match(book, TargetKind.Npc, 0, 0, w == Ware.None ? 0 : 1, w, out _);
+            if (r < 0) return null;
+            var row = book.Row(r);
+            return row.Effects.Count > 0 && row.Effects[0].Kind == EffectKind.Strike ? row : null;
+        }
+
+        /// <summary>Awake kin and awake non-kin perceived within <paramref name="radius"/> of <paramref name="node"/> (one id excluded).</summary>
+        private void Count(int node, int radius, int except, out int kin, out int others)
+        {
+            kin = 0; others = 0;
+            for (int e = 0; e < _p.EntityCount; e++)
+            {
+                if (!IsNpc(e) || _p.EntityId[e] == except || !Awake(e)) continue;
+                if (_g.Distance(node, _p.EntityNode[e]) > radius) continue;
+                if (EntField(e, FKin) != 0) kin++; else others++;
+            }
+        }
+
+        private int GoodsValue() => 150 + Need(NeedChannel.Hunger) / 2 + Need(NeedChannel.Thirst) / 4;
+
+        /// <summary>Odds of winning (permille): its own strike plus its allies' (empty hands) against the defenders' (empty hands).</summary>
+        private static int Odds(int allies, int myAttack, int defenders)
+        {
+            long ours = myAttack + (long)allies * Catalogue.EmptyHandStrikeAttack;
+            long theirs = (long)defenders * Catalogue.EmptyHandStrikeAttack;
+            return theirs <= 0 ? 1000 : (int)(ours * 1000 / (ours + theirs));
+        }
+
+        private void JudgeCombat(MotorStatus st)
+        {
+            var m = _m;
+            if (st == MotorStatus.Accepted && m.LastControl == Prim.Use && m.LastEffect == EffectKind.Deposit && m.LastTargetKind == TargetKind.Building)
+                m.MyStores.Add(m.LastTargetId);
+        }
+
+        private void AddCombat(int opportunity)
+        {
+            var m = _m; var P = m.P;
+            int pain = Need(NeedChannel.Pain);
+            int injury = _obs[OInjury];
+            // grudges fade with forgiveness (sorted keys: a deterministic order)
+            if (m.Grudge.Count > 0)
+            {
+                _keys.Clear(); _keys.AddRange(m.Grudge.Keys); _keys.Sort();
+                foreach (var k in _keys) { int g = m.Grudge[k] - 1 - P.Forgiveness / 250; if (g <= 0) m.Grudge.Remove(k); else m.Grudge[k] = g; }
+            }
+            if (m.OutsiderHostility > 0) m.OutsiderHostility -= 1 + P.Forgiveness / 250;
+            if (m.OutsiderHostility < 0) m.OutsiderHostility = 0;
+            int nearThreat = -1, threatDist = 99;
+            for (int e = 0; e < _p.EntityCount; e++)
+            {
+                if (!IsNpc(e)) continue;
+                int ag = EntField(e, FAggr), id = _p.EntityId[e];
+                if (ag > 0)
+                {
+                    int g = m.Grudge.TryGetValue(id, out int old) ? old : 0;
+                    if (ag > g) m.Grudge[id] = ag;
+                    if (EntField(e, FKin) == 0 && ag / 2 > m.OutsiderHostility) m.OutsiderHostility = ag / 2;
+                }
+                int d = EntField(e, FDist);
+                if (Awake(e) && (EntField(e, FKin) == 0 || ag > 0) && d < threatDist) { threatDist = d; nearThreat = e; }
+            }
+            // ---- retreat: pain above the band with a threat near
+            int band = State.Tuning.Unification.UN8.PainBreaksOff;
+            if (pain >= band && nearThreat >= 0 && threatDist <= 2)
+                _cands.Add(new Cand { Goal = HGoal.Retreat, Arg = _p.EntityId[nearThreat], Score = pain * (500 + P.RiskAversion) / 1000 + 150 });
+            if (pain >= band) return; // a body in that much pain does not start a fight
+            int myAttack = BestStrike(out _);
+            int value = GoodsValue();
+            int aggr = 300 + 2 * P.Aggression; // permille scale of every combat score
+            // ---- strike a perceived person
+            for (int e = 0; e < _p.EntityCount; e++)
+            {
+                if (!IsNpc(e) || !Awake(e)) continue;
+                int id = _p.EntityId[e];
+                bool kin = EntField(e, FKin) != 0;
+                int grudge = m.Grudge.TryGetValue(id, out int gv) ? gv : 0;
+                if (kin && grudge == 0) continue;
+                bool carrying = (EntField(e, FBits) & Percept.Bits.Carrying) != 0;
+                Count(_p.EntityNode[e], 2, id, out int allies, out int defenders);
+                if (kin) { int t = allies; allies = defenders; defenders = t; } // a quarrel with kin: the kin around are not on its side
+                int odds = Odds(allies, myAttack, defenders + 1);
+                int gain = carrying ? value : 0;
+                int retaliation = grudge * (400 + P.Reciprocity) / 1000 + (kin ? 0 : m.OutsiderHostility * P.Reciprocity / 1000);
+                int baseValue = gain * odds / 1000 + retaliation;
+                if (baseValue <= 0) continue;
+                int risk = (1000 - odds) + injury / 2;
+                int score = baseValue * aggr / 1000 - risk * P.RiskAversion / 1000 - opportunity / 2 - EntField(e, FDist) * 20;
+                if (score > 0) _cands.Add(new Cand { Goal = HGoal.Strike, Arg = id, Score = score });
+            }
+            // ---- take: a sleeping outsider's carry (it cannot resist) or a store it never stocked
+            if (_used >= ObsSchema.CarrySlots) return;
+            for (int e = 0; e < _p.EntityCount; e++)
+            {
+                int bits = EntField(e, FBits), id = _p.EntityId[e];
+                bool sleeperCarry = IsNpc(e) && !Awake(e) && (bits & Percept.Bits.Carrying) != 0 && EntField(e, FKin) == 0;
+                bool store = _p.EntityKind[e] == SpatialKind.Building && (bits & Percept.Bits.StoreHolds) != 0 && !m.MyStores.Contains(id);
+                if (!sleeperCarry && !store) continue;
+                Count(_p.EntityNode[e], 2, IsNpc(e) ? id : 0, out int allies, out int defenders);
+                if (store && defenders == 0) continue; // a store no outsider stands by is taken to be its own people's (or no one's)
+                int odds = Odds(allies, myAttack, defenders);
+                int risk = (1000 - odds) + injury / 2;
+                int score = value * odds / 1000 * aggr / 1000 - risk * P.RiskAversion / 1000 - opportunity / 2 - EntField(e, FDist) * 20;
+                if (score > 0) _cands.Add(new Cand { Goal = sleeperCarry ? HGoal.TakeCarry : HGoal.TakeStore, Arg = id, Score = score });
+            }
+        }
+
+        private int EntityOf(TargetKind kind, int id)
+        {
+            for (int e = 0; e < _p.EntityCount; e++) if (Percept.TargetKindOf(_p.EntityKind[e]) == kind && _p.EntityId[e] == id) return e;
+            return -1;
+        }
+
+        private bool PlanCombat(HGoal goal, int arg, out HPlanStep step)
+        {
+            step = default;
+            switch (goal)
+            {
+                case HGoal.Strike:
+                {
+                    int e = EntityOf(TargetKind.Npc, arg);
+                    if (e < 0) return false;
+                    BestStrike(out var w);
+                    var row = StrikeRow(w);
+                    if (row == null) return false;
+                    step = new HPlanStep { Kind = HStep.UseEntity, TargetKind = TargetKind.Npc, TargetId = arg, Node = _p.EntityNode[e], Row = row, Source = w, Effect = EffectKind.Strike, Mem = -1, Why = "strike" };
+                    return true;
+                }
+                case HGoal.TakeStore: case HGoal.TakeCarry:
+                {
+                    var kind = goal == HGoal.TakeStore ? TargetKind.Building : TargetKind.Npc;
+                    int e = EntityOf(kind, arg);
+                    if (e < 0) return false;
+                    step = new HPlanStep { Kind = HStep.Take, TargetKind = kind, TargetId = arg, Node = _p.EntityNode[e], Mem = -1, Why = "take" };
+                    return true;
+                }
+                case HGoal.Retreat:
+                {
+                    int e = EntityOf(TargetKind.Npc, arg);
+                    if (e < 0) return false;
+                    int from = _p.EntityNode[e], best = -1, bd = -1;
+                    for (int k = 0; k < 6; k++)
+                    {
+                        int n = _g.Neighbour(_p.Node, k);
+                        if (n < 0 || _m.Passable[n] == 2) continue;
+                        int d = _g.Distance(n, from);
+                        if (d > bd) { bd = d; best = n; }
+                    }
+                    if (best < 0) return false;
+                    RetreatsChosen++;
+                    step = new HPlanStep { Kind = HStep.Retreat, Node = best, Mem = -1, Why = "retreat" };
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private BrainChoice ExecTake(in HPlanStep s, in ActMask mask, ref Rng rng)
+        {
+            int e = EntityOf(s.TargetKind, s.TargetId);
+            int dist = _g.Distance(_p.Node, s.Node);
+            int reach = s.TargetKind == TargetKind.Building ? Reach.Store : Reach.Touch;
+            if (e >= 0 && dist <= reach && ActMask.Allows(mask.Control, (int)Prim.Take))
+            {
+                var c = BrainChoice.Of(Prim.Take); c.Target = e; c.Quantity = 0;
+                TakesTried++;
+                return Remember(c, s.TargetKind, s.TargetId);
+            }
+            if (dist <= reach) return Remember(Sidestep(in mask, ref rng));
+            return Navigate(s.Node, s.TargetKind == TargetKind.Building ? 1 : 0, reach, in mask, ref rng);
+        }
+    }
+}
