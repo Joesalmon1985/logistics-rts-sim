@@ -84,7 +84,7 @@ namespace God.Sim.Unified
             int outs = 0;
             foreach (var q in r.Outputs)
             {
-                int lot = Goods.Produce(s, ev, Holder.Bin(outBin), q.Ware, q.Count, Fx.SpoilDayOf(s, q.Ware), 0, Owner.None, ProduceReason.Crafted, actor, b.Id);
+                int lot = Goods.Produce(s, ev, Holder.Bin(outBin), q.Ware, q.Count, PhysFx.SpoilDayOf(s, q.Ware), 0, Owner.None, ProduceReason.Crafted, actor, b.Id);
                 if (lot != 0) { UnifiedGoods.SetSource(s, lot, OriginSource.Building, b.Id); outs += q.Count; }
             }
             return outs;

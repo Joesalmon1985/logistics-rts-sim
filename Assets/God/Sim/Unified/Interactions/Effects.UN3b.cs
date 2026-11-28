@@ -27,7 +27,7 @@ namespace God.Sim.Unified
     }
 
     /// <summary>Shared physical helpers of the UN3b handlers (pure functions).</summary>
-    internal static class Fx
+    internal static class PhysFx
     {
         public static Npc Actor(GodState s, in EffectCall c) { var n = s.Population.Find(c.Actor); return n != null && n.Alive ? n : null; }
 
@@ -90,10 +90,10 @@ namespace God.Sim.Unified
     {
         public MotorStatus Validate(GodState s, in EffectCall c)
         {
-            var npc = Fx.Actor(s, in c);
+            var npc = PhysFx.Actor(s, in c);
             if (npc == null) return MotorStatus.Dead;
-            if (!Fx.Carried(npc, c.SourceLot, out var l)) return MotorStatus.Invalid;
-            if (!Fx.ValidChannel(c.Effect.A)) return MotorStatus.Invalid;
+            if (!PhysFx.Carried(npc, c.SourceLot, out var l)) return MotorStatus.Invalid;
+            if (!PhysFx.ValidChannel(c.Effect.A)) return MotorStatus.Invalid;
             var o = s.Unification.Book.OfWare(l.Ware);
             if (o == null || o.Nutrition <= 0) return MotorStatus.NoInteraction; // raw fish and raw meat have nutrition 0 (G2)
             return MotorStatus.Accepted;
@@ -103,13 +103,13 @@ namespace God.Sim.Unified
         {
             var st = Validate(s, in c);
             if (st != MotorStatus.Accepted) return st;
-            var npc = Fx.Actor(s, in c);
-            Fx.Carried(npc, c.SourceLot, out var l);
+            var npc = PhysFx.Actor(s, in c);
+            PhysFx.Carried(npc, c.SourceLot, out var l);
             var o = s.Unification.Book.OfWare(l.Ware);
             if (!Goods.Consume(s, ev, Holder.Carry(npc.Id), l.Id, 1, ConsumeReason.Eaten, npc.Id)) return MotorStatus.NotEnough;
             var u = s.Unification.PersonOf(npc.Id);
             if (u != null && u.Equipped == l.Id && Motor.CarrySlotOf(npc, l.Id) < 0) u.Equipped = 0;
-            Fx.Relieved(s, ev, npc, (NeedChannel)c.Effect.A, o.Nutrition, o.CatId, c.Origin);
+            PhysFx.Relieved(s, ev, npc, (NeedChannel)c.Effect.A, o.Nutrition, o.CatId, c.Origin);
             return MotorStatus.Accepted;
         }
     }
@@ -118,15 +118,15 @@ namespace God.Sim.Unified
     public sealed class NeedReliefHandler : IEffectHandler
     {
         public MotorStatus Validate(GodState s, in EffectCall c) =>
-            Fx.Actor(s, in c) == null ? MotorStatus.Dead : Fx.ValidChannel(c.Effect.A) ? MotorStatus.Accepted : MotorStatus.Invalid;
+            PhysFx.Actor(s, in c) == null ? MotorStatus.Dead : PhysFx.ValidChannel(c.Effect.A) ? MotorStatus.Accepted : MotorStatus.Invalid;
 
         public MotorStatus Apply(GodState s, EventBuffer ev, in EffectCall c)
         {
             var st = Validate(s, in c);
             if (st != MotorStatus.Accepted) return st;
-            if (Fx.RowHas(c.Row, EffectKind.Occupy)) return MotorStatus.Accepted; // periodic: Occupancy.Tick applies it
-            var npc = Fx.Actor(s, in c);
-            Fx.Relieved(s, ev, npc, (NeedChannel)c.Effect.A, c.Effect.B, Fx.SourceCat(s, in c, npc), c.Origin);
+            if (PhysFx.RowHas(c.Row, EffectKind.Occupy)) return MotorStatus.Accepted; // periodic: Occupancy.Tick applies it
+            var npc = PhysFx.Actor(s, in c);
+            PhysFx.Relieved(s, ev, npc, (NeedChannel)c.Effect.A, c.Effect.B, PhysFx.SourceCat(s, in c, npc), c.Origin);
             return MotorStatus.Accepted;
         }
     }
@@ -143,7 +143,7 @@ namespace God.Sim.Unified
 
         private static MotorStatus Check(GodState s, in EffectCall c, out Npc npc, out RawNode raw, out Building at)
         {
-            npc = Fx.Actor(s, in c); raw = null; at = null;
+            npc = PhysFx.Actor(s, in c); raw = null; at = null;
             if (npc == null) return MotorStatus.Dead;
             if (c.Target.Kind != TargetKind.RawNode) return MotorStatus.Invalid;
             raw = World.RawNodeById(s.Unification, c.Target.Id);
@@ -168,7 +168,7 @@ namespace God.Sim.Unified
             var w = (Ware)raw.Ware;
             int taken = World.TakeRaw(s, raw.Id, UnitsOf(in c));
             if (taken <= 0) return MotorStatus.NotEnough;
-            int lot = Goods.Produce(s, ev, Holder.Carry(npc.Id), w, taken, Fx.SpoilDayOf(s, w), 0, Owner.None, ProduceReason.Collected, npc.Id, raw.Id);
+            int lot = Goods.Produce(s, ev, Holder.Carry(npc.Id), w, taken, PhysFx.SpoilDayOf(s, w), 0, Owner.None, ProduceReason.Collected, npc.Id, raw.Id);
             UnifiedGoods.SetSource(s, lot, OriginSource.RawNode, raw.Id);
             long res = Reservations.Open(s, ev, at.Id, npc.Id, taken);
             ev?.Add(new RawCollected { Actor = npc.Id, Node = raw.Id, Ware = w, Units = taken, Building = at.Id, Reservation = res, Origin = c.Origin });
@@ -185,11 +185,11 @@ namespace God.Sim.Unified
     {
         private static MotorStatus Check(GodState s, in EffectCall c, out Npc npc, out ItemLot l, out Building b, out int bin)
         {
-            npc = Fx.Actor(s, in c); l = default; b = null; bin = 0;
+            npc = PhysFx.Actor(s, in c); l = default; b = null; bin = 0;
             if (npc == null) return MotorStatus.Dead;
-            if (!Fx.Carried(npc, c.SourceLot, out l)) return MotorStatus.Invalid;
+            if (!PhysFx.Carried(npc, c.SourceLot, out l)) return MotorStatus.Invalid;
             if (c.Effect.A != 0 && (short)l.Ware != c.Effect.A) return MotorStatus.NoInteraction;
-            int units = Fx.Units(in c, in l);
+            int units = PhysFx.Units(in c, in l);
             if (units > l.Count) return MotorStatus.NotEnough;
             var u = s.Unification;
             if (c.Target.Kind == TargetKind.Building)
@@ -225,9 +225,9 @@ namespace God.Sim.Unified
         {
             var st = Check(s, in c, out var npc, out var l, out var b, out int bin);
             if (st != MotorStatus.Accepted) return st;
-            int units = Fx.Units(in c, in l);
+            int units = PhysFx.Units(in c, in l);
             var r = Goods.Move(s, ev, Holder.Carry(npc.Id), l.Id, units, Holder.Bin(bin), MoveReason.Deposit, npc.Id);
-            if (!r.Ok) return Fx.Of(r.Status);
+            if (!r.Ok) return PhysFx.Of(r.Status);
             if (bin == b.Storage) Reservations.Consume(s, b.Id, npc.Id, units);
             var u = s.Unification.PersonOf(npc.Id);
             if (u != null && u.Equipped == l.Id && Motor.CarrySlotOf(npc, l.Id) < 0) u.Equipped = 0;
@@ -245,7 +245,7 @@ namespace God.Sim.Unified
     {
         private static MotorStatus Check(GodState s, in EffectCall c, out Npc npc, out Building b, out int lot)
         {
-            npc = Fx.Actor(s, in c); b = null; lot = 0;
+            npc = PhysFx.Actor(s, in c); b = null; lot = 0;
             if (npc == null) return MotorStatus.Dead;
             var u = s.Unification;
             if (c.Effect.A == 0)
@@ -253,7 +253,7 @@ namespace God.Sim.Unified
                 if (c.Target.Kind != TargetKind.Building) return MotorStatus.Invalid;
                 b = Buildings.ById(u, c.Target.Id);
                 if (b == null) return MotorStatus.Invalid;
-                if (!Fx.Carried(npc, c.SourceLot, out var l)) return MotorStatus.Invalid;
+                if (!PhysFx.Carried(npc, c.SourceLot, out var l)) return MotorStatus.Invalid;
                 if (!Fixtures.IsFurnishing(u.Book, l.Ware) || b.Fixtures == 0) return MotorStatus.NoInteraction;
                 if (!Buildings.Operational(s, b)) return MotorStatus.Blocked;
                 if (Fixtures.Count(s, b) + l.Count > Fixtures.Slots(s, b)) return MotorStatus.Full;
@@ -288,7 +288,7 @@ namespace God.Sim.Unified
     {
         private static MotorStatus Check(GodState s, in EffectCall c, out Npc npc, out Building b, out int fixture, out int spot)
         {
-            npc = Fx.Actor(s, in c); b = null; fixture = 0; spot = -1;
+            npc = PhysFx.Actor(s, in c); b = null; fixture = 0; spot = -1;
             if (npc == null) return MotorStatus.Dead;
             var u = s.Unification;
             if (c.Target.Kind == TargetKind.Building) b = Buildings.ById(u, c.Target.Id);
@@ -321,15 +321,15 @@ namespace God.Sim.Unified
     {
         private static MotorStatus Check(GodState s, in EffectCall c, out Npc npc, out ItemLot l, out Building b)
         {
-            npc = Fx.Actor(s, in c); l = default; b = null;
+            npc = PhysFx.Actor(s, in c); l = default; b = null;
             if (npc == null) return MotorStatus.Dead;
             if (c.Target.Kind != TargetKind.Building) return MotorStatus.Invalid;
             b = Buildings.ById(s.Unification, c.Target.Id);
             if (b == null) return MotorStatus.Invalid;
-            if (!Fx.Carried(npc, c.SourceLot, out l)) return MotorStatus.Invalid;
+            if (!PhysFx.Carried(npc, c.SourceLot, out l)) return MotorStatus.Invalid;
             if (b.WorkIn == 0 || c.Effect.A != 0 && (short)l.Ware != c.Effect.A) return MotorStatus.NoInteraction;
             if (!Buildings.Operational(s, b)) return MotorStatus.Blocked;
-            int units = Fx.Units(in c, in l);
+            int units = PhysFx.Units(in c, in l);
             if (units > l.Count) return MotorStatus.NotEnough;
             if (Buildings.Units(s, b.WorkIn) + units > s.Tuning.Unification.UN3.WorkInCap) return MotorStatus.Full;
             return MotorStatus.Accepted;
@@ -341,8 +341,8 @@ namespace God.Sim.Unified
         {
             var st = Check(s, in c, out var npc, out var l, out var b);
             if (st != MotorStatus.Accepted) return st;
-            var r = Goods.Move(s, ev, Holder.Carry(npc.Id), l.Id, Fx.Units(in c, in l), Holder.Bin(b.WorkIn), MoveReason.WorkInput, npc.Id);
-            if (!r.Ok) return Fx.Of(r.Status);
+            var r = Goods.Move(s, ev, Holder.Carry(npc.Id), l.Id, PhysFx.Units(in c, in l), Holder.Bin(b.WorkIn), MoveReason.WorkInput, npc.Id);
+            if (!r.Ok) return PhysFx.Of(r.Status);
             var u = s.Unification.PersonOf(npc.Id);
             if (u != null && u.Equipped == l.Id && Motor.CarrySlotOf(npc, l.Id) < 0) u.Equipped = 0;
             return MotorStatus.Accepted;
@@ -355,7 +355,7 @@ namespace God.Sim.Unified
         private static MotorStatus Check(GodState s, in EffectCall c, bool busy, out Building b, out RecipeDef r)
         {
             b = null; r = null;
-            if (Fx.Actor(s, in c) == null) return MotorStatus.Dead;
+            if (PhysFx.Actor(s, in c) == null) return MotorStatus.Dead;
             if (c.Target.Kind != TargetKind.Building) return MotorStatus.Invalid;
             b = Buildings.ById(s.Unification, c.Target.Id);
             if (b == null) return MotorStatus.Invalid;
@@ -386,14 +386,14 @@ namespace God.Sim.Unified
 
         private static MotorStatus Check(GodState s, in EffectCall c, out Npc npc, out HearthState h, out Building b)
         {
-            npc = Fx.Actor(s, in c); h = null; b = null;
+            npc = PhysFx.Actor(s, in c); h = null; b = null;
             if (npc == null) return MotorStatus.Dead;
             if (c.Target.Kind != TargetKind.Building) return MotorStatus.Invalid;
             b = Buildings.ById(s.Unification, c.Target.Id);
             if (b == null) return MotorStatus.Invalid;
             h = Workstations.HearthOf(s.Unification, b.Id);
             if (h == null) return MotorStatus.NoInteraction;
-            if (!Fx.Carried(npc, c.SourceLot, out _)) return MotorStatus.Invalid;
+            if (!PhysFx.Carried(npc, c.SourceLot, out _)) return MotorStatus.Invalid;
             if (!Buildings.Operational(s, b)) return MotorStatus.Blocked;
             if (h.FuelTicks + TicksOf(s, in c, h) > s.Tuning.Unification.UN3.MaxFuelTicks) return MotorStatus.Full;
             return MotorStatus.Accepted;
@@ -422,8 +422,8 @@ namespace God.Sim.Unified
     {
         public MotorStatus Validate(GodState s, in EffectCall c)
         {
-            if (Fx.Actor(s, in c) == null) return MotorStatus.Dead;
-            if (!Fx.ValidChannel(c.Effect.A)) return MotorStatus.Invalid;
+            if (PhysFx.Actor(s, in c) == null) return MotorStatus.Dead;
+            if (!PhysFx.ValidChannel(c.Effect.A)) return MotorStatus.Invalid;
             if (c.Target.Kind == TargetKind.Fixture)
             {
                 var b = Fixtures.HolderOf(s, c.Target.Id, out _);
@@ -437,10 +437,10 @@ namespace God.Sim.Unified
         {
             var st = Validate(s, in c);
             if (st != MotorStatus.Accepted) return st;
-            var npc = Fx.Actor(s, in c);
+            var npc = PhysFx.Actor(s, in c);
             var u = s.Unification;
             var t = s.Tuning.Unification.UN3;
-            Fx.Relieved(s, ev, npc, (NeedChannel)c.Effect.A, c.Effect.B, Fx.SourceCat(s, in c, npc), c.Origin);
+            PhysFx.Relieved(s, ev, npc, (NeedChannel)c.Effect.A, c.Effect.B, PhysFx.SourceCat(s, in c, npc), c.Origin);
             var box = c.Target.Kind == TargetKind.Fixture ? Fixtures.ContainerOf(u, c.Target.Id) : null;
             int cap = box == null ? 0 : c.Effect.C > 0 ? System.Math.Min(c.Effect.C, box.Cap) : box.Cap;
             if (box != null && Buildings.Units(s, box.Bin) < cap)
@@ -478,9 +478,9 @@ namespace God.Sim.Unified
     {
         public MotorStatus Validate(GodState s, in EffectCall c)
         {
-            var npc = Fx.Actor(s, in c);
+            var npc = PhysFx.Actor(s, in c);
             if (npc == null) return MotorStatus.Dead;
-            if (c.SourceLot != 0 && !Fx.Carried(npc, c.SourceLot, out _)) return MotorStatus.Invalid;
+            if (c.SourceLot != 0 && !PhysFx.Carried(npc, c.SourceLot, out _)) return MotorStatus.Invalid;
             return MotorStatus.Accepted;
         }
 
@@ -488,15 +488,15 @@ namespace God.Sim.Unified
         {
             var st = Validate(s, in c);
             if (st != MotorStatus.Accepted) return st;
-            var npc = Fx.Actor(s, in c);
+            var npc = PhysFx.Actor(s, in c);
             var u = s.Unification;
             var t = s.Tuning.Unification.UN3;
-            int src = Fx.SourceCat(s, in c, npc);
-            Fx.Relieved(s, ev, npc, NeedChannel.Fun, c.Effect.A, src, c.Origin);
+            int src = PhysFx.SourceCat(s, in c, npc);
+            PhysFx.Relieved(s, ev, npc, NeedChannel.Fun, c.Effect.A, src, c.Origin);
             bool shared = false;
             foreach (var p in u.Plays)
                 if (p.Npc != npc.Id && p.Tick >= s.Tick - t.PlayWindowTicks && s.Territory.Grid.Distance(p.Node, npc.Node) <= t.PlayNodes) { shared = true; break; }
-            if (shared) Fx.Relieved(s, ev, npc, NeedChannel.Social, t.PlaySocialRelief, src, c.Origin);
+            if (shared) PhysFx.Relieved(s, ev, npc, NeedChannel.Social, t.PlaySocialRelief, src, c.Origin);
             u.Plays.Add(new PlayRec { Npc = npc.Id, Node = npc.Node, Tick = s.Tick });
             return MotorStatus.Accepted;
         }
