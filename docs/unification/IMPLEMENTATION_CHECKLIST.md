@@ -46,6 +46,12 @@ Same percept, 12 controls and physics as the neural brains (`Brain.Kind` heurist
 - [ ] H15 establish new settlements
 - [ ] Milestone: 72 heuristic NPCs, multiple generations, productive economy, own communities; world-balance findings logged (e.g. sheep 10 > carry 6)
 - [ ] P1 World-balance fixes per R90 (sheep herding, guaranteed shelter sites, younger founders, night cold, 4 places); finish H3
+  - [x] P1e sheep herding (Herd row + lead physics; unity/p1)
+  - [x] P1d guaranteed shelter sites per raw cluster (unity/p1)
+  - [ ] P1a younger founders: done (1000-1050, no elders) but 10 of 60 founders still reach old age by day 30 (owner/lead choice in DEV_LOG P1 record)
+  - [x] P1b night cold reaches the exposure band; covered occupants protected (unity/p1)
+  - [x] P1c L1 collection shelters 4 places (unity/p1)
+  - [ ] finish H3: all six raw wares collected and deposited on validation 500001-500005; held-out 900001-900020 run and full suite pending (lead)
 - [ ] P2 Scarcity and storage (D15.2): finite regrowing forage, lean season, spoilage; stores and cooking matter
 - [ ] P3 Housing and reproduction (D15.3): dwellings with sleeping places; conception and infant survival gated by condition and dwelling
 - [ ] P4 Tools and recipes (D15.4, H4-H6): tools multiply labour; cooking; bedding; workstation buildable

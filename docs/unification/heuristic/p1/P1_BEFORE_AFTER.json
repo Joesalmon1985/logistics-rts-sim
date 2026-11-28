@@ -1,0 +1,373 @@
+{
+ "label": "P1 (R90) heuristic 12p, validation seeds 500001-500005, 30 days, mask 0x437: summary after each sub-step (mechanical/reference evidence)",
+ "before_3cf627f": {
+  "alive_end_share": 0.033,
+  "deaths": {
+   "oldage": 58
+  },
+  "sites_placed": 34,
+  "sites_completed": 25,
+  "completed_by_design": {
+   "BLD-005": 8,
+   "BLD-006": 8,
+   "BLD-052": 2,
+   "BLD-053": 7
+  },
+  "collected": {
+   "Hay": 36,
+   "Log": 55,
+   "Stone": 50
+  },
+  "deposited": {
+   "Hay": 36,
+   "Log": 53,
+   "Stone": 48
+  },
+  "refused": {
+   "Use:Full": 15,
+   "Use:Invalid": 24,
+   "Use:NotEnough": 72,
+   "Use:Occupied": 1037
+  },
+  "peak_need_max": {
+   "Hunger": 730,
+   "Energy": 736,
+   "Warmth": 398,
+   "Safety": 0,
+   "Pain": 0,
+   "Thirst": 654,
+   "Hygiene": 0,
+   "Bladder": 0,
+   "Social": 0,
+   "Fun": 0,
+   "Comfort": 1000,
+   "Room": 0
+  },
+  "occupancy_share_of_samples": 0.28,
+  "sleeps": 7273,
+  "sleeps_in_shelter": 1104,
+  "determinism_hashes": [
+   "500001:9dfb3c3f012042fc",
+   "500002:24de924e46935c42",
+   "500003:bc734c3d7407ff25",
+   "500004:463947ab9cb11d54",
+   "500005:9f97a9688a3628a0"
+  ],
+  "herd_submitted": 0,
+  "sheep_findings": {
+   "Build BLD-052: its collected ware Sheep weighs 10, more than a person carries (6): collection impossible, shelter value only": 111579,
+   "CollectRaw Sheep: one unit weighs 10, a person carries 6 (impossible by carrying)": 88
+  }
+ },
+ "after_a_young_founders": {
+  "alive_end_share": 0.833,
+  "deaths": {
+   "oldage": 10
+  },
+  "sites_placed": 34,
+  "sites_completed": 25,
+  "completed_by_design": {
+   "BLD-005": 8,
+   "BLD-006": 8,
+   "BLD-052": 2,
+   "BLD-053": 7
+  },
+  "collected": {
+   "Hay": 36,
+   "Log": 55,
+   "Stone": 50
+  },
+  "deposited": {
+   "Hay": 36,
+   "Log": 53,
+   "Stone": 48
+  },
+  "refused": {
+   "Use:Full": 15,
+   "Use:Invalid": 24,
+   "Use:NotEnough": 72,
+   "Use:Occupied": 1484
+  },
+  "peak_need_max": {
+   "Hunger": 768,
+   "Energy": 714,
+   "Warmth": 398,
+   "Safety": 0,
+   "Pain": 0,
+   "Thirst": 671,
+   "Hygiene": 0,
+   "Bladder": 0,
+   "Social": 0,
+   "Fun": 0,
+   "Comfort": 1000,
+   "Room": 0
+  },
+  "occupancy_share_of_samples": 0.279,
+  "sleeps": 8459,
+  "sleeps_in_shelter": 1265,
+  "determinism_hashes": [
+   "500001:170fd494ab43c519",
+   "500002:b6320822ff0156bd",
+   "500003:42ccb0b950f294ed",
+   "500004:4002db0e892ad674",
+   "500005:f49d443405af41bb"
+  ],
+  "herd_submitted": 0,
+  "sheep_findings": {
+   "Build BLD-052: its collected ware Sheep weighs 10, more than a person carries (6): collection impossible, shelter value only": 133389,
+   "CollectRaw Sheep: one unit weighs 10, a person carries 6 (impossible by carrying)": 88
+  }
+ },
+ "after_b_night_cold": {
+  "alive_end_share": 0.767,
+  "deaths": {
+   "exposure": 1,
+   "oldage": 10,
+   "starvation": 3
+  },
+  "sites_placed": 28,
+  "sites_completed": 19,
+  "completed_by_design": {
+   "BLD-005": 6,
+   "BLD-006": 5,
+   "BLD-052": 2,
+   "BLD-053": 6
+  },
+  "collected": {
+   "Hay": 33,
+   "Log": 50,
+   "Stone": 31
+  },
+  "deposited": {
+   "Hay": 33,
+   "Log": 49,
+   "Stone": 31
+  },
+  "refused": {
+   "Use:Full": 20,
+   "Use:Invalid": 23,
+   "Use:NotEnough": 62,
+   "Use:Occupied": 1477
+  },
+  "peak_need_max": {
+   "Hunger": 1000,
+   "Energy": 993,
+   "Warmth": 898,
+   "Safety": 0,
+   "Pain": 0,
+   "Thirst": 1000,
+   "Hygiene": 0,
+   "Bladder": 0,
+   "Social": 0,
+   "Fun": 0,
+   "Comfort": 1000,
+   "Room": 0
+  },
+  "occupancy_share_of_samples": 0.25,
+  "sleeps": 2250,
+  "sleeps_in_shelter": 1309,
+  "determinism_hashes": [
+   "500001:ca1d7b6c0033818a",
+   "500002:64e0abbbb75ee949",
+   "500003:44fe84f8b6016ee4",
+   "500004:d27b65630cee42ff",
+   "500005:9e4bdfe657cf979c"
+  ],
+  "herd_submitted": 0,
+  "sheep_findings": {
+   "Build BLD-052: its collected ware Sheep weighs 10, more than a person carries (6): collection impossible, shelter value only": 136841,
+   "CollectRaw Sheep: one unit weighs 10, a person carries 6 (impossible by carrying)": 105
+  }
+ },
+ "after_c_four_places": {
+  "alive_end_share": 0.783,
+  "deaths": {
+   "oldage": 10,
+   "starvation": 3
+  },
+  "sites_placed": 27,
+  "sites_completed": 19,
+  "completed_by_design": {
+   "BLD-005": 7,
+   "BLD-006": 5,
+   "BLD-052": 2,
+   "BLD-053": 5
+  },
+  "collected": {
+   "Hay": 39,
+   "Log": 45,
+   "Stone": 41
+  },
+  "deposited": {
+   "Hay": 39,
+   "Log": 45,
+   "Stone": 40
+  },
+  "refused": {
+   "Use:Full": 48,
+   "Use:Invalid": 23,
+   "Use:NotEnough": 49,
+   "Use:Occupied": 308
+  },
+  "peak_need_max": {
+   "Hunger": 1000,
+   "Energy": 993,
+   "Warmth": 898,
+   "Safety": 0,
+   "Pain": 0,
+   "Thirst": 1000,
+   "Hygiene": 0,
+   "Bladder": 0,
+   "Social": 0,
+   "Fun": 0,
+   "Comfort": 1000,
+   "Room": 0
+  },
+  "occupancy_share_of_samples": 0.344,
+  "sleeps": 2886,
+  "sleeps_in_shelter": 2253,
+  "determinism_hashes": [
+   "500001:d63ba307989d83d9",
+   "500002:c7a12444f11ac8b3",
+   "500003:3262ebfde5de775e",
+   "500004:b26fe26280618c50",
+   "500005:c75c5e5dc4ab6aa5"
+  ],
+  "herd_submitted": 0,
+  "sheep_findings": {
+   "Build BLD-052: its collected ware Sheep weighs 10, more than a person carries (6): collection impossible, shelter value only": 119662,
+   "CollectRaw Sheep: one unit weighs 10, a person carries 6 (impossible by carrying)": 112
+  }
+ },
+ "after_d_shelter_sites": {
+  "alive_end_share": 0.8,
+  "deaths": {
+   "oldage": 10,
+   "starvation": 2
+  },
+  "sites_placed": 32,
+  "sites_completed": 23,
+  "completed_by_design": {
+   "BLD-002": 2,
+   "BLD-005": 7,
+   "BLD-006": 5,
+   "BLD-051": 1,
+   "BLD-052": 3,
+   "BLD-053": 5
+  },
+  "collected": {
+   "Clay": 5,
+   "Fish": 5,
+   "Hay": 40,
+   "Log": 42,
+   "Stone": 40
+  },
+  "deposited": {
+   "Clay": 5,
+   "Fish": 4,
+   "Hay": 40,
+   "Log": 42,
+   "Stone": 38
+  },
+  "refused": {
+   "Use:Full": 48,
+   "Use:Invalid": 27,
+   "Use:NotEnough": 51,
+   "Use:Occupied": 307
+  },
+  "peak_need_max": {
+   "Hunger": 1000,
+   "Energy": 989,
+   "Warmth": 898,
+   "Safety": 0,
+   "Pain": 0,
+   "Thirst": 1000,
+   "Hygiene": 0,
+   "Bladder": 0,
+   "Social": 0,
+   "Fun": 0,
+   "Comfort": 1000,
+   "Room": 0
+  },
+  "occupancy_share_of_samples": 0.347,
+  "sleeps": 3534,
+  "sleeps_in_shelter": 2920,
+  "determinism_hashes": [
+   "500001:3f1079fd2cf7779b",
+   "500002:058d144037f0cde9",
+   "500003:349d8beed18ef092",
+   "500004:b1fa51db15e60f2c",
+   "500005:ff6f78b4ddb48604"
+  ],
+  "herd_submitted": 0,
+  "sheep_findings": {
+   "Build BLD-052: its collected ware Sheep weighs 10, more than a person carries (6): collection impossible, shelter value only": 117888,
+   "CollectRaw Sheep: one unit weighs 10, a person carries 6 (impossible by carrying)": 162
+  }
+ },
+ "after_e_sheep_herding": {
+  "alive_end_share": 0.817,
+  "deaths": {
+   "oldage": 10,
+   "starvation": 1
+  },
+  "sites_placed": 41,
+  "sites_completed": 30,
+  "completed_by_design": {
+   "BLD-002": 2,
+   "BLD-005": 7,
+   "BLD-006": 4,
+   "BLD-051": 1,
+   "BLD-052": 9,
+   "BLD-053": 7
+  },
+  "collected": {
+   "Clay": 10,
+   "Fish": 8,
+   "Hay": 37,
+   "Log": 47,
+   "Sheep": 10,
+   "Stone": 35
+  },
+  "deposited": {
+   "Clay": 10,
+   "Fish": 8,
+   "Hay": 37,
+   "Log": 47,
+   "Sheep": 10,
+   "Stone": 35
+  },
+  "refused": {
+   "Use:Full": 57,
+   "Use:Invalid": 31,
+   "Use:NotEnough": 48,
+   "Use:Occupied": 344
+  },
+  "peak_need_max": {
+   "Hunger": 976,
+   "Energy": 989,
+   "Warmth": 898,
+   "Safety": 0,
+   "Pain": 0,
+   "Thirst": 814,
+   "Hygiene": 0,
+   "Bladder": 0,
+   "Social": 0,
+   "Fun": 0,
+   "Comfort": 1000,
+   "Room": 0
+  },
+  "occupancy_share_of_samples": 0.378,
+  "sleeps": 3958,
+  "sleeps_in_shelter": 3482,
+  "determinism_hashes": [
+   "500001:3f1079fd2cf7779b",
+   "500002:90c32e9c51a6f906",
+   "500003:af6244d678245584",
+   "500004:720fdfe434244f4f",
+   "500005:0aa8636577a20ce7"
+  ],
+  "herd_submitted": 11,
+  "sheep_findings": {}
+ }
+}
