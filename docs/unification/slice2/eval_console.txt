@@ -1,0 +1,19 @@
+held-out evaluation: TR-01: not passed; UA-learned: not green; thresholds b4a5136240c7db9e7cbf552002466b959a45c7563e923dfb5eb534959887dc73; 15.4 s, 3123 ticks/s per worker -> docs/unification/slice2\eval.json
+  untrained T3: 0/20 not met
+  untrained T4: 0/20 not met
+  untrained T5: not evaluable
+  untrained T6: not evaluable
+  untrained T7: not evaluable
+  untrained: T1 0.071 not met, T2 0.747 not met, mean return -76134099
+  frozen T3: 19/20 met
+  frozen T4: 12/20 met
+  frozen T5: not evaluable
+  frozen T6: not evaluable
+  frozen T7: not evaluable
+  frozen: T1 0.933 met, T2 0.051 met, mean return -9472158
+  trained T3: 11/20 not met
+  trained T4: 6/20 not met
+  trained T5: not evaluable
+  trained T6: not evaluable
+  trained T7: not evaluable
+  trained: T1 1.000 met, T2 0.038 met, mean return -5514505
