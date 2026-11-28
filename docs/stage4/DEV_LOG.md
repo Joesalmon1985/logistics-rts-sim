@@ -1717,3 +1717,9 @@ From unity/poc `44f3f84`. Goal: a FounderPolicyV2 that meets T1 and T2 on the he
 - About 45 minutes of compute on 15 workers. Owner: confirm input map 2 (R89); V2's label (INTERIM vs FAILED-TR01).
 - Tests: `S1WorldTests` (9; new: training starts, percept teacher, V2 artifact). Full `dotnet test DotNet -c Release` (output `docs/unification/slice1/V2_FULL_TEST_OUTPUT.txt`): God.Sim.Tests 675/675; God.Runner.Tests 342 passed, 1 skipped, 0 failed (the load-sensitive LabAll/Motor_Scale tests passed this run). Neutrality pins, determinism and Obs v1 hash unchanged; `check-game-compile.ps1` 0 errors.
 **Requests for the lead.** Wares 94-137 (44 new UB names) and reuse of 10 legacy ids: see CATALOG1_REPORT section 5. Open questions: report section 6.
+
+## Slice 2 record (branch unity/s2)
+
+From unity/poc `d185f89`. Goal (D11.2 slice 2): one NPC builds a collection shelter and uses it, learned, in the real headless sim, shown on held-out seeds. Headless only; no Unity.
+
+**Predeclared before ES and before any slice-2 held-out run (model selection on validation seeds only).** Frozen arm = the last behaviour-cloning checkpoint after the DAgger rounds. ES from it on 12 persons x 10 days (training seeds, varied starts), fitness unchanged (the thresholds file's need-only returns). The trained arm is the ES chunk with the highest validation alive share (12 persons x 10 days, validation seeds 500001-500032, varied starts), ties by lower hunger-or-thirst pain share; a chunk whose validation share of seeds with a level-1 collection shelter by day 5 falls more than 0.10 below the frozen checkpoint's is excluded; if every chunk is excluded, the best by alive share is still taken and the exclusion is reported. Held-out seeds 900001-900020 are run once, after FounderPolicyV3 is frozen INTERIM with its weight hash. Thresholds file and hash unchanged (`b4a5136240c7db9e...`); slice 2 uses only its defined 12-person scenario (no new thresholds file).
