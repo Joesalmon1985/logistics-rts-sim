@@ -65,7 +65,7 @@ namespace God.Sim.Unified
                     if (CarrySlotOf(npc, lot) >= 0) return MotorStatus.Invalid; // already in hand
                     if (FindGround(p, lot, out int node, out var gl)) { t.From = Holder.Ground(node); t.Lot = lot; t.Ware = gl.Ware; t.Why = MoveReason.PickUp; return Count(in c, gl.Count, ref t); }
                     foreach (var b in p.Bins)
-                        if (FindInBin(b, lot, out var bl)) { t.From = Holder.Bin(b.Id); t.Lot = lot; t.Ware = bl.Ware; t.Why = MoveReason.Withdraw; return Count(in c, bl.Count, ref t); }
+                        if (FindInBin(b, lot, out var bl)) { if (Buildings.BinRuined(s, b.Id)) return MotorStatus.Blocked; /* UN3b hunk (flagged): a ruined building's stores are Blocked */ t.From = Holder.Bin(b.Id); t.Lot = lot; t.Ware = bl.Ware; t.Why = MoveReason.Withdraw; return Count(in c, bl.Count, ref t); }
                     // in someone's carry: only bodies within reach can be touched
                     var holder = CarrierNear(s, npc, lot);
                     if (holder == null) return MotorStatus.Invalid;
@@ -90,6 +90,7 @@ namespace God.Sim.Unified
                 {
                     var b = s.Unification.BuildingById(c.Target.Id);
                     if (b == null) return MotorStatus.Invalid;
+                    if (!Buildings.Operational(s, b)) return MotorStatus.Blocked; // UN3b hunk (flagged): a ruined building's stores are Blocked
                     foreach (int binId in new BinPair(b.WorkOut, b.Storage))
                     {
                         var bin = binId != 0 ? Goods.BinById(p, binId) : null;

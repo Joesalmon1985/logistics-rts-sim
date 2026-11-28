@@ -1,0 +1,53 @@
+namespace God.Sim.Unified
+{
+    /// <summary>
+    /// UN3b (§D9.1 b 7, amendment §3): the physical extraction gate. Raw extraction needs a <b>completed, operational</b> collection
+    /// building whose design (or whose level's <c>CollectWare</c>) matches the node, within its collection radius of the node, whose
+    /// store can take the units counting open reservations. Found through the spatial index (a radius query: no scan of all
+    /// buildings). There is no permission, group, founder or owner check: any able person may collect near any such building.
+    /// </summary>
+    public static class CollectionGate
+    {
+        /// <summary>The query radius: the largest of the configured radius and the level rows' radii seen (rows default to 2).</summary>
+        private static int QueryRadius(GodState s) => System.Math.Max(1, s.Tuning.Unification.UN3.CollectRadius);
+
+        /// <summary>True when the building collects raw <paramref name="ware"/> (design <paramref name="design"/> when not 0).</summary>
+        public static bool Collects(GodState s, Building b, Ware ware, ushort design)
+        {
+            if (design != 0 && b.Cat != design) return false;
+            var def = Buildings.DefOf(s, b);
+            if (def == null || (def.Capabilities & Capabilities.Collect) == 0) return false;
+            var lv = Buildings.LevelOf(s, b);
+            return lv != null && lv.CollectWare == ware;
+        }
+
+        /// <summary>
+        /// The building a collection of <paramref name="units"/> at <paramref name="raw"/> reserves room in: the nearest compatible,
+        /// operational building in radius with room (ties by id). <see cref="MotorStatus.Accepted"/>, or <see cref="MotorStatus.Full"/>
+        /// (compatible and operational, but no room counting reservations), or <see cref="MotorStatus.Blocked"/> (none in radius, or
+        /// only ruined ones).
+        /// </summary>
+        public static MotorStatus Find(GodState s, RawNode raw, ushort design, int units, out Building best)
+        {
+            best = null;
+            var u = s.Unification;
+            var hits = u.Scratch;
+            var g = s.Territory.Grid;
+            int n = u.Index.Nearest(s, raw.Node, QueryRadius(s), SpatialKind.Building, hits);
+            bool full = false;
+            for (int i = 0; i < n; i++)
+            {
+                var b = Buildings.ById(u, hits[i].Id);
+                if (b == null || !Collects(s, b, (Ware)raw.Ware, design)) continue;
+                var lv = Buildings.LevelOf(s, b);
+                int radius = lv.CollectRadius > 0 ? lv.CollectRadius : s.Tuning.Unification.UN3.CollectRadius;
+                if (g.Distance(b.Node, raw.Node) > radius) continue;
+                if (!Buildings.Operational(s, b)) continue;
+                if (Buildings.Room(s, b) < units) { full = true; continue; }
+                best = b;
+                return MotorStatus.Accepted;
+            }
+            return full ? MotorStatus.Full : MotorStatus.Blocked;
+        }
+    }
+}

@@ -80,7 +80,7 @@ namespace God.Sim.Unified
             switch (row.Source)
             {
                 case SourceReq.EmptyHand: return sourceLot == 0;
-                case SourceReq.Any: return true;
+                case SourceReq.Any: return sourceLot != 0; // UN3b hunk (flagged): "Source Any: any carried lot" (catalogue convention, R88); an empty hand meets only EmptyHand rows
                 case SourceReq.Ware: return sourceLot != 0 && (int)ware == row.SourceArg;
                 case SourceReq.Tool: return sourceLot != 0 && (book.OfWare(ware)?.CatId ?? 0) == row.SourceArg;
                 case SourceReq.Class:
@@ -167,6 +167,7 @@ namespace God.Sim.Unified
             }
             if (!apply) return MotorStatus.Accepted;
             int ticks = Duration(book, def, ware, c.SourceLot);
+            ticks = Workstations.Duration(s, def, in c, ticks); // UN3b hunk (flagged): a RecipeWork row with Ticks 0 runs its recipe's LabourTicks (R88)
             Motor.Start(s, u, Prim.Use, ticks, c.Target, origin, true, c.SourceLot, c.Slot);
             u.ActionDesign = c.Design; u.ActionCat = r.Cat; u.ActionRow = row;
             var first = CallOf(npc.Id, in c, origin, def, 0, 0);

@@ -1,0 +1,186 @@
+using God.Sim.Population;
+
+namespace God.Sim.Unified
+{
+    /// <summary>
+    /// UN3b (§D9.5 F/G2, manifest fix D): workstations and hearths. Recipes are catalogue rows (<see cref="RecipeDef"/> of the
+    /// building's design): a new recipe needs no code. A USE <c>work</c>/<c>cook</c> (the RecipeWork row) names its recipe by the
+    /// effect's A, else by the control's design id (the output object's CatId; a second station's id is <c>10000 k + CatId</c>),
+    /// else the design's only recipe. It runs the recipe's <c>LabourTicks</c> (catalogue convention: the row's Ticks are 0) and at
+    /// completion consumes the inputs (<c>ProcessInput</c>) and produces the outputs (<c>Crafted</c>). Inputs are read from the
+    /// WorkInput bin, or from the Storage bin of a building without one (the hall's hearth); outputs go to WorkOutput, else Storage.
+    /// <b>No knowledge or consent flag gates a recipe</b>; any able person may work any workstation.
+    /// <para>A hearth holds burning time: <c>USE</c> wood on it consumes the wood (<c>ProcessInput</c>) and adds the Fuel row's A ticks;
+    /// while lit it burns one tick per tick and every <c>WarmthPeriodTicks</c> relieves Warmth of the persons within its radius.</para>
+    /// </summary>
+    public static class Workstations
+    {
+        public static int InputBin(Building b) => b.WorkIn != 0 ? b.WorkIn : b.Storage;
+        public static int OutputBin(Building b) => b.WorkOut != 0 ? b.WorkOut : b.Storage;
+
+        /// <summary>The recipe a RecipeWork use selects, or null.</summary>
+        public static RecipeDef RecipeOf(GodState s, Building b, short effectA, ushort design)
+        {
+            var def = Buildings.DefOf(s, b);
+            if (def == null) return null;
+            foreach (var r in def.Recipes)
+            {
+                if (effectA != 0) { if (r.Id == (ushort)effectA) return r; continue; }
+                if (design != 0 && (r.Id == design || r.Id % 10000 == design)) return r;
+            }
+            return effectA == 0 && design == 0 && def.Recipes.Count == 1 ? def.Recipes[0] : null;
+        }
+
+        /// <summary>Units of a ware in a bin.</summary>
+        public static int CountIn(GodState s, int bin, Ware w)
+        {
+            var x = bin != 0 ? Goods.BinById(s.Population, bin) : null;
+            if (x == null) return 0;
+            int n = 0;
+            foreach (var l in x.Lots) if (!l.Empty && l.Ware == w) n += l.Count;
+            return n;
+        }
+
+        /// <summary>The capacity of an output bin for a recipe's outputs: WorkOutCap minus what lies there, or the storage room plus the inputs the recipe frees.</summary>
+        public static int OutputRoom(GodState s, Building b, RecipeDef r)
+        {
+            if (b.WorkOut != 0) return s.Tuning.Unification.UN3.WorkOutCap - Buildings.Units(s, b.WorkOut);
+            if (b.Storage == 0) return 0;
+            int freed = 0;
+            if (b.WorkIn == 0) foreach (var q in r.Inputs) freed += q.Count;
+            return Buildings.Room(s, b) + freed;
+        }
+
+        /// <summary>The physical checks of a recipe: operational (<c>Blocked</c>), inputs present (<c>NotEnough</c>), output room (<c>Full</c>).</summary>
+        public static MotorStatus CanRun(GodState s, Building b, RecipeDef r)
+        {
+            if (!Buildings.Operational(s, b)) return MotorStatus.Blocked;
+            int bin = InputBin(b);
+            foreach (var q in r.Inputs) if (CountIn(s, bin, q.Ware) < q.Count) return MotorStatus.NotEnough;
+            int outs = 0;
+            foreach (var q in r.Outputs) outs += q.Count;
+            if (OutputRoom(s, b, r) < outs) return MotorStatus.Full;
+            return MotorStatus.Accepted;
+        }
+
+        /// <summary>Runs a recipe now (the caller checked it): inputs consumed exactly, outputs produced; returns the output units.</summary>
+        public static int Run(GodState s, EventBuffer ev, Building b, RecipeDef r, int actor)
+        {
+            int inBin = InputBin(b), outBin = OutputBin(b);
+            foreach (var q in r.Inputs)
+            {
+                int left = q.Count;
+                while (left > 0)
+                {
+                    var x = Goods.BinById(s.Population, inBin);
+                    int lot = 0, have = 0;
+                    foreach (var l in x.Lots) if (!l.Empty && l.Ware == q.Ware) { lot = l.Id; have = l.Count; break; }
+                    if (lot == 0) break;
+                    int take = have < left ? have : left;
+                    Goods.Consume(s, ev, Holder.Bin(inBin), lot, take, ConsumeReason.ProcessInput, actor, b.Id);
+                    left -= take;
+                }
+            }
+            int outs = 0;
+            foreach (var q in r.Outputs)
+            {
+                int lot = Goods.Produce(s, ev, Holder.Bin(outBin), q.Ware, q.Count, Fx.SpoilDayOf(s, q.Ware), 0, Owner.None, ProduceReason.Crafted, actor, b.Id);
+                if (lot != 0) { UnifiedGoods.SetSource(s, lot, OriginSource.Building, b.Id); outs += q.Count; }
+            }
+            return outs;
+        }
+
+        /// <summary>The duration of a RecipeWork row whose Ticks are 0: the selected recipe's <c>LabourTicks</c> (else <paramref name="ticks"/>).</summary>
+        public static int Duration(GodState s, InteractionDef row, in PrimitiveControl c, int ticks)
+        {
+            if (row == null || row.Ticks != 0 || row.Effects.Count == 0 || row.Effects[0].Kind != EffectKind.RecipeWork) return ticks;
+            if (c.Target.Kind != TargetKind.Building) return ticks;
+            var b = Buildings.ById(s.Unification, c.Target.Id);
+            var r = b != null ? RecipeOf(s, b, row.Effects[0].A, c.Design) : null;
+            return r != null && r.LabourTicks > 0 ? r.LabourTicks : ticks;
+        }
+
+        // ---------------- workers in progress (Busy) ----------------
+
+        /// <summary>True when another person is working a recipe at the building now.</summary>
+        public static bool BusyFor(GodState s, int building, int actor)
+        {
+            var u = s.Unification;
+            foreach (var w in u.WorkRuns)
+                if (w.Building == building && w.Npc != actor && Working(u, w)) return true;
+            return false;
+        }
+
+        private static bool Working(UnifiedState u, WorkRun w)
+        {
+            var p = u.PersonOf(w.Npc);
+            return p != null && p.ActionKind == Prim.Use && p.ActionTicksLeft > 0 && p.ActionTarget.Kind == TargetKind.Building && p.ActionTarget.Id == w.Building;
+        }
+
+        public static void Began(UnifiedState u, int building, int npc)
+        {
+            int at = 0;
+            while (at < u.WorkRuns.Count && (u.WorkRuns[at].Building < building || u.WorkRuns[at].Building == building && u.WorkRuns[at].Npc < npc)) at++;
+            if (at < u.WorkRuns.Count && u.WorkRuns[at].Building == building && u.WorkRuns[at].Npc == npc) return;
+            u.WorkRuns.Insert(at, new WorkRun { Building = building, Npc = npc });
+        }
+
+        public static void Ended(UnifiedState u, int building, int npc)
+        {
+            for (int i = 0; i < u.WorkRuns.Count; i++) if (u.WorkRuns[i].Building == building && u.WorkRuns[i].Npc == npc) { u.WorkRuns.RemoveAt(i); return; }
+        }
+
+        /// <summary>Drops runs whose worker stopped (interrupted, dead): O(runs).</summary>
+        public static void Prune(UnifiedState u)
+        {
+            for (int i = u.WorkRuns.Count - 1; i >= 0; i--) if (!Working(u, u.WorkRuns[i])) u.WorkRuns.RemoveAt(i);
+        }
+
+        // ---------------- hearths ----------------
+
+        public static HearthState HearthOf(UnifiedState u, int building)
+        {
+            var l = u.Hearths; int lo = 0, hi = l.Count - 1;
+            while (lo <= hi) { int m = (lo + hi) >> 1; int v = l[m].Building; if (v == building) return l[m]; if (v < building) lo = m + 1; else hi = m - 1; }
+            return null;
+        }
+
+        /// <summary>A hearth's burning state from its design's Fuel row (A ticks per wood, B radius, C relief per period), else the tuning defaults.</summary>
+        internal static void AddHearth(GodState s, Building b, BuildingDef def)
+        {
+            var t = s.Tuning.Unification.UN3;
+            var h = new HearthState { Building = b.Id, TicksPerWood = t.FuelTicksPerWood, Radius = t.WarmthRadius, Relief = t.WarmthRelief };
+            foreach (var r in def.Interactions)
+                foreach (var e in r.Effects)
+                    if (e.Kind == EffectKind.Fuel) { if (e.A > 0) h.TicksPerWood = e.A; if (e.B > 0) h.Radius = e.B; if (e.C > 0) h.Relief = e.C; }
+            var u = s.Unification;
+            int at = u.Hearths.Count;
+            while (at > 0 && u.Hearths[at - 1].Building > b.Id) at--;
+            u.Hearths.Insert(at, h);
+        }
+
+        /// <summary>The interaction tick over the lit hearths only: burn one tick; every <c>WarmthPeriodTicks</c> warm the persons in radius (spatial index).</summary>
+        public static void TickHearths(GodState s, EventBuffer ev)
+        {
+            var u = s.Unification;
+            int period = System.Math.Max(1, s.Tuning.Unification.UN3.WarmthPeriodTicks);
+            foreach (var h in u.Hearths)
+            {
+                if (!h.Lit) continue;
+                h.FuelTicks--;
+                if (s.Tick % period != 0) continue;
+                var b = Buildings.ById(u, h.Building);
+                if (b == null || !Buildings.Operational(s, b)) continue;
+                var hits = u.Scratch;
+                int n = u.Index.Nearest(s, b.Node, h.Radius, SpatialKind.Npc, hits);
+                for (int i = 0; i < n; i++)
+                {
+                    var npc = s.Population.Find(hits[i].Id);
+                    if (npc == null || !npc.Alive) continue;
+                    if (Needs.Apply(s, npc, NeedChannel.Warmth, -h.Relief))
+                        ev?.Add(new NeedRelieved { Actor = npc.Id, Channel = NeedChannel.Warmth, Amount = h.Relief, Source = b.Id, Origin = ControlOrigin.Policy });
+                }
+            }
+        }
+    }
+}
