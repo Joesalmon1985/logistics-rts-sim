@@ -1,0 +1,260 @@
+seed 900001: grid 47961 nodes, land 13189, walkable 13189, water points 2614 (fresh 2242)
+  Fish: nodes with a legal site within radius 2/3/4: 0/0/0
+  Fish: 82 nodes, node terrain codes [7,4,3,2,6,5], walkable 82, nodes with a legal BLD-002 placement in radius: 0, stock 0; statuses in radius BadSite=1148 Occupied=410
+  Hay: nodes with a legal site within radius 2/3/4: 24/24/24
+  Hay: 24 nodes, node terrain codes [4], walkable 24, nodes with a legal BLD-053 placement in radius: 24, stock 0; statuses in radius BadSite=10 Dead=410 Occupied=36
+  Clay: nodes with a legal site within radius 2/3/4: 0/0/0
+  Clay: 20 nodes, node terrain codes [3], walkable 20, nodes with a legal BLD-051 placement in radius: 0, stock 0; statuses in radius BadSite=47 Occupied=333
+  Stone: nodes with a legal site within radius 2/3/4: 20/20/20
+  Stone: 20 nodes, node terrain codes [5], walkable 20, nodes with a legal BLD-006 placement in radius: 20, stock 0; statuses in radius BadSite=6 Dead=341 Occupied=33
+  Log: nodes with a legal site within radius 2/3/4: 20/20/20
+  Log: 20 nodes, node terrain codes [2], walkable 20, nodes with a legal BLD-005 placement in radius: 20, stock 0; statuses in radius BadSite=35 Dead=315 Occupied=30
+  Sheep: nodes with a legal site within radius 2/3/4: 24/24/24
+  Sheep: 24 nodes, node terrain codes [6], walkable 24, nodes with a legal BLD-052 placement in radius: 24, stock 0; statuses in radius BadSite=20 Dead=402 Occupied=34
+seed 900002: grid 47961 nodes, land 13189, walkable 13189, water points 2614 (fresh 2206)
+  Fish: nodes with a legal site within radius 2/3/4: 0/0/0
+  Fish: 83 nodes, node terrain codes [4,3,5,7,2,6], walkable 83, nodes with a legal BLD-002 placement in radius: 0, stock 0; statuses in radius BadSite=1162 Occupied=415
+  Hay: nodes with a legal site within radius 2/3/4: 24/24/24
+  Hay: 24 nodes, node terrain codes [4], walkable 24, nodes with a legal BLD-053 placement in radius: 24, stock 0; statuses in radius BadSite=45 Dead=375 Occupied=36
+  Clay: nodes with a legal site within radius 2/3/4: 0/0/0
+  Clay: 20 nodes, node terrain codes [3], walkable 20, nodes with a legal BLD-051 placement in radius: 0, stock 0; statuses in radius BadSite=31 Occupied=349
+  Stone: nodes with a legal site within radius 2/3/4: 20/20/20
+  Stone: 20 nodes, node terrain codes [5], walkable 20, nodes with a legal BLD-006 placement in radius: 20, stock 0; statuses in radius BadSite=36 Dead=316 Occupied=28
+  Log: nodes with a legal site within radius 2/3/4: 20/20/20
+  Log: 20 nodes, node terrain codes [2], walkable 20, nodes with a legal BLD-005 placement in radius: 20, stock 0; statuses in radius BadSite=34 Dead=303 Occupied=43
+  Sheep: nodes with a legal site within radius 2/3/4: 24/24/24
+  Sheep: 24 nodes, node terrain codes [6], walkable 24, nodes with a legal BLD-052 placement in radius: 24, stock 0; statuses in radius BadSite=48 Dead=375 Occupied=33
+seed 900003: grid 47961 nodes, land 13189, walkable 13189, water points 2579 (fresh 2219)
+  Fish: nodes with a legal site within radius 2/3/4: 0/0/0
+  Fish: 83 nodes, node terrain codes [3,4,2,6,5,7], walkable 83, nodes with a legal BLD-002 placement in radius: 0, stock 0; statuses in radius BadSite=1162 Occupied=415
+  Clay: nodes with a legal site within radius 2/3/4: 0/0/0
+  Clay: 20 nodes, node terrain codes [3], walkable 20, nodes with a legal BLD-051 placement in radius: 0, stock 0; statuses in radius BadSite=46 Occupied=334
+  Hay: nodes with a legal site within radius 2/3/4: 24/24/24
+  Hay: 24 nodes, node terrain codes [4], walkable 24, nodes with a legal BLD-053 placement in radius: 24, stock 0; statuses in radius BadSite=46 Dead=374 Occupied=36
+  Log: nodes with a legal site within radius 2/3/4: 20/20/20
+  Log: 20 nodes, node terrain codes [2], walkable 20, nodes with a legal BLD-005 placement in radius: 20, stock 0; statuses in radius BadSite=34 Dead=310 Occupied=36
+  Sheep: nodes with a legal site within radius 2/3/4: 24/24/24
+  Sheep: 24 nodes, node terrain codes [6], walkable 24, nodes with a legal BLD-052 placement in radius: 24, stock 0; statuses in radius BadSite=48 Dead=375 Occupied=33
+  Stone: nodes with a legal site within radius 2/3/4: 20/20/20
+  Stone: 20 nodes, node terrain codes [5], walkable 20, nodes with a legal BLD-006 placement in radius: 20, stock 0; statuses in radius BadSite=20 Dead=316 Occupied=44
+seed 900004: grid 47961 nodes, land 13189, walkable 13189, water points 2626 (fresh 2230)
+  Fish: nodes with a legal site within radius 2/3/4: 0/0/0
+  Fish: 82 nodes, node terrain codes [5,3,4,2,6,7], walkable 82, nodes with a legal BLD-002 placement in radius: 0, stock 0; statuses in radius BadSite=1148 Occupied=410
+  Stone: nodes with a legal site within radius 2/3/4: 20/20/20
+  Stone: 20 nodes, node terrain codes [5], walkable 20, nodes with a legal BLD-006 placement in radius: 20, stock 0; statuses in radius BadSite=37 Dead=299 Occupied=44
+  Clay: nodes with a legal site within radius 2/3/4: 0/0/0
+  Clay: 20 nodes, node terrain codes [3], walkable 20, nodes with a legal BLD-051 placement in radius: 0, stock 0; statuses in radius BadSite=2 Occupied=378
+  Hay: nodes with a legal site within radius 2/3/4: 24/24/24
+  Hay: 24 nodes, node terrain codes [4], walkable 24, nodes with a legal BLD-053 placement in radius: 24, stock 0; statuses in radius BadSite=59 Dead=358 Occupied=39
+  Log: nodes with a legal site within radius 2/3/4: 20/20/20
+  Log: 20 nodes, node terrain codes [2], walkable 20, nodes with a legal BLD-005 placement in radius: 20, stock 0; statuses in radius BadSite=40 Dead=294 Occupied=46
+  Sheep: nodes with a legal site within radius 2/3/4: 24/24/24
+  Sheep: 24 nodes, node terrain codes [6], walkable 24, nodes with a legal BLD-052 placement in radius: 24, stock 0; statuses in radius BadSite=32 Dead=383 Occupied=41
+seed 900005: grid 47961 nodes, land 13189, walkable 13189, water points 2579 (fresh 2194)
+  Fish: nodes with a legal site within radius 2/3/4: 0/0/0
+  Fish: 84 nodes, node terrain codes [6,4,2,7,3], walkable 84, nodes with a legal BLD-002 placement in radius: 0, stock 0; statuses in radius BadSite=1176 Occupied=420
+  Sheep: nodes with a legal site within radius 2/3/4: 24/24/24
+  Sheep: 24 nodes, node terrain codes [6], walkable 24, nodes with a legal BLD-052 placement in radius: 24, stock 0; statuses in radius BadSite=37 Dead=379 Occupied=40
+  Hay: nodes with a legal site within radius 2/3/4: 24/24/24
+  Hay: 24 nodes, node terrain codes [4], walkable 24, nodes with a legal BLD-053 placement in radius: 24, stock 0; statuses in radius BadSite=38 Dead=373 Occupied=45
+  Log: nodes with a legal site within radius 2/3/4: 20/20/20
+  Log: 20 nodes, node terrain codes [2], walkable 20, nodes with a legal BLD-005 placement in radius: 20, stock 0; statuses in radius BadSite=23 Dead=327 Occupied=30
+  Stone: nodes with a legal site within radius 2/3/4: 20/20/20
+  Stone: 20 nodes, node terrain codes [5], walkable 20, nodes with a legal BLD-006 placement in radius: 20, stock 0; statuses in radius BadSite=47 Dead=307 Occupied=26
+  Clay: nodes with a legal site within radius 2/3/4: 0/0/0
+  Clay: 20 nodes, node terrain codes [3], walkable 20, nodes with a legal BLD-051 placement in radius: 0, stock 0; statuses in radius BadSite=15 Occupied=365
+seed 900006: grid 47961 nodes, land 13189, walkable 13189, water points 2614 (fresh 2206)
+  Fish: nodes with a legal site within radius 2/3/4: 0/0/0
+  Fish: 81 nodes, node terrain codes [4,3,6,5,2,7], walkable 81, nodes with a legal BLD-002 placement in radius: 0, stock 0; statuses in radius BadSite=1134 Occupied=405
+  Hay: nodes with a legal site within radius 2/3/4: 24/24/24
+  Hay: 24 nodes, node terrain codes [4], walkable 24, nodes with a legal BLD-053 placement in radius: 24, stock 0; statuses in radius BadSite=41 Dead=387 Occupied=28
+  Clay: nodes with a legal site within radius 2/3/4: 0/0/0
+  Clay: 20 nodes, node terrain codes [3], walkable 20, nodes with a legal BLD-051 placement in radius: 0, stock 0; statuses in radius BadSite=29 Occupied=351
+  Sheep: nodes with a legal site within radius 2/3/4: 24/24/24
+  Sheep: 24 nodes, node terrain codes [6], walkable 24, nodes with a legal BLD-052 placement in radius: 24, stock 0; statuses in radius BadSite=24 Dead=394 Occupied=38
+  Log: nodes with a legal site within radius 2/3/4: 20/20/20
+  Log: 20 nodes, node terrain codes [2], walkable 20, nodes with a legal BLD-005 placement in radius: 20, stock 0; statuses in radius BadSite=24 Dead=322 Occupied=34
+  Stone: nodes with a legal site within radius 2/3/4: 20/20/20
+  Stone: 20 nodes, node terrain codes [5], walkable 20, nodes with a legal BLD-006 placement in radius: 20, stock 0; statuses in radius BadSite=24 Dead=320 Occupied=36
+seed 900007: grid 47961 nodes, land 13189, walkable 13189, water points 2578 (fresh 2242)
+  Fish: nodes with a legal site within radius 2/3/4: 0/0/0
+  Fish: 82 nodes, node terrain codes [5,3,2,4,7], walkable 82, nodes with a legal BLD-002 placement in radius: 0, stock 0; statuses in radius BadSite=1148 Occupied=410
+  Stone: nodes with a legal site within radius 2/3/4: 20/20/20
+  Stone: 20 nodes, node terrain codes [5], walkable 20, nodes with a legal BLD-006 placement in radius: 20, stock 0; statuses in radius BadSite=33 Dead=312 Occupied=35
+  Clay: nodes with a legal site within radius 2/3/4: 0/0/0
+  Clay: 20 nodes, node terrain codes [3], walkable 20, nodes with a legal BLD-051 placement in radius: 0, stock 0; statuses in radius BadSite=33 Occupied=347
+  Log: nodes with a legal site within radius 2/3/4: 20/20/20
+  Log: 20 nodes, node terrain codes [2], walkable 20, nodes with a legal BLD-005 placement in radius: 20, stock 0; statuses in radius BadSite=42 Dead=292 Occupied=46
+  Hay: nodes with a legal site within radius 2/3/4: 24/24/24
+  Hay: 24 nodes, node terrain codes [4], walkable 24, nodes with a legal BLD-053 placement in radius: 24, stock 0; statuses in radius BadSite=36 Dead=380 Occupied=40
+  Sheep: nodes with a legal site within radius 2/3/4: 24/24/24
+  Sheep: 24 nodes, node terrain codes [6], walkable 24, nodes with a legal BLD-052 placement in radius: 24, stock 0; statuses in radius BadSite=40 Dead=390 Occupied=26
+seed 900008: grid 47961 nodes, land 13189, walkable 13189, water points 2638 (fresh 2182)
+  Fish: nodes with a legal site within radius 2/3/4: 0/0/0
+  Fish: 84 nodes, node terrain codes [6,4,5,7,2], walkable 84, nodes with a legal BLD-002 placement in radius: 0, stock 0; statuses in radius BadSite=1176 Occupied=420
+  Sheep: nodes with a legal site within radius 2/3/4: 24/24/24
+  Sheep: 24 nodes, node terrain codes [6], walkable 24, nodes with a legal BLD-052 placement in radius: 24, stock 0; statuses in radius BadSite=34 Dead=380 Occupied=42
+  Hay: nodes with a legal site within radius 2/3/4: 24/24/24
+  Hay: 24 nodes, node terrain codes [4], walkable 24, nodes with a legal BLD-053 placement in radius: 24, stock 0; statuses in radius BadSite=20 Dead=396 Occupied=40
+  Clay: nodes with a legal site within radius 2/3/4: 0/0/0
+  Clay: 20 nodes, node terrain codes [3], walkable 20, nodes with a legal BLD-051 placement in radius: 0, stock 0; statuses in radius BadSite=32 Occupied=348
+  Stone: nodes with a legal site within radius 2/3/4: 20/20/20
+  Stone: 20 nodes, node terrain codes [5], walkable 20, nodes with a legal BLD-006 placement in radius: 20, stock 0; statuses in radius BadSite=32 Dead=320 Occupied=28
+  Log: nodes with a legal site within radius 2/3/4: 20/20/20
+  Log: 20 nodes, node terrain codes [2], walkable 20, nodes with a legal BLD-005 placement in radius: 20, stock 0; statuses in radius BadSite=32 Dead=308 Occupied=40
+seed 900009: grid 47961 nodes, land 13189, walkable 13189, water points 2602 (fresh 2243)
+  Fish: nodes with a legal site within radius 2/3/4: 0/0/0
+  Fish: 85 nodes, node terrain codes [3,7,4,2,5,6], walkable 85, nodes with a legal BLD-002 placement in radius: 0, stock 0; statuses in radius BadSite=1190 Occupied=425
+  Clay: nodes with a legal site within radius 2/3/4: 0/0/0
+  Clay: 20 nodes, node terrain codes [3], walkable 20, nodes with a legal BLD-051 placement in radius: 0, stock 0; statuses in radius BadSite=37 Occupied=343
+  Hay: nodes with a legal site within radius 2/3/4: 24/24/24
+  Hay: 24 nodes, node terrain codes [4], walkable 24, nodes with a legal BLD-053 placement in radius: 24, stock 0; statuses in radius BadSite=31 Dead=393 Occupied=32
+  Log: nodes with a legal site within radius 2/3/4: 20/20/20
+  Log: 20 nodes, node terrain codes [2], walkable 20, nodes with a legal BLD-005 placement in radius: 20, stock 0; statuses in radius BadSite=28 Dead=320 Occupied=32
+  Sheep: nodes with a legal site within radius 2/3/4: 24/24/24
+  Sheep: 24 nodes, node terrain codes [6], walkable 24, nodes with a legal BLD-052 placement in radius: 24, stock 0; statuses in radius BadSite=35 Dead=384 Occupied=37
+  Stone: nodes with a legal site within radius 2/3/4: 20/20/20
+  Stone: 20 nodes, node terrain codes [5], walkable 20, nodes with a legal BLD-006 placement in radius: 20, stock 0; statuses in radius BadSite=16 Dead=333 Occupied=31
+seed 900010: grid 47961 nodes, land 13189, walkable 13189, water points 2602 (fresh 2206)
+  Fish: nodes with a legal site within radius 2/3/4: 0/0/0
+  Fish: 82 nodes, node terrain codes [5,2,3,6,4,7], walkable 82, nodes with a legal BLD-002 placement in radius: 0, stock 0; statuses in radius BadSite=1148 Occupied=410
+  Stone: nodes with a legal site within radius 2/3/4: 20/20/20
+  Stone: 20 nodes, node terrain codes [5], walkable 20, nodes with a legal BLD-006 placement in radius: 20, stock 0; statuses in radius BadSite=29 Dead=311 Occupied=40
+  Log: nodes with a legal site within radius 2/3/4: 20/20/20
+  Log: 20 nodes, node terrain codes [2], walkable 20, nodes with a legal BLD-005 placement in radius: 20, stock 0; statuses in radius BadSite=47 Dead=297 Occupied=36
+  Clay: nodes with a legal site within radius 2/3/4: 0/0/0
+  Clay: 20 nodes, node terrain codes [3], walkable 20, nodes with a legal BLD-051 placement in radius: 0, stock 0; statuses in radius BadSite=12 Occupied=368
+  Sheep: nodes with a legal site within radius 2/3/4: 24/24/24
+  Sheep: 24 nodes, node terrain codes [6], walkable 24, nodes with a legal BLD-052 placement in radius: 24, stock 0; statuses in radius BadSite=47 Dead=368 Occupied=41
+  Hay: nodes with a legal site within radius 2/3/4: 24/24/24
+  Hay: 24 nodes, node terrain codes [4], walkable 24, nodes with a legal BLD-053 placement in radius: 24, stock 0; statuses in radius BadSite=21 Dead=406 Occupied=29
+seed 900011: grid 47961 nodes, land 13189, walkable 13189, water points 2578 (fresh 2206)
+  Fish: nodes with a legal site within radius 2/3/4: 0/0/0
+  Fish: 81 nodes, node terrain codes [5,4,6,2,3,7], walkable 81, nodes with a legal BLD-002 placement in radius: 0, stock 0; statuses in radius BadSite=1134 Occupied=405
+  Stone: nodes with a legal site within radius 2/3/4: 20/20/20
+  Stone: 20 nodes, node terrain codes [5], walkable 20, nodes with a legal BLD-006 placement in radius: 20, stock 0; statuses in radius BadSite=35 Dead=317 Occupied=28
+  Hay: nodes with a legal site within radius 2/3/4: 24/24/24
+  Hay: 24 nodes, node terrain codes [4], walkable 24, nodes with a legal BLD-053 placement in radius: 24, stock 0; statuses in radius BadSite=29 Dead=386 Occupied=41
+  Sheep: nodes with a legal site within radius 2/3/4: 24/24/24
+  Sheep: 24 nodes, node terrain codes [6], walkable 24, nodes with a legal BLD-052 placement in radius: 24, stock 0; statuses in radius BadSite=42 Dead=386 Occupied=28
+  Log: nodes with a legal site within radius 2/3/4: 20/20/20
+  Log: 20 nodes, node terrain codes [2], walkable 20, nodes with a legal BLD-005 placement in radius: 20, stock 0; statuses in radius BadSite=29 Dead=319 Occupied=32
+  Clay: nodes with a legal site within radius 2/3/4: 0/0/0
+  Clay: 20 nodes, node terrain codes [3], walkable 20, nodes with a legal BLD-051 placement in radius: 0, stock 0; statuses in radius BadSite=50 Occupied=330
+seed 900012: grid 47961 nodes, land 13189, walkable 13189, water points 2578 (fresh 2206)
+  Fish: nodes with a legal site within radius 2/3/4: 0/0/0
+  Fish: 83 nodes, node terrain codes [2,7,4,3,5,6], walkable 83, nodes with a legal BLD-002 placement in radius: 0, stock 0; statuses in radius BadSite=1162 Occupied=415
+  Log: nodes with a legal site within radius 2/3/4: 20/20/20
+  Log: 20 nodes, node terrain codes [2], walkable 20, nodes with a legal BLD-005 placement in radius: 20, stock 0; statuses in radius BadSite=24 Dead=319 Occupied=37
+  Hay: nodes with a legal site within radius 2/3/4: 24/24/24
+  Hay: 24 nodes, node terrain codes [4], walkable 24, nodes with a legal BLD-053 placement in radius: 24, stock 0; statuses in radius BadSite=45 Dead=370 Occupied=41
+  Sheep: nodes with a legal site within radius 2/3/4: 24/24/24
+  Sheep: 24 nodes, node terrain codes [6], walkable 24, nodes with a legal BLD-052 placement in radius: 24, stock 0; statuses in radius BadSite=45 Dead=371 Occupied=40
+  Clay: nodes with a legal site within radius 2/3/4: 0/0/0
+  Clay: 20 nodes, node terrain codes [3], walkable 20, nodes with a legal BLD-051 placement in radius: 0, stock 0; statuses in radius BadSite=37 Occupied=343
+  Stone: nodes with a legal site within radius 2/3/4: 20/20/20
+  Stone: 20 nodes, node terrain codes [5], walkable 20, nodes with a legal BLD-006 placement in radius: 20, stock 0; statuses in radius BadSite=30 Dead=321 Occupied=29
+seed 900013: grid 47961 nodes, land 13189, walkable 13189, water points 2590 (fresh 2218)
+  Fish: nodes with a legal site within radius 2/3/4: 0/0/0
+  Fish: 85 nodes, node terrain codes [4,6,5,7,2,3], walkable 85, nodes with a legal BLD-002 placement in radius: 0, stock 0; statuses in radius BadSite=1190 Occupied=425
+  Hay: nodes with a legal site within radius 2/3/4: 24/24/24
+  Hay: 24 nodes, node terrain codes [4], walkable 24, nodes with a legal BLD-053 placement in radius: 24, stock 0; statuses in radius BadSite=28 Dead=395 Occupied=33
+  Sheep: nodes with a legal site within radius 2/3/4: 24/24/24
+  Sheep: 24 nodes, node terrain codes [6], walkable 24, nodes with a legal BLD-052 placement in radius: 24, stock 0; statuses in radius BadSite=44 Dead=372 Occupied=40
+  Stone: nodes with a legal site within radius 2/3/4: 20/20/20
+  Stone: 20 nodes, node terrain codes [5], walkable 20, nodes with a legal BLD-006 placement in radius: 20, stock 0; statuses in radius BadSite=9 Dead=342 Occupied=29
+  Log: nodes with a legal site within radius 2/3/4: 20/20/20
+  Log: 20 nodes, node terrain codes [2], walkable 20, nodes with a legal BLD-005 placement in radius: 20, stock 0; statuses in radius BadSite=42 Dead=307 Occupied=31
+  Clay: nodes with a legal site within radius 2/3/4: 0/0/0
+  Clay: 20 nodes, node terrain codes [3], walkable 20, nodes with a legal BLD-051 placement in radius: 0, stock 0; statuses in radius BadSite=6 Occupied=374
+seed 900014: grid 47961 nodes, land 13189, walkable 13189, water points 2638 (fresh 2243)
+  Fish: nodes with a legal site within radius 2/3/4: 0/0/0
+  Fish: 85 nodes, node terrain codes [3,4,5,6,2,7], walkable 85, nodes with a legal BLD-002 placement in radius: 0, stock 0; statuses in radius BadSite=1190 Occupied=425
+  Clay: nodes with a legal site within radius 2/3/4: 0/0/0
+  Clay: 20 nodes, node terrain codes [3], walkable 20, nodes with a legal BLD-051 placement in radius: 0, stock 0; statuses in radius BadSite=10 Occupied=370
+  Hay: nodes with a legal site within radius 2/3/4: 24/24/24
+  Hay: 24 nodes, node terrain codes [4], walkable 24, nodes with a legal BLD-053 placement in radius: 24, stock 0; statuses in radius BadSite=29 Dead=389 Occupied=38
+  Stone: nodes with a legal site within radius 2/3/4: 20/20/20
+  Stone: 20 nodes, node terrain codes [5], walkable 20, nodes with a legal BLD-006 placement in radius: 20, stock 0; statuses in radius BadSite=9 Dead=340 Occupied=31
+  Log: nodes with a legal site within radius 2/3/4: 20/20/20
+  Log: 20 nodes, node terrain codes [2], walkable 20, nodes with a legal BLD-005 placement in radius: 20, stock 0; statuses in radius BadSite=16 Dead=330 Occupied=34
+  Sheep: nodes with a legal site within radius 2/3/4: 24/24/24
+  Sheep: 24 nodes, node terrain codes [6], walkable 24, nodes with a legal BLD-052 placement in radius: 24, stock 0; statuses in radius BadSite=51 Dead=364 Occupied=41
+seed 900015: grid 47961 nodes, land 13189, walkable 13189, water points 2614 (fresh 2243)
+  Fish: nodes with a legal site within radius 2/3/4: 0/0/0
+  Fish: 84 nodes, node terrain codes [3,5,6,4,7,2], walkable 84, nodes with a legal BLD-002 placement in radius: 0, stock 0; statuses in radius BadSite=1176 Occupied=420
+  Clay: nodes with a legal site within radius 2/3/4: 0/0/0
+  Clay: 20 nodes, node terrain codes [3], walkable 20, nodes with a legal BLD-051 placement in radius: 0, stock 0; statuses in radius BadSite=29 Occupied=351
+  Stone: nodes with a legal site within radius 2/3/4: 20/20/20
+  Stone: 20 nodes, node terrain codes [5], walkable 20, nodes with a legal BLD-006 placement in radius: 20, stock 0; statuses in radius BadSite=37 Dead=316 Occupied=27
+  Sheep: nodes with a legal site within radius 2/3/4: 24/24/24
+  Sheep: 24 nodes, node terrain codes [6], walkable 24, nodes with a legal BLD-052 placement in radius: 24, stock 0; statuses in radius BadSite=27 Dead=397 Occupied=32
+  Hay: nodes with a legal site within radius 2/3/4: 24/24/24
+  Hay: 24 nodes, node terrain codes [4], walkable 24, nodes with a legal BLD-053 placement in radius: 24, stock 0; statuses in radius BadSite=33 Dead=376 Occupied=47
+  Log: nodes with a legal site within radius 2/3/4: 20/20/20
+  Log: 20 nodes, node terrain codes [2], walkable 20, nodes with a legal BLD-005 placement in radius: 20, stock 0; statuses in radius BadSite=20 Dead=336 Occupied=24
+seed 900016: grid 47961 nodes, land 13189, walkable 13189, water points 2591 (fresh 2194)
+  Fish: nodes with a legal site within radius 2/3/4: 0/0/0
+  Fish: 83 nodes, node terrain codes [7,4,2,5,6,3], walkable 83, nodes with a legal BLD-002 placement in radius: 0, stock 0; statuses in radius BadSite=1162 Occupied=415
+  Hay: nodes with a legal site within radius 2/3/4: 24/24/24
+  Hay: 24 nodes, node terrain codes [4], walkable 24, nodes with a legal BLD-053 placement in radius: 24, stock 0; statuses in radius BadSite=45 Dead=371 Occupied=40
+  Clay: nodes with a legal site within radius 2/3/4: 0/0/0
+  Clay: 20 nodes, node terrain codes [3], walkable 20, nodes with a legal BLD-051 placement in radius: 0, stock 0; statuses in radius BadSite=42 Occupied=338
+  Sheep: nodes with a legal site within radius 2/3/4: 24/24/24
+  Sheep: 24 nodes, node terrain codes [6], walkable 24, nodes with a legal BLD-052 placement in radius: 24, stock 0; statuses in radius BadSite=42 Dead=381 Occupied=33
+  Log: nodes with a legal site within radius 2/3/4: 20/20/20
+  Log: 20 nodes, node terrain codes [2], walkable 20, nodes with a legal BLD-005 placement in radius: 20, stock 0; statuses in radius BadSite=22 Dead=319 Occupied=39
+  Stone: nodes with a legal site within radius 2/3/4: 20/20/20
+  Stone: 20 nodes, node terrain codes [5], walkable 20, nodes with a legal BLD-006 placement in radius: 20, stock 0; statuses in radius BadSite=8 Dead=348 Occupied=24
+seed 900017: grid 47961 nodes, land 13189, walkable 13189, water points 2602 (fresh 2266)
+  Fish: nodes with a legal site within radius 2/3/4: 0/0/0
+  Fish: 81 nodes, node terrain codes [4,3,7,5,6,2], walkable 81, nodes with a legal BLD-002 placement in radius: 0, stock 0; statuses in radius BadSite=1134 Occupied=405
+  Hay: nodes with a legal site within radius 2/3/4: 24/24/24
+  Hay: 24 nodes, node terrain codes [4], walkable 24, nodes with a legal BLD-053 placement in radius: 24, stock 0; statuses in radius BadSite=45 Dead=372 Occupied=39
+  Clay: nodes with a legal site within radius 2/3/4: 0/0/0
+  Clay: 20 nodes, node terrain codes [3], walkable 20, nodes with a legal BLD-051 placement in radius: 0, stock 0; statuses in radius BadSite=36 Occupied=344
+  Log: nodes with a legal site within radius 2/3/4: 20/20/20
+  Log: 20 nodes, node terrain codes [2], walkable 20, nodes with a legal BLD-005 placement in radius: 20, stock 0; statuses in radius BadSite=6 Dead=350 Occupied=24
+  Stone: nodes with a legal site within radius 2/3/4: 20/20/20
+  Stone: 20 nodes, node terrain codes [5], walkable 20, nodes with a legal BLD-006 placement in radius: 20, stock 0; statuses in radius BadSite=23 Dead=324 Occupied=33
+  Sheep: nodes with a legal site within radius 2/3/4: 24/24/24
+  Sheep: 24 nodes, node terrain codes [6], walkable 24, nodes with a legal BLD-052 placement in radius: 24, stock 0; statuses in radius BadSite=43 Dead=378 Occupied=35
+seed 900018: grid 47961 nodes, land 13189, walkable 13189, water points 2626 (fresh 2267)
+  Fish: nodes with a legal site within radius 2/3/4: 0/0/0
+  Fish: 85 nodes, node terrain codes [3,2,7,5,6,4], walkable 85, nodes with a legal BLD-002 placement in radius: 0, stock 0; statuses in radius BadSite=1190 Occupied=425
+  Clay: nodes with a legal site within radius 2/3/4: 0/0/0
+  Clay: 20 nodes, node terrain codes [3], walkable 20, nodes with a legal BLD-051 placement in radius: 0, stock 0; statuses in radius BadSite=27 Occupied=353
+  Log: nodes with a legal site within radius 2/3/4: 20/20/20
+  Log: 20 nodes, node terrain codes [2], walkable 20, nodes with a legal BLD-005 placement in radius: 20, stock 0; statuses in radius BadSite=50 Dead=288 Occupied=42
+  Sheep: nodes with a legal site within radius 2/3/4: 24/24/24
+  Sheep: 24 nodes, node terrain codes [6], walkable 24, nodes with a legal BLD-052 placement in radius: 24, stock 0; statuses in radius BadSite=18 Dead=395 Occupied=43
+  Stone: nodes with a legal site within radius 2/3/4: 20/20/20
+  Stone: 20 nodes, node terrain codes [5], walkable 20, nodes with a legal BLD-006 placement in radius: 20, stock 0; statuses in radius BadSite=24 Dead=322 Occupied=34
+  Hay: nodes with a legal site within radius 2/3/4: 24/24/24
+  Hay: 24 nodes, node terrain codes [4], walkable 24, nodes with a legal BLD-053 placement in radius: 24, stock 0; statuses in radius BadSite=34 Dead=385 Occupied=37
+seed 900019: grid 47961 nodes, land 13189, walkable 13189, water points 2602 (fresh 2218)
+  Fish: nodes with a legal site within radius 2/3/4: 0/0/0
+  Fish: 84 nodes, node terrain codes [4,3,6,7,5,2], walkable 84, nodes with a legal BLD-002 placement in radius: 0, stock 0; statuses in radius BadSite=1176 Occupied=420
+  Hay: nodes with a legal site within radius 2/3/4: 24/24/24
+  Hay: 24 nodes, node terrain codes [4], walkable 24, nodes with a legal BLD-053 placement in radius: 24, stock 0; statuses in radius BadSite=46 Dead=370 Occupied=40
+  Clay: nodes with a legal site within radius 2/3/4: 0/0/0
+  Clay: 20 nodes, node terrain codes [3], walkable 20, nodes with a legal BLD-051 placement in radius: 0, stock 0; statuses in radius BadSite=14 Occupied=366
+  Sheep: nodes with a legal site within radius 2/3/4: 24/24/24
+  Sheep: 24 nodes, node terrain codes [6], walkable 24, nodes with a legal BLD-052 placement in radius: 24, stock 0; statuses in radius BadSite=35 Dead=386 Occupied=35
+  Log: nodes with a legal site within radius 2/3/4: 20/20/20
+  Log: 20 nodes, node terrain codes [2], walkable 20, nodes with a legal BLD-005 placement in radius: 20, stock 0; statuses in radius BadSite=37 Dead=321 Occupied=22
+  Stone: nodes with a legal site within radius 2/3/4: 20/20/20
+  Stone: 20 nodes, node terrain codes [5], walkable 20, nodes with a legal BLD-006 placement in radius: 20, stock 0; statuses in radius BadSite=21 Dead=325 Occupied=34
+seed 900020: grid 47961 nodes, land 13189, walkable 13189, water points 2578 (fresh 2218)
+  Fish: nodes with a legal site within radius 2/3/4: 0/0/0
+  Fish: 84 nodes, node terrain codes [2,6,5,3,7,4], walkable 84, nodes with a legal BLD-002 placement in radius: 0, stock 0; statuses in radius BadSite=1176 Occupied=420
+  Log: nodes with a legal site within radius 2/3/4: 20/20/20
+  Log: 20 nodes, node terrain codes [2], walkable 20, nodes with a legal BLD-005 placement in radius: 20, stock 0; statuses in radius BadSite=20 Dead=335 Occupied=25
+  Sheep: nodes with a legal site within radius 2/3/4: 24/24/24
+  Sheep: 24 nodes, node terrain codes [6], walkable 24, nodes with a legal BLD-052 placement in radius: 24, stock 0; statuses in radius BadSite=39 Dead=362 Occupied=55
+  Stone: nodes with a legal site within radius 2/3/4: 20/20/20
+  Stone: 20 nodes, node terrain codes [5], walkable 20, nodes with a legal BLD-006 placement in radius: 20, stock 0; statuses in radius BadSite=25 Dead=313 Occupied=42
+  Clay: nodes with a legal site within radius 2/3/4: 0/0/0
+  Clay: 20 nodes, node terrain codes [3], walkable 20, nodes with a legal BLD-051 placement in radius: 0, stock 0; statuses in radius BadSite=49 Occupied=331
+  Hay: nodes with a legal site within radius 2/3/4: 24/24/24
+  Hay: 24 nodes, node terrain codes [4], walkable 24, nodes with a legal BLD-053 placement in radius: 24, stock 0; statuses in radius BadSite=24 Dead=398 Occupied=34
