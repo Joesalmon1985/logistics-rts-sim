@@ -1,6 +1,6 @@
 # Implementation checklist (D11)
 
-The only plan in force. Decisions: `docs/civdiv/OWNER_DECISION_REGISTER.md` (D9, D11). Design detail: `docs/unification/UNIFICATION_DESIGN.md` §D9 (read only the parts a task needs).
+The only plan in force. Decisions: `docs/civdiv/OWNER_DECISION_REGISTER.md` (D9, D11, D14). **D14: neural training paused; heuristic reference brain first.** Design detail: `docs/unification/UNIFICATION_DESIGN.md` §D9 (read only the parts a task needs).
 
 ## Merged into unity/poc
 - [x] UN0 foundation (unified switch, legacy isolation, goods without title)
@@ -25,6 +25,27 @@ The only plan in force. Decisions: `docs/civdiv/OWNER_DECISION_REGISTER.md` (D9,
 - [x] Freeze `FounderPolicyV3` INTERIM (`b98d3dbb...`); held-out run once: trained T1 1.000, T2 0.038 met; T3 11/20, T4 6/20 not met (frozen BC 19/20, 12/20); T5, T6, T7 not evaluable (`docs/unification/slice2/SLICE2_REPORT.md`)
 - [ ] Owner: input map 3 (percept-only construction inputs, 12 reused empty positions); designs known at tick 0 (UN5 rule); mask 0x033; V3 label; ES fitness for construction stages
 - [ ] UN4-b (upgrades, destruction, save/load, scale) and the T5 interruption fixture run
+
+## Heuristic reference brain (D14; current priority)
+Same percept, 12 controls and physics as the neural brains (`Brain.Kind` heuristic). Per-individual utility + bounded backward planning over catalogue data; no per-object code, no central coordinator.
+- [ ] H0 brain seam, knowledge/memory/intention state, personality parameters; generic catalogue planner (outcome -> object -> recipe/building -> materials/facility -> interactions)
+- [ ] H1 survive independently (12 persons, held-out seeds; beside V2/V3)
+- [ ] H2 construct collection shelters
+- [ ] H3 collect and transport all six raw resources
+- [ ] H4 combine and manufacture goods
+- [ ] H5 construct workshops and improved buildings
+- [ ] H6 manufacture and use tools and furniture
+- [ ] H7 communicate offers and promises
+- [ ] H8 exchange goods voluntarily
+- [ ] H9 break promises and respond to deception
+- [ ] H10 share, conceal and take stored goods
+- [ ] H11 initiate violence, retaliate and retreat
+- [ ] H12 develop productive specialisations
+- [ ] H13 care for children and reproduce
+- [ ] H14 form informal communities
+- [ ] H15 establish new settlements
+- [ ] Milestone: 72 heuristic NPCs, multiple generations, productive economy, own communities; world-balance findings logged (e.g. sheep 10 > carry 6)
+- Neural V4 (slice 2, `unity/s2b`): stopped under D14; world fixes kept
 
 ## Later slices (not started; branches kept)
 - Slice 3 exchange and conflict: `unity/un8a` (strike, equip, treat), UN7 (not started)
