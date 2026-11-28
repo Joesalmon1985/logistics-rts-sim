@@ -1,5 +1,6 @@
 using System.Linq;
 using God.Sim;
+using God.Sim.Learning;
 using God.Sim.Population;
 using God.Sim.Unified;
 using NUnit.Framework;
@@ -49,6 +50,41 @@ namespace God.Runner.Tests
             var ages = s.Population.Npcs.Where(n => n.Founder && Bodies.IsPerson(n) && n.Life != null).Select(n => Bodies.AgeMilli(cal, n, s.Tick)).ToList();
             Assert.That(ages.Any(a => a > 1050 && a < SimCalendar.ElderFromMilli), Is.True, "legacy adult ages span the scenario range");
             Assert.That(ages.All(a => a <= System.Math.Max(ft.AgeMaxMilli, 3300)), Is.True);
+        }
+
+        /// <summary>Runs one night (the last quarter of day 0) with every person's body only; returns (peak cold, health lost) of one person.</summary>
+        private static (int peak, int lost) OneNight(bool covered, bool unified)
+        {
+            var tuning = new SimTuning();
+            if (unified) tuning.Unification.Enabled = 1;
+            tuning.Unification.Brain.Kind = BrainKind.Heuristic;
+            var sim = GodSim.Create(new GameSetup(500002, GameSetup.NoHuman, 2) { Population = true, StartNpcsPerFaction = 2, Victory = VictorySpec.SandboxOnly() }, tuning);
+            var s = sim.State; var cal = SimCalendar.Of(s);
+            var n = s.Population.Npcs.First(x => x.Alive && Bodies.IsPerson(x) && x.Stage == LifeStage.Adult);
+            int peak = 0; int h0 = -1;
+            for (long t = 0; t < cal.TicksPerDay; t++)
+            {
+                if (covered) s.Unification.PersonOf(n.Id).Occupying = 1;
+                n.Drives[Drive.Hunger] = 0; n.Nutrition = 400000; // no starvation or recovery noise
+                if (t == cal.TicksPerDay * 3 / 4 - 1) h0 = n.Health;
+                sim.Step();
+                if (!n.Alive) break;
+                peak = System.Math.Max(peak, n.DriveOf(Drive.Cold));
+            }
+            return (peak, h0 - n.Health);
+        }
+
+        [Test]
+        public void P1b_NightCold_OpenReachesExposure_CoveredDoesNot_LegacyUnchanged()
+        {
+            var open = OneNight(false, true);
+            Assert.That(open.peak, Is.GreaterThanOrEqualTo(new SimTuning().Population.BandPain), "open night reaches the exposure band");
+            Assert.That(open.lost, Is.GreaterThan(0), "exposure damage in the open");
+            var cov = OneNight(true, true);
+            Assert.That(cov.peak, Is.LessThan(new SimTuning().Population.BandPain));
+            Assert.That(cov.lost, Is.LessThanOrEqualTo(0), "no exposure while occupying a shelter place or bedding");
+            var legacy = OneNight(false, false);
+            Assert.That(legacy.peak, Is.LessThan(new SimTuning().Population.BandPain), "legacy night stays under the band");
         }
     }
 }
