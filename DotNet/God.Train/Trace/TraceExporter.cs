@@ -108,6 +108,12 @@ namespace God.Train.Trace
                         case Ate at: Ev("eat", at.Npc, (int)at.Ware, at.Relief); break;
                         case WaterUsed wu: if (wu.Slot == 0) Ev("drink", wu.Actor, wu.Point, wu.Fresh ? 1 : 0); break;
                         case ForageCollected fc: Ev("forage", fc.Actor, (int)fc.Ware, fc.Place); break;
+                        // P5: a landed blow [tick,"strike",actor,target,damage permille,killed]; a TAKE from a building or a person [tick,"take",actor,kind,target,ware]
+                        case Struck st: Ev("strike", st.Actor, st.Target, st.Damage / 1000, st.Killed ? 1 : 0); break;
+                        case ControlApplied ca:
+                            if (ca.Control == Prim.Take && (ca.TargetKind == God.Sim.Unified.TargetKind.Building || ca.TargetKind == God.Sim.Unified.TargetKind.Npc))
+                                Ev("take", ca.Actor, ca.TargetKind == God.Sim.Unified.TargetKind.Building ? 1 : 2, ca.TargetId, ca.Ware);
+                            break;
                     }
                 }
             };
@@ -180,6 +186,7 @@ namespace God.Train.Trace
             sb.Append("{\"v\":1,\"meta\":{\"seed\":").Append(o.Seed).Append(",\"persons\":").Append(o.Persons * o.Tribes).Append(",\"tribes\":").Append(o.Tribes).Append(",\"days\":").Append(o.Days)
               .Append(",\"every\":").Append(every).Append(",\"tpd\":").Append(w.TicksPerDay).Append(",\"ticks\":").Append(ticks)
               .Append(",\"brain\":\"").Append(Esc(o.BrainLabel)).Append("\",\"brainKind\":").Append(o.BrainKind).Append(",\"artifact\":").Append(o.Artifact)
+              .Append(",\"combat\":").Append(CombatMeta(s))
               .Append(",\"designs\":").Append(o.Designs ? 1 : 0).Append(",\"layout\":\"").Append(Layouts.Name(w.Layout)).Append("\",\"hash\":\"").Append(finalHash.ToString("x16"))
               .Append("\",\"pf\":[\"id\",\"tribe\",\"x\",\"z\",\"face\",\"alive\",\"held\",\"act\",\"tkind\",\"tid\",\"hunger\",\"thirst\",\"energy\",\"warmth\",\"comfort\",\"pain\",\"health\",\"carry\"]}");
             // static
@@ -227,6 +234,14 @@ namespace God.Train.Trace
             sb.Append("]}");
             sb.Append(",\"frames\":[").Append(fr).Append("],\"events\":[").Append(ev).Append("]}");
             return sb.ToString();
+        }
+
+        /// <summary>P5: the heuristic brain's combat counters (decisions, not physics), or 0 for another brain.</summary>
+        private static string CombatMeta(GodState s)
+        {
+            if (!(s.Unification?.BrainRuntime?.Policy is HeuristicPolicy h)) return "0";
+            return "{\"strikesTried\":" + h.StrikesTried + ",\"takesTried\":" + h.TakesTried + ",\"retreats\":" + h.RetreatsChosen
+                + ",\"strikeCands\":" + h.StrikeCandidates + ",\"takeCands\":" + h.TakeCandidates + ",\"outsidersSeen\":" + h.OutsidersSeen + "}";
         }
 
         // death events carry the cause as a trailing string: [tick,"death",id,0,0,0,"cause"]

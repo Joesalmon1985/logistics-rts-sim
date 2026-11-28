@@ -15,7 +15,7 @@ namespace God.Sim.Unified
     public sealed partial class HeuristicPolicy
     {
         /// <summary>P5 counters: strike and take submissions, retreats chosen.</summary>
-        public long StrikesTried, TakesTried, RetreatsChosen;
+        public long StrikesTried, TakesTried, RetreatsChosen, StrikeCandidates, TakeCandidates, OutsidersSeen;
 
         private const int FKin = 4, FAggr = 7, FBits = 3, FDist = 2;
         private static readonly int OInjury = ObsSchema.OffsetOf("injury");
@@ -111,7 +111,7 @@ namespace God.Sim.Unified
             if (pain >= band) return; // a body in that much pain does not start a fight
             int myAttack = BestStrike(out _);
             int value = GoodsValue();
-            int aggr = 300 + 2 * P.Aggression; // permille scale of every combat score
+            int aggr = 600 + 2 * P.Aggression; // permille scale of every combat score
             // ---- strike a perceived person
             for (int e = 0; e < _p.EntityCount; e++)
             {
@@ -119,6 +119,7 @@ namespace God.Sim.Unified
                 int id = _p.EntityId[e];
                 bool kin = EntField(e, FKin) != 0;
                 int grudge = m.Grudge.TryGetValue(id, out int gv) ? gv : 0;
+                if (!kin) OutsidersSeen++;
                 if (kin && grudge == 0) continue;
                 bool carrying = (EntField(e, FBits) & Percept.Bits.Carrying) != 0;
                 Count(_p.EntityNode[e], 2, id, out int allies, out int defenders);
@@ -128,9 +129,10 @@ namespace God.Sim.Unified
                 int retaliation = grudge * (400 + P.Reciprocity) / 1000 + (kin ? 0 : m.OutsiderHostility * P.Reciprocity / 1000);
                 int baseValue = gain * odds / 1000 + retaliation;
                 if (baseValue <= 0) continue;
-                int risk = (1000 - odds) + injury / 2;
-                int score = baseValue * aggr / 1000 - risk * P.RiskAversion / 1000 - opportunity / 2 - EntField(e, FDist) * 20;
-                if (score > 0) _cands.Add(new Cand { Goal = HGoal.Strike, Arg = id, Score = score });
+                int risk = (1000 - odds) / 2 + injury / 2; // the chance of losing the exchange, half of it a wound
+                // retaliation is immediate (a blow just felt outweighs routine work); gain-driven strikes pay the opportunity cost
+                int score = baseValue * aggr / 1000 - risk * P.RiskAversion / 1000 - (grudge > 0 ? 0 : opportunity / 2) - EntField(e, FDist) * 20;
+                if (score > 0) { StrikeCandidates++; _cands.Add(new Cand { Goal = HGoal.Strike, Arg = id, Score = score }); }
             }
             // ---- take: a sleeping outsider's carry (it cannot resist) or a store it never stocked
             if (_used >= ObsSchema.CarrySlots) return;
@@ -143,8 +145,9 @@ namespace God.Sim.Unified
                 Count(_p.EntityNode[e], 2, IsNpc(e) ? id : 0, out int allies, out int defenders);
                 if (store && defenders == 0) continue; // a store no outsider stands by is taken to be its own people's (or no one's)
                 int odds = Odds(allies, myAttack, defenders);
-                int risk = (1000 - odds) + injury / 2;
+                int risk = (1000 - odds) / 2 + injury / 2;
                 int score = value * odds / 1000 * aggr / 1000 - risk * P.RiskAversion / 1000 - opportunity / 2 - EntField(e, FDist) * 20;
+                if (score > 0) TakeCandidates++;
                 if (score > 0) _cands.Add(new Cand { Goal = sleeperCarry ? HGoal.TakeCarry : HGoal.TakeStore, Arg = id, Score = score });
             }
         }

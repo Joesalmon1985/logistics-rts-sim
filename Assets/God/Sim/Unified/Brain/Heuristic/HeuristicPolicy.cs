@@ -801,6 +801,7 @@ namespace God.Sim.Unified
             {
                 var c = BrainChoice.Of(Prim.Use);
                 c.Target = slot; c.Source = s.Source == Ware.None ? Motor.SourceEmpty : CarrySlotOf(s.Source); c.Slot = s.Row != null ? s.Row.Slot : 0; c.Design = Motor.DesignNone;
+                if (s.Effect == EffectKind.Strike) StrikesTried++;
                 return Remember(c, s.TargetKind, s.TargetId, s.Effect);
             }
             if (dist <= reach)

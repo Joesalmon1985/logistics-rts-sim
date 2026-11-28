@@ -258,6 +258,7 @@ namespace God.Train.Env
         private string Cause(int id, Npc n)
         {
             var t = Sim.State.Tuning.Unification.UN1;
+            if (n.DeathCause == DeathCause.Wound) return "wound"; // P5: a blow ended it, whatever the body's state
             if (_last.TryGetValue(id, out var l))
             {
                 bool thirst = l.thirst >= t.ThirstDamageAt, starve = l.nutrition < Sim.State.Tuning.Population.NutritionLowFrom * 1000;
