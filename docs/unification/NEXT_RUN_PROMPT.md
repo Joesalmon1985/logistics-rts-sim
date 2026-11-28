@@ -11,8 +11,8 @@ reasonable defaults.
 
 Read, in this order, and nothing else up front:
 1. CLAUDE.md (repo rules).
-2. docs/civdiv/OWNER_DECISION_REGISTER.md: D9, D11, D12, D13 and D14.
-   D14 controls.
+2. docs/civdiv/OWNER_DECISION_REGISTER.md: D9, D11-D15. D14 and D15
+   control.
 3. docs/unification/IMPLEMENTATION_CHECKLIST.md: the only plan in force.
    Tick it as you go; never write new planning documents.
 4. The newest records at the end of docs/stage4/DEV_LOG.md, and the
@@ -27,7 +27,9 @@ reference brain: per-individual utility AI with bounded backward planning
 over the catalogue data. It uses the same percept, the 12 primitive
 controls and Motor.Submit/Motor.Legal as the neural brains. No oracle, no
 central coordinator, no build orders, no professions, and no per-object
-decision code. Work through checklist H1-H15 in order: prove each before
+decision code. D15: the world must make goods -> buildings -> housing ->
+children -> numbers -> power -> territory pay off physically. Work through
+checklist P1-P7, which carry H3-H15 in D15 order. Prove each before
 substantially extending the next. Next milestone: 72 heuristic NPCs on a
 headless island for multiple generations, with a productive economy and
 communities of their own. Log world-balance findings, such as impossible
@@ -91,9 +93,14 @@ See the end of `docs/stage4/DEV_LOG.md` for detail. Filled in at the end of each
 2. Find why the planner never attempts sheep.
 3. Raise the collection share through utility and data.
 4. Prove H3 for all six raw goods (12 and 72 persons, 20 seeds, 30+ days).
-5. H4 recipes and manufacturing through the same planner. This needs a buildable workstation, under the InSettlement rule.
-6. Then H5 onward.
-7. Also: save/load and hashing of heuristic minds.
+5. Then follow D15 in order (checklist P2–P7). Prove each step in the report and in a viewer sample before starting the next.
+   - **P2:** forage regrows at a finite rate, with a lean season and spoilage, so stores and cooking matter.
+   - **P3:** dwellings with sleeping places. Conception and infant survival depend on condition and housing.
+   - **P4:** tools, cooking, bedding and a buildable workstation (H4–H6), through the same planner.
+   - **P5:** strike damage, weapons, injury and retreat. Raiding is an option in the heuristic brain's choices.
+   - **P6:** territory and new settlements.
+   - **P7:** a prosperity scorecard per lineage and group, plus per-tribe population and territory in the viewer.
+6. Also: save/load and hashing of heuristic minds.
 
 **Viewer:**
 - Record a trace: `dotnet run -c Release --project DotNet/God.Train -- trace --seed S --persons 12 --days 10 --brain kind:3 --mask 0x437 --designs --every 20 --js --out tools/replay-viewer/samples/<name>.json`.

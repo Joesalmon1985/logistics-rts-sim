@@ -45,7 +45,13 @@ Same percept, 12 controls and physics as the neural brains (`Brain.Kind` heurist
 - [ ] H14 form informal communities
 - [ ] H15 establish new settlements
 - [ ] Milestone: 72 heuristic NPCs, multiple generations, productive economy, own communities; world-balance findings logged (e.g. sheep 10 > carry 6)
-- [ ] World-balance fixes per R90 (sheep herding, guaranteed shelter sites, younger founders, night cold, 4 places), then finish H3 and start H4
+- [ ] P1 World-balance fixes per R90 (sheep herding, guaranteed shelter sites, younger founders, night cold, 4 places); finish H3
+- [ ] P2 Scarcity and storage (D15.2): finite regrowing forage, lean season, spoilage; stores and cooking matter
+- [ ] P3 Housing and reproduction (D15.3): dwellings with sleeping places; conception and infant survival gated by condition and dwelling
+- [ ] P4 Tools and recipes (D15.4, H4-H6): tools multiply labour; cooking; bedding; workstation buildable
+- [ ] P5 Numbers and weapons (D15.5, H11): strike damage, injury, retreat, raiding as a heuristic option
+- [ ] P6 Territory and new settlements (D15.6, H15)
+- [ ] P7 Prosperity scorecard per lineage/group and viewer population/territory graphs (D15.7); run after each of P1-P6
 - [ ] Save/load and hashing of heuristic minds; heuristic interruption fixture
 - [x] Replay viewer: `god-train trace` and `tools/replay-viewer/index.html` (samples V2, V3, heuristic on seed 900002)
 - Neural V4 (slice 2, `unity/s2b`): stopped under D14; world fixes kept
