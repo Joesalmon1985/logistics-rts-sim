@@ -219,6 +219,8 @@ namespace God.Train
             SeedPolicy.CheckTraining(seeds);
             if (RealWorldRefused(a, e)) return Unavailable;
             var st = CurriculumData.Load(Opt(a, "stage", "S2"));
+            if (a.ContainsKey("persons")) st.Population = Int(a, "persons", st.Population);
+            if (a.ContainsKey("days")) st.Days = Int(a, "days", st.Days);
             bool stub = Flag(a, "stub");
             var demos = Pipeline.Demos(st, seeds, Int(a, "workers", 8), -1, stub);
             var path = Path.Combine(OutDir(a), Opt(a, "name", "demos.bin"));

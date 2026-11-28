@@ -1,0 +1,89 @@
+using System.Collections.Generic;
+using System.Linq;
+using God.Sim;
+using God.Sim.Unified;
+using God.Train;
+using God.Train.Env;
+using God.Train.Honesty;
+using God.Train.Net;
+using God.Train.Teacher;
+using NUnit.Framework;
+
+namespace God.Runner.Tests
+{
+    using Checkpoint = God.Train.Learn.Checkpoint;
+
+    /// <summary>
+    /// Slice 2: the designs-known start of the training/evaluation world, input map 3 (percept only), the construction teacher
+    /// (training only) and the T3/T4 facts. Mechanics only: no training result is claimed here.
+    /// </summary>
+    [TestFixture]
+    public class S2WorldTests
+    {
+        [Test]
+        public void S2_DesignsKnown_AdultsOnly_SixL1Shelters()
+        {
+            var w = new UnifiedWorld(new UnifiedConfig { Persons = 12, Designs = true }, 7, Layout.Train, null);
+            var l1 = God.Sim.Unified.Catalogue.Buildings.Where(UnifiedWorld.IsL1CollectionShelter).Select(d => d.CatId).ToArray();
+            Assert.That(l1, Is.EqualTo(new ushort[] { 2002, 2005, 2006, 2051, 2052, 2053 }));
+            foreach (int id in w.People)
+            {
+                var b = w.BrainOf(id);
+                bool adult = w.AdultAtStart(id);
+                foreach (var d in l1) Assert.That(Knowledge.KnowsDesign(b, d), Is.EqualTo(adult), "adults know the L1 designs, children none");
+                Assert.That(Knowledge.KnowsDesign(b, 2001), Is.False, "no hall, hearth or other design");
+            }
+            Assert.That(w.Facts.CanBuild && w.Facts.CanCollect, "T3/T4 evaluable on this world");
+            var off = new UnifiedWorld(new UnifiedConfig { Persons = 2 }, 7, Layout.Train, null);
+            Assert.That(off.People.All(p => !Knowledge.KnowsDesign(off.BrainOf(p), 2005)), "slice 1 worlds know no design");
+            Assert.That(off.Facts.CanBuild, Is.False);
+        }
+
+        [Test]
+        public void S2_InputMap3_PerceptOnly_WithinBudget()
+        {
+            Assert.That(NetShape.UnifiedV3.In, Is.EqualTo(300));
+            Assert.That(NetShape.UnifiedV3.MacPerDecision, Is.LessThanOrEqualTo(NetShape.MacBudget));
+            Assert.That(BrainInput.InputsOf(BrainInput.MapV3), Is.EqualTo(300));
+            var obs = new short[ObsSchema.Length];
+            int ent = ObsSchema.OffsetOf("entities"), cells = ObsSchema.OffsetOf("cells"), des = ObsSchema.OffsetOf("know_designs");
+            // a woodcutter's shelter to the right at 3; a log raw node (OBJ-024) ahead at 1, in reach; the cell ahead is forest, free; the body knows 2005
+            obs[ent] = 2005; obs[ent + 1] = 2; obs[ent + 2] = 3; obs[ent + 3] = 3;
+            int o = ent + ObsSchema.EntityFields;
+            obs[o] = 1024; obs[o + 1] = 0; obs[o + 2] = 1; obs[o + 3] = 5 | 512;
+            obs[cells] = 1000; obs[cells + 1] = 1 + 1; // Terrain.Forest + 1
+            obs[des] = (short)(1 << 5);
+            var x = new int[300];
+            BrainInput.Fill(BrainInput.MapV3, obs, x, 300, 2000);
+            int at = ObsSchema.Length + BrainInput.Derived;
+            int Get(int k) => x[BrainInput.V3Slot(k, at)];
+            Assert.That(new[] { Get(0), Get(1), Get(2), Get(3) }, Is.EqualTo(new[] { 1000, 667, 300, 0 }), "nearest collection shelter: present, right, distance 3, not in reach");
+            Assert.That(Get(4), Is.EqualTo(0), "no site");
+            Assert.That(new[] { Get(7), Get(8), Get(9), Get(10) }, Is.EqualTo(new[] { 1000, 0, 100, 1000 }), "nearest raw node: ahead, distance 1, in reach");
+            Assert.That(Get(13), Is.EqualTo(1000), "the raw node's ware is collected by the perceived shelter's design");
+            Assert.That(Get(12), Is.EqualTo(0), "a raw node on the cell ahead makes the cell unplaceable");
+            var y = new int[300];
+            BrainInput.Fill(BrainInput.MapV3, (short[])obs.Clone(), y, 300, 2000);
+            Assert.That(y, Is.EqualTo(x), "a pure function of the observation");
+            // map 3's first 298 inputs equal map 2's except the 12 reused (empty) positions
+            var z = new int[298];
+            BrainInput.Fill(BrainInput.MapV2, obs, z, 298, 2000);
+            var reused = Enumerable.Range(0, 12).Select(k => BrainInput.V3Slot(k, at)).ToHashSet();
+            for (int i = 0; i < 298; i++) if (!reused.Contains(i)) Assert.That(x[i], Is.EqualTo(z[i]), "input " + i);
+        }
+
+        [Test]
+        public void S2_Teacher_BuildsAndCollects_Labelled()
+        {
+            var w = new UnifiedWorld(new UnifiedConfig { Persons = 12, Designs = true, Starts = 1 }, 40001, Layout.Train, null);
+            var rec = new List<Sequence>();
+            var ep = Rollout.Run(w, new SurvivalTeacher { PerceptOnly = true, Builds = true }, 40001, 8 * w.TicksPerDay, evaluation: false, record: rec);
+            Assert.That(w.SitesCompleted, Is.GreaterThan(0)); Assert.That(w.RawDeposited, Is.GreaterThan(0));
+            Assert.That(w.Facts.FirstShelterTick, Is.InRange(0, 5 * w.TicksPerDay)); Assert.That(w.Facts.FirstRawDepositTick, Is.GreaterThanOrEqualTo(0));
+            Assert.That(rec.All(s => s.Origin == ControlOrigin.Teacher));
+            Assert.That(ep.AdultsAliveAt(ep.Ticks), Is.GreaterThanOrEqualTo(11));
+            Assert.That(() => Rollout.Run(new UnifiedWorld(new UnifiedConfig { Persons = 1, Designs = true }, 3, Layout.Train, null), new SurvivalTeacher { PerceptOnly = true, Builds = true }, 3, 10, evaluation: true),
+                Throws.TypeOf<EvaluationInvalidException>(), "the teacher never acts in an evaluation");
+        }
+    }
+}

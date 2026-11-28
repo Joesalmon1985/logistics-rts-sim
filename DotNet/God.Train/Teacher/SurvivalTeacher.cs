@@ -37,6 +37,7 @@ namespace God.Train.Teacher
             _rng = new Rng((ulong)seed).Fork("survival-teacher");
             _wander.Clear();
             _side.Clear();
+            _rawFails.Clear(); _spin.Clear(); _lastTry.Clear(); _turns.Clear(); _turnRest.Clear();
         }
 
         /// <summary>
@@ -178,7 +179,7 @@ namespace God.Train.Teacher
             if (waterNeed && water >= 0 && thirst >= 150) return Use(water, Heads.SourceEmpty, 1);
 
             // ---- slice 2: build a collection shelter and collect raw material, while no need is pressing (percept only)
-            if (Builds && thirst < WorkBelow && hunger < WorkBelow && fatigue < TiredAt && Build(s, person, p.Node, v, load, m, thirst < BuildBelow && hunger < BuildBelow && (foods > 0 || !foodNeed), out var cb)) { Building++; return cb; }
+            if (Builds && thirst < WorkBelow && hunger < WorkBelow && fatigue < TiredAt && (_entityIds = p.EntityId) != null && BuildGuarded(s, person, p.Node, v, load, m, thirst < BuildBelow && hunger < BuildBelow && (foods > 0 || !foodNeed), out var cb)) { Building++; return cb; }
 
             bool wantWater = waterNeed && thirst >= ThirstAt / 2;
             bool wantFood = foodNeed && (foodSlot < 0 && hunger >= HungerAt / 2 || foods < CarryFood && room);
@@ -254,9 +255,26 @@ namespace God.Train.Teacher
         public int WorkBelow = 650, WaterNear = 6;
         public long Building;
         public string Why = "";
-        private readonly Dictionary<int, (int node, long tick)> _rawFail = new Dictionary<int, (int, long)>();
+        private readonly Dictionary<int, List<(int node, long tick)>> _rawFails = new Dictionary<int, List<(int, long)>>();
         private readonly Dictionary<int, (int node, int turns)> _spin = new Dictionary<int, (int, int)>();
         private readonly Dictionary<int, (int node, byte control, long decisions)> _lastTry = new Dictionary<int, (int, byte, long)>();
+
+        /// <summary>More than <see cref="MaxTurns"/> construction turns in a row without a step or a USE: construction rests for <see cref="TurnRest"/> ticks (no spinning).</summary>
+        public int MaxTurns = 6, TurnRest = 300;
+        private readonly Dictionary<int, int> _turns = new Dictionary<int, int>();
+        private readonly Dictionary<int, long> _turnRest = new Dictionary<int, long>();
+
+        private bool BuildGuarded(GodState s, int person, int node, short[] v, int load, in ActMask m, bool place, out ActionChoice c)
+        {
+            c = default;
+            if (_turnRest.TryGetValue(person, out long until) && s.Tick < until) return false;
+            if (!Build(s, person, node, v, load, m, place, out c)) { _turns[person] = 0; return false; }
+            bool turn = c.Control == (int)Prim.TurnLeft || c.Control == (int)Prim.TurnRight;
+            int n = turn ? (_turns.TryGetValue(person, out int k) ? k : 0) + 1 : 0;
+            _turns[person] = n;
+            if (n > MaxTurns) { _turns[person] = 0; _turnRest[person] = s.Tick + TurnRest; return false; }
+            return true;
+        }
 
         private bool Build(GodState s, int person, int node, short[] v, int load, in ActMask m, bool place, out ActionChoice c)
         {
@@ -265,7 +283,7 @@ namespace God.Train.Teacher
             int bE = -1, sE = -1, rE = -1, bCls = 0;
             // the previous decision of this person tried to collect at a node and failed: rest that node
             int last = v[OLast];
-            if (_lastTry.TryGetValue(person, out var lt) && lt.control == 1 && last != 0) _rawFail[person] = (lt.node, Tick);
+            if (_lastTry.TryGetValue(person, out var lt) && lt.control == 1 && last != 0) Rest(person, lt.node);
             _lastTry.Remove(person);
             for (int e = 0; e < ObsSchema.Entities; e++)
             {
@@ -283,6 +301,7 @@ namespace God.Train.Teacher
                 if ((v[o + 3] & 15) != 5) continue;
                 int col = BrainInput.CollectorOf(cls);
                 if (col == 0) continue;
+                if (Rested(person, v, e)) continue;
                 if (bE >= 0 ? col == bCls : KnowsDesign(v, col) && Carriable(s, cls)) { rE = e; break; }
             }
             int carryRaw = -1;
@@ -345,7 +364,8 @@ namespace God.Train.Teacher
                 int here = node;
                 if (!_spin.TryGetValue(person, out var sp) || sp.node != here) sp = (here, 0);
                 if (sp.turns < 6 && Allowed(m, Prim.TurnRight)) { _spin[person] = (sp.node, sp.turns + 1); c = ActionChoice.Of(Prim.TurnRight); return true; }
-                if (v[OCells] != 0 && Allowed(m, Prim.StepForward)) { _spin.Remove(person); c = ActionChoice.Of(Prim.StepForward); return true; }
+                // looked all round next to this raw node and no cell ahead was placeable: rest the node
+                _spin.Remove(person); Rest(person, NodeKey(v, rE));
                 return false;
             }
             return Approach(v, rE, m, out c);
@@ -355,8 +375,23 @@ namespace God.Train.Teacher
         private static readonly int OLast = ObsSchema.OffsetOf("last_result"), ODesignsT = ObsSchema.OffsetOf("know_designs");
         private static int Dist(short[] v, int e) => v[OEnt + e * ObsSchema.EntityFields + 2];
         private static int CarryUsed(short[] v) { int n = 0; for (int k = 0; k < ObsSchema.CarrySlots; k++) if (v[OCarry + k * ObsSchema.CarryFields] != 0) n++; return n; }
-        private static int NodeKey(short[] v, int e) => v[OEnt + e * ObsSchema.EntityFields] * 64 + v[OEnt + e * ObsSchema.EntityFields + 1] * 8 + v[OEnt + e * ObsSchema.EntityFields + 2];
-        private bool Rested(int person, short[] v, int e) => _rawFail.TryGetValue(person, out var f) && Tick - f.tick < RawRest && f.node == NodeKey(v, e);
+        /// <summary>The perceived entity's identity in the body's own percept (its entity table), so a rested node is recognised from anywhere.</summary>
+        private int NodeKey(short[] v, int e) => _entityIds != null && e < _entityIds.Length ? _entityIds[e] : -1;
+        private int[] _entityIds;
+        private bool Rested(int person, short[] v, int e)
+        {
+            if (!_rawFails.TryGetValue(person, out var l)) return false;
+            int key = NodeKey(v, e);
+            foreach (var f in l) if (f.node == key && Tick - f.tick < RawRest) return true;
+            return false;
+        }
+
+        private void Rest(int person, int key)
+        {
+            if (!_rawFails.TryGetValue(person, out var l)) { l = new List<(int, long)>(); _rawFails[person] = l; }
+            l.RemoveAll(f => Tick - f.tick >= RawRest || f.node == key);
+            l.Add((key, Tick));
+        }
 
         /// <summary>One unit of the raw ware fits an empty carry (catalogue weight against the body's capacity): sheep (10) never do with the default capacity 6, so a shepherd's shelter could never be used by carrying.</summary>
         private static bool Carriable(GodState s, int rawCls) => PopulationModule.Weight(WareOfClass(s, rawCls)) <= s.Tuning.Population.CarryWeight;
