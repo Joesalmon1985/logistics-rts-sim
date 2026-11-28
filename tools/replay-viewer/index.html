@@ -101,7 +101,7 @@ $("file").addEventListener("change", function(e){
   box.appendChild(document.createTextNode("Samples: "));
   list.forEach(function(t,i){
     var b = document.createElement("button"), m = t.meta;
-    b.textContent = m.brain+" seed "+m.seed+" ("+m.days+"d)";
+    b.textContent = (m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)";
     b.onclick = function(){ loadTrace(t, b.textContent); };
     box.appendChild(b); box.appendChild(document.createTextNode(" "));
   });
@@ -266,13 +266,14 @@ draw();
 <script src="samples/trace_v2_900002.json.js" onerror="void 0"></script>
 <script src="samples/trace_v3_900002.json.js" onerror="void 0"></script>
 <script src="samples/trace_heuristic_900002.json.js" onerror="void 0"></script>
+<script src="samples/trace_heuristic72_900002.json.js" onerror="void 0"></script>
 <script>
 // the sample scripts load after the main script, so (re)build the sample buttons and open the first one
 (function(){
   var list = window.REPLAY_TRACES||[], box = document.getElementById("samples"); box.innerHTML = ""; box.style.color = "";
   if(!list.length){ box.textContent = "(no sample scripts found next to the page: use the file picker)"; box.style.color="var(--dim)"; return; }
   box.appendChild(document.createTextNode("Samples: "));
-  list.forEach(function(t){ var b = document.createElement("button"), m = t.meta; b.textContent = m.brain+" seed "+m.seed+" ("+m.days+"d)"; b.onclick = function(){ loadTrace(t,b.textContent); }; box.appendChild(b); box.appendChild(document.createTextNode(" ")); });
+  list.forEach(function(t){ var b = document.createElement("button"), m = t.meta; b.textContent = (m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"; b.onclick = function(){ loadTrace(t,b.textContent); }; box.appendChild(b); box.appendChild(document.createTextNode(" ")); });
   loadTrace(list[list.length-1], "sample");
 })();
 </script>
