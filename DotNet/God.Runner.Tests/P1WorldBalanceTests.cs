@@ -117,14 +117,14 @@ namespace God.Runner.Tests
                 Assert.That(u.Supply.Count, Is.GreaterThan(0));
                 foreach (var sup in u.Supply)
                 {
-                    var ware = (Ware)u.RawNodes[sup.NodeFirst - 1].Ware;
+                    var ware = (Ware)World.RawNodeById(u, sup.NodeFirst).Ware;
                     var def = World.CollectorOf(ware);
                     Assert.That(def, Is.Not.Null, ware.ToString());
                     int radius = def.Levels[0].CollectRadius;
                     bool ok = false;
                     for (int k = 0; k < sup.NodeCount && !ok; k++)
                     {
-                        int raw = u.RawNodes[sup.NodeFirst - 1 + k].Node;
+                        int raw = World.RawNodeById(u, sup.NodeFirst + k).Node;
                         for (int n = 0; n < g.Count && !ok; n++)
                             if (g.Distance(raw, n) <= radius && Sites.SiteStatus(s, def.CatId, n) == MotorStatus.Accepted) ok = true;
                     }

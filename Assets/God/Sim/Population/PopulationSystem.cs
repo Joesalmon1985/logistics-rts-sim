@@ -323,7 +323,7 @@ namespace God.Sim.Population
             // shelter place or bedding (Person.Occupying) is out of the wind: its cold falls as in a hut and it takes no exposure damage. The hearth
             // and occupancy reliefs stay the catalogue's NeedRelief rows; no reward changes.
             var u1 = s.Unification != null ? s.Tuning.Unification.UN1 : null;
-            bool covered = u1 != null && u1.NightColdOpenPerDay > 0 && (s.Unification.PersonOf(npc.Id)?.Occupying ?? 0) != 0;
+            bool covered = u1 != null && u1.NightColdOpenPerDay > 0 && (night || npc.DriveOf(Drive.Cold) >= tu.BandPain) && (s.Unification.PersonOf(npc.Id)?.Occupying ?? 0) != 0; // looked up only when it matters
             int coldNight = u1 == null || u1.NightColdOpenPerDay <= 0 ? tu.ColdNightPerDay : u1.NightColdOpenPerDay;
             int exposureLoss = u1 != null && u1.NightColdOpenPerDay > 0 ? u1.ExposureLossPerDay : tu.ExposureLossPerDay;
             if (covered) inHut = true;

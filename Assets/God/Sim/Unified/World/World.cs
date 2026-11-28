@@ -194,6 +194,19 @@ namespace God.Sim.Unified
             if (t.GuaranteeShelterSites != 0) GuaranteeShelterSites(s, halls, rawUsed);
         }
 
+        /// <summary>The nodes within <paramref name="radius"/> steps of a node (breadth first over neighbours, ascending node order).</summary>
+        private static List<int> Within(NodeGrid g, int from, int radius)
+        {
+            var seen = new HashSet<int> { from }; var frontier = new List<int> { from };
+            for (int r = 0; r < radius; r++)
+            {
+                var next = new List<int>();
+                foreach (int n in frontier) for (int d = 0; d < 6; d++) { int m = g.Neighbour(n, d); if (m >= 0 && seen.Add(m)) next.Add(m); }
+                frontier = next;
+            }
+            var all = new List<int>(seen); all.Sort(); return all;
+        }
+
         /// <summary>The L1 collection shelter that collects a raw ware (the lowest CatId whose level 1 collects it), or null.</summary>
         public static BuildingDef CollectorOf(Ware ware)
         {
@@ -226,7 +239,9 @@ namespace God.Sim.Unified
             foreach (var sup in u.Supply)
             {
                 if (sup.NodeCount == 0) continue;
-                var ware = (Ware)u.RawNodes[sup.NodeFirst - 1].Ware;
+                var first = RawNodeById(u, sup.NodeFirst);
+                if (first == null) continue;
+                var ware = (Ware)first.Ware;
                 var def = CollectorOf(ware);
                 if (def == null) continue;
                 int radius = def.Levels[0].CollectRadius;
@@ -234,8 +249,10 @@ namespace God.Sim.Unified
                 bool free = false;
                 for (int k = 0; k < sup.NodeCount && !free; k++)
                 {
-                    int raw = u.RawNodes[sup.NodeFirst - 1 + k].Node;
-                    for (int n = 0; n < g.Count; n++)
+                    var rn = RawNodeById(u, sup.NodeFirst + k);
+                    if (rn == null) continue;
+                    int raw = rn.Node;
+                    foreach (int n in Within(g, raw, radius))
                     {
                         int d = g.Distance(raw, n);
                         if (d > radius || taken.Contains(n) || !RuleFits(s, def, n)) continue;
