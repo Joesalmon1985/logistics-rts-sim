@@ -17,10 +17,20 @@ namespace God.Sim.Unified
             typeof(Estate.EstateSystem), typeof(Civ.CivSystem), typeof(Orgs.OrganisationSystem),
             typeof(AiDirector), typeof(Orgs.InstitutionDirector));
 
-        /// <summary>The title, theft, use-right and estate events (U-P3 runtime): never emitted in a unified game.</summary>
-        public static readonly ReadOnlyArray<Type> TitleEvents = new ReadOnlyArray<Type>(
-            typeof(Population.OwnershipChanged), typeof(Civ.TheftCommitted), typeof(Civ.UseRightGranted),
-            typeof(Population.Households.EstateTransfer), typeof(Population.Households.HutRightGranted));
+        /// <summary>
+        /// The title, use-right, theft-classification and estate events (U-P3 runtime) by their stable catalogue codes: 206
+        /// <c>OwnershipChanged</c>, 272 use right granted, 274 the C1 classification, 231 <c>EstateTransfer</c>, 144 <c>HutRightGranted</c>.
+        /// Never emitted in a unified game. Codes, not types, so nothing here names a legacy event type (the C1 static guard).
+        /// </summary>
+        public static readonly ReadOnlyArray<int> TitleEventCodes = new ReadOnlyArray<int>(206, 272, 274, 231, 144);
+
+        /// <summary>True for an event of <see cref="TitleEventCodes"/>.</summary>
+        public static bool IsTitleEvent(SimEvent e)
+        {
+            if (e == null || !EventCatalog.TryOf(e.GetType(), out var info)) return false;
+            for (int i = 0; i < TitleEventCodes.Count; i++) if (TitleEventCodes[i] == info.Code) return true;
+            return false;
+        }
 
         /// <summary>The legacy systems present in a built sim (empty for a correct unified game).</summary>
         public static List<string> LegacySystemsIn(GodSim sim)

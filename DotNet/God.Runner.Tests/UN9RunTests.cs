@@ -63,7 +63,7 @@ namespace God.Runner.Tests
                 Assert.IsTrue(sim.Systems.Any(x => x is UnifiedSystem), at + "the unified system runs");
                 Assert.IsNull(s.Civ, at); Assert.IsNull(s.Organisations, at);
                 // T2 (U-P3 runtime): no title, theft, use-right or estate event; every owner None
-                var title = cap.Events.Where(e => LegacyIsolation.TitleEvents.Contains(e.GetType())).GroupBy(e => e.GetType().Name).Select(g => g.Key + " x" + g.Count()).ToList();
+                var title = cap.Events.Where(LegacyIsolation.IsTitleEvent).GroupBy(e => e.GetType().Name).Select(g => g.Key + " x" + g.Count()).ToList();
                 CollectionAssert.IsEmpty(title, at + "title events");
                 var p = s.Population;
                 Assert.IsTrue(p.Npcs.All(n => n.Carry.All(l => l.Empty || l.Owner.Kind == OwnerKind.None)), at + "carry owners");

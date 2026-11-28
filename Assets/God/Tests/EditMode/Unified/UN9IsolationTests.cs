@@ -58,6 +58,13 @@ namespace God.Sim.Tests
             CollectionAssert.IsNotEmpty(LegacyIsolation.LegacySystemsIn(legacy.Sim));
         }
 
+        [Test]
+        public void UN9_TitleEventCodes_NameTheTitleEvents()
+        {
+            var names = LegacyIsolation.TitleEventCodes.Select(c => EventCatalog.All.Single(e => e.Code == c).Type.Name).OrderBy(x => x, StringComparer.Ordinal);
+            CollectionAssert.AreEqual(new[] { "EstateTransfer", "HutRightGranted", "OwnershipChanged", "TheftCommitted", "UseRightGranted" }, names);
+        }
+
         // ---------------------------------------------------------------- T12 / R79: setups and saves of the other mode are refused
 
         [Test]
@@ -144,7 +151,7 @@ namespace God.Sim.Tests
             var r = Goods.Move(s, null, Holder.Ground(node), lot.Id, 1, Holder.Carry(other.Id), MoveReason.PickUp, other.Id);
             Assert.IsTrue(r.Ok, r.Status.ToString());
             probe.Step(1200);
-            Assert.IsEmpty(probe.Events.Where(e => LegacyIsolation.TitleEvents.Contains(e.GetType())).ToList(), "no estate, transfer or title event");
+            Assert.IsEmpty(probe.Events.Where(LegacyIsolation.IsTitleEvent).ToList(), "no estate, transfer or title event");
             CollectionAssert.IsEmpty(SimInvariants.Check(s));
         }
 
