@@ -85,5 +85,21 @@ namespace God.Runner.Tests
             Assert.That(() => Rollout.Run(new UnifiedWorld(new UnifiedConfig { Persons = 1, Designs = true }, 3, Layout.Train, null), new SurvivalTeacher { PerceptOnly = true, Builds = true }, 3, 10, evaluation: true),
                 Throws.TypeOf<EvaluationInvalidException>(), "the teacher never acts in an evaluation");
         }
+
+        [Test]
+        public void S2_FounderPolicyV3_LoadsThroughHeaderCheck_Interim()
+        {
+            var a = ArtifactLoader.LoadVerified(3);
+            Assert.That(a.Status, Is.EqualTo(ArtifactLoader.StatusInterim), "frozen INTERIM before the held-out run; never TRAINED");
+            Assert.That(a.WeightsSha256, Is.EqualTo("b98d3dbb3d70a9ca25f20e894e57683b0914fa9daa3825b81d90cc0b85f9e672"));
+            Assert.That(a.InputMap, Is.EqualTo(BrainInput.MapV3));
+            Assert.That(a.NetShape, Is.EqualTo("300,24,32,64,166"));
+            Assert.That(a.ThresholdsHash, Does.StartWith("b4a5136240c7db9e"));
+            Assert.That(ArtifactLoader.LoadVerified(2).Status, Is.EqualTo(ArtifactLoader.StatusInterim), "V2 unchanged");
+            var w = new UnifiedWorld(new UnifiedConfig { Persons = 1, BrainKind = BrainKind.Trained, Artifact = 3, Designs = true }, 21, Layout.Train, null);
+            var ep = Rollout.Run(w, new GameBrainActor(), 21, 600, evaluation: true);
+            Assert.That(ep.Decisions, Is.GreaterThan(0));
+            Assert.That(w.Runtime.Injected, Is.False, "the game's own brain decides");
+        }
     }
 }
