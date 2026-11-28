@@ -53,6 +53,7 @@ namespace God.Train
                     case "artifact": return ArtifactCmd(a, o, e);
                     case "report": return ReportCmd(a, o, e);
                     case "trace": return TraceCmd(a, o, e);
+                    case "heuristic": return God.Train.Heuristic.HeuristicRun.Command(a, o, e);
                     default: e.WriteLine(Help); return Usage;
                 }
             }

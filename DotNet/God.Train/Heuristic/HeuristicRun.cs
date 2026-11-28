@@ -1,0 +1,341 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using God.Sim;
+using God.Sim.Population;
+using God.Sim.Unified;
+using God.Sim.Learning;
+
+namespace God.Train.Heuristic
+{
+    /// <summary>One headless community run (D14 H1-H3 evidence): what was asked and what happened.</summary>
+    public sealed class HRunSpec
+    {
+        public long Seed;
+        /// <summary>"heuristic", "v2", "v3" (the game's own brain), "mixed" (heuristic + V3, alternate ids).</summary>
+        public string Arm = "heuristic";
+        public int Tribes = 1, PerTribe = 12, Days = 30, NeedMask = 0x437;
+        /// <summary>Adults know the level-1 collection designs at tick 0 (slice 2's start rule: UN5's founder knowledge).</summary>
+        public bool Designs = true;
+        /// <summary>0 = the default carry strength; otherwise a supplementary variant (an owner decision, never the default result).</summary>
+        public int CarryWeight;
+        /// <summary>0 = the default calendar life scale (100); a lower value slows ageing (a supplementary variant).</summary>
+        public int LifeScale;
+    }
+
+    public sealed class HRunResult
+    {
+        public long Seed; public string Arm = ""; public int Persons, Adults, AliveDay10, AliveEnd, AdultsAliveEnd;
+        public Dictionary<string, int> Deaths = new Dictionary<string, int>();
+        public double[] MeanNeed = new double[NeedChannels.Count];
+        public int[] PeakNeed = new int[NeedChannels.Count];
+        public long Samples, SitesPlaced, SitesCompleted, OccupancyEntered, OccupancySamples, LabourUnits, Materials;
+        public Dictionary<string, int> CompletedByDesign = new Dictionary<string, int>();
+        public Dictionary<string, long> Collected = new Dictionary<string, long>(), Materialised = new Dictionary<string, long>(), Deposited = new Dictionary<string, long>(), Carried = new Dictionary<string, long>();
+        public long CarriedDistance, Drinks, Forages, Sleeps, SleepsInShelter;
+        public Dictionary<string, long> Refused = new Dictionary<string, long>();
+        public Dictionary<string, long> Interactions = new Dictionary<string, long>();
+        public long Decisions;
+        public Dictionary<string, int> Findings = new Dictionary<string, int>();
+        public List<Dictionary<string, object>> People = new List<Dictionary<string, object>>();
+        public long DecisionsHeuristic, DecisionsOther;
+        public ulong Hash;
+        public double Seconds;
+    }
+
+    /// <summary>
+    /// The headless community runner for the heuristic brain (and the neural arms beside it). A real <c>GodSim</c> with the unified
+    /// world on, <see cref="HRunSpec.Tribes"/> tribes of <see cref="HRunSpec.PerTribe"/> (one tribe: the second faction GodSim needs is
+    /// removed at tick 0, as in <c>UnifiedWorld</c>), the game's own decision site and brain kind; the runner only reads events and
+    /// bodies to measure. Reference/mechanical evidence: the heuristic brain is scripted reasoning, not learning.
+    /// </summary>
+    public static class HeuristicRun
+    {
+        public static HRunResult Run(HRunSpec spec)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var tuning = new SimTuning();
+            tuning.Unification.Enabled = 1;
+            tuning.Unification.Needs.ActiveMask = spec.NeedMask;
+            if (spec.CarryWeight > 0) tuning.Population.CarryWeight = spec.CarryWeight;
+            switch (spec.Arm)
+            {
+                case "v2": tuning.Unification.Brain.Kind = BrainKind.Trained; tuning.Unification.Brain.Artifact = 2; break;
+                case "v3": tuning.Unification.Brain.Kind = BrainKind.Trained; tuning.Unification.Brain.Artifact = 3; break;
+                case "mixed": tuning.Unification.Brain.Kind = BrainKind.Trained; tuning.Unification.Brain.Artifact = 3; break;
+                default: tuning.Unification.Brain.Kind = BrainKind.Heuristic; break;
+            }
+            int factions = Math.Max(2, spec.Tribes);
+            var setup = new GameSetup((ulong)spec.Seed, GameSetup.NoHuman, factions) { Population = true, StartNpcsPerFaction = spec.PerTribe, Victory = VictorySpec.SandboxOnly() };
+            if (spec.LifeScale > 0) setup.LifeScale = spec.LifeScale;
+            var sim = GodSim.Create(setup, tuning);
+            var s = sim.State;
+            var ids = new List<int>();
+            foreach (var n in s.Population.Npcs.ToArray())
+            {
+                if (!Bodies.IsLivingPerson(n) || s.Unification.PersonOf(n.Id) == null) continue;
+                if ((int)n.Faction < spec.Tribes || spec.Tribes >= factions) ids.Add(n.Id);
+                else PopulationModule.Kill(s, new EventBuffer(), n, DeathCause.None);
+            }
+            ids.Sort();
+            HeuristicPolicy heur = null; MixedPolicy mixed = null;
+            var rt = s.Unification.BrainRuntime;
+            if (spec.Arm == "mixed")
+            {
+                heur = new HeuristicPolicy();
+                var v3 = (BrainPolicy)rt.Own;
+                mixed = new MixedPolicy(id => id % 2 == 0 ? 0 : 1, heur, v3);
+                rt.Inject(mixed, ControlOrigin.Policy);
+            }
+            else heur = rt.Policy as HeuristicPolicy;
+            var res = new HRunResult { Seed = spec.Seed, Arm = spec.Arm, Persons = ids.Count };
+            var adult = new Dictionary<int, bool>();
+            foreach (int id in ids)
+            {
+                var n = s.Population.Find(id);
+                adult[id] = n.Stage == LifeStage.Adult;
+                if (adult[id]) res.Adults++;
+                if (spec.Designs && n.Stage == LifeStage.Adult)
+                    foreach (var d in Catalogue.Buildings)
+                        if (d.Levels.Count > 0 && d.Levels[0].CollectWare != Ware.None) Knowledge.Learn(s.Unification.PersonOf(id).Brain, KnowledgeKind.Design, CatId.Row(d.CatId));
+            }
+            var per = ids.ToDictionary(i => i, i => new PersonStats());
+            var last = new Dictionary<int, (int thirst, int nutrition)>();
+            var cause = new Dictionary<int, string>();
+            var collectedAt = new Dictionary<(int, int), int>(); // (actor, ware) -> node of the last collection
+            var buildingNode = new Dictionary<int, int>();
+            var events = new List<SimEvent>();
+            int tpd = s.Setup.TicksPerDay;
+            long end = (long)spec.Days * tpd;
+            long samples = 0; var needSum = new double[NeedChannels.Count];
+            long decisions0 = rt.Decisions;
+            var idset = new HashSet<int>(ids);
+            for (long t = 0; t < end; t++)
+            {
+                sim.Step(1);
+                events.Clear(); sim.DrainInto(events);
+                foreach (var e in events)
+                {
+                    switch (e)
+                    {
+                        case ControlFailed f when idset.Contains(f.Actor): Inc(res.Refused, f.Control + ":" + f.Status); per[f.Actor].Refused++; break;
+                        case WaterUsed w when idset.Contains(w.Actor): res.Drinks++; Inc(res.Interactions, "DrinkWash"); break;
+                        case ForageCollected fc when idset.Contains(fc.Actor): res.Forages++; Inc(res.Interactions, "Forage"); break;
+                        case Slept sl when idset.Contains(sl.Npc) && !sl.Woke:
+                            res.Sleeps++;
+                            if (s.Unification.PersonOf(sl.Npc)?.Occupying != 0) res.SleepsInShelter++;
+                            break;
+                        case SitePlaced sp when idset.Contains(sp.Founder): res.SitesPlaced++; Inc(res.Interactions, "PlaceSite"); per[sp.Founder].Placed++; break;
+                        case LabourContributed lc when idset.Contains(lc.Actor): res.LabourUnits++; Inc(res.Interactions, "Labour"); per[lc.Actor].Labour++; break;
+                        case MaterialContributed mc when idset.Contains(mc.Actor): res.Materials += mc.Units; Inc(res.Interactions, "Contribute"); break;
+                        case SiteCompleted sc:
+                            res.SitesCompleted++; Inc(res.CompletedByDesign, CatId.Code(sc.Design)); buildingNode[sc.Building] = sc.Node; break;
+                        case OccupancyChanged oc when idset.Contains(oc.Actor) && oc.Entered: res.OccupancyEntered++; Inc(res.Interactions, "Occupy"); per[oc.Actor].Occupied++; break;
+                        case RawCollected rc when idset.Contains(rc.Actor):
+                            Inc(res.Collected, rc.Ware.ToString(), rc.Units); Inc(res.Interactions, "CollectRaw");
+                            per[rc.Actor].Collected += rc.Units; per[rc.Actor].Wares.Add((int)rc.Ware);
+                            collectedAt[(rc.Actor, (int)rc.Ware)] = World.RawNodeById(s.Unification, rc.Node)?.Node ?? -1;
+                            break;
+                        case Deposited dp when idset.Contains(dp.Actor):
+                            Inc(res.Deposited, dp.Ware.ToString(), dp.Units); Inc(res.Interactions, "Deposit"); per[dp.Actor].Deposited += dp.Units;
+                            if (collectedAt.TryGetValue((dp.Actor, (int)dp.Ware), out int from) && from >= 0)
+                            {
+                                var b = s.Unification.BuildingById(dp.Building);
+                                int dist = b != null ? s.Territory.Grid.Distance(from, b.Node) : 0;
+                                res.CarriedDistance += dist * dp.Units; Inc(res.Carried, dp.Ware.ToString(), dp.Units);
+                                collectedAt.Remove((dp.Actor, (int)dp.Ware));
+                            }
+                            break;
+                        case RawMaterialised rm: Inc(res.Materialised, rm.Ware.ToString(), rm.Units); break;
+                        case InteractionCompleted ic when idset.Contains(ic.Actor) && ic.Status == MotorStatus.Accepted: per[ic.Actor].Uses++; break;
+                    }
+                }
+                if (t % 100 == 99)
+                {
+                    foreach (int id in ids)
+                    {
+                        var n = s.Population.Find(id);
+                        if (n == null || !n.Alive) continue;
+                        samples++; res.Samples++;
+                        for (int c = 0; c < NeedChannels.Count; c++)
+                        {
+                            int v = Reading(s, n, id, (NeedChannel)c);
+                            needSum[c] += v; if (v > res.PeakNeed[c]) res.PeakNeed[c] = v;
+                        }
+                        if (s.Unification.PersonOf(id)?.Occupying != 0) res.OccupancySamples++;
+                    }
+                }
+                foreach (int id in ids)
+                {
+                    var n = s.Population.Find(id);
+                    if (n == null) continue;
+                    if (n.Alive) last[id] = (Unified.NeedActive(s, NeedChannel.Thirst) ? Needs.Pressure(s, id, NeedChannel.Thirst) : 0, n.Nutrition);
+                    else if (!cause.ContainsKey(id))
+                    {
+                        var u1 = s.Tuning.Unification.UN1;
+                        string c = n.DeathCause.ToString().ToLowerInvariant();
+                        if (last.TryGetValue(id, out var l))
+                        {
+                            bool th = l.thirst >= u1.ThirstDamageAt, st = l.nutrition < s.Tuning.Population.NutritionLowFrom * 1000;
+                            c = th && st ? "thirst+starvation" : th ? "thirst" : st ? "starvation" : c;
+                        }
+                        cause[id] = c; per[id].DiedDay = (int)(s.Tick / tpd);
+                    }
+                }
+                if (t == 10L * tpd - 1) res.AliveDay10 = ids.Count(i => s.Population.Find(i)?.Alive == true);
+            }
+            if (spec.Days < 10) res.AliveDay10 = -1;
+            res.AliveEnd = ids.Count(i => s.Population.Find(i)?.Alive == true);
+            res.AdultsAliveEnd = ids.Count(i => adult[i] && s.Population.Find(i)?.Alive == true);
+            foreach (var c in cause.Values) Inc(res.Deaths, c);
+            for (int c = 0; c < NeedChannels.Count; c++) res.MeanNeed[c] = samples > 0 ? Math.Round(needSum[c] / samples, 1) : 0;
+            res.Decisions = rt.Decisions - decisions0;
+            if (mixed != null) { res.DecisionsHeuristic = mixed.DecisionsBy[0]; res.DecisionsOther = mixed.DecisionsBy[1]; }
+            if (heur != null)
+            {
+                foreach (var kv in heur.Findings) res.Findings[kv.Key] = kv.Value;
+                for (int k = 0; k < heur.UsesByEffect.Length; k++) if (heur.UsesByEffect[k] > 0) res.Interactions["submitted:" + (EffectKind)k] = heur.UsesByEffect[k];
+            }
+            foreach (int id in ids)
+            {
+                var p = per[id]; var mind = heur?.MindOf(id);
+                var d = new Dictionary<string, object>
+                {
+                    ["id"] = id, ["adult"] = adult[id], ["alive"] = s.Population.Find(id)?.Alive == true, ["died_day"] = p.DiedDay,
+                    ["collected"] = p.Collected, ["deposited"] = p.Deposited, ["raw_types"] = p.Wares.Count, ["labour"] = p.Labour, ["placed"] = p.Placed,
+                    ["occupied"] = p.Occupied, ["uses"] = p.Uses, ["refused"] = p.Refused,
+                };
+                if (mind != null)
+                {
+                    d["goals"] = string.Join(",", Enumerable.Range(1, 6).Select(g => ((HGoal)g) + "=" + mind.GoalDecisions[g]));
+                    d["curiosity"] = mind.P.Curiosity; d["patience"] = mind.P.Patience; d["risk_aversion"] = mind.P.RiskAversion;
+                }
+                res.People.Add(d);
+            }
+            res.Hash = sim.StateHash();
+            res.Seconds = Math.Round(sw.Elapsed.TotalSeconds, 1);
+            return res;
+        }
+
+        private sealed class PersonStats { public long Collected, Deposited, Labour, Placed, Occupied, Uses, Refused; public int DiedDay = -1; public SortedSet<int> Wares = new SortedSet<int>(); }
+
+        private static readonly int[] Drives = { Drive.Hunger, Drive.Fatigue, Drive.Cold, Drive.Fear, Drive.Pain };
+
+        /// <summary>A need reading of the body (UN1): the five drives, then the extension pressures (0 when inactive, except Warmth: the legacy cold drive always runs).</summary>
+        private static int Reading(GodState s, Npc n, int id, NeedChannel c)
+        {
+            if ((int)c < NeedChannels.FirstExtension) return Math.Min(1000, n.DriveOf(Drives[(int)c]));
+            return Unified.NeedActive(s, c) ? Needs.Pressure(s, id, c) : 0;
+        }
+
+        private static void Inc(Dictionary<string, long> d, string k, long by = 1) => d[k] = (d.TryGetValue(k, out long v) ? v : 0) + by;
+        private static void Inc(Dictionary<string, int> d, string k) => d[k] = (d.TryGetValue(k, out int v) ? v : 0) + 1;
+
+        /// <summary>World-balance probe (truth, runner side only): per raw ware, its nodes' terrain codes as the percept shows them and how many land nodes within each collector's radius satisfy its placement rule.</summary>
+        public static void Probe(long seed, System.IO.TextWriter o)
+        {
+            var tuning = new SimTuning(); tuning.Unification.Enabled = 1;
+            var sim = GodSim.Create(new GameSetup((ulong)seed, GameSetup.NoHuman, 2) { Population = true, StartNpcsPerFaction = 12, Victory = VictorySpec.SandboxOnly() }, tuning);
+            var s = sim.State; var g = s.Territory.Grid;
+            int Code(int n) { int h = g.HexOf(n); return h >= 0 ? (int)s.Board.TerrainAt(h) + 1 : 0; }
+            o.WriteLine($"seed {seed}: grid {g.Count} nodes, land {Enumerable.Range(0, g.Count).Count(n => g.IsLand(n))}, walkable {Enumerable.Range(0, g.Count).Count(n => s.Unification.Index.Walkable(s, n))}, water points {s.Unification.WaterPoints.Count} (fresh {s.Unification.WaterPoints.Count(w => w.Fresh)})");
+            foreach (var grp in s.Unification.RawNodes.GroupBy(r => (Ware)r.Ware))
+            {
+                var d = new CatalogueMeans().Designs.FirstOrDefault(x => x.Collects == grp.Key);
+                int ok = 0; var why = new SortedDictionary<string, int>();
+                foreach (var r in grp) for (int n = 0; n < g.Count; n++) if (d != null && g.Distance(n, r.Node) <= d.Radius) { var k = Sites.Legal(s, -1, d.Design, n).ToString(); why[k] = (why.TryGetValue(k, out int q) ? q : 0) + 1; }
+                foreach (var r in grp)
+                    for (int n = 0; n < g.Count; n++)
+                        if (g.Distance(n, r.Node) <= (d?.Radius ?? 2) && d != null && Sites.Legal(s, -1, d.Design, n) is var st && (st == MotorStatus.Accepted || st == MotorStatus.Dead || st == MotorStatus.OutOfReach)) { ok++; break; }
+                var wider = new int[5];
+                foreach (var r in grp)
+                    for (int rad = 2; rad <= 4; rad++)
+                    {
+                        bool any = false;
+                        for (int n = 0; n < g.Count && !any; n++) if (d != null && g.Distance(n, r.Node) <= rad) { var st2 = Sites.Legal(s, -1, d.Design, n); any = st2 == MotorStatus.Dead; }
+                        if (any) wider[rad]++;
+                    }
+                o.WriteLine($"  {grp.Key}: nodes with a legal site within radius 2/3/4: {wider[2]}/{wider[3]}/{wider[4]}");
+                o.WriteLine($"  {grp.Key}: {grp.Count()} nodes, node terrain codes [{string.Join(",", grp.Select(r => Code(r.Node)).Distinct())}], walkable {grp.Count(r => s.Unification.Index.Walkable(s, r.Node))}, nodes with a legal {CatId.Code(d?.Design ?? 0)} placement in radius: {ok}, stock {grp.Sum(r => r.Stock)}; statuses in radius {string.Join(" ", why.Select(kv => kv.Key + "=" + kv.Value))}");
+            }
+        }
+
+        // ---------------- the command ----------------
+
+        public static int Command(Dictionary<string, string> a, System.IO.TextWriter o, System.IO.TextWriter e)
+        {
+            if (a.ContainsKey("probe")) { foreach (var sd in God.Train.Honesty.SeedPolicy.ParseSeeds(a["seeds"])) Probe(sd, o); return 0; }
+            var seeds = God.Train.Honesty.SeedPolicy.ParseSeeds(a.TryGetValue("seeds", out var sv) ? sv : "900001-900020");
+            var arms = (a.TryGetValue("arms", out var av) ? av : "heuristic").Split(',');
+            int tribes = a.TryGetValue("tribes", out var tv) ? int.Parse(tv) : 1, days = a.TryGetValue("days", out var dv) ? int.Parse(dv) : 30;
+            int mask = a.TryGetValue("needmask", out var mv) ? Convert.ToInt32(mv, 16) : 0x437;
+            int carry = a.TryGetValue("carry", out var cv) ? int.Parse(cv) : 0;
+            int life = a.TryGetValue("lifescale", out var lv) ? int.Parse(lv) : 0;
+            int workers = a.TryGetValue("workers", out var wv) ? int.Parse(wv) : 8;
+            string outFile = a.TryGetValue("json", out var jv) ? jv : "heuristic.json";
+            var jobs = new List<HRunSpec>();
+            foreach (var arm in arms) foreach (var sd in seeds) jobs.Add(new HRunSpec { Seed = sd, Arm = arm, Tribes = tribes, Days = days, NeedMask = mask, CarryWeight = carry, LifeScale = life });
+            var results = new HRunResult[jobs.Count];
+            Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = workers }, j => results[j] = Run(jobs[j]));
+            var doc = new Dictionary<string, object>
+            {
+                ["label"] = "D14 heuristic reference brain: mechanical/reference evidence (scripted reasoning over the catalogue), never learned or emergent",
+                ["tribes"] = tribes, ["per_tribe"] = 12, ["days"] = days, ["need_mask"] = "0x" + mask.ToString("x3"), ["carry_weight"] = carry > 0 ? carry : new SimTuning().Population.CarryWeight, ["life_scale"] = life > 0 ? life : 100,
+                ["designs_known_at_start"] = "adults: the six L1 collection designs (slice-2 start rule)",
+                ["summary"] = arms.ToDictionary(x => x, x => Summary(results.Where(r => r.Arm == x).ToList())),
+                ["runs"] = results,
+            };
+            System.IO.File.WriteAllText(outFile, Newtonsoft.Json.JsonConvert.SerializeObject(doc, Newtonsoft.Json.Formatting.Indented));
+            foreach (var x in arms) o.WriteLine(x + ": " + Newtonsoft.Json.JsonConvert.SerializeObject(Summary(results.Where(r => r.Arm == x).ToList())));
+            return 0;
+        }
+
+        public static Dictionary<string, object> Summary(List<HRunResult> rs)
+        {
+            var d = new Dictionary<string, object>();
+            int persons = rs.Sum(r => r.Persons);
+            d["runs"] = rs.Count; d["persons"] = persons;
+            d["alive_day10_share"] = rs.All(r => r.AliveDay10 >= 0) ? Math.Round((double)rs.Sum(r => r.AliveDay10) / Math.Max(1, persons), 3) : -1;
+            d["alive_end_share"] = Math.Round((double)rs.Sum(r => r.AliveEnd) / Math.Max(1, persons), 3);
+            d["adults_alive_end_share"] = Math.Round((double)rs.Sum(r => r.AdultsAliveEnd) / Math.Max(1, rs.Sum(r => r.Adults)), 3);
+            d["deaths"] = Merge(rs.Select(r => r.Deaths.ToDictionary(k => k.Key, k => (long)k.Value)));
+            d["mean_need"] = Enumerable.Range(0, NeedChannels.Count).ToDictionary(c => ((NeedChannel)c).ToString(), c => Math.Round(rs.Average(r => r.MeanNeed[c]), 1));
+            d["peak_need_max"] = Enumerable.Range(0, NeedChannels.Count).ToDictionary(c => ((NeedChannel)c).ToString(), c => rs.Max(r => r.PeakNeed[c]));
+            d["sites_placed"] = rs.Sum(r => r.SitesPlaced); d["sites_completed"] = rs.Sum(r => r.SitesCompleted);
+            d["runs_with_completed_shelter"] = rs.Count(r => r.SitesCompleted > 0);
+            d["completed_by_design"] = Merge(rs.Select(r => r.CompletedByDesign.ToDictionary(k => k.Key, k => (long)k.Value)));
+            d["occupancy_entered"] = rs.Sum(r => r.OccupancyEntered);
+            d["occupancy_share_of_samples"] = Math.Round((double)rs.Sum(r => r.OccupancySamples) / Math.Max(1, rs.Sum(r => r.Samples)), 3);
+            d["sleeps"] = rs.Sum(r => r.Sleeps); d["sleeps_in_shelter"] = rs.Sum(r => r.SleepsInShelter);
+            d["labour_units"] = rs.Sum(r => r.LabourUnits);
+            d["raw_materialised_world_supply"] = Merge(rs.Select(r => r.Materialised)); d["collected"] = Merge(rs.Select(r => r.Collected)); d["deposited"] = Merge(rs.Select(r => r.Deposited)); d["carried_collect_to_store"] = Merge(rs.Select(r => r.Carried));
+            d["carried_distance_unit_edges"] = rs.Sum(r => r.CarriedDistance);
+            d["runs_by_raw_types_collected"] = Enumerable.Range(0, 7).ToDictionary(k => k.ToString(), k => rs.Count(r => r.Collected.Count == k));
+            d["drinks"] = rs.Sum(r => r.Drinks); d["forages"] = rs.Sum(r => r.Forages);
+            d["interactions"] = Merge(rs.Select(r => r.Interactions));
+            d["refused"] = Merge(rs.Select(r => r.Refused));
+            d["decisions"] = rs.Sum(r => r.Decisions);
+            d["findings"] = Merge(rs.Select(r => r.Findings.ToDictionary(k => k.Key, k => (long)k.Value)));
+            // per-individual activity variation (collection units and distinct raw types per person)
+            var people = rs.SelectMany(r => r.People).ToList();
+            var col = people.Select(p => Convert.ToDouble(p["collected"])).ToList();
+            double mean = col.Count > 0 ? col.Average() : 0, sd = col.Count > 1 ? Math.Sqrt(col.Sum(x => (x - mean) * (x - mean)) / (col.Count - 1)) : 0;
+            d["per_person_collected_mean"] = Math.Round(mean, 2); d["per_person_collected_cv"] = mean > 0 ? Math.Round(sd / mean, 2) : 0;
+            d["persons_by_raw_types"] = Enumerable.Range(0, 7).ToDictionary(k => k.ToString(), k => people.Count(p => Convert.ToInt32(p["raw_types"]) == k));
+            d["persons_who_laboured"] = people.Count(p => Convert.ToInt64(p["labour"]) > 0);
+            d["persons_who_occupied"] = people.Count(p => Convert.ToInt64(p["occupied"]) > 0);
+            d["determinism_hashes"] = rs.Select(r => r.Seed + ":" + r.Hash.ToString("x16")).ToList();
+            d["seconds_total"] = Math.Round(rs.Sum(r => r.Seconds), 0);
+            return d;
+        }
+
+        private static SortedDictionary<string, long> Merge(IEnumerable<Dictionary<string, long>> ds)
+        {
+            var m = new SortedDictionary<string, long>(StringComparer.Ordinal);
+            foreach (var d in ds) foreach (var kv in d) m[kv.Key] = (m.TryGetValue(kv.Key, out long v) ? v : 0) + kv.Value;
+            return m;
+        }
+    }
+}

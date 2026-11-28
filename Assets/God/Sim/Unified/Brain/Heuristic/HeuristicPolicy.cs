@@ -1,0 +1,940 @@
+using System.Collections.Generic;
+using God.Sim.Learning;
+using God.Sim.Population;
+
+namespace God.Sim.Unified
+{
+    /// <summary>
+    /// D14: <c>Brain.Kind = 3</c>, the heuristic reference brain: just another policy behind UN0's <see cref="IPrimitivePolicy"/>
+    /// seam. It sees only what every brain sees (the person's Obs v1 percept and its slots, its own <see cref="BrainState"/>
+    /// knowledge, and the memory it builds itself in a <see cref="HeuristicMind"/>) and acts only through the twelve primitive controls
+    /// (decoded by the body, submitted to <c>Motor.Submit</c> under <c>Motor.Legal</c>). No world query, no path oracle, no
+    /// coordinator, no build order, no professions. The only static data it reads is the generated catalogue
+    /// (<see cref="CatalogueMeans"/>), the lattice geometry (how nodes neighbour each other: the body's sense of direction), the
+    /// clock (day or night) and its own carry strength.
+    /// <para>Per decision: judge the previous control's result (refusals become memory), perceive (memory of places, terrain and
+    /// passability; own need rates), score candidate intentions by utility from needs, projected needs, possessions, known designs,
+    /// perceived opportunities, risk, investment value and opportunity cost, weighted by personality (the current intention keeps a
+    /// patience bonus: persistence and interruption), then plan backwards over catalogue data (need or outcome -> object or
+    /// building -> design or recipe -> materials and facility -> interaction row) to a next step, and turn that step into one
+    /// primitive control. Reference / mechanical evidence: never "learned" or "emergent".</para>
+    /// </summary>
+    public sealed class HeuristicPolicy : BrainPolicy
+    {
+        public const string KindLabel = "HEURISTIC";
+        public override int Kind => BrainKind.Heuristic;
+        public override string Label => KindLabel;
+
+        /// <summary>The catalogue's means-ends tables (built once per policy from the generated catalogue).</summary>
+        public readonly CatalogueMeans Means = new CatalogueMeans();
+        private readonly Dictionary<int, HeuristicMind> _minds = new Dictionary<int, HeuristicMind>();
+        /// <summary>World-balance findings: every place the planner found an interaction impossible or not worthwhile (text -> times).</summary>
+        public readonly SortedDictionary<string, int> Findings = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
+        /// <summary>Refused or failed results the brain observed for its own controls ("Use:Full" ...).</summary>
+        public readonly SortedDictionary<string, int> Refused = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
+        /// <summary>USE submissions by the planned row's first effect kind.</summary>
+        public readonly int[] UsesByEffect = new int[64];
+        public long PlanCalls, PlanExpansions;
+        /// <summary>Bounded planning: at most this chain depth and this many candidate expansions per decision.</summary>
+        public int MaxDepth = 3, MaxExpansions = 96;
+        /// <summary>Decisions a person spends searching for a design's site before it gives the design up for a while (plus patience / 10).</summary>
+        public int SearchBudget = 80;
+
+        public HeuristicMind MindOf(int id) => _minds.TryGetValue(id, out var m) ? m : null;
+        public IEnumerable<int> MindIds() { var l = new List<int>(_minds.Keys); l.Sort(); return l; }
+
+        // ---- per-decision context ----
+        private Percept _p;
+        private short[] _obs;
+        private BrainState _b;
+        private HeuristicMind _m;
+        private NodeGrid _g;
+        private int _expansions, _load, _cap, _used;
+        private readonly Ware[] _carryWare = new Ware[ObsSchema.CarrySlots];
+        private readonly int[] _carryCount = new int[ObsSchema.CarrySlots];
+        private static readonly int ONeeds = ObsSchema.OffsetOf("needs"), OEnt = ObsSchema.OffsetOf("entities"), OCarry = ObsSchema.OffsetOf("carry"),
+            OCells = ObsSchema.OffsetOf("cells"), OLast = ObsSchema.OffsetOf("last_result"), OOcc = ObsSchema.OffsetOf("occupying"), OHealth = ObsSchema.OffsetOf("health");
+
+        public override PrimitiveControl Decide(in Percept p, short[] obs, ref BrainState b, in ActMask m, ref Rng rng)
+        {
+            LastMacs = 0;
+            _p = p; _obs = obs; _b = b; _g = State.Territory.Grid;
+            if (!_minds.TryGetValue(p.Actor, out _m))
+            {
+                _m = new HeuristicMind { Id = p.Actor, P = HeuristicPersonality.Seed(obs, State.Rng.Fork("heuristic.personality", p.Actor), Means.RawWares) };
+                _m.Terrain = new sbyte[_g.Count]; _m.Passable = new byte[_g.Count]; _m.Visited = new long[_g.Count];
+                for (int i = 0; i < _g.Count; i++) _m.Terrain[i] = -1;
+                _minds[p.Actor] = _m;
+            }
+            ReadCarry();
+            Judge(p.Tick);
+            Perceive(p.Tick);
+            var choice = Choose(in m, ref rng);
+            LastChoice = choice;
+            return Body != null ? Body.Decode(State, in p, in choice) : new PrimitiveControl { Control = (Prim)choice.Control, Actor = p.Actor };
+        }
+
+        // ================================================================ sensing (own percept only)
+
+        private void ReadCarry()
+        {
+            _load = 0; _used = 0; _cap = State.Tuning.Population.CarryWeight;
+            for (int k = 0; k < ObsSchema.CarrySlots; k++)
+            {
+                int o = OCarry + k * ObsSchema.CarryFields, cls = _obs[o];
+                _carryWare[k] = cls != 0 ? CatalogueMeans.WareOfClass(cls) : Ware.None;
+                _carryCount[k] = cls != 0 ? _obs[o + 1] : 0;
+                if (cls != 0) { _used++; _load += _carryCount[k] * CatalogueMeans.Weight(_carryWare[k]); }
+            }
+        }
+
+        private int CarrySlotOf(Ware w) { for (int k = 0; k < ObsSchema.CarrySlots; k++) if (_carryCount[k] > 0 && _carryWare[k] == w) return k; return -1; }
+        private int Carried(Ware w) { int n = 0; for (int k = 0; k < ObsSchema.CarrySlots; k++) if (_carryWare[k] == w) n += _carryCount[k]; return n; }
+
+        /// <summary>Units of <paramref name="w"/> that still fit (its own strength and hands).</summary>
+        private int Room(Ware w)
+        {
+            int wt = CatalogueMeans.Weight(w);
+            if (wt <= 0) wt = 1;
+            if (_used >= ObsSchema.CarrySlots && CarrySlotOf(w) < 0) return 0;
+            int free = _cap - _load;
+            return free <= 0 ? 0 : free / wt;
+        }
+
+        private int Need(NeedChannel c) => _obs[ONeeds + (int)c];
+
+        /// <summary>The previous control's result (its own proprioception): refusals become place memory and physics knowledge.</summary>
+        private void Judge(long tick)
+        {
+            var m = _m;
+            if (m.LastControl == Prim.None) return;
+            var st = (MotorStatus)_obs[OLast];
+            if (st != MotorStatus.Accepted)
+            {
+                m.Refusals++;
+                string key = m.LastControl + ":" + st;
+                Refused[key] = Refused.TryGetValue(key, out int r) ? r + 1 : 1;
+                if (m.LastControl == Prim.Use)
+                {
+                    if (m.LastTargetKind == TargetKind.Placement) { if (m.LastNodeTried >= 0) m.BadPlacement.Add(m.LastNodeTried); }
+                    else
+                    {
+                        int i = m.FindMem(m.LastTargetKind, m.LastTargetId);
+                        if (i >= 0)
+                        {
+                            var e = m.Memory[i];
+                            int rest = st == MotorStatus.Full ? 900 : st == MotorStatus.NotEnough ? 400 : st == MotorStatus.Blocked ? 900 : st == MotorStatus.Occupied ? 200
+                                : st == MotorStatus.NoRoom ? 300 : st == MotorStatus.OutOfReach ? 0 : 600;
+                            e.AvoidUntil = tick + rest; e.LastRefusal = (byte)st;
+                            if (st == MotorStatus.Invalid) m.Memory.RemoveAt(i); else m.Memory[i] = e;
+                        }
+                    }
+                    if (st == MotorStatus.NoRoom && m.LastEffect == EffectKind.CollectRaw) Finding("CollectRaw refused NoRoom (the unit does not fit the carry)");
+                }
+                else if (m.LastControl >= Prim.StepForward && m.LastControl <= Prim.StepRight && st == MotorStatus.Blocked && m.LastStepNode >= 0)
+                {
+                    m.Passable[m.LastStepNode] = 2; m.Path.Clear();
+                }
+            }
+            else if (m.LastControl == Prim.Use && m.LastEffect == EffectKind.CollectRaw)
+            {
+                int i = m.FindMem(m.LastTargetKind, m.LastTargetId);
+                if (i >= 0) { var w = (int)CatalogueMeans.WareOfClass(m.Memory[i].Class); if (w >= 0 && w < m.CollectedOf.Length) m.CollectedOf[w]++; }
+            }
+            m.LastControl = Prim.None;
+        }
+
+        private void Perceive(long tick)
+        {
+            var m = _m; var p = _p;
+            int here = p.Node;
+            if (here >= 0) { m.Passable[here] = 1; m.Visited[here] = tick + 1; }
+            // the six cells (egocentric: cell k = direction facing + k)
+            for (int k = 0; k < ObsSchema.Cells; k++)
+            {
+                int n = _g.Neighbour(here, (p.Facing + k) % 6);
+                if (n < 0) continue;
+                int o = OCells + k * ObsSchema.CellFields;
+                m.Terrain[n] = (sbyte)_obs[o + 1];
+                if (_obs[o] != 0) m.Passable[n] = 1; else if (m.Passable[n] != 1 || _obs[o + 1] == 0) m.Passable[n] = 2;
+            }
+            // perceived entities: refresh or add
+            int far = 0;
+            for (int e = 0; e < p.EntityCount; e++)
+            {
+                var kind = Percept.TargetKindOf(p.EntityKind[e]);
+                if (kind == TargetKind.Npc || kind == TargetKind.Lot) continue;
+                int cls = _obs[OEnt + e * ObsSchema.EntityFields];
+                int d = _obs[OEnt + e * ObsSchema.EntityFields + 2];
+                if (d > far) far = d;
+                int i = m.FindMem(kind, p.EntityId[e]);
+                if (i >= 0) { var x = m.Memory[i]; x.Seen = tick; x.Node = p.EntityNode[e]; x.Class = cls; m.Memory[i] = x; }
+                else
+                {
+                    if (m.Memory.Count >= HeuristicMind.MemoryCap) Forget();
+                    m.Memory.Add(new HMemory { Kind = kind, Id = p.EntityId[e], Node = p.EntityNode[e], Class = cls, Seen = tick });
+                }
+                if (kind == TargetKind.Building || kind == TargetKind.Site) m.Passable[p.EntityNode[e]] = kind == TargetKind.Building ? (byte)2 : m.Passable[p.EntityNode[e]];
+            }
+            // what should be in view but is not is gone (only while the 16 slots are not crowded)
+            bool crowded = p.EntityCount >= ObsSchema.Entities;
+            int sight = p.Sight > 0 ? p.Sight : 3;
+            for (int i = m.Memory.Count - 1; i >= 0; i--)
+            {
+                var x = m.Memory[i];
+                if (x.Seen == tick) continue;
+                int d = _g.Distance(here, x.Node);
+                if (d < sight && (!crowded || d < far)) m.Memory.RemoveAt(i);
+            }
+            // its own need rates (rising pressure per 1000 ticks, smoothed)
+            if (m.LastTick >= 0 && tick > m.LastTick)
+            {
+                long dt = tick - m.LastTick;
+                for (int c = 0; c < NeedChannels.Count; c++)
+                {
+                    int dv = _obs[ONeeds + c] - m.LastNeeds[c];
+                    if (dv > 0) { int r = (int)(dv * 1000L / dt); m.Rate[c] = (m.Rate[c] * 7 + r) / 8; }
+                }
+            }
+            for (int c = 0; c < NeedChannels.Count; c++) m.LastNeeds[c] = _obs[ONeeds + c];
+            m.LastTick = tick;
+        }
+
+        private void Forget()
+        {
+            var m = _m; int at = 0;
+            for (int i = 1; i < m.Memory.Count; i++) if (m.Memory[i].Seen < m.Memory[at].Seen) at = i;
+            m.Memory.RemoveAt(at);
+        }
+
+        private void Finding(string text) { Findings[text] = Findings.TryGetValue(text, out int n) ? n + 1 : 1; }
+
+        // ================================================================ utility: choose an intention
+
+        private struct Cand { public HGoal Goal; public int Arg, Score; }
+        private readonly List<Cand> _cands = new List<Cand>();
+
+        private static int ChannelWeight(NeedChannel c, in HeuristicPersonality p)
+        {
+            switch (c)
+            {
+                case NeedChannel.Thirst: return 1300;
+                case NeedChannel.Hunger: return 1100;
+                case NeedChannel.Energy: return 900;
+                case NeedChannel.Warmth: return 500 + p.RiskAversion / 2;
+                case NeedChannel.Comfort: return 250 + p.Patience / 10;
+                default: return 250;
+            }
+        }
+
+        /// <summary>The level from which a need becomes an intention (risk-averse people act earlier).</summary>
+        private static int Trigger(NeedChannel c, in HeuristicPersonality p)
+        {
+            switch (c)
+            {
+                case NeedChannel.Thirst: return 330 - p.RiskAversion / 6;
+                case NeedChannel.Hunger: return 360 - p.RiskAversion / 6;
+                case NeedChannel.Energy: return 650 - p.RiskAversion / 10;
+                default: return 450 - p.RiskAversion / 5;
+            }
+        }
+
+        private BrainChoice Choose(in ActMask mask, ref Rng rng)
+        {
+            var m = _m; var P = m.P; long tick = _p.Tick;
+            _cands.Clear();
+            int maxUrg = 0;
+            bool night = PopulationSystem.TimeOf(SimCalendar.Of(State), tick) == TimeOfDay.Night;
+            int health = _obs[OHealth];
+            // ---- needs and projected needs ----
+            for (int c = 0; c < NeedChannels.Count; c++)
+            {
+                var ch = (NeedChannel)c;
+                int lv = Need(ch);
+                if (lv <= 0 || Means.ByNeed[c].Count == 0) continue;
+                int proj = lv + m.Rate[c] * 300 / 1000; // in about 300 ticks
+                if (proj > 1000) proj = 1000;
+                int trig = Trigger(ch, P);
+                if (ch == NeedChannel.Energy && night) trig -= 200;
+                if (proj < trig) continue;
+                int urg = proj * proj / 1000 * ChannelWeight(ch, P) / 1000;
+                if ((ch == NeedChannel.Thirst || ch == NeedChannel.Hunger) && health < 700) urg = urg * 3 / 2;
+                if (urg > maxUrg) maxUrg = urg;
+                _cands.Add(new Cand { Goal = HGoal.Relieve, Arg = c, Score = urg + 50 });
+            }
+            int opportunity = maxUrg * 8 / 10;
+            // ---- future food: a reserve in the hand ----
+            if (Need(NeedChannel.Hunger) > 0 || _obs[ONeeds] > 0)
+            {
+                int food = 0;
+                foreach (var w in Means.ForageFoods) food += Carried(w);
+                int want = 1 + P.RiskAversion / 400;
+                if (food < want) _cands.Add(new Cand { Goal = HGoal.StockFood, Score = 120 + P.RiskAversion / 5 + Need(NeedChannel.Hunger) / 4 - opportunity });
+            }
+            // ---- transport what it carries to a store ----
+            foreach (var w in Means.RawWares)
+                if (Carried(w) > 0) _cands.Add(new Cand { Goal = HGoal.Collect, Arg = (int)w, Score = 300 + P.Patience / 10 - opportunity });
+            // ---- investment: build a known design ----
+            foreach (var d in Means.Designs)
+            {
+                if (d.PlaceRow == null || !Knowledge.KnowsDesign(_b, d.Design)) continue;
+                if (m.GaveUpUntil.TryGetValue(d.Design, out long gu) && gu > tick) continue;
+                int v = InvestmentValue(d, night);
+                if (v <= 0) continue;
+                _cands.Add(new Cand { Goal = HGoal.Build, Arg = d.Design, Score = v * (500 + P.Patience) / 1000 - opportunity });
+            }
+            // ---- opportunity: collect a raw ware where a compatible store is known ----
+            foreach (var w in Means.RawWares)
+            {
+                if (Carried(w) > 0) continue;
+                int idx = (int)w;
+                int v = 140 + P.PreferenceOf(w, Means.RawWares) / 4 + (idx < m.CollectedOf.Length && m.CollectedOf[idx] == 0 ? P.Curiosity / 5 : 0) + MaterialValue(w);
+                if (!CollectableKnown(w)) continue;
+                _cands.Add(new Cand { Goal = HGoal.Collect, Arg = idx, Score = v - opportunity });
+            }
+            // ---- exploration (curiosity; necessity when water or food is unknown) ----
+            int ex = P.Curiosity / 6;
+            if (!KnowsMeans(NeedChannel.Thirst)) ex += 500;
+            if (!KnowsMeans(NeedChannel.Hunger)) ex += 350;
+            _cands.Add(new Cand { Goal = HGoal.Explore, Score = ex - (ex >= 350 ? 0 : opportunity) });
+            _cands.Add(new Cand { Goal = HGoal.Rest, Score = 20 });
+            // ---- persistence: the current intention keeps a patience bonus ----
+            for (int i = 0; i < _cands.Count; i++)
+            {
+                var c = _cands[i];
+                if (c.Goal == m.Goal && c.Arg == m.GoalArg) { c.Score += 40 + P.Patience / 5; _cands[i] = c; }
+                // one exploration draw per candidate (always made, so the stream never shifts): small noise
+                c = _cands[i]; c.Score += rng.NextInt(21); _cands[i] = c;
+            }
+            _cands.Sort((a, b) => a.Score != b.Score ? b.Score.CompareTo(a.Score) : a.Goal != b.Goal ? a.Goal.CompareTo(b.Goal) : a.Arg.CompareTo(b.Arg));
+            // ---- plan the best feasible intention ----
+            _expansions = 0; PlanCalls++;
+            for (int i = 0; i < _cands.Count && i < 8; i++)
+            {
+                var c = _cands[i];
+                if (!PlanGoal(c.Goal, c.Arg, out var step)) continue;
+                if (m.Goal != c.Goal || m.GoalArg != c.Arg) { m.Goal = c.Goal; m.GoalArg = c.Arg; m.GoalSince = tick; }
+                m.GoalScore = c.Score; m.Step = step;
+                if ((int)c.Goal < m.GoalDecisions.Length) m.GoalDecisions[(int)c.Goal]++;
+                PlanExpansions += _expansions;
+                return Execute(step, in mask, ref rng);
+            }
+            PlanExpansions += _expansions;
+            m.Goal = HGoal.Rest; m.GoalArg = 0;
+            return Remember(BrainChoice.Of(ActMask.Allows(mask.Control, (int)Prim.Wait) ? Prim.Wait : Prim.TurnRight));
+        }
+
+        /// <summary>Investment value of building a design: the need reliefs its occupancy offers the person, the collection it makes possible, minus what is already known to exist.</summary>
+        private int InvestmentValue(DesignMeans d, bool night)
+        {
+            var m = _m;
+            // already built or begun nearby (known to this person): continuing a begun site is worth its sunk labour
+            bool built = false, site = false;
+            foreach (var x in m.Memory)
+            {
+                if (x.Class != d.Design) continue;
+                if (x.Kind == TargetKind.Building && _g.Distance(_p.Node, x.Node) <= 12) built = true;
+                if (x.Kind == TargetKind.Site && x.AvoidUntil <= _p.Tick && _g.Distance(_p.Node, x.Node) <= 10) site = true;
+            }
+            if (built) return 0;
+            int v = 0;
+            foreach (var o in d.Occupy) if (_obs[ONeeds + (int)o.Channel] > 0 || m.Rate[(int)o.Channel] > 0) v += o.Amount;
+            if (d.Collects != Ware.None)
+            {
+                bool carriable = CatalogueMeans.Weight(d.Collects) <= _cap;
+                if (!carriable) Finding("Build " + CatId.Code(d.Design) + ": its collected ware " + d.Collects + " weighs " + CatalogueMeans.Weight(d.Collects) + ", more than a person carries (" + _cap + "): collection impossible, shelter value only");
+                else v += 120 + m.P.PreferenceOf(d.Collects, Means.RawWares) / 4 + MaterialValue(d.Collects);
+                // a raw node of its ware must be known to place it next to
+                if (!RawKnown(d.Collects)) return site ? 200 : 0;
+            }
+            if (d.Materials.Count > 0) v -= 60 * d.Materials.Count;
+            return site ? v + 250 : v;
+        }
+
+        /// <summary>A ware is worth more when a known design asks for it at any level (investment value).</summary>
+        private int MaterialValue(Ware w)
+        {
+            int v = 0;
+            foreach (var b in Catalogue.Buildings)
+            {
+                if (!Knowledge.KnowsDesign(_b, b.CatId)) continue;
+                foreach (var l in b.Levels) foreach (var q in l.Materials) if (q.Ware == w) { v += 15; break; }
+            }
+            return v > 60 ? 60 : v;
+        }
+
+        private bool RawKnown(Ware w)
+        {
+            int cls = CatalogueMeans.ClassOfWare(w);
+            foreach (var x in _m.Memory) if (x.Kind == TargetKind.RawNode && x.Class == cls) return true;
+            return false;
+        }
+
+        private bool CollectableKnown(Ware w)
+        {
+            foreach (var pr in Means.Producers(w))
+            {
+                if (pr.Effect != EffectKind.CollectRaw) continue;
+                foreach (var x in _m.Memory)
+                {
+                    if (x.Kind != TargetKind.RawNode || x.Class != pr.Cat || x.AvoidUntil > _p.Tick) continue;
+                    if (BuildingNear(pr.NeedsBuilding, x.Node, pr.Radius) >= 0) return true;
+                }
+            }
+            return false;
+        }
+
+        private bool KnowsMeans(NeedChannel c)
+        {
+            foreach (var nm in Means.ByNeed[(int)c])
+            {
+                if (nm.Kind == TargetKind.None) return true;
+                if (nm.Kind == TargetKind.Self) { if (Carried(nm.Source) > 0) return true; foreach (var pr in Means.Producers(nm.Source)) if (Known(pr.Kind, pr.Cat) >= 0) return true; continue; }
+                if (Known(nm.Kind, nm.Cat) >= 0) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The nearest remembered, not avoided entity of a target kind and catalogue id (water: fresh only).</summary>
+        private int Known(TargetKind kind, ushort cat)
+        {
+            int best = -1, bd = int.MaxValue;
+            var mem = _m.Memory;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                var x = mem[i];
+                if (x.Kind != kind || CatOf(x) != cat || x.AvoidUntil > _p.Tick) continue;
+                int d = _g.Distance(_p.Node, x.Node);
+                if (d < bd) { bd = d; best = i; }
+            }
+            return best;
+        }
+
+        /// <summary>The catalogue id a remembered entity resolves to (a fresh water point: the Water object; salt water: none).</summary>
+        private int CatOf(in HMemory x)
+        {
+            if (x.Kind == TargetKind.WaterPoint) return x.Class == Percept.ClassFreshWater ? Means.WaterCat : 0;
+            return x.Class;
+        }
+
+        private int BuildingNear(ushort design, int node, int radius)
+        {
+            var mem = _m.Memory;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                var x = mem[i];
+                if (x.Kind == TargetKind.Building && x.Class == design && x.AvoidUntil <= _p.Tick && _g.Distance(x.Node, node) <= radius) return i;
+            }
+            return -1;
+        }
+
+        // ================================================================ backward planning over catalogue data
+
+        private bool PlanGoal(HGoal goal, int arg, out HPlanStep step)
+        {
+            step = default;
+            switch (goal)
+            {
+                case HGoal.Relieve: return PlanNeed((NeedChannel)arg, 0, out step);
+                case HGoal.StockFood:
+                {
+                    bool ok = false; var best = default(HPlanStep);
+                    foreach (var w in Means.ForageFoods)
+                        if (PlanWare(w, 1, out var s) && (!ok || s.Cost < best.Cost)) { ok = true; best = s; }
+                    step = best; return ok;
+                }
+                case HGoal.Build: return PlanBuild((ushort)arg, -1, 0, out step);
+                case HGoal.Collect:
+                {
+                    var w = (Ware)arg;
+                    if (Carried(w) > 0) return PlanDeposit(w, out step);
+                    return PlanWare(w, 0, out step) && step.Effect == EffectKind.CollectRaw;
+                }
+                case HGoal.Explore: step = new HPlanStep { Kind = HStep.Explore, Node = -1, Why = "explore" }; return true;
+                case HGoal.Rest: step = new HPlanStep { Kind = HStep.Wait, Why = "rest" }; return true;
+            }
+            return false;
+        }
+
+        /// <summary>Need -> the means rows that relieve it -> (eat: the food ware -> its producers) / (a target: remembered one, else a building design it knows, else search).</summary>
+        private bool PlanNeed(NeedChannel ch, int depth, out HPlanStep step)
+        {
+            step = default;
+            int lv = Need(ch);
+            bool found = false; long bestScore = long.MinValue;
+            foreach (var nm in Means.ByNeed[(int)ch])
+            {
+                if (++_expansions > MaxExpansions) break;
+                HPlanStep s; int gain = nm.Periodic ? Min(lv, nm.Amount * 4) : Min(lv, nm.Amount);
+                if (nm.Kind == TargetKind.None)
+                {
+                    // SLEEP (body control): in a known shelter that relieves Energy when one is near, else where it stands
+                    if (_obs[OOcc] == 0)
+                    {
+                        int sh = NearestOccupy(NeedChannel.Energy, 6);
+                        if (sh >= 0)
+                        {
+                            var x = _m.Memory[sh];
+                            var row = OccupyRow((ushort)x.Class);
+                            s = UseOf(sh, row, Ware.None, _g.Distance(_p.Node, x.Node) * 7 + 20, depth, "go to shelter to sleep");
+                            if (Better(gain + 300, s.Cost, ref bestScore)) { step = s; found = true; }
+                            continue;
+                        }
+                    }
+                    s = new HPlanStep { Kind = HStep.Sleep, Cost = 1, Depth = depth, Why = "sleep" };
+                    if (Better(gain, s.Cost, ref bestScore)) { step = s; found = true; }
+                    continue;
+                }
+                if (nm.Kind == TargetKind.Self)
+                {
+                    int slot = CarrySlotOf(nm.Source);
+                    if (slot >= 0) s = new HPlanStep { Kind = HStep.UseSelf, Row = nm.Row, Source = nm.Source, Effect = EffectKind.Eat, Cost = nm.Row.Ticks, Depth = depth, Why = "eat " + nm.Source };
+                    else if (depth >= MaxDepth || !PlanWare(nm.Source, depth + 1, out s)) continue;
+                    if (Better(gain, s.Cost, ref bestScore)) { step = s; found = true; }
+                    continue;
+                }
+                int k = Known(nm.Kind, nm.Cat);
+                if (k >= 0)
+                {
+                    s = UseOf(k, nm.Row, Ware.None, _g.Distance(_p.Node, _m.Memory[k].Node) * 7 + nm.Row.Ticks, depth, "relieve " + ch);
+                    if (Better(gain, s.Cost, ref bestScore)) { step = s; found = true; }
+                }
+                else if (nm.Kind == TargetKind.Building && depth < MaxDepth && Knowledge.KnowsDesign(_b, nm.Cat) && ch != NeedChannel.Thirst && ch != NeedChannel.Hunger)
+                {
+                    // a building that would relieve it: building one is an investment (scored as Build), not an urgent relief
+                    continue;
+                }
+                else
+                {
+                    s = new HPlanStep { Kind = HStep.Explore, Node = -1, Cost = 600, Depth = depth, Why = "search for " + ch };
+                    if (Better(gain / 3, s.Cost, ref bestScore)) { step = s; found = true; }
+                }
+            }
+            return found;
+        }
+
+        private static int Min(int a, int b) => a < b ? a : b;
+
+        private static bool Better(int gain, int cost, ref long best)
+        {
+            long sc = (long)gain * 1000 / (cost + 50);
+            if (sc <= best) return false;
+            best = sc; return true;
+        }
+
+        private int NearestOccupy(NeedChannel ch, int within)
+        {
+            int best = -1, bd = within + 1;
+            var mem = _m.Memory;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                var x = mem[i];
+                if (x.Kind != TargetKind.Building || x.AvoidUntil > _p.Tick) continue;
+                var row = OccupyRow((ushort)x.Class);
+                if (row == null || !Relieves(row, ch)) continue;
+                int d = _g.Distance(_p.Node, x.Node);
+                if (d < bd) { bd = d; best = i; }
+            }
+            return best;
+        }
+
+        private InteractionDef OccupyRow(ushort cat)
+        {
+            var d = Means.Design(cat);
+            return d != null && d.Occupy.Count > 0 ? d.Occupy[0].Row : null;
+        }
+
+        private static bool Relieves(InteractionDef row, NeedChannel ch)
+        {
+            foreach (var e in row.Effects) if (e.Kind == EffectKind.NeedRelief && e.A == (int)ch) return true;
+            return false;
+        }
+
+        private HPlanStep UseOf(int mem, InteractionDef row, Ware source, int cost, int depth, string why)
+        {
+            var x = _m.Memory[mem];
+            return new HPlanStep { Kind = HStep.UseEntity, Mem = mem, Node = x.Node, TargetKind = x.Kind, TargetId = x.Id, Row = row, Source = source,
+                Effect = row != null && row.Effects.Count > 0 ? row.Effects[0].Kind : EffectKind.None, Cost = cost, Depth = depth, Why = why };
+        }
+
+        /// <summary>Ware -> producing rows (forage, raw collection, recipe) -> the facility the row needs (a compatible building near the source: a design to build) -> the interaction.</summary>
+        private bool PlanWare(Ware w, int depth, out HPlanStep step)
+        {
+            step = default;
+            bool found = false; int bestCost = int.MaxValue;
+            foreach (var pr in Means.Producers(w))
+            {
+                if (++_expansions > MaxExpansions) break;
+                if (pr.Effect == EffectKind.RecipeWork) { Finding("Recipe for " + w + " at " + CatId.Code(pr.Cat) + ": not planned in H0-H3 (H4)"); continue; }
+                int unitWeight = CatalogueMeans.Weight(w) * pr.Units;
+                if (unitWeight > _cap) { Finding(pr.Effect + " " + w + ": one unit weighs " + unitWeight + ", a person carries " + _cap + " (impossible by carrying)"); continue; }
+                if (Room(w) < pr.Units)
+                {
+                    // make room: a carried raw ware goes to a store first (or is set down)
+                    if (depth < MaxDepth && MakeRoom(w, out var mk) && mk.Cost < bestCost) { step = mk; bestCost = mk.Cost; found = true; }
+                    continue;
+                }
+                if (pr.Effect == EffectKind.Forage)
+                {
+                    int k = Known(pr.Kind, pr.Cat);
+                    if (k >= 0)
+                    {
+                        int c = _g.Distance(_p.Node, _m.Memory[k].Node) * 7 + pr.Row.Ticks;
+                        if (c < bestCost) { step = UseOf(k, pr.Row, Ware.None, c, depth, "forage " + w); bestCost = c; found = true; }
+                    }
+                    continue;
+                }
+                if (pr.Effect == EffectKind.CollectRaw)
+                {
+                    var mem = _m.Memory;
+                    int rawBest = -1, rawCost = int.MaxValue, anchor = -1, anchorCost = int.MaxValue;
+                    for (int i = 0; i < mem.Count; i++)
+                    {
+                        var x = mem[i];
+                        if (x.Kind != TargetKind.RawNode || x.Class != pr.Cat || x.AvoidUntil > _p.Tick) continue;
+                        int d = _g.Distance(_p.Node, x.Node);
+                        if (BuildingNear(pr.NeedsBuilding, x.Node, pr.Radius) >= 0) { if (d < rawCost) { rawCost = d; rawBest = i; } }
+                        else if (d < anchorCost) { anchorCost = d; anchor = i; }
+                    }
+                    if (rawBest >= 0)
+                    {
+                        int c = rawCost * 7 + pr.Row.Ticks;
+                        if (c < bestCost) { step = UseOf(rawBest, pr.Row, Ware.None, c, depth, "collect " + w); bestCost = c; found = true; }
+                    }
+                    else if (anchor >= 0 && depth < MaxDepth && Knowledge.KnowsDesign(_b, pr.NeedsBuilding))
+                    {
+                        if (PlanBuild(pr.NeedsBuilding, mem[anchor].Node, depth + 1, out var bs) && bs.Cost < bestCost) { step = bs; bestCost = bs.Cost; found = true; }
+                    }
+                }
+            }
+            return found;
+        }
+
+        private bool MakeRoom(Ware wanted, out HPlanStep step)
+        {
+            step = default;
+            for (int k = 0; k < ObsSchema.CarrySlots; k++)
+            {
+                var w = _carryWare[k];
+                if (w == Ware.None || w == wanted || !Means.RawWares.Contains(w)) continue;
+                if (PlanDeposit(w, out step)) return true;
+                step = new HPlanStep { Kind = HStep.Drop, Source = w, Cost = 2, Why = "set down " + w };
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Carried ware -> a remembered building whose Deposit row takes it (its collector first) -> USE with the ware.</summary>
+        private bool PlanDeposit(Ware w, out HPlanStep step)
+        {
+            step = default;
+            var mem = _m.Memory;
+            int best = -1, bc = int.MaxValue;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                var x = mem[i];
+                if (x.Kind != TargetKind.Building || x.AvoidUntil > _p.Tick) continue;
+                var d = Means.Design((ushort)x.Class);
+                if (d == null || d.DepositRow == null || d.Storage <= 0) continue;
+                int c = _g.Distance(_p.Node, x.Node) * 7 + (d.Collects == w ? 0 : 40);
+                if (c < bc) { bc = c; best = i; }
+            }
+            if (best < 0) return false;
+            var dm = Means.Design((ushort)mem[best].Class);
+            step = UseOf(best, dm.DepositRow, w, bc, 0, "store " + w);
+            return true;
+        }
+
+        /// <summary>Design -> a begun site of it (contribute a carried material, else labour) -> else a placement node by the design's rule from its own terrain memory, near the anchor.</summary>
+        private bool PlanBuild(ushort design, int anchorNode, int depth, out HPlanStep step)
+        {
+            step = default;
+            var d = Means.Design(design);
+            if (d == null || d.PlaceRow == null || !Knowledge.KnowsDesign(_b, design)) return false;
+            if (d.Rule == PlacementRule.InSettlement || d.Rule == PlacementRule.Settlement || d.Rule == PlacementRule.Road)
+            {
+                Finding("Build " + CatId.Code(design) + ": placement rule " + d.Rule + " needs a settlement area (none in this world)");
+                return false;
+            }
+            var mem = _m.Memory;
+            // a begun site (anyone's: construction is physical, not owned)
+            int site = -1, sc = int.MaxValue;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                var x = mem[i];
+                if (x.Kind != TargetKind.Site || x.Class != design || x.AvoidUntil > _p.Tick) continue;
+                if (anchorNode >= 0 && _g.Distance(x.Node, anchorNode) > d.Radius + 1) continue;
+                int c = _g.Distance(_p.Node, x.Node);
+                if (c < sc) { sc = c; site = i; }
+            }
+            if (site >= 0)
+            {
+                foreach (var q in d.Materials)
+                {
+                    int slot = CarrySlotOf(q.Ware);
+                    if (slot < 0) continue;
+                    foreach (var r in d.ContributeRows)
+                        if (r.Source == SourceReq.Ware && r.SourceArg == (int)q.Ware) { step = UseOf(site, r, q.Ware, sc * 7 + r.Ticks, depth, "contribute " + q.Ware); return true; }
+                }
+                if (mem[site].LastRefusal == (byte)MotorStatus.Full && d.Materials.Count > 0)
+                {
+                    // labour is done: the materials are what is missing
+                    foreach (var q in d.Materials) if (depth < MaxDepth && PlanWare(q.Ware, depth + 1, out var ms)) { step = ms; return true; }
+                    return false;
+                }
+                if (d.LabourRow == null) { Finding("Build " + CatId.Code(design) + ": no empty-hand labour row"); return false; }
+                step = UseOf(site, d.LabourRow, Ware.None, sc * 7 + d.LabourRow.Ticks + d.Labour, depth, "labour " + CatId.Code(design));
+                return true;
+            }
+            // a placement node from its own terrain memory
+            int anchor = anchorNode;
+            if (anchor < 0 && d.Collects != Ware.None)
+            {
+                int cls = CatalogueMeans.ClassOfWare(d.Collects), bd = int.MaxValue;
+                foreach (var x in mem) if (x.Kind == TargetKind.RawNode && x.Class == cls && x.AvoidUntil <= _p.Tick) { int dd = _g.Distance(_p.Node, x.Node); if (dd < bd) { bd = dd; anchor = x.Node; } }
+                if (anchor < 0) return false;
+            }
+            int radius = d.Collects != Ware.None ? d.Radius : 3;
+            if (anchor < 0) anchor = _p.Node;
+            int best = -1, bc = int.MaxValue;
+            for (int n = 0; n < _g.Count; n++)
+            {
+                if (_m.Terrain[n] <= 0 || _m.Passable[n] != 1 || _m.BadPlacement.Contains(n)) continue;
+                if (_g.Distance(n, anchor) > radius) continue;
+                if (!RuleHolds(d, n)) continue;
+                if (EntityOnOrNext(n)) continue;
+                int c = _g.Distance(_p.Node, n);
+                if (c < bc) { bc = c; best = n; }
+                if (++_expansions > MaxExpansions * 4) break;
+            }
+            if (best < 0)
+            {
+                Finding("Build " + CatId.Code(design) + ": no remembered node satisfies its placement rule near the source (searching)");
+                int n0 = _m.SiteSearch.TryGetValue(design, out int q) ? q + 1 : 1;
+                _m.SiteSearch[design] = n0;
+                if (n0 > SearchBudget + _m.P.Patience / 10)
+                {
+                    _m.SiteSearch[design] = 0; _m.GaveUpUntil[design] = _p.Tick + 3000;
+                    Finding("Build " + CatId.Code(design) + ": gave up (no legal site found near any remembered source)");
+                    return false;
+                }
+                step = new HPlanStep { Kind = HStep.Explore, Node = anchor, Cost = 400 + d.Labour, Depth = depth, Why = "look for a site" };
+                return true;
+            }
+            step = new HPlanStep { Kind = HStep.Place, Node = best, Design = design, Row = d.PlaceRow, Effect = EffectKind.PlaceSite, Cost = bc * 7 + d.PlaceRow.Ticks + d.Labour, Depth = depth, Why = "place " + CatId.Code(design) };
+            return true;
+        }
+
+        private bool RuleHolds(DesignMeans d, int n)
+        {
+            switch (d.Rule)
+            {
+                case PlacementRule.Terrain: return _m.Terrain[n] - 1 == d.RuleArg;
+                case PlacementRule.Coast:
+                    for (int k = 0; k < 6; k++) { int nb = _g.Neighbour(n, k); if (nb < 0 || _m.Terrain[nb] == 0) return true; }
+                    return false;
+                default: return true;
+            }
+        }
+
+        private bool EntityOnOrNext(int n)
+        {
+            foreach (var x in _m.Memory)
+            {
+                if (x.Node == n) return true;
+                if ((x.Kind == TargetKind.Building || x.Kind == TargetKind.Site) && _g.Distance(x.Node, n) <= 1) return true;
+            }
+            return false;
+        }
+
+        // ================================================================ execution: one primitive control
+
+        private BrainChoice Remember(BrainChoice c, TargetKind kind = TargetKind.None, int id = 0, EffectKind effect = EffectKind.None, int node = -1)
+        {
+            var m = _m;
+            m.LastControl = (Prim)c.Control; m.LastTargetKind = kind; m.LastTargetId = id; m.LastEffect = effect; m.LastNodeTried = node;
+            m.LastStepNode = -1;
+            if (c.Control >= (int)Prim.StepForward && c.Control <= (int)Prim.StepRight) m.LastStepNode = Motor.StepNode(_g, _p.Node, _p.Facing, (Prim)c.Control);
+            if (c.Control == (int)Prim.Use && (int)effect < UsesByEffect.Length) UsesByEffect[(int)effect]++;
+            return c;
+        }
+
+        private BrainChoice Execute(in HPlanStep s, in ActMask mask, ref Rng rng)
+        {
+            switch (s.Kind)
+            {
+                case HStep.Sleep:
+                    if (ActMask.Allows(mask.Control, (int)Prim.Sleep)) return Remember(BrainChoice.Of(Prim.Sleep));
+                    return Remember(BrainChoice.Of(Prim.Wait));
+                case HStep.Wait: return Remember(BrainChoice.Of(ActMask.Allows(mask.Control, (int)Prim.Wait) ? Prim.Wait : Prim.TurnRight));
+                case HStep.UseSelf:
+                {
+                    var c = BrainChoice.Of(Prim.Use);
+                    c.Target = Motor.TargetSelf; c.Source = CarrySlotOf(s.Source); c.Slot = s.Row.Slot; c.Design = Motor.DesignNone;
+                    return Remember(c, TargetKind.Self, 0, s.Effect);
+                }
+                case HStep.Drop:
+                {
+                    var c = BrainChoice.Of(Prim.Drop); c.Source = CarrySlotOf(s.Source); c.Quantity = 0;
+                    return Remember(c);
+                }
+                case HStep.UseEntity: return ExecUse(in s, in mask, ref rng);
+                case HStep.Place: return ExecPlace(in s, in mask, ref rng);
+                default: return ExecExplore(s.Node, in mask, ref rng);
+            }
+        }
+
+        private BrainChoice ExecUse(in HPlanStep s, in ActMask mask, ref Rng rng)
+        {
+            int slot = -1;
+            for (int e = 0; e < _p.EntityCount; e++)
+                if (Percept.TargetKindOf(_p.EntityKind[e]) == s.TargetKind && _p.EntityId[e] == s.TargetId) { slot = e; break; }
+            int reach = s.Row != null && s.Row.Reach > 0 ? s.Row.Reach : Reach.Touch;
+            int dist = _g.Distance(_p.Node, s.Node);
+            if (slot >= 0 && dist <= reach)
+            {
+                var c = BrainChoice.Of(Prim.Use);
+                c.Target = slot; c.Source = s.Source == Ware.None ? Motor.SourceEmpty : CarrySlotOf(s.Source); c.Slot = s.Row != null ? s.Row.Slot : 0; c.Design = Motor.DesignNone;
+                return Remember(c, s.TargetKind, s.TargetId, s.Effect);
+            }
+            if (dist <= reach)
+            {
+                // in reach but not in view (16 slots crowded by people): move within reach to see it
+                return Remember(Sidestep(in mask, ref rng));
+            }
+            bool footprint = s.TargetKind == TargetKind.Building;
+            return Navigate(s.Node, footprint ? 1 : 0, reach, in mask, ref rng);
+        }
+
+        private BrainChoice ExecPlace(in HPlanStep s, in ActMask mask, ref Rng rng)
+        {
+            int P = s.Node, d = _g.Distance(_p.Node, P);
+            if (d == 1)
+            {
+                int dir = -1;
+                for (int k = 0; k < 6; k++) if (_g.Neighbour(_p.Node, k) == P) { dir = k; break; }
+                if (dir == _p.Facing)
+                {
+                    var c = BrainChoice.Of(Prim.Use);
+                    c.Target = Motor.TargetFacing; c.Source = Motor.SourceEmpty; c.Slot = s.Row.Slot; c.Design = DesignOption(s.Design);
+                    return Remember(c, TargetKind.Placement, P, EffectKind.PlaceSite, P);
+                }
+                return Remember(BrainChoice.Of(TurnToward(dir)));
+            }
+            if (d == 0) return Remember(Sidestep(in mask, ref rng));
+            return Navigate(P, 1, 1, in mask, ref rng);
+        }
+
+        /// <summary>The option of the design head naming <paramref name="design"/>: its rank among the designs the person knows.</summary>
+        private int DesignOption(ushort design)
+        {
+            int row = CatId.Row(design), i = 0;
+            for (int r = 0; r < row; r++) if (Knowledge.Knows(_b, KnowledgeKind.Design, r)) i++;
+            return i < 32 ? i : Motor.DesignNone;
+        }
+
+        private Prim TurnToward(int dir)
+        {
+            int diff = (dir - _p.Facing + 6) % 6;
+            return diff <= 3 ? Prim.TurnRight : Prim.TurnLeft;
+        }
+
+        private BrainChoice Sidestep(in ActMask mask, ref Rng rng)
+        {
+            var opts = new[] { Prim.StepForward, Prim.StepLeft, Prim.StepRight, Prim.StepBack };
+            int start = rng.NextInt(4);
+            for (int i = 0; i < 4; i++) { var o = opts[(start + i) % 4]; if (ActMask.Allows(mask.Control, (int)o)) return BrainChoice.Of(o); }
+            return BrainChoice.Of(Prim.TurnRight);
+        }
+
+        private BrainChoice ExecExplore(int anchor, in ActMask mask, ref Rng rng)
+        {
+            var m = _m; long tick = _p.Tick;
+            if (anchor >= 0 && _g.Distance(_p.Node, anchor) > 2) return Navigate(anchor, 0, 1, in mask, ref rng);
+            bool stale = m.ExploreNode < 0 || _g.Distance(_p.Node, m.ExploreNode) <= 1 || tick - m.ExploreSince > 600 || m.Passable[m.ExploreNode] == 2;
+            if (stale)
+            {
+                int best = -1, bs = int.MinValue;
+                int range = 4 + m.P.Curiosity / 150;
+                for (int t = 0; t < 24; t++)
+                {
+                    int n = rng.NextInt(_g.Count);
+                    if (m.Passable[n] == 2) continue;
+                    int d = _g.Distance(_p.Node, n);
+                    if (d < 3 || d > range + 4) continue;
+                    int unknown = 0;
+                    for (int k = 0; k < 6; k++) { int nb = _g.Neighbour(n, k); if (nb >= 0 && m.Terrain[nb] < 0) unknown++; }
+                    if (m.Terrain[n] < 0) unknown += 3;
+                    if (anchor >= 0) unknown -= _g.Distance(n, anchor);
+                    int sc = unknown * 10 - (m.Visited[n] > 0 ? 30 : 0) - (d > range ? d - range : range - d);
+                    if (sc > bs) { bs = sc; best = n; }
+                }
+                m.ExploreNode = best; m.ExploreSince = tick;
+            }
+            if (m.ExploreNode < 0) return Remember(Sidestep(in mask, ref rng));
+            return Navigate(m.ExploreNode, 0, 0, in mask, ref rng);
+        }
+
+        // ---- navigation over its own map (remembered passability; unknown is tried) ----
+        private int[] _prev = new int[0];
+        private int[] _queue = new int[0];
+
+        /// <summary>
+        /// One control towards standing within <paramref name="within"/> of <paramref name="goal"/> (at least <paramref name="minDist"/>
+        /// away: a building's footprint cannot be entered): a breadth-first search over the nodes its own memory does not know to be
+        /// impassable, then turn to the first edge's direction or step forward.
+        /// </summary>
+        private BrainChoice Navigate(int goal, int minDist, int within, in ActMask mask, ref Rng rng)
+        {
+            var m = _m;
+            int from = _p.Node;
+            int next = -1;
+            int key = goal * 8 + minDist * 3 + within;
+            if (m.PathGoal == key && m.Path.Count > 0)
+            {
+                if (m.Path[0] == from) m.Path.RemoveAt(0);
+                if (m.Path.Count > 0 && _g.Distance(from, m.Path[0]) == 1 && m.Passable[m.Path[0]] != 2) next = m.Path[0];
+            }
+            if (next < 0)
+            {
+                m.Path.Clear(); m.PathGoal = key;
+                int n = _g.Count;
+                if (_prev.Length != n) { _prev = new int[n]; _queue = new int[n]; }
+                for (int i = 0; i < n; i++) _prev[i] = -2;
+                int head = 0, tail = 0, found = -1;
+                _queue[tail++] = from; _prev[from] = -1;
+                while (head < tail)
+                {
+                    int v = _queue[head++];
+                    int dg = _g.Distance(v, goal);
+                    if (dg <= within && dg >= minDist && v != from) { found = v; break; }
+                    if (dg <= within && dg >= minDist) { found = v; break; }
+                    for (int k = 0; k < 6; k++)
+                    {
+                        int nb = _g.Neighbour(v, k);
+                        if (nb < 0 || _prev[nb] != -2 || m.Passable[nb] == 2 || m.Terrain[nb] == 0) continue;
+                        _prev[nb] = v; _queue[tail++] = nb;
+                    }
+                }
+                if (found < 0)
+                {
+                    if (m.ExploreNode == goal) m.ExploreNode = -1;
+                    return Remember(Sidestep(in mask, ref rng));
+                }
+                if (found == from) return Remember(BrainChoice.Of(ActMask.Allows(mask.Control, (int)Prim.Wait) ? Prim.Wait : Prim.TurnRight));
+                for (int at = found; at != from; at = _prev[at]) m.Path.Insert(0, at);
+                next = m.Path[0];
+            }
+            int dir = -1;
+            for (int k = 0; k < 6; k++) if (_g.Neighbour(from, k) == next) { dir = k; break; }
+            if (dir < 0) { m.Path.Clear(); return Remember(Sidestep(in mask, ref rng)); }
+            if (dir == _p.Facing)
+            {
+                if (ActMask.Allows(mask.Control, (int)Prim.StepForward)) return Remember(BrainChoice.Of(Prim.StepForward));
+                m.Passable[next] = 2; m.Path.Clear();
+                return Remember(Sidestep(in mask, ref rng));
+            }
+            return Remember(BrainChoice.Of(TurnToward(dir)));
+        }
+    }
+}

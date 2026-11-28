@@ -1,0 +1,176 @@
+using System.Collections.Generic;
+using God.Sim.Population;
+
+namespace God.Sim.Unified
+{
+    /// <summary>One way to lower a need channel, read from a catalogue interaction row (or the SLEEP primitive).</summary>
+    public sealed class NeedMeans
+    {
+        public NeedChannel Channel;
+        /// <summary>Relief in pressure points per use (per row period for an Occupy row).</summary>
+        public int Amount;
+        /// <summary>True when the relief repeats while the body stays (an Occupy row).</summary>
+        public bool Periodic;
+        /// <summary>The row's target kind and catalogue id (Self for eating), or None for the SLEEP primitive.</summary>
+        public TargetKind Kind;
+        public ushort Cat;
+        public InteractionDef Row;
+        /// <summary>The ware the row consumes from the hand (eating), else None.</summary>
+        public Ware Source;
+    }
+
+    /// <summary>One way to come to hold a ware: a forage or raw-collection row (the producing interaction), or a recipe at a station.</summary>
+    public sealed class WareMeans
+    {
+        public Ware Ware;
+        public int Units;
+        public EffectKind Effect;
+        public TargetKind Kind;
+        public ushort Cat;
+        public InteractionDef Row;
+        /// <summary>A completed building of this design must lie within <see cref="Radius"/> of the source (CollectRaw's C), 0 none.</summary>
+        public ushort NeedsBuilding;
+        public int Radius;
+        /// <summary>A recipe producing the ware (station, inputs), else null.</summary>
+        public RecipeDef Recipe;
+    }
+
+    /// <summary>What a design asks and offers (level 1): placement rule, labour, materials, the rows that place, labour and contribute, what it collects and stores.</summary>
+    public sealed class DesignMeans
+    {
+        public ushort Design;
+        public PlacementRule Rule;
+        public byte RuleArg;
+        public int Labour;
+        public ReadOnlyArray<WareQty> Materials;
+        public InteractionDef PlaceRow, LabourRow;
+        public readonly List<InteractionDef> ContributeRows = new List<InteractionDef>();
+        public Ware Collects;
+        public int Radius;
+        public int Storage;
+        public InteractionDef DepositRow;
+        /// <summary>The need reliefs of occupying the finished building.</summary>
+        public readonly List<NeedMeans> Occupy = new List<NeedMeans>();
+    }
+
+    /// <summary>
+    /// D14 heuristic brain: the means-ends tables the backward-chaining planner reads, built <b>once from the generated catalogue
+    /// only</b> (objects, buildings, interaction rows, recipes). Nothing here names a particular object or building: a new row with
+    /// a known effect kind becomes reasoned about by being in the catalogue (the person still has to know a design or recipe to use it).
+    /// The SLEEP primitive is the one non-catalogue means (Energy), because sleeping is a body control, not an interaction row.
+    /// An instance per policy (no mutable static state).
+    /// </summary>
+    public sealed class CatalogueMeans
+    {
+        public readonly List<NeedMeans>[] ByNeed = new List<NeedMeans>[NeedChannels.Count];
+        public readonly Dictionary<int, List<WareMeans>> ByWare = new Dictionary<int, List<WareMeans>>();
+        public readonly List<DesignMeans> Designs = new List<DesignMeans>();
+        /// <summary>Every ware a CollectRaw row produces (the raw wares), in catalogue order.</summary>
+        public readonly List<Ware> RawWares = new List<Ware>();
+        /// <summary>Every ware with nutrition that a Forage row produces (forage foods), in catalogue order.</summary>
+        public readonly List<Ware> ForageFoods = new List<Ware>();
+        /// <summary>The fresh-water catalogue object (the row set USE on any water point resolves to).</summary>
+        public readonly ushort WaterCat;
+
+        public CatalogueMeans()
+        {
+            for (int c = 0; c < ByNeed.Length; c++) ByNeed[c] = new List<NeedMeans>();
+            ByNeed[(int)NeedChannel.Energy].Add(new NeedMeans { Channel = NeedChannel.Energy, Amount = 1000, Kind = TargetKind.None });
+            foreach (var o in Catalogue.Objects)
+            {
+                if (o.Ware == Ware.Water) WaterCat = o.CatId;
+                foreach (var r in o.Interactions) AddRow(r, o.CatId, o);
+            }
+            foreach (var b in Catalogue.Buildings)
+            {
+                var d = new DesignMeans { Design = b.CatId, Rule = b.Placement, RuleArg = b.PlacementArg };
+                if (b.Levels.Count > 0)
+                {
+                    var l = b.Levels[0];
+                    d.Labour = l.Labour; d.Materials = l.Materials; d.Collects = l.CollectWare; d.Radius = l.CollectRadius; d.Storage = l.Storage;
+                }
+                foreach (var r in b.Interactions)
+                {
+                    if (r.Effects.Count == 0) continue;
+                    var k = r.Effects[0].Kind;
+                    if (r.TargetKind == TargetKind.Placement && k == EffectKind.PlaceSite && r.Effects[0].B == 1) d.PlaceRow = r;
+                    else if (r.TargetKind == TargetKind.Site && k == EffectKind.Labour && r.Source == SourceReq.EmptyHand) d.LabourRow = r;
+                    else if (r.TargetKind == TargetKind.Site && k == EffectKind.Contribute) d.ContributeRows.Add(r);
+                    else if (r.TargetKind == TargetKind.Building && k == EffectKind.Deposit && d.DepositRow == null) d.DepositRow = r;
+                    AddRow(r, b.CatId, null);
+                    if (r.TargetKind == TargetKind.Building && k == EffectKind.Occupy)
+                        foreach (var e in r.Effects)
+                            if (e.Kind == EffectKind.NeedRelief && e.A >= 0 && e.A < NeedChannels.Count)
+                                d.Occupy.Add(new NeedMeans { Channel = (NeedChannel)e.A, Amount = e.B, Periodic = true, Kind = TargetKind.Building, Cat = b.CatId, Row = r });
+                }
+                foreach (var rc in b.Recipes)
+                    foreach (var w in rc.Outputs) Add(new WareMeans { Ware = w.Ware, Units = w.Count, Effect = EffectKind.RecipeWork, Kind = TargetKind.Building, Cat = b.CatId, Recipe = rc });
+                Designs.Add(d);
+            }
+        }
+
+        private void AddRow(InteractionDef r, ushort owner, ObjectDef o)
+        {
+            if (r.Effects.Count == 0) return;
+            var e0 = r.Effects[0];
+            switch (e0.Kind)
+            {
+                case EffectKind.DrinkWash:
+                    // A: 0 drink (Thirst), 1 wash (Hygiene); B the relief
+                    ByNeed[e0.A == 0 ? (int)NeedChannel.Thirst : (int)NeedChannel.Hygiene].Add(new NeedMeans { Channel = e0.A == 0 ? NeedChannel.Thirst : NeedChannel.Hygiene, Amount = e0.B, Kind = r.TargetKind, Cat = owner, Row = r });
+                    break;
+                case EffectKind.Eat:
+                    if (o != null && o.Nutrition > 0 && r.Source == SourceReq.Ware)
+                        ByNeed[(int)NeedChannel.Hunger].Add(new NeedMeans { Channel = NeedChannel.Hunger, Amount = o.Nutrition, Kind = TargetKind.Self, Cat = owner, Row = r, Source = (Ware)r.SourceArg });
+                    break;
+                case EffectKind.Occupy:
+                    foreach (var e in r.Effects)
+                        if (e.Kind == EffectKind.NeedRelief && e.A >= 0 && e.A < NeedChannels.Count)
+                            ByNeed[e.A].Add(new NeedMeans { Channel = (NeedChannel)e.A, Amount = e.B, Periodic = true, Kind = r.TargetKind, Cat = owner, Row = r });
+                    break;
+                case EffectKind.Forage:
+                    Add(new WareMeans { Ware = (Ware)e0.A, Units = e0.B > 0 ? e0.B : 1, Effect = EffectKind.Forage, Kind = r.TargetKind, Cat = owner, Row = r });
+                    if (o != null && o.Nutrition > 0 && !ForageFoods.Contains((Ware)e0.A)) ForageFoods.Add((Ware)e0.A);
+                    break;
+                case EffectKind.CollectRaw:
+                    if (r.Source != SourceReq.EmptyHand) break; // tool rows only shorten the same collection
+                    var bd = Catalogue.Building((ushort)e0.C);
+                    int radius = bd != null && bd.Levels.Count > 0 ? bd.Levels[0].CollectRadius : 0;
+                    Add(new WareMeans { Ware = (Ware)e0.A, Units = e0.B > 0 ? e0.B : 1, Effect = EffectKind.CollectRaw, Kind = r.TargetKind, Cat = owner, Row = r, NeedsBuilding = (ushort)e0.C, Radius = radius });
+                    if (!RawWares.Contains((Ware)e0.A)) RawWares.Add((Ware)e0.A);
+                    break;
+            }
+        }
+
+        private void Add(WareMeans m)
+        {
+            if (!ByWare.TryGetValue((int)m.Ware, out var l)) { l = new List<WareMeans>(); ByWare[(int)m.Ware] = l; }
+            l.Add(m);
+        }
+
+        public List<WareMeans> Producers(Ware w) => ByWare.TryGetValue((int)w, out var l) ? l : Empty;
+        private readonly List<WareMeans> Empty = new List<WareMeans>();
+
+        public DesignMeans Design(ushort design) { foreach (var d in Designs) if (d.Design == design) return d; return null; }
+
+        /// <summary>The ware of a perceived class (a catalogue object's ware; 3000 + ware for wares without a row).</summary>
+        public static Ware WareOfClass(int cls)
+        {
+            if (cls >= Percept.ClassWareBase && cls < Percept.ClassWareBase + 1000) return (Ware)(cls - Percept.ClassWareBase);
+            if (cls <= 0 || cls > ushort.MaxValue) return Ware.None;
+            var o = Catalogue.Object((ushort)cls);
+            return o != null ? o.Ware : Ware.None;
+        }
+
+        /// <summary>The perceived class of a ware (its catalogue id, else 3000 + ware).</summary>
+        public static int ClassOfWare(Ware w)
+        {
+            if (w == Ware.None) return 0;
+            foreach (var o in Catalogue.Objects) if (o.Ware == w) return o.CatId;
+            return Percept.ClassWareBase + (int)w;
+        }
+
+        /// <summary>The weight the body feels lifting one unit (the physics the motor applies; learned by lifting, not a world query).</summary>
+        public static int Weight(Ware w) => PopulationModule.Weight(w);
+    }
+}

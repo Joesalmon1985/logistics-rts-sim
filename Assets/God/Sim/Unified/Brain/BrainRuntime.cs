@@ -88,7 +88,13 @@ namespace God.Sim.Unified
                     rt = new BrainRuntime(s, BrainKind.Fallback, p.Label, "", null, p);
                     break;
                 }
-                default: throw new BrainRefused("Unification.Brain.Kind " + bt.Kind + " is not 0 (Untrained), 1 (Trained) or 2 (Fallback)");
+                case BrainKind.Heuristic:
+                {
+                    var p = new HeuristicPolicy();
+                    rt = new BrainRuntime(s, BrainKind.Heuristic, p.Label, "", null, p);
+                    break;
+                }
+                default: throw new BrainRefused("Unification.Brain.Kind " + bt.Kind + " is not 0 (Untrained), 1 (Trained), 2 (Fallback) or 3 (Heuristic)");
             }
             var rec = s.Unification.Brain;
             if (rec.AttachedTick >= 0)

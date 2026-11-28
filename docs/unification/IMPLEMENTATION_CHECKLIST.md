@@ -28,10 +28,10 @@ The only plan in force. Decisions: `docs/civdiv/OWNER_DECISION_REGISTER.md` (D9,
 
 ## Heuristic reference brain (D14; current priority)
 Same percept, 12 controls and physics as the neural brains (`Brain.Kind` heuristic). Per-individual utility + bounded backward planning over catalogue data; no per-object code, no central coordinator.
-- [ ] H0 brain seam, knowledge/memory/intention state, personality parameters; generic catalogue planner (outcome -> object -> recipe/building -> materials/facility -> interactions)
-- [ ] H1 survive independently (12 persons, held-out seeds; beside V2/V3)
-- [ ] H2 construct collection shelters
-- [ ] H3 collect and transport all six raw resources
+- [x] H0 brain seam, knowledge/memory/intention state, personality parameters; generic catalogue planner (outcome -> object -> recipe/building -> materials/facility -> interactions) (branch `unity/h1`: `Brain.Kind` 3 `HeuristicPolicy`, `CatalogueMeans`, `MixedPolicy`; `docs/unification/heuristic/HEURISTIC_H0_H3_REPORT.md`)
+- [x] H1 survive independently (12 persons, held-out seeds; beside V2/V3) (no need-caused death in 12p or 72p x 30 days x 20 held-out seeds; deaths are old age, a world finding)
+- [x] H2 construct collection shelters (placed, completed and occupied on every seed, 12p and 72p)
+- [ ] H3 collect and transport all six raw resources (3 of 6 by default: Log, Stone, Hay; Sheep only with carry 10 (owner decision); Fish and Clay blocked: no legal shelter site within any raw node's radius, measured; see the report's findings and Resume here)
 - [ ] H4 combine and manufacture goods
 - [ ] H5 construct workshops and improved buildings
 - [ ] H6 manufacture and use tools and furniture
