@@ -86,6 +86,63 @@ namespace God.Runner.Tests
                 Throws.TypeOf<EvaluationInvalidException>(), "the teacher never acts in an evaluation");
         }
 
+        /// <summary>
+        /// Slice 2 V4 (D13): the needs a level-1 collection shelter physically relieves, measured in the real world under the V4 mask
+        /// 0x437 (Hunger, Energy, Warmth, Pain, Thirst, Comfort). Two one-person worlds of the same seed; in one a completed
+        /// woodcutter's shelter stands next to the person. A scripted fixture body (never a policy) takes the place with an empty-hand
+        /// USE (the catalogue's occupy row), then waits or sleeps; the other body does the same with no shelter. Nothing here is
+        /// learned behaviour; it shows the relief path and that the needs rise without it.
+        /// </summary>
+        [Test]
+        public void S2V4_ShelterOccupancy_RelievesEnergyWarmthComfort()
+        {
+            const int mask = 0x437;
+            var with = new UnifiedWorld(new UnifiedConfig { Persons = 1, Designs = true, NeedMask = mask }, 7, Layout.Train, null);
+            var without = new UnifiedWorld(new UnifiedConfig { Persons = 1, Designs = true, NeedMask = mask }, 7, Layout.Train, null);
+            var s = with.State; var g = s.Territory.Grid;
+            var npc = s.Population.Find(with.People[0]);
+            int at = -1;
+            for (int d = 0; d < 6 && at < 0; d++) { int n = g.Neighbour(npc.Node, d); if (n >= 0) at = n; }
+            Assert.That(at, Is.GreaterThanOrEqualTo(0));
+            Buildings.Create(s, null, 2005, 1, at, 0, 0, null, s.Tick);
+            s.Unification.Index.Reset();
+            Assert.That(Resolver.Match(s.Unification.Book, God.Sim.Unified.TargetKind.Building, 2005, 0, 0, Ware.None, out _), Is.GreaterThanOrEqualTo(0));
+            long ticks = with.TicksPerDay; // one day, ending with its night
+            var a = Rollout.Run(with, new ShelterSitter(), 7, ticks, evaluation: false);
+            var b = Rollout.Run(without, new ShelterSitter(), 7, ticks, evaluation: false);
+            var ra = new BodyReading(); var rb = new BodyReading();
+            with.ReadBody(with.People[0], ra); without.ReadBody(without.People[0], rb);
+            int E = (int)NeedChannel.Energy, W = (int)NeedChannel.Warmth, C = (int)NeedChannel.Comfort;
+            TestContext.WriteLine($"day 1 end, with shelter: energy {ra.Needs[E]} warmth {ra.Needs[W]} comfort {ra.Needs[C]} return {a.TotalReturn}; without: energy {rb.Needs[E]} warmth {rb.Needs[W]} comfort {rb.Needs[C]} return {b.TotalReturn}");
+            Assert.That(with.State.Unification.Occupancy.Count, Is.EqualTo(1), "the body occupies the shelter's place");
+            Assert.That(rb.Needs[C], Is.GreaterThan(100), "comfort rises without a shelter");
+            Assert.That(rb.Needs[W], Is.GreaterThan(100), "the night chills a body in the open");
+            Assert.That(ra.Needs[C], Is.LessThan(rb.Needs[C]), "the shelter relieves comfort");
+            Assert.That(ra.Needs[W], Is.LessThan(rb.Needs[W]), "the shelter relieves warmth");
+            Assert.That(ra.Needs[E], Is.LessThanOrEqualTo(rb.Needs[E]), "the shelter relieves energy");
+            Assert.That(a.TotalReturn, Is.GreaterThan(b.TotalReturn), "the body's need-only return is better with the shelter");
+        }
+
+        /// <summary>Test fixture body (origin Fixture, never a policy): USE the perceived building in reach until occupying, then wait (sleep when tired).</summary>
+        private sealed class ShelterSitter : IActor
+        {
+            private static readonly int OEnt = ObsSchema.OffsetOf("entities"), OOcc = ObsSchema.OffsetOf("occupying"), ONeeds = ObsSchema.OffsetOf("needs");
+            public ControlOrigin Origin => ControlOrigin.Fixture;
+            public void Begin(IWorld w, long seed) { }
+            public ActionChoice Act(IWorld w, int personIndex, int person, short[] obs, in ActMask m)
+            {
+                if (obs[OOcc] == 0)
+                    for (int e = 0; e < ObsSchema.Entities; e++)
+                    {
+                        int o = OEnt + e * ObsSchema.EntityFields;
+                        if (obs[o] == 0) break;
+                        if ((obs[o + 3] & 15) == 3 && obs[o + 2] <= 1) { var u = ActionChoice.Of(Prim.Use); u.Target = e; u.Source = Heads.SourceEmpty; u.Slot = 0; u.Design = Heads.DesignNone; return u; }
+                    }
+                if (obs[ONeeds + (int)NeedChannel.Energy] >= 700 && ActMask.Allows(m.Control, (int)Prim.Sleep)) return ActionChoice.Of(Prim.Sleep);
+                return ActionChoice.Of(Prim.Wait);
+            }
+        }
+
         [Test]
         public void S2_FounderPolicyV3_LoadsThroughHeaderCheck_Interim()
         {
