@@ -191,6 +191,66 @@ namespace God.Sim.Unified
                 foreach (int n in picked) { rawUsed.Add(n); u.RawNodes.Add(new RawNode { Id = u.NextRawNodeId++, Hex = h, Node = n, Ware = (short)ware, Stock = 0, Cap = t.RawNodeCap }); }
                 u.Supply.Add(sup);
             }
+            if (t.GuaranteeShelterSites != 0) GuaranteeShelterSites(s, halls, rawUsed);
+        }
+
+        /// <summary>The L1 collection shelter that collects a raw ware (the lowest CatId whose level 1 collects it), or null.</summary>
+        public static BuildingDef CollectorOf(Ware ware)
+        {
+            foreach (var d in Catalogue.Buildings)
+                if (d.Levels.Count > 0 && d.Levels[0].CollectWare == ware && (d.Placement == PlacementRule.Coast || d.Placement == PlacementRule.Terrain)) return d;
+            return null;
+        }
+
+        /// <summary>True when the node satisfies a design's placement rule by its terrain alone (land; coast node or the hex's terrain).</summary>
+        public static bool RuleFits(GodState s, BuildingDef def, int node)
+        {
+            var g = s.Territory.Grid;
+            if (!g.IsValid(node) || !g.IsLand(node)) return false;
+            if (def.Placement == PlacementRule.Coast) return UnifiedBoard.IsCoast(g, node);
+            int hex = g.HexOf(node);
+            return def.Placement == PlacementRule.Terrain && hex >= 0 && (int)s.Board.TerrainAt(hex) == def.PlacementArg;
+        }
+
+        /// <summary>
+        /// P1 / R90 (2): every raw cluster (the raw nodes of one hex) gets at least one free node that its collection shelter's placement
+        /// rule accepts within the shelter's collection radius of one of its raw nodes. When every such node holds a water point (wetland
+        /// nodes are all fresh water, coast nodes salt), the nearest candidate's water point is removed (salt before fresh; ties to the
+        /// lowest node id). Nodes with a forage place or raw node, or touching a hall, are never cleared. Deterministic: no draws.
+        /// </summary>
+        private static void GuaranteeShelterSites(GodState s, List<int> halls, HashSet<int> taken)
+        {
+            var u = s.Unification; var g = s.Territory.Grid;
+            var waterAt = new Dictionary<int, WaterPoint>();
+            foreach (var w in u.WaterPoints) if (!waterAt.ContainsKey(w.Node)) waterAt[w.Node] = w;
+            foreach (var sup in u.Supply)
+            {
+                if (sup.NodeCount == 0) continue;
+                var ware = (Ware)u.RawNodes[sup.NodeFirst - 1].Ware;
+                var def = CollectorOf(ware);
+                if (def == null) continue;
+                int radius = def.Levels[0].CollectRadius;
+                int best = -1, bestKey = int.MaxValue;
+                bool free = false;
+                for (int k = 0; k < sup.NodeCount && !free; k++)
+                {
+                    int raw = u.RawNodes[sup.NodeFirst - 1 + k].Node;
+                    for (int n = 0; n < g.Count; n++)
+                    {
+                        int d = g.Distance(raw, n);
+                        if (d > radius || taken.Contains(n) || !RuleFits(s, def, n)) continue;
+                        bool nearHall = false;
+                        foreach (int hq in halls) if (g.Distance(n, hq) <= 1) { nearHall = true; break; }
+                        if (nearHall) continue;
+                        if (!waterAt.TryGetValue(n, out var wp)) { free = true; break; }
+                        int key = ((wp.Fresh ? 1 : 0) * 64 + d) * 1000000 + n;
+                        if (key < bestKey) { bestKey = key; best = n; }
+                    }
+                }
+                if (free || best < 0) continue;
+                RemoveWaterPoint(s, waterAt[best].Id);
+                waterAt.Remove(best);
+            }
         }
     }
 }

@@ -40,6 +40,17 @@ namespace God.Sim.Unified
         /// </summary>
         public static MotorStatus Legal(GodState s, int actor, ushort design, int node)
         {
+            var st = SiteStatus(s, design, node);
+            if (st != MotorStatus.Accepted) return st;
+            var npc = s.Population.Find(actor);
+            if (npc == null || !npc.Alive) return MotorStatus.Dead;
+            if (s.Territory.Grid.Distance(npc.Node, node) > Reach.Touch) return MotorStatus.OutOfReach;
+            return MotorStatus.Accepted;
+        }
+
+        /// <summary>The actor-free part of <see cref="Legal"/>: the node, rule and occupancy checks only (P1's world-generation audit and test).</summary>
+        public static MotorStatus SiteStatus(GodState s, ushort design, int node)
+        {
             var u = s.Unification;
             var def = u.Book.Building(design);
             if (def == null || def.Levels.Count == 0) return MotorStatus.NoInteraction;
@@ -64,9 +75,6 @@ namespace God.Sim.Unified
                 int n = g.Neighbour(node, d);
                 if (n >= 0 && ix.Any(s, n, SpatialKind.Building | SpatialKind.Site)) return MotorStatus.Occupied;
             }
-            var npc = s.Population.Find(actor);
-            if (npc == null || !npc.Alive) return MotorStatus.Dead;
-            if (g.Distance(npc.Node, node) > Reach.Touch) return MotorStatus.OutOfReach;
             return MotorStatus.Accepted;
         }
 

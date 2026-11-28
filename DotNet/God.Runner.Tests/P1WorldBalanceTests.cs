@@ -13,10 +13,11 @@ namespace God.Runner.Tests
     [TestFixture]
     public class P1WorldBalanceTests
     {
-        private static GodSim Unified(ulong seed, int per = 12)
+        private static GodSim Unified(ulong seed, int per = 12, bool guarantee = true)
         {
             var tuning = new SimTuning();
             tuning.Unification.Enabled = 1;
+            if (!guarantee) tuning.Unification.UN1.GuaranteeShelterSites = 0;
             return GodSim.Create(new GameSetup(seed, GameSetup.NoHuman, 2) { Population = true, StartNpcsPerFaction = per, Victory = VictorySpec.SandboxOnly() }, tuning);
         }
 
@@ -99,6 +100,38 @@ namespace God.Runner.Tests
                 shelters++;
             }
             Assert.That(shelters, Is.EqualTo(6));
+        }
+
+        [Test]
+        public void P1d_EveryRawCluster_HasAFreeLegalShelterSite_InRadius()
+        {
+            Assert.That(Missing(500001, false), Is.GreaterThan(0), "without the guarantee some clusters have no site (H0-H3 finding 2)");
+            foreach (ulong seed in new ulong[] { 500001, 500002, 500003, 900001, 900002 }) Assert.That(Missing(seed, true), Is.EqualTo(0), "seed " + seed);
+        }
+
+        private static int Missing(ulong seed, bool guarantee)
+        {
+            int missing = 0;
+            {
+                var s = Unified(seed, 12, guarantee).State; var u = s.Unification; var g = s.Territory.Grid;
+                Assert.That(u.Supply.Count, Is.GreaterThan(0));
+                foreach (var sup in u.Supply)
+                {
+                    var ware = (Ware)u.RawNodes[sup.NodeFirst - 1].Ware;
+                    var def = World.CollectorOf(ware);
+                    Assert.That(def, Is.Not.Null, ware.ToString());
+                    int radius = def.Levels[0].CollectRadius;
+                    bool ok = false;
+                    for (int k = 0; k < sup.NodeCount && !ok; k++)
+                    {
+                        int raw = u.RawNodes[sup.NodeFirst - 1 + k].Node;
+                        for (int n = 0; n < g.Count && !ok; n++)
+                            if (g.Distance(raw, n) <= radius && Sites.SiteStatus(s, def.CatId, n) == MotorStatus.Accepted) ok = true;
+                    }
+                    if (!ok) missing++;
+                }
+            }
+            return missing;
         }
     }
 }

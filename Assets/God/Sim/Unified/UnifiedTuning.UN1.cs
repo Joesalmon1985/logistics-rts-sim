@@ -51,5 +51,9 @@ namespace God.Sim.Unified
         public int NightColdOpenPerDay = 3600;
         /// <summary>Health loss per day (of 1000) while cold is at the pain band in the open, uncovered (legacy 40).</summary>
         public int ExposureLossPerDay = 400;
+
+        // ---- P1 / R90 (2): shelter sites ----
+        /// <summary>1: world generation guarantees each raw cluster a free node its collection shelter may stand on within its collection radius.</summary>
+        public int GuaranteeShelterSites = 1;
     }
 }
