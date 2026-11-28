@@ -16,7 +16,10 @@ Read, in this order, and nothing else up front:
 3. docs/unification/IMPLEMENTATION_CHECKLIST.md: the only plan in force.
    Tick it as you go; never write new planning documents.
 4. The newest records at the end of docs/stage4/DEV_LOG.md, and the
-   "Resume here" section of docs/unification/heuristic/HEURISTIC_REPORT.md.
+   "Resume here" section of
+   docs/unification/heuristic/HEURISTIC_H0_H3_REPORT.md, plus
+   docs/unification/NEXT_RUN_PROMPT.md "State at hand-over" and
+   docs/civdiv/LEAD_RULINGS.md R90 (world-balance defaults).
 5. git log --oneline -15 and git worktree list, to find your position.
 
 Direction (D14): neural training is paused. Build and prove the heuristic
@@ -62,3 +65,43 @@ Working rules:
 ## State at hand-over (28 Nov 2026, evening)
 
 See the end of `docs/stage4/DEV_LOG.md` for detail. Filled in at the end of each run.
+
+**unity/poc (pushed):** slices 1–2, the heuristic brain (`unity/h1`) and the replay viewer (`unity/viz`) are merged. All feature branches are pushed.
+
+**Neural results (held-out seeds 900001–900020, 12 persons; frozen, kept as records):**
+- `FounderPolicyV1`: FAILED-TR01.
+- `FounderPolicyV2`: INTERIM; T1 0.975, T2 0.022.
+- `FounderPolicyV3`: INTERIM; T1 1.000, T2 0.038, but T3 11/20 and T4 6/20 not met.
+- Neural training is paused (D14).
+
+**Heuristic brain (`Brain.Kind` 3, `HeuristicPolicy`):**
+- H0 is done: utility choice, a backward planner over the catalogue (`CatalogueMeans`), personality, memory and intentions, and a mixed population with V3.
+- H1 is shown: no need-caused deaths, 12 and 72 persons, 30 days. All deaths are from old age, starting on day 15.
+- H2 is shown: shelters built and occupied on every seed.
+- H3 is partial: log, stone and hay are collected and stored; sheep, fish and clay are blocked by world findings.
+- Report: `docs/unification/heuristic/HEURISTIC_H0_H3_REPORT.md`, including its "Resume here" section.
+
+**First work in the next run:**
+1. Apply the R90 world-balance defaults (unified mode only; legacy pins unchanged):
+   - sheep are herded by USE rather than carried;
+   - world generation guarantees a free shelter site near each raw cluster;
+   - founders start younger;
+   - night cold in the open does real harm;
+   - L1 shelters have 4 places.
+2. Find why the planner never attempts sheep.
+3. Raise the collection share through utility and data.
+4. Prove H3 for all six raw goods (12 and 72 persons, 20 seeds, 30+ days).
+5. H4 recipes and manufacturing through the same planner. This needs a buildable workstation, under the InSettlement rule.
+6. Then H5 onward.
+7. Also: save/load and hashing of heuristic minds.
+
+**Viewer:**
+- Record a trace: `dotnet run -c Release --project DotNet/God.Train -- trace --seed S --persons 12 --days 10 --brain kind:3 --mask 0x437 --designs --every 20 --js --out tools/replay-viewer/samples/<name>.json`.
+- Open `tools/replay-viewer/index.html` and add a `<script>` line for any new sample.
+- After each milestone, record a heuristic sample for the owner.
+
+**Owner questions still open (defaults in place):**
+- R90 findings 1–5, if the owner wants other fixes.
+- R83 (children run the shared network).
+- The V2/V3 labels (INTERIM).
+- Input maps 2 and 3 (map 2 confirmed, D12).

@@ -1756,3 +1756,11 @@ From unity/poc `6937a66` (D14). Report `docs/unification/heuristic/HEURISTIC_H0_
 - **Beside V2/V3** (validation 500001-500020, mask 0x033, 30 days): need-caused deaths heuristic 0, V2 9, V3 38, mixed 12; sites completed 135 / 0 / 67 / 122; raw collected 1,027 / 0 / 101 / 845.
 - **Findings** (report section): sheep weight; fisher's/clay sites impossible; old age at day 15; shelters give no survival benefit (cold peak 398 < 800, comfort uncoupled); 2 places crowd 12 (4,172 Occupied refusals); physics weight of legacy wares differs from the catalogue (Log 4 vs 3); recipes need a settlement area that does not exist. Nothing in catalogue or tuning was changed.
 - Tests: `HeuristicBrainTests` (5); targeted UN6/S2/heuristic 24/24; `check-game-compile.ps1` 0 errors. Full `dotnet test DotNet -c Release` (output `docs/unification/heuristic/FULL_TEST_OUTPUT.txt`): God.Sim.Tests 675/675; God.Runner.Tests 380 passed, 1 skipped, 0 failed (LabAll and Motor_Scale passed). The first full run caught `StaticAudit_NoMutableStatics` (static catalogue tables): fixed by an instance per policy, same state hashes. Neutrality pins pass. Unity not opened; no neural training.
+
+
+## Lead hand-over, 28 Nov 2026 evening (D14)
+
+- Merged into unity/poc and pushed: unity/s1, s1b, s2, s2b (V4 stopped), viz (trace exporter, replay viewer), h1 (heuristic H0-H2, H3 partial). Merge conflict in DotNet/God.Train/Program.cs resolved by keeping both `trace` and `heuristic` commands.
+- Viewer sample `tools/replay-viewer/samples/trace_heuristic_900002.json` (kind:3, 12p, 10d): all alive, 7 sites placed, 6 buildings done, 18 deposits.
+- R90 records the lead defaults for the heuristic world-balance findings; the owner may override.
+- Next run: `docs/unification/NEXT_RUN_PROMPT.md` (State at hand-over).

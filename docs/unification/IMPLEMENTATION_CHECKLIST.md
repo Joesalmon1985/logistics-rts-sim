@@ -31,7 +31,7 @@ Same percept, 12 controls and physics as the neural brains (`Brain.Kind` heurist
 - [x] H0 brain seam, knowledge/memory/intention state, personality parameters; generic catalogue planner (outcome -> object -> recipe/building -> materials/facility -> interactions) (branch `unity/h1`: `Brain.Kind` 3 `HeuristicPolicy`, `CatalogueMeans`, `MixedPolicy`; `docs/unification/heuristic/HEURISTIC_H0_H3_REPORT.md`)
 - [x] H1 survive independently (12 persons, held-out seeds; beside V2/V3) (no need-caused death in 12p or 72p x 30 days x 20 held-out seeds; deaths are old age, a world finding)
 - [x] H2 construct collection shelters (placed, completed and occupied on every seed, 12p and 72p)
-- [ ] H3 collect and transport all six raw resources (3 of 6 by default: Log, Stone, Hay; Sheep only with carry 10 (owner decision); Fish and Clay blocked: no legal shelter site within any raw node's radius, measured; see the report's findings and Resume here)
+- [ ] H3 collect and transport all six raw resources (3 of 6 by default: Log, Stone, Hay; Sheep never attempted even at carry 10 (planner cause open); Fish and Clay blocked: no legal shelter site within any raw node's radius, measured; see the report's findings and Resume here)
 - [ ] H4 combine and manufacture goods
 - [ ] H5 construct workshops and improved buildings
 - [ ] H6 manufacture and use tools and furniture
@@ -45,6 +45,9 @@ Same percept, 12 controls and physics as the neural brains (`Brain.Kind` heurist
 - [ ] H14 form informal communities
 - [ ] H15 establish new settlements
 - [ ] Milestone: 72 heuristic NPCs, multiple generations, productive economy, own communities; world-balance findings logged (e.g. sheep 10 > carry 6)
+- [ ] World-balance fixes per R90 (sheep herding, guaranteed shelter sites, younger founders, night cold, 4 places), then finish H3 and start H4
+- [ ] Save/load and hashing of heuristic minds; heuristic interruption fixture
+- [x] Replay viewer: `god-train trace` and `tools/replay-viewer/index.html` (samples V2, V3, heuristic on seed 900002)
 - Neural V4 (slice 2, `unity/s2b`): stopped under D14; world fixes kept
 
 ## Later slices (not started; branches kept)
