@@ -133,9 +133,8 @@ namespace God.Runner.Tests
             }
             // a unified tuning refuses the Stage 3 setups (no population; a human seat; VP victory)
             var w = TestUtil.Spec("watch6", 1, 100, "tuning.Unification.Enabled=1");
-            var r = TestUtil.RunAll(new[] { w })[0];
-            Assert.AreNotEqual(0, r.ExitCode, "watch6 cannot be unified");
-            StringAssert.Contains("population", r.Error + string.Join(" ", r.Messages));
+            var ex = Assert.Catch(() => RunEngine.Run(w), "watch6 cannot be unified");
+            StringAssert.Contains("population", ex.Message);
             var vp = TestUtil.Load("unif_un9").ToSetup(1); vp.Victory = VictorySpec.Stage3Default();
             StringAssert.Contains("sandbox", Assert.Throws<ArgumentException>(() => SimBuilder.Create(vp, TestUtil.Load("unif_un9").ToTuning())).Message);
         }
