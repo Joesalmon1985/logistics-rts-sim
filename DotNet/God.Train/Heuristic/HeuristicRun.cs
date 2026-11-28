@@ -243,7 +243,7 @@ namespace God.Train.Heuristic
             o.WriteLine($"seed {seed}: grid {g.Count} nodes, land {Enumerable.Range(0, g.Count).Count(n => g.IsLand(n))}, walkable {Enumerable.Range(0, g.Count).Count(n => s.Unification.Index.Walkable(s, n))}, water points {s.Unification.WaterPoints.Count} (fresh {s.Unification.WaterPoints.Count(w => w.Fresh)})");
             foreach (var grp in s.Unification.RawNodes.GroupBy(r => (Ware)r.Ware))
             {
-                var d = CatalogueMeans.Designs.FirstOrDefault(x => x.Collects == grp.Key);
+                var d = new CatalogueMeans().Designs.FirstOrDefault(x => x.Collects == grp.Key);
                 int ok = 0; var why = new SortedDictionary<string, int>();
                 foreach (var r in grp) for (int n = 0; n < g.Count; n++) if (d != null && g.Distance(n, r.Node) <= d.Radius) { var k = Sites.Legal(s, -1, d.Design, n).ToString(); why[k] = (why.TryGetValue(k, out int q) ? q : 0) + 1; }
                 foreach (var r in grp)

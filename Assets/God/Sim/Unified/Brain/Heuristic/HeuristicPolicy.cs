@@ -25,6 +25,8 @@ namespace God.Sim.Unified
         public override int Kind => BrainKind.Heuristic;
         public override string Label => KindLabel;
 
+        /// <summary>The catalogue's means-ends tables (built once per policy from the generated catalogue).</summary>
+        public readonly CatalogueMeans Means = new CatalogueMeans();
         private readonly Dictionary<int, HeuristicMind> _minds = new Dictionary<int, HeuristicMind>();
         /// <summary>World-balance findings: every place the planner found an interaction impossible or not worthwhile (text -> times).</summary>
         public readonly SortedDictionary<string, int> Findings = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
@@ -59,7 +61,7 @@ namespace God.Sim.Unified
             _p = p; _obs = obs; _b = b; _g = State.Territory.Grid;
             if (!_minds.TryGetValue(p.Actor, out _m))
             {
-                _m = new HeuristicMind { Id = p.Actor, P = HeuristicPersonality.Seed(obs, State.Rng.Fork("heuristic.personality", p.Actor)) };
+                _m = new HeuristicMind { Id = p.Actor, P = HeuristicPersonality.Seed(obs, State.Rng.Fork("heuristic.personality", p.Actor), Means.RawWares) };
                 _m.Terrain = new sbyte[_g.Count]; _m.Passable = new byte[_g.Count]; _m.Visited = new long[_g.Count];
                 for (int i = 0; i < _g.Count; i++) _m.Terrain[i] = -1;
                 _minds[p.Actor] = _m;
@@ -249,7 +251,7 @@ namespace God.Sim.Unified
             {
                 var ch = (NeedChannel)c;
                 int lv = Need(ch);
-                if (lv <= 0 || CatalogueMeans.ByNeed[c].Count == 0) continue;
+                if (lv <= 0 || Means.ByNeed[c].Count == 0) continue;
                 int proj = lv + m.Rate[c] * 300 / 1000; // in about 300 ticks
                 if (proj > 1000) proj = 1000;
                 int trig = Trigger(ch, P);
@@ -265,15 +267,15 @@ namespace God.Sim.Unified
             if (Need(NeedChannel.Hunger) > 0 || _obs[ONeeds] > 0)
             {
                 int food = 0;
-                foreach (var w in CatalogueMeans.ForageFoods) food += Carried(w);
+                foreach (var w in Means.ForageFoods) food += Carried(w);
                 int want = 1 + P.RiskAversion / 400;
                 if (food < want) _cands.Add(new Cand { Goal = HGoal.StockFood, Score = 120 + P.RiskAversion / 5 + Need(NeedChannel.Hunger) / 4 - opportunity });
             }
             // ---- transport what it carries to a store ----
-            foreach (var w in CatalogueMeans.RawWares)
+            foreach (var w in Means.RawWares)
                 if (Carried(w) > 0) _cands.Add(new Cand { Goal = HGoal.Collect, Arg = (int)w, Score = 300 + P.Patience / 10 - opportunity });
             // ---- investment: build a known design ----
-            foreach (var d in CatalogueMeans.Designs)
+            foreach (var d in Means.Designs)
             {
                 if (d.PlaceRow == null || !Knowledge.KnowsDesign(_b, d.Design)) continue;
                 if (m.GaveUpUntil.TryGetValue(d.Design, out long gu) && gu > tick) continue;
@@ -282,11 +284,11 @@ namespace God.Sim.Unified
                 _cands.Add(new Cand { Goal = HGoal.Build, Arg = d.Design, Score = v * (500 + P.Patience) / 1000 - opportunity });
             }
             // ---- opportunity: collect a raw ware where a compatible store is known ----
-            foreach (var w in CatalogueMeans.RawWares)
+            foreach (var w in Means.RawWares)
             {
                 if (Carried(w) > 0) continue;
                 int idx = (int)w;
-                int v = 140 + P.PreferenceOf(w) / 4 + (idx < m.CollectedOf.Length && m.CollectedOf[idx] == 0 ? P.Curiosity / 5 : 0) + MaterialValue(w);
+                int v = 140 + P.PreferenceOf(w, Means.RawWares) / 4 + (idx < m.CollectedOf.Length && m.CollectedOf[idx] == 0 ? P.Curiosity / 5 : 0) + MaterialValue(w);
                 if (!CollectableKnown(w)) continue;
                 _cands.Add(new Cand { Goal = HGoal.Collect, Arg = idx, Score = v - opportunity });
             }
@@ -341,7 +343,7 @@ namespace God.Sim.Unified
             {
                 bool carriable = CatalogueMeans.Weight(d.Collects) <= _cap;
                 if (!carriable) Finding("Build " + CatId.Code(d.Design) + ": its collected ware " + d.Collects + " weighs " + CatalogueMeans.Weight(d.Collects) + ", more than a person carries (" + _cap + "): collection impossible, shelter value only");
-                else v += 120 + m.P.PreferenceOf(d.Collects) / 4 + MaterialValue(d.Collects);
+                else v += 120 + m.P.PreferenceOf(d.Collects, Means.RawWares) / 4 + MaterialValue(d.Collects);
                 // a raw node of its ware must be known to place it next to
                 if (!RawKnown(d.Collects)) return site ? 200 : 0;
             }
@@ -370,7 +372,7 @@ namespace God.Sim.Unified
 
         private bool CollectableKnown(Ware w)
         {
-            foreach (var pr in CatalogueMeans.Producers(w))
+            foreach (var pr in Means.Producers(w))
             {
                 if (pr.Effect != EffectKind.CollectRaw) continue;
                 foreach (var x in _m.Memory)
@@ -384,10 +386,10 @@ namespace God.Sim.Unified
 
         private bool KnowsMeans(NeedChannel c)
         {
-            foreach (var nm in CatalogueMeans.ByNeed[(int)c])
+            foreach (var nm in Means.ByNeed[(int)c])
             {
                 if (nm.Kind == TargetKind.None) return true;
-                if (nm.Kind == TargetKind.Self) { if (Carried(nm.Source) > 0) return true; foreach (var pr in CatalogueMeans.Producers(nm.Source)) if (Known(pr.Kind, pr.Cat) >= 0) return true; continue; }
+                if (nm.Kind == TargetKind.Self) { if (Carried(nm.Source) > 0) return true; foreach (var pr in Means.Producers(nm.Source)) if (Known(pr.Kind, pr.Cat) >= 0) return true; continue; }
                 if (Known(nm.Kind, nm.Cat) >= 0) return true;
             }
             return false;
@@ -409,9 +411,9 @@ namespace God.Sim.Unified
         }
 
         /// <summary>The catalogue id a remembered entity resolves to (a fresh water point: the Water object; salt water: none).</summary>
-        private static int CatOf(in HMemory x)
+        private int CatOf(in HMemory x)
         {
-            if (x.Kind == TargetKind.WaterPoint) return x.Class == Percept.ClassFreshWater ? CatalogueMeans.WaterCat : 0;
+            if (x.Kind == TargetKind.WaterPoint) return x.Class == Percept.ClassFreshWater ? Means.WaterCat : 0;
             return x.Class;
         }
 
@@ -437,7 +439,7 @@ namespace God.Sim.Unified
                 case HGoal.StockFood:
                 {
                     bool ok = false; var best = default(HPlanStep);
-                    foreach (var w in CatalogueMeans.ForageFoods)
+                    foreach (var w in Means.ForageFoods)
                         if (PlanWare(w, 1, out var s) && (!ok || s.Cost < best.Cost)) { ok = true; best = s; }
                     step = best; return ok;
                 }
@@ -460,7 +462,7 @@ namespace God.Sim.Unified
             step = default;
             int lv = Need(ch);
             bool found = false; long bestScore = long.MinValue;
-            foreach (var nm in CatalogueMeans.ByNeed[(int)ch])
+            foreach (var nm in Means.ByNeed[(int)ch])
             {
                 if (++_expansions > MaxExpansions) break;
                 HPlanStep s; int gain = nm.Periodic ? Min(lv, nm.Amount * 4) : Min(lv, nm.Amount);
@@ -536,9 +538,9 @@ namespace God.Sim.Unified
             return best;
         }
 
-        private static InteractionDef OccupyRow(ushort cat)
+        private InteractionDef OccupyRow(ushort cat)
         {
-            var d = CatalogueMeans.Design(cat);
+            var d = Means.Design(cat);
             return d != null && d.Occupy.Count > 0 ? d.Occupy[0].Row : null;
         }
 
@@ -560,7 +562,7 @@ namespace God.Sim.Unified
         {
             step = default;
             bool found = false; int bestCost = int.MaxValue;
-            foreach (var pr in CatalogueMeans.Producers(w))
+            foreach (var pr in Means.Producers(w))
             {
                 if (++_expansions > MaxExpansions) break;
                 if (pr.Effect == EffectKind.RecipeWork) { Finding("Recipe for " + w + " at " + CatId.Code(pr.Cat) + ": not planned in H0-H3 (H4)"); continue; }
@@ -614,7 +616,7 @@ namespace God.Sim.Unified
             for (int k = 0; k < ObsSchema.CarrySlots; k++)
             {
                 var w = _carryWare[k];
-                if (w == Ware.None || w == wanted || !CatalogueMeans.RawWares.Contains(w)) continue;
+                if (w == Ware.None || w == wanted || !Means.RawWares.Contains(w)) continue;
                 if (PlanDeposit(w, out step)) return true;
                 step = new HPlanStep { Kind = HStep.Drop, Source = w, Cost = 2, Why = "set down " + w };
                 return true;
@@ -632,13 +634,13 @@ namespace God.Sim.Unified
             {
                 var x = mem[i];
                 if (x.Kind != TargetKind.Building || x.AvoidUntil > _p.Tick) continue;
-                var d = CatalogueMeans.Design((ushort)x.Class);
+                var d = Means.Design((ushort)x.Class);
                 if (d == null || d.DepositRow == null || d.Storage <= 0) continue;
                 int c = _g.Distance(_p.Node, x.Node) * 7 + (d.Collects == w ? 0 : 40);
                 if (c < bc) { bc = c; best = i; }
             }
             if (best < 0) return false;
-            var dm = CatalogueMeans.Design((ushort)mem[best].Class);
+            var dm = Means.Design((ushort)mem[best].Class);
             step = UseOf(best, dm.DepositRow, w, bc, 0, "store " + w);
             return true;
         }
@@ -647,7 +649,7 @@ namespace God.Sim.Unified
         private bool PlanBuild(ushort design, int anchorNode, int depth, out HPlanStep step)
         {
             step = default;
-            var d = CatalogueMeans.Design(design);
+            var d = Means.Design(design);
             if (d == null || d.PlaceRow == null || !Knowledge.KnowsDesign(_b, design)) return false;
             if (d.Rule == PlacementRule.InSettlement || d.Rule == PlacementRule.Settlement || d.Rule == PlacementRule.Road)
             {

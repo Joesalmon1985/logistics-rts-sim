@@ -10,10 +10,10 @@ namespace God.Sim.Unified
     public struct HeuristicPersonality
     {
         public int Aggression, RiskAversion, Reciprocity, Forgiveness, Sociability, Curiosity, Nurturing, Patience, Trust;
-        /// <summary>Resource preference: a liking (permille) for each raw ware, in <see cref="CatalogueMeans.RawWares"/> order.</summary>
+        /// <summary>Resource preference: a liking (permille) for each raw ware, in the catalogue's raw-ware order.</summary>
         public int[] Preference;
 
-        public static HeuristicPersonality Seed(short[] obs, Rng draw)
+        public static HeuristicPersonality Seed(short[] obs, Rng draw, List<God.Sim.Ware> rawWares)
         {
             int ot = ObsSchema.OffsetOf("traits");
             int T(int k) { int v = obs[ot + k]; return v < 0 ? 0 : v > 1000 ? 1000 : v; }
@@ -30,16 +30,16 @@ namespace God.Sim.Unified
                 Patience = Mix(T(God.Sim.Population.Trait.Patience)),
                 Trust = Mix(T(God.Sim.Population.Trait.Trustfulness)),
             };
-            int n = CatalogueMeans.RawWares.Count;
+            int n = rawWares.Count;
             p.Preference = new int[n];
             int industry = T(God.Sim.Population.Trait.Industry);
             for (int i = 0; i < n; i++) p.Preference[i] = draw.NextInt(1001) * (500 + industry) / 1500;
             return p;
         }
 
-        public int PreferenceOf(God.Sim.Ware w)
+        public int PreferenceOf(God.Sim.Ware w, List<God.Sim.Ware> rawWares)
         {
-            int i = CatalogueMeans.RawWares.IndexOf(w);
+            int i = rawWares.IndexOf(w);
             return i < 0 || Preference == null ? 0 : Preference[i];
         }
     }

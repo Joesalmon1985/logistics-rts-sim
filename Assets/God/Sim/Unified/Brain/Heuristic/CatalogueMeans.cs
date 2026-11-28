@@ -58,20 +58,21 @@ namespace God.Sim.Unified
     /// only</b> (objects, buildings, interaction rows, recipes). Nothing here names a particular object or building: a new row with
     /// a known effect kind becomes reasoned about by being in the catalogue (the person still has to know a design or recipe to use it).
     /// The SLEEP primitive is the one non-catalogue means (Energy), because sleeping is a body control, not an interaction row.
+    /// An instance per policy (no mutable static state).
     /// </summary>
-    public static class CatalogueMeans
+    public sealed class CatalogueMeans
     {
-        public static readonly List<NeedMeans>[] ByNeed = new List<NeedMeans>[NeedChannels.Count];
-        public static readonly Dictionary<int, List<WareMeans>> ByWare = new Dictionary<int, List<WareMeans>>();
-        public static readonly List<DesignMeans> Designs = new List<DesignMeans>();
+        public readonly List<NeedMeans>[] ByNeed = new List<NeedMeans>[NeedChannels.Count];
+        public readonly Dictionary<int, List<WareMeans>> ByWare = new Dictionary<int, List<WareMeans>>();
+        public readonly List<DesignMeans> Designs = new List<DesignMeans>();
         /// <summary>Every ware a CollectRaw row produces (the raw wares), in catalogue order.</summary>
-        public static readonly List<Ware> RawWares = new List<Ware>();
+        public readonly List<Ware> RawWares = new List<Ware>();
         /// <summary>Every ware with nutrition that a Forage row produces (forage foods), in catalogue order.</summary>
-        public static readonly List<Ware> ForageFoods = new List<Ware>();
+        public readonly List<Ware> ForageFoods = new List<Ware>();
         /// <summary>The fresh-water catalogue object (the row set USE on any water point resolves to).</summary>
-        public static readonly ushort WaterCat;
+        public readonly ushort WaterCat;
 
-        static CatalogueMeans()
+        public CatalogueMeans()
         {
             for (int c = 0; c < ByNeed.Length; c++) ByNeed[c] = new List<NeedMeans>();
             ByNeed[(int)NeedChannel.Energy].Add(new NeedMeans { Channel = NeedChannel.Energy, Amount = 1000, Kind = TargetKind.None });
@@ -108,7 +109,7 @@ namespace God.Sim.Unified
             }
         }
 
-        private static void AddRow(InteractionDef r, ushort owner, ObjectDef o)
+        private void AddRow(InteractionDef r, ushort owner, ObjectDef o)
         {
             if (r.Effects.Count == 0) return;
             var e0 = r.Effects[0];
@@ -141,16 +142,16 @@ namespace God.Sim.Unified
             }
         }
 
-        private static void Add(WareMeans m)
+        private void Add(WareMeans m)
         {
             if (!ByWare.TryGetValue((int)m.Ware, out var l)) { l = new List<WareMeans>(); ByWare[(int)m.Ware] = l; }
             l.Add(m);
         }
 
-        public static List<WareMeans> Producers(Ware w) => ByWare.TryGetValue((int)w, out var l) ? l : Empty;
-        private static readonly List<WareMeans> Empty = new List<WareMeans>();
+        public List<WareMeans> Producers(Ware w) => ByWare.TryGetValue((int)w, out var l) ? l : Empty;
+        private readonly List<WareMeans> Empty = new List<WareMeans>();
 
-        public static DesignMeans Design(ushort design) { foreach (var d in Designs) if (d.Design == design) return d; return null; }
+        public DesignMeans Design(ushort design) { foreach (var d in Designs) if (d.Design == design) return d; return null; }
 
         /// <summary>The ware of a perceived class (a catalogue object's ware; 3000 + ware for wares without a row).</summary>
         public static Ware WareOfClass(int cls)

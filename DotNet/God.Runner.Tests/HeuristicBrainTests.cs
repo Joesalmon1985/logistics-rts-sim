@@ -31,6 +31,7 @@ namespace God.Runner.Tests
         [Test]
         public void H0_CatalogueMeans_AreReadFromTheCatalogueOnly()
         {
+            var CatalogueMeans = new God.Sim.Unified.CatalogueMeans();
             // water relieves thirst through its catalogue row; logs come from a CollectRaw row needing the woodcutter's shelter
             Assert.That(CatalogueMeans.ByNeed[(int)NeedChannel.Thirst].Any(m => m.Cat == CatalogueMeans.WaterCat && m.Amount > 0));
             var log = CatalogueMeans.Producers(Ware.Log).Single(p => p.Effect == EffectKind.CollectRaw);
