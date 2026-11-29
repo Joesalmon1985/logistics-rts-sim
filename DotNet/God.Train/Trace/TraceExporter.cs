@@ -139,7 +139,8 @@ namespace God.Train.Trace
                             late.Add("[" + nb.Npc + "," + (int)nb.Faction + "," + e.Tick + "," + nb.Mother + "," + nb.Generation + "]"); break;
                         case God.Sim.Social.GestureMade gm when gm.Speaker > 0 && (gm.Act == God.Sim.Comms.GestureAct.Teach || gm.Act == God.Sim.Comms.GestureAct.Report || gm.Act == God.Sim.Comms.GestureAct.Offer
                             || gm.Act == God.Sim.Comms.GestureAct.Accept || gm.Act == God.Sim.Comms.GestureAct.Promise || gm.Act == God.Sim.Comms.GestureAct.Refuse
-                            || gm.Act == God.Sim.Comms.GestureAct.Accuse || gm.Act == God.Sim.Comms.GestureAct.NeedFood):
+                            || gm.Act == God.Sim.Comms.GestureAct.Accuse || gm.Act == God.Sim.Comms.GestureAct.NeedFood
+                            || gm.Act == God.Sim.Comms.GestureAct.Threaten || gm.Act == God.Sim.Comms.GestureAct.Surrender):
                             EvS("gesture", gm.Speaker, gm.Act.ToString().ToLowerInvariant(), gm.Target, gm.Node); break;
                         case ItemMoved im when im.Reason == MoveReason.HandOver && im.FromKind == HolderKind.Carry && im.ToKind == HolderKind.Carry:
                             if (evCount++ > 0) ev.Append(',');
@@ -147,7 +148,16 @@ namespace God.Train.Trace
                         case KnowledgeAcquired ka when ka.Source == KnowledgeSource.Told:
                             if (evCount++ > 0) ev.Append(',');
                             ev.Append('[').Append(curTick).Append(",\"learned\",").Append(ka.Npc).Append(",\"").Append(Esc(ka.What.ToString().ToLowerInvariant())).Append("\",").Append(ka.Index).Append(',').Append(ka.From).Append(']'); break;
-                        case Struck st: Ev("strike", st.Actor, st.Target, st.Damage / 1000, st.Killed ? 1 : 0); break;
+                        case Struck st:
+                            // S5: a 7th element, the striker's reason ("" when unknown); the first six are unchanged
+                            Ev("strike", st.Actor, st.Target, st.Damage / 1000, st.Killed ? 1 : 0);
+                            string why = "";
+                            if (s.Unification?.BrainRuntime?.Policy is HeuristicPolicy hp)
+                            {
+                                var mind = hp.MindOf(st.Actor);
+                                if (mind != null && mind.StrikeWhyTarget == st.Target) why = StrikeWhyName(mind.StrikeWhyCode);
+                            }
+                            EvTail(why); break;
                         case ControlApplied ca:
                             if (ca.Control == Prim.Take && (ca.TargetKind == God.Sim.Unified.TargetKind.Building || ca.TargetKind == God.Sim.Unified.TargetKind.Npc))
                                 Ev("take", ca.Actor, ca.TargetKind == God.Sim.Unified.TargetKind.Building ? 1 : 2, ca.TargetId, ca.Ware);
@@ -159,6 +169,24 @@ namespace God.Train.Trace
             var ids = w.People;
             var wasAlive = new List<bool>();
             for (int i = 0; i < ids.Count; i++) wasAlive.Add(true);
+            // S5: living people per tribe, sampled once per sim day: [day, tribe0, tribe1, ...]
+            var tribeAlive = new StringBuilder(); int tribeAliveN = 0;
+            void SampleTribes(long day)
+            {
+                var cnt = new int[Math.Max(1, o.Tribes)];
+                for (int i = 0; i < ids.Count; i++)
+                {
+                    if (!w.Alive(ids[i])) continue;
+                    var nn = s.Population.Find(ids[i]);
+                    int f = nn == null ? 0 : (int)nn.Faction;
+                    if (f >= 0 && f < cnt.Length) cnt[f]++;
+                }
+                if (tribeAliveN++ > 0) tribeAlive.Append(',');
+                tribeAlive.Append('[').Append(day);
+                foreach (int c in cnt) tribeAlive.Append(',').Append(c);
+                tribeAlive.Append(']');
+            }
+            SampleTribes(0);
             var body = new BodyReading();
             var fr = new StringBuilder(); int frCount = 0;
 
@@ -217,6 +245,7 @@ namespace God.Train.Trace
                 while (wasAlive.Count < ids.Count) wasAlive.Add(true); // people born this step were appended to w.People
                 for (int i = 0; i < ids.Count; i++)
                     if (wasAlive[i] && !w.Alive(ids[i])) { wasAlive[i] = false; Ev("death", ids[i], 0, 0, 0); DeathCause(ev, w.CauseOf(ids[i])); }
+                if ((t + 1) % w.TicksPerDay == 0) SampleTribes((t + 1) / w.TicksPerDay);
                 if ((t + 1) % every == 0 || t == ticks - 1) Frame();
             }
             finalHash = w.StateHash();
@@ -225,7 +254,7 @@ namespace God.Train.Trace
             sb.Append("{\"v\":1,\"meta\":{\"seed\":").Append(o.Seed).Append(",\"persons\":").Append(o.Persons * o.Tribes).Append(",\"tribes\":").Append(o.Tribes).Append(",\"days\":").Append(o.Days)
               .Append(",\"every\":").Append(every).Append(",\"tpd\":").Append(w.TicksPerDay).Append(",\"ticks\":").Append(ticks)
               .Append(",\"brain\":\"").Append(Esc(o.BrainLabel)).Append("\",\"brainKind\":").Append(o.BrainKind).Append(",\"artifact\":").Append(o.Artifact)
-              .Append(",\"combat\":").Append(CombatMeta(s))
+              .Append(",\"combat\":").Append(CombatMeta(s)).Append(",\"tribe_alive\":[").Append(tribeAlive).Append(']')
               .Append(",\"designs\":").Append(o.Designs ? 1 : 0).Append(",\"layout\":\"").Append(Layouts.Name(w.Layout)).Append("\",\"hash\":\"").Append(finalHash.ToString("x16"))
               .Append("\",\"pf\":[\"id\",\"tribe\",\"x\",\"z\",\"face\",\"alive\",\"held\",\"act\",\"tkind\",\"tid\",\"hunger\",\"thirst\",\"energy\",\"warmth\",\"comfort\",\"pain\",\"health\",\"carry\"]}");
             // static
@@ -281,7 +310,25 @@ namespace God.Train.Trace
         {
             if (!(s.Unification?.BrainRuntime?.Policy is HeuristicPolicy h)) return "0";
             return "{\"strikesTried\":" + h.StrikesTried + ",\"takesTried\":" + h.TakesTried + ",\"retreats\":" + h.RetreatsChosen
-                + ",\"strikeCands\":" + h.StrikeCandidates + ",\"takeCands\":" + h.TakeCandidates + ",\"outsidersSeen\":" + h.OutsidersSeen + "}";
+                + ",\"strikeCands\":" + h.StrikeCandidates + ",\"takeCands\":" + h.TakeCandidates + ",\"outsidersSeen\":" + h.OutsidersSeen
+                + ",\"threats\":" + h.Threats + ",\"threatsHeard\":" + h.ThreatsHeard + ",\"yields\":" + h.Yields + ",\"refusals\":" + h.Refusals5
+                + ",\"backOffs\":" + h.BackOffs + ",\"escalations\":" + h.Escalations + ",\"yieldTakes\":" + h.YieldTakes
+                + ",\"defendsChosen\":" + h.DefendsChosen + ",\"kinDefendsChosen\":" + h.KinDefendsChosen + ",\"retaliationsChosen\":" + h.RetaliationsChosen
+                + ",\"retreatEpisodes\":" + h.RetreatEpisodes + "}";
+        }
+
+        private static string StrikeWhyName(int code)
+        {
+            switch (code)
+            {
+                case 1: return "retaliation";
+                case 2: return "retaliation_theft";
+                case 3: return "retaliation_kin";
+                case 4: return "kin_defence";
+                case 5: return "defence";
+                case 6: return "dispute";
+                default: return "";
+            }
         }
 
         // death events carry the cause as a trailing string: [tick,"death",id,0,0,0,"cause"]

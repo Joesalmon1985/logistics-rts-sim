@@ -49,6 +49,7 @@ a.p{color:var(--acc);cursor:pointer;text-decoration:none}
   <div id="side">
     <section><h3>Counters</h3><div class="kv" id="counters"></div></section>
     <section><h3>Tribes <span style="text-transform:none;letter-spacing:0">(observer tally, not a rule)</span></h3><div id="tribes" style="font-size:12px"></div></section>
+    <section id="popsec"><h3>Tribe population per day</h3><div id="popchart" style="font-size:12px;color:var(--dim)"></div></section>
     <section><h3>Made / used goods</h3><div id="goods" style="font-size:12px;color:var(--dim)">none yet</div></section>
     <section id="sel"><h3>Person</h3><div id="selbody" style="color:var(--dim)">Click a person.</div></section>
     <section style="flex:1;display:flex;flex-direction:column;min-height:160px"><h3>Event log <label style="float:right;text-transform:none;letter-spacing:0"><input type="checkbox" id="onlysel"> selected only</label></h3><div id="log"></div></section>
@@ -109,7 +110,7 @@ $("file").addEventListener("change", function(e){
   box.appendChild(document.createTextNode("Samples: "));
   list.forEach(function(t,i){
     var b = document.createElement("button"), m = t.meta;
-    b.textContent = ({"7be4baaa048501e2":"S4: ","f378c76c3545177d":"S3: ","ec36b22478cb217c":"S2b: ","47ee175765c47094":"S2: ","10ae005060801cb4":"S1: ","2943b948ad951bbe":"DEMO A: ","fe993c13a4428ae0":"DEMO B: ","fcda9004be23530e":"DEMO C: "}[m.hash]||"")+(m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"+((t.events||[]).some(function(e){return e[1]==="strike";})?" combat":"");
+    b.textContent = ({"f67ec19277578cf2":"S5: ","284d63f43f740e37":"S5: ","7be4baaa048501e2":"S4: ","f378c76c3545177d":"S3: ","ec36b22478cb217c":"S2b: ","47ee175765c47094":"S2: ","10ae005060801cb4":"S1: ","2943b948ad951bbe":"DEMO A: ","fe993c13a4428ae0":"DEMO B: ","fcda9004be23530e":"DEMO C: "}[m.hash]||"")+(m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"+((t.events||[]).some(function(e){return e[1]==="strike";})?" combat":"");
     b.onclick = function(){ loadTrace(t, b.textContent); };
     box.appendChild(b); box.appendChild(document.createTextNode(" "));
   });
@@ -189,6 +190,16 @@ function tribeTally(f, n){
     else if(e[1]==="handover") r.hand=(r.hand||0)+1; else if(e[1]==="gesture"){ if(e[3]==="teach"||e[3]==="report") r.told=(r.told||0)+1; else if(e[3]==="accuse") r.acc=(r.acc||0)+1; } }
   return t;
 }
+function popChart(tick){
+  var ta = T.meta && T.meta.tribe_alive; if(!ta || !ta.length) return "none (older traces lack tribe_alive)";
+  var W = 300, H = 90, nt = ta[0].length-1, mx = 1, last = ta.length-1, dnow = Math.floor(tick/T.meta.tpd);
+  ta.forEach(function(r){ for(var k=1;k<r.length;k++) if(r[k]>mx) mx=r[k]; });
+  var span = Math.max(1, ta[last][0]-ta[0][0]), svg = "<svg viewBox='0 0 "+W+" "+(H+4)+"' width='100%' style='background:#0001'>";
+  for(var k=1;k<=nt;k++){ var pts = ta.map(function(r){ return (4+(W-8)*(r[0]-ta[0][0])/span).toFixed(1)+","+(H-(H-6)*r[k]/mx).toFixed(1); }).join(" ");
+    svg += "<polyline fill='none' stroke='"+TRIBE[(k-1)%TRIBE.length]+"' stroke-width='1.5' points='"+pts+"'/>"; }
+  var xn = 4+(W-8)*(dnow-ta[0][0])/span; svg += "<line x1='"+xn.toFixed(1)+"' x2='"+xn.toFixed(1)+"' y1='0' y2='"+H+"' stroke='#888' stroke-dasharray='2 2'/></svg>";
+  return svg+"<div>max "+mx+" per tribe, "+span+" days</div>";
+}
 function describe(p){
   var a = p[7], k = p[8];
   if(!p[5]) return "dead";
@@ -248,12 +259,12 @@ function evText(e){
     case "eat": return a+" ate "+wareName(e[3]);
     case "drink": return a+" drank"+(e[4]?"":" (salt)");
     case "forage": return a+" foraged "+wareName(e[3]);
-    case "strike": return a+" struck <a class=p data-p='"+e[3]+"'>#"+e[3]+"</a> (-"+e[4]+" health"+(e[5]?", killed":"")+")";
+    case "strike": return a+" struck <a class=p data-p='"+e[3]+"'>#"+e[3]+"</a> (-"+e[4]+" health"+(e[5]?", killed":"")+")"+(e[6]?" - "+String(e[6]).replace(/_/g," "):"");
     case "made": return a+" made "+wareName(e[3])+(e[4]>1?" x"+e[4]:"");
     case "used": return a+" used "+wareName(e[3])+(e[4]>1?" x"+e[4]:"")+" ("+(["eaten","built","tool","tool, endowment","installed"][e[5]]||"?")+(e[6]?" for "+e[6]:"")+")";
     case "upg": return a+" upgraded "+bName(e[4])+" "+e[3]+" to L"+e[5];
-    case "gesture": { var tg = e[4] ? " <a class=p data-p='"+e[4]+"'>#"+e[4]+"</a>" : "", o = {teach:" a design",report:" of a place",offer:" an offer",accept:" (accepted)",promise:" (a promise)",refuse:" (refused)",accuse:" (a broken promise)",needfood:" (needs food)"};
-      var vb = {teach:"taught",report:"told",offer:"offered",accept:"accepted",promise:"promised",refuse:"refused",accuse:"accused",needfood:"asked for food"}[e[3]]||e[3];
+    case "gesture": { var tg = e[4] ? " <a class=p data-p='"+e[4]+"'>#"+e[4]+"</a>" : "", o = {teach:" a design",report:" of a place",offer:" an offer",accept:" (accepted)",promise:" (a promise)",refuse:" (refused)",accuse:" (a broken promise)",needfood:" (needs food)",threaten:" (a threat)",surrender:" (yielded)"};
+      var vb = {teach:"taught",report:"told",offer:"offered",accept:"accepted",promise:"promised",refuse:"refused",accuse:"accused",needfood:"asked for food",threaten:"threatened",surrender:"yielded to"}[e[3]]||e[3];
       if(e[3]==="teach"||e[3]==="report") return a+" "+vb+(tg||" all")+o[e[3]];
       if(e[3]==="accuse") return a+" accused"+tg+o.accuse; return a+" "+vb+tg; }
     case "handover": return a+" handed "+(e[5]>1?e[5]+" ":"")+e[4]+" to <a class=p data-p='"+e[3]+"'>#"+e[3]+"</a>";
@@ -267,15 +278,16 @@ function refreshUI(){
   $("scrub").value = pos;
   var tick = curTick(), n = eventsUpTo(tick), f = curFrame();
   $("clock").textContent = "day "+(Math.floor(tick/T.meta.tpd)+1)+"/"+T.meta.days+"  tick "+tick+"/"+T.meta.ticks+"  frame "+(Math.floor(pos)+1)+"/"+T.frames.length;
-  var c = {born:0,death:0,done:0,place:0,deposit:0,collect:0,drink:0,forage:0,eat:0,strike:0,take:0,kill:0,gesture:0,handover:0,learned:0}, causes = {wound:0};
-  for(var i=0;i<n;i++){ var e=T.events[i]; c[e[1]]++; if(e[1]==="death") causes[e[6]||"?"]=(causes[e[6]||"?"]||0)+1; if(e[1]==="strike"&&e[5]) c.kill++; }
+  var c = {born:0,death:0,done:0,place:0,deposit:0,collect:0,drink:0,forage:0,eat:0,strike:0,take:0,kill:0,gesture:0,handover:0,learned:0,threat:0,yield:0,refuse:0,defence:0,retal:0,dispute:0}, causes = {wound:0};
+  for(var i=0;i<n;i++){ var e=T.events[i]; c[e[1]]++; if(e[1]==="death") causes[e[6]||"?"]=(causes[e[6]||"?"]||0)+1; if(e[1]==="strike"){ if(e[5]) c.kill++; var wy=e[6]||""; if(wy==="kin_defence"||wy==="defence") c.defence++; else if(wy.indexOf("retaliation")===0) c.retal++; else if(wy==="dispute") c.dispute++; } else if(e[1]==="gesture"){ if(e[3]==="threaten") c.threat++; else if(e[3]==="surrender") c.yield++; else if(e[3]==="refuse") c.refuse++; } }
   var gm = {}, gu = {}, gk = 0;
   for(var q=0;q<n;q++){ var g2=T.events[q]; if(g2[1]==="made"){ gm[g2[3]]=(gm[g2[3]]||0)+g2[4]; gk=1; } else if(g2[1]==="used"){ gu[g2[3]]=(gu[g2[3]]||0)+g2[4]; gk=1; } }
   var gh = ""; Object.keys(Object.assign({},gm,gu)).forEach(function(w){ gh += "<div>"+wareName(+w)+": made "+(gm[w]||0)+", used "+(gu[w]||0)+"</div>"; });
   $("goods").innerHTML = gk ? gh : "none yet (older traces lack these events)";
   var alive = f.p.filter(function(p){return p[5];}).length;
   var cs = Object.keys(causes).map(function(k){return k+" "+causes[k];}).join(", ")||"none";
-  $("counters").innerHTML = "<span>alive</span><span>"+alive+" / "+f.p.length+"</span><span>births</span><span>"+c.born+"</span><span>deaths</span><span>"+c.death+" ("+cs+")</span><span>sites placed</span><span>"+c.place+"</span><span>buildings done</span><span>"+c.done+"</span><span>collections</span><span>"+c.collect+"</span><span>deposits</span><span>"+c.deposit+"</span><span>drinks</span><span>"+c.drink+"</span><span>forages / eats</span><span>"+c.forage+" / "+c.eat+"</span><span>strikes / kills</span><span>"+c.strike+" / "+c.kill+"</span><span>takes</span><span>"+c.take+"</span>";
+  $("counters").innerHTML = "<span>alive</span><span>"+alive+" / "+f.p.length+"</span><span>births</span><span>"+c.born+"</span><span>deaths</span><span>"+c.death+" ("+cs+")</span><span>sites placed</span><span>"+c.place+"</span><span>buildings done</span><span>"+c.done+"</span><span>collections</span><span>"+c.collect+"</span><span>deposits</span><span>"+c.deposit+"</span><span>drinks</span><span>"+c.drink+"</span><span>forages / eats</span><span>"+c.forage+" / "+c.eat+"</span><span>strikes / kills</span><span>"+c.strike+" / "+c.kill+"</span><span>takes</span><span>"+c.take+"</span><span>wound deaths</span><span>"+(causes.wound||0)+"</span><span>threats / yields / refusals</span><span>"+c.threat+" / "+c.yield+" / "+c.refuse+"</span><span>defences</span><span>"+c.defence+"</span><span>retaliations / disputes</span><span>"+c.retal+" / "+c.dispute+"</span>";
+  $("popchart").innerHTML = popChart(tick);
   var tt = tribeTally(f, n), th = "<table style='width:100%;border-collapse:collapse'><tr style='color:var(--dim)'><td>tribe</td><td title='alive now / alive at start (births raise, deaths lower)'>pop now/start</td><td>built</td><td>stored</td><td title='goods handed over'>hand-overs</td><td title='tells and teaches (gestures)'>tells</td><td title='accusations'>accusations</td><td title='buildings + stored goods / 10'>score</td></tr>";
   Object.keys(tt).sort(function(a,b){ var A=tt[a],B=tt[b]; return (B.built+Math.floor(B.dep/10))-(A.built+Math.floor(A.dep/10)); }).forEach(function(k){ var r = tt[k];
     th += "<tr><td><span class=tag style='background:"+TRIBE[k%TRIBE.length]+"'></span>"+(TRIBENAME[k%TRIBENAME.length])+"</td><td>"+(r.start+r.born-r.deaths)+"/"+r.start+(r.born?" <span style='color:#7be3d4'>+"+r.born+"</span>":"")+"</td><td>"+r.built+"</td><td>"+r.dep+"</td><td>"+(r.hand||0)+"</td><td>"+(r.told||0)+"</td><td>"+(r.acc||0)+"</td><td><b>"+(r.built+Math.floor(r.dep/10))+"</b></td></tr>"; });
@@ -305,6 +317,8 @@ draw();
 </script>
 <!-- sample traces: generated by `god-train trace ... --js`; a local page cannot fetch sibling JSON, so they load as scripts -->
 <!-- demo runs of 28 Nov (unity/demo = poc + p1 world fixes + p5 combat), local only -->
+<script src="samples/s5_6x12_120d_500004.json.js" onerror="void 0"></script>
+<script src="samples/s5_6x100_25d_900003.json.js" onerror="void 0"></script>
 <script src="samples/s4_6x12_120d_500004.json.js" onerror="void 0"></script>
 <script src="samples/s3_6x12_120d_500004.json.js" onerror="void 0"></script>
 <script src="samples/s2_6x100_40d_900003.json.js" onerror="void 0"></script>
@@ -327,7 +341,7 @@ draw();
   var list = window.REPLAY_TRACES||[], box = document.getElementById("samples"); box.innerHTML = ""; box.style.color = "";
   if(!list.length){ box.textContent = "(no sample scripts found next to the page: use the file picker)"; box.style.color="var(--dim)"; return; }
   box.appendChild(document.createTextNode("Samples: "));
-  list.forEach(function(t){ var b = document.createElement("button"), m = t.meta; b.textContent = ({"7be4baaa048501e2":"S4: ","f378c76c3545177d":"S3: ","ec36b22478cb217c":"S2b: ","47ee175765c47094":"S2: ","10ae005060801cb4":"S1: ","2943b948ad951bbe":"DEMO A: ","fe993c13a4428ae0":"DEMO B: ","fcda9004be23530e":"DEMO C: "}[m.hash]||"")+(m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"+((t.events||[]).some(function(e){return e[1]==="strike";})?" combat":""); b.onclick = function(){ loadTrace(t,b.textContent); }; box.appendChild(b); box.appendChild(document.createTextNode(" ")); });
+  list.forEach(function(t){ var b = document.createElement("button"), m = t.meta; b.textContent = ({"f67ec19277578cf2":"S5: ","284d63f43f740e37":"S5: ","7be4baaa048501e2":"S4: ","f378c76c3545177d":"S3: ","ec36b22478cb217c":"S2b: ","47ee175765c47094":"S2: ","10ae005060801cb4":"S1: ","2943b948ad951bbe":"DEMO A: ","fe993c13a4428ae0":"DEMO B: ","fcda9004be23530e":"DEMO C: "}[m.hash]||"")+(m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"+((t.events||[]).some(function(e){return e[1]==="strike";})?" combat":""); b.onclick = function(){ loadTrace(t,b.textContent); }; box.appendChild(b); box.appendChild(document.createTextNode(" ")); });
   loadTrace(list[list.length-1], "sample");
 })();
 </script>
