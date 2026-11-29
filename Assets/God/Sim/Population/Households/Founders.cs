@@ -88,7 +88,9 @@ namespace God.Sim.Population.Households
             traits[Preferences.TraitCompanionship] = life.Companionship; traits[Preferences.TraitChildDesire] = life.ChildDesire; traits[Preferences.TraitCommitment] = life.Commitment;
             npc.Traits = traits;
             npc.LearnRate = life.Pheno.LearnRate; npc.ForgetRate = life.Pheno.ForgetRate; npc.Curiosity = life.Pheno.Curiosity;
-            life.MaxAgeMilli = lt.MaxAgeBaseMilli + life.Pheno.Lifespan + dev.NextRange(-lt.MaxAgeJitterMilli, lt.MaxAgeJitterMilli + 1);
+            // S1 / R92: a unified world has its own longer base maximum age (legacy unchanged)
+            int maxBase = Unified.Unified.Requested(s.Tuning) && s.Tuning.Unification.UN5.MaxAgeBaseMilli > 0 ? s.Tuning.Unification.UN5.MaxAgeBaseMilli : lt.MaxAgeBaseMilli;
+            life.MaxAgeMilli = maxBase + life.Pheno.Lifespan + dev.NextRange(-lt.MaxAgeJitterMilli, lt.MaxAgeJitterMilli + 1);
             npc.Life = life;
             if (npc.Mind != null && npc.Mind.Kin == null) npc.Mind.Kin = new KinMind();
             var ped = s.Population.Pedigree;

@@ -11,5 +11,9 @@ namespace God.Sim.Unified
         public int FounderAgeMinMilli = 1000, FounderAgeMaxMilli = 1050;
         /// <summary>Elder founders (permille). R90: none, so no founder starts within days of old age.</summary>
         public int FounderElderPermille = 0;
+        /// <summary>S1 / R92: the base maximum age (milli-years) in a unified world, replacing <c>Households.Life.MaxAgeBaseMilli</c> (3500)
+        /// for everyone born or founded there; the lifespan phenotype (0-1000) and jitter still add. 6500 + ~500 lets a founder of
+        /// 1000-1050 live about 6 sim years = 60 sim days at 10 days per year. 0 keeps the legacy base. Life speed is unchanged.</summary>
+        public int MaxAgeBaseMilli = 6500;
     }
 }

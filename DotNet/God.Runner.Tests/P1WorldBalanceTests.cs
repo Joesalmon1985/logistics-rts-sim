@@ -39,8 +39,28 @@ namespace God.Runner.Tests
                 Assert.That(cal.LifeScale, Is.EqualTo(SimCalendar.DefaultLifeScale));
             }
             int oldAtThirty = people.Count(n => Bodies.AgeMilli(cal, n, s.Tick + thirtyDays) >= n.Life.MaxAgeMilli);
-            // founders of the minimum adult age still reach a short maximum age (3500 +- lifespan) near day 25-30: most, not all, outlive 30 days
+            // S1 / R92: with the unified maximum age base (6500) every adult founder outlives 30 days
             Assert.That(oldAtThirty, Is.LessThanOrEqualTo(people.Count / 3), "most founders outlive 30 days");
+        }
+
+        [Test]
+        public void R92_UnifiedFounders_LiveAboutSixtyDays_LegacyMaximumAgeUnchanged()
+        {
+            var sim = Unified(500001);
+            var s = sim.State; var cal = SimCalendar.Of(s);
+            var adults = s.Population.Npcs.Where(n => n.Founder && Bodies.IsPerson(n) && n.Life != null && n.Stage == LifeStage.Adult).ToList();
+            Assert.That(adults.Count, Is.GreaterThan(0));
+            var deathDay = adults.Select(n => (n.Life.MaxAgeMilli - Bodies.AgeMilli(cal, n, s.Tick)) * cal.DaysPerYear / 1000.0).ToList();
+            TestContext.WriteLine($"R92: {adults.Count} adult founders, old-age day min {deathDay.Min():0.0} mean {deathDay.Average():0.0} max {deathDay.Max():0.0}");
+            Assert.That(deathDay.Min(), Is.GreaterThan(50), "no adult founder ages out before day 50");
+            Assert.That(deathDay.Average(), Is.InRange(55.0, 66.0), "a founder lives about 60 sim days");
+            Assert.That(deathDay.Max(), Is.LessThan(75));
+            // legacy: the base maximum age is the household tuning's (3500 + lifespan 0-1000 +- jitter 200)
+            var lsim = GodSim.Create(new GameSetup(500001, GameSetup.NoHuman, 2) { Population = true, StartNpcsPerFaction = 12, Victory = VictorySpec.SandboxOnly() }, new SimTuning());
+            var lt = lsim.State.Tuning.Households.Life;
+            foreach (var n in lsim.State.Population.Npcs.Where(n => n.Life != null && Bodies.IsPerson(n)))
+                Assert.That(n.Life.MaxAgeMilli, Is.InRange(lt.MaxAgeBaseMilli - lt.MaxAgeJitterMilli, lt.MaxAgeBaseMilli + 1000 + lt.MaxAgeJitterMilli), "legacy maximum age unchanged");
+            Assert.That(lt.MaxAgeBaseMilli, Is.EqualTo(3500));
         }
 
         [Test]
