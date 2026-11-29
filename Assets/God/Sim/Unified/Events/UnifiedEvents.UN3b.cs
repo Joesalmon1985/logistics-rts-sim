@@ -67,6 +67,7 @@ namespace God.Sim.Unified
         /// <summary>S2: the first effect kind of the row, and the carried tool used as its source (a <c>Tool</c> row), else None.</summary>
         public EffectKind Effect;
         public Ware Tool;
+        public int ToolLot;
     }
 
     /// <summary>1262: one collection: <see cref="Units"/> taken from raw node <see cref="Node"/> into the collector's carry (<c>Collected</c>), a reservation opened at <see cref="Building"/>.</summary>

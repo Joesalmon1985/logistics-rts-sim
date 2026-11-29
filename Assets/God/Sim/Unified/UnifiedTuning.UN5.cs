@@ -18,6 +18,6 @@ namespace God.Sim.Unified
         // ---- S2 (lead default): the settlement area of the InSettlement placement rule (Settlement.Inside) ----
         /// <summary>A node is in a settlement area when this many completed buildings stand within <see cref="SettlementRadius"/> nodes of it
         /// (or one with at least <see cref="SettlementHallSpots"/> sleeping places). Radius 0 disables the area (no InSettlement site is legal).</summary>
-        public int SettlementRadius = 4, SettlementMinBuildings = 2, SettlementHallSpots = 8;
+        public int SettlementRadius = 6, SettlementMinBuildings = 2, SettlementHallSpots = 8;
     }
 }
