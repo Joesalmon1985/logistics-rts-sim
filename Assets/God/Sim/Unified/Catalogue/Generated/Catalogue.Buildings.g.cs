@@ -162,6 +162,37 @@ namespace God.Sim.Unified
                     new RecipeDef[]
                     {
                     }),
+                // BLD-008 Scout's Hut
+                new BuildingDef(2008,
+                    new BuildingLevelDef[]
+                    {
+                        new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 3), new WareQty(Ware.Stone, 1) }, 0, 4, 1, Ware.None, 0),
+                    },
+                    PlacementRule.InSettlement, 0,
+                    Capabilities.Sleep | Capabilities.Fixtures | Capabilities.Shelter,
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Building, 2008, 2, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.Install, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2008, 1, SourceReq.EmptyHand, 0, 1, 100,
+                            new EffectDef(EffectKind.Occupy, (short)0, (short)0, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)1, (short)120, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)2, (short)40, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0)),
+                        new InteractionDef(TargetKind.Placement, 2008, 1, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.PlaceSite, (short)2008, (short)1, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2008, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2008, 1, SourceReq.Ware, (int)Ware.Stone, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Stone, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2008, 1, SourceReq.EmptyHand, 0, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2008, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
+                    },
+                    new RecipeDef[]
+                    {
+                    }),
                 // BLD-010 Well
                 new BuildingDef(2010,
                     new BuildingLevelDef[]

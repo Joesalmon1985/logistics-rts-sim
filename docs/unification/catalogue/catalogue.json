@@ -6272,14 +6272,177 @@
       "aliases": [],
       "workbookRow": 12,
       "workbookSha256": "f764df01de6b98aa5cc61e612b300446cf87366bda971804428544d9455405a0",
-      "stage": "Later",
+      "stage": "UA-initial",
       "fix": [
         "E"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: no UA need and no UA closure role; defined after the first tier; corrections E to apply before activation",
+      "fixApplied": [
+        "E"
+      ],
+      "corrections": [
+        "E: explicit interaction slots; tools only change durations; raw fish gives no nutrition"
+      ],
+      "status": "implemented",
+      "reason": "Dwelling (S5 / R98 lead default, to be confirmed): the Scout's Hut activated as a small hut: 3 wood + 1 stone + 300 labour ticks, 4 sleeping places, 1 fixture slot, in a settlement",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Sleep",
+          "Fixtures",
+          "Shelter"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Log",
+                "count": 3
+              },
+              {
+                "ware": "Stone",
+                "count": 1
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 4,
+            "fixtureSlots": 1,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "install",
+            "target": "Building",
+            "targetCat": "BLD-008",
+            "slot": 2,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "occupy",
+            "target": "Building",
+            "targetCat": "BLD-008",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 100,
+            "effects": [
+              {
+                "kind": "Occupy",
+                "a": 0
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Energy",
+                "b": 120
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Warmth",
+                "b": 40
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Comfort",
+                "b": 30
+              }
+            ]
+          },
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-008",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-008",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-008",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-008",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-008",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-008",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [],
+        "endowment": []
+      },
       "workbook": {
         "cost": "1 stone + 2 wood",
         "upgradeFrom": "",

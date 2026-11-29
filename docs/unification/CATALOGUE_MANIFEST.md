@@ -213,7 +213,7 @@ Columns: ID; WB row; name; build/upgrade cost; upgrade from; produces / enables;
 | BLD-005 | 9 | Woodcutter's shelter | L1: labour only; L2: 10 wood; L3: 20 wood + 10 stone (draft) | - | 1 wood | Sleeping mat / bed; store; stool | UA-initial | FG | implemented |
 | BLD-006 | 10 | Stonecutter's shelter | L1: labour only; L2: 10 wood; L3: 20 wood + 10 stone (draft) | - | 1 stone | Sleeping mat / bed; store; stool | UA-initial | FG | implemented |
 | BLD-007 | 11 | Ranger's Hut | 4 wood | - | Maintain visible woodland; no extra dice allowance | As required / space allows | Later | E | deferred |
-| BLD-008 | 12 | Scout's Hut | 1 stone + 2 wood | - | Shelter and route knowledge; rations are provisions not construction materials | As required / space allows | Later | E | deferred |
+| BLD-008 | 12 | Scout's Hut | 1 stone + 2 wood | - | Shelter and route knowledge; rations are provisions not construction materials | As required / space allows | UA-initial | E | implemented |
 | BLD-009 | 13 | Sentry | 2 blackwood | - | Shelter and observation; no automatic territorial claim | As required / space allows | Later | EH | deferred |
 | BLD-010 | 14 | Well | 4 wood | - | 1 water | As required / space allows | UA-initial | E | implemented |
 | BLD-011 | 15 | Bakery | 2 blackwood + 2 stone + 2 wood + 2 reed | - | 2 bread | Bread paddle; work surface; hearth / oven | Later |  | deferred |

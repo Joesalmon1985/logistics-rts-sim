@@ -144,7 +144,7 @@ BLD-004,2004,Hunter's Hut,building,UB,staged,
 BLD-005,2005,Woodcutter's shelter,building,UA-initial,implemented,FG
 BLD-006,2006,Stonecutter's shelter,building,UA-initial,implemented,FG
 BLD-007,2007,Ranger's Hut,building,Later,deferred,E
-BLD-008,2008,Scout's Hut,building,Later,deferred,E
+BLD-008,2008,Scout's Hut,building,UA-initial,implemented,E
 BLD-009,2009,Sentry,building,Later,deferred,EH
 BLD-010,2010,Well,building,UA-initial,implemented,E
 BLD-011,2011,Bakery,building,Later,deferred,

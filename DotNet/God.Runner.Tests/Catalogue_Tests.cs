@@ -54,7 +54,7 @@ namespace God.Runner.Tests
             Assert.AreEqual(12, d.Controls.Count); Assert.AreEqual(12, d.Needs.Count);
             Assert.AreEqual(138, d.Objects.Count); Assert.AreEqual(65, d.Buildings.Count);
             Assert.AreEqual(29, d.Objects.Count(o => o.Stage == "UA-initial")); Assert.AreEqual(54, d.Objects.Count(o => o.Stage == "UB")); Assert.AreEqual(55, d.Objects.Count(o => o.Stage == "Later"));
-            Assert.AreEqual(10, d.Buildings.Count(o => o.Stage == "UA-initial")); Assert.AreEqual(13, d.Buildings.Count(o => o.Stage == "UB")); Assert.AreEqual(42, d.Buildings.Count(o => o.Stage == "Later"));
+            Assert.AreEqual(11, d.Buildings.Count(o => o.Stage == "UA-initial")); Assert.AreEqual(13, d.Buildings.Count(o => o.Stage == "UB")); Assert.AreEqual(41, d.Buildings.Count(o => o.Stage == "Later"));
             Assert.IsEmpty(Audits.Counts(d));
             foreach (var r in Audits.AllRows(d))
             {
@@ -244,7 +244,7 @@ namespace God.Runner.Tests
             var p = P; var d = Doc();
             Assert.IsEmpty(Audits.Wording(d));
             var active = Rows.ActiveObjects(d).Count() + Rows.ActiveBuildings(d).Count();
-            Assert.AreEqual(40, active);
+            Assert.AreEqual(41, active); // S5: + the dwelling (BLD-008)
             // every UA row with fix codes has them applied, with a recorded correction each
             foreach (var r in d.Objects.Cast<RowBase>().Concat(d.Buildings).Where(r => r.Stage == "UA-initial"))
             {
@@ -277,7 +277,7 @@ namespace God.Runner.Tests
         {
             var p = P; var d = Doc(); var wares = p.Wares();
             Assert.IsEmpty(Audits.Effects(d, wares));
-            Assert.AreEqual(30, Cat.Objects.Count); Assert.AreEqual(10, Cat.Buildings.Count); Assert.AreEqual(14, Cat.Recipes.Count);
+            Assert.AreEqual(30, Cat.Objects.Count); Assert.AreEqual(11, Cat.Buildings.Count); Assert.AreEqual(14, Cat.Recipes.Count);
             Assert.IsFalse(Cat.IsEmpty);
             for (int i = 1; i < Cat.Objects.Count; i++) Assert.Less(Cat.Objects[i - 1].CatId, Cat.Objects[i].CatId);
             for (int i = 1; i < Cat.Buildings.Count; i++) Assert.Less(Cat.Buildings[i - 1].CatId, Cat.Buildings[i].CatId);
@@ -317,7 +317,7 @@ namespace God.Runner.Tests
                 if (row.Source == SourceReq.Tool) { var tool = Cat.Object((ushort)row.SourceArg); Assert.IsNotNull(tool, who); Assert.IsTrue(tool.ToolMultiplier.Count > 0 || tool.StrikeAttack > 0, who); }
                 if (row.TargetCat != 0) Assert.IsTrue(CatId.IsObject(row.TargetCat) || CatId.IsBuilding(row.TargetCat), who);
             }
-            Assert.AreEqual(147, rows); // S2: +2 bedding fixture rows, +6 contribute-plank rows; S3: +8 feed rows (a food used on another person)
+            Assert.AreEqual(154, rows); // S2: +2 bedding fixture rows, +6 contribute-plank rows; S3: +8 feed rows (a food used on another person); S5: +7 dwelling rows (BLD-008: install, occupy, place, 2 contribute, 2 labour)
             // slots are distinct per (target, source) in the generated tables too
             foreach (var g in all.GroupBy(x => (x.row.TargetKind, x.row.TargetCat)))
             {
@@ -455,7 +455,7 @@ namespace God.Runner.Tests
             StringAssert.Contains("| Controls | 12 | 12 | 0 | 0 | 0 | 12 | 0 | 0 | 0 |", a);
             StringAssert.Contains("| Needs | 12 | 12 | 0 | 0 | 0 | 12 | 0 | 0 | 0 |", a);
             StringAssert.Contains("| Objects | 138 | 29 | 54 | 55 | 0 | 29 | 54 | 55 | 0 |", a);
-            StringAssert.Contains("| Buildings | 65 | 10 | 13 | 42 | 0 | 10 | 13 | 42 | 0 |", a);
+            StringAssert.Contains("| Buildings | 65 | 11 | 13 | 41 | 0 | 11 | 13 | 41 | 0 |", a);
             // every row appears with its status
             foreach (var r in d.Objects.Cast<RowBase>().Concat(d.Buildings))
                 StringAssert.Contains("| " + r.Id + " | " + r.CatId + " | " + r.WorkbookRow + " | " + r.Name.Replace("|", "/") + " | " + r.Stage + " | " + r.Status + " |", a, r.Id);

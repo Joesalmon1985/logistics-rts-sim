@@ -25,9 +25,9 @@ namespace God.Catalogue
             Expect(e, "objects UA-initial", d.Objects.Count(o => o.Stage == "UA-initial"), 29);
             Expect(e, "objects UB", d.Objects.Count(o => o.Stage == "UB"), 54);
             Expect(e, "objects Later", d.Objects.Count(o => o.Stage == "Later"), 55);
-            Expect(e, "buildings UA-initial", d.Buildings.Count(o => o.Stage == "UA-initial"), 10);
+            Expect(e, "buildings UA-initial", d.Buildings.Count(o => o.Stage == "UA-initial"), 11);
             Expect(e, "buildings UB", d.Buildings.Count(o => o.Stage == "UB"), 13);
-            Expect(e, "buildings Later", d.Buildings.Count(o => o.Stage == "Later"), 42);
+            Expect(e, "buildings Later", d.Buildings.Count(o => o.Stage == "Later"), 41);
             foreach (var r in AllRows(d))
             {
                 if (string.IsNullOrEmpty(r.Id) || r.WorkbookRow <= 0 || string.IsNullOrEmpty(r.Stage) || string.IsNullOrEmpty(r.Status) || string.IsNullOrEmpty(r.Reason)) e.Add(r.Id + ": missing id, row, stage, status or reason");

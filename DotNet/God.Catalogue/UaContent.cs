@@ -182,6 +182,17 @@ namespace God.Catalogue
             d["BLD-052"] = Shelter("BLD-052", "Sheep", "Terrain", "Pasture");
             d["BLD-053"] = Shelter("BLD-053", "Hay", "Terrain", "Fields");
 
+            // S5 Part A / R98 (lead default, owner question): a small dwelling. The workbook's Scout's Hut ("Shelter and route
+            // knowledge", 1 stone + 2 wood) is activated as the first dwelling: 3 logs + 1 stone + 300 labour ticks, 4 sleeping
+            // places, 1 fixture slot, no storage, placed in a settlement; occupied like a shelter floor (energy, warmth, comfort)
+            var hut = new BuildingDefData { Placement = "InSettlement" };
+            hut.Capabilities.AddRange(new[] { "Sleep", "Fixtures", "Shelter" });
+            hut.Levels.Add(L(1, 300, 0, 4, 1, null, 0, Q("Log", 3), Q("Stone", 1)));
+            hut.Interactions.Add(I("install", "Building", "BLD-008", 2, "Any", null, 1, 10, E("Install", 0)));
+            hut.Interactions.Add(I("occupy", "Building", "BLD-008", 1, "EmptyHand", null, 1, 100, E("Occupy", 0), E("NeedRelief", "Energy", 120), E("NeedRelief", "Warmth", 40), E("NeedRelief", "Comfort", 30)));
+            Construction(hut, "BLD-008", new[] { "Log", "Stone" }, false);
+            d["BLD-008"] = hut;
+
             // Well: 4 wood + 300 ticks; creates a fresh-water point where it stands (UN3b)
             var well = new BuildingDefData { Placement = "InSettlement" };
             well.Capabilities.Add("Water");
@@ -269,6 +280,7 @@ namespace God.Catalogue
             ["BLD-002"] = "Collection shelter L1-L3 for fish; stands on a coast node (G1); 600 / 300 / 600 labour ticks, storage 10/30/60, sleeping spots 2/4/6, radius 2",
             ["BLD-005"] = "Collection shelter L1-L3 for wood; stands on forest; same numbers as the other five",
             ["BLD-006"] = "Collection shelter L1-L3 for stone; stands on mountain; same numbers as the other five",
+            ["BLD-008"] = "Dwelling (S5 / R98 lead default, to be confirmed): the Scout's Hut activated as a small hut: 3 wood + 1 stone + 300 labour ticks, 4 sleeping places, 1 fixture slot, in a settlement",
             ["BLD-010"] = "Well: 4 wood + 300 ticks; creates a fresh-water point where it stands (G3)",
             ["BLD-051"] = "Collection shelter L1-L3 for clay; stands on wetland (stored as terrain Hills, which UN1 maps to Wetland); same numbers as the other five",
             ["BLD-052"] = "Collection shelter L1-L3 for sheep; stands on pasture; same numbers as the other five",
