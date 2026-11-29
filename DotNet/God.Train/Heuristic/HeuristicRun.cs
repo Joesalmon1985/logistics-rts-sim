@@ -60,6 +60,8 @@ namespace God.Train.Heuristic
         /// workshops completed by design, upgrades completed by design and level.</summary>
         public Dictionary<string, long> Made = new Dictionary<string, long>(), Used = new Dictionary<string, long>();
         public Dictionary<string, long> UsedHow = new Dictionary<string, long>();
+        /// <summary>E1: foraged lots by ware, consumed units by ware and reason (every ware), applied takes by target kind and ware.</summary>
+        public Dictionary<string, long> Foraged = new Dictionary<string, long>(), ConsumedBy = new Dictionary<string, long>(), Takes = new Dictionary<string, long>(), Relieved = new Dictionary<string, long>(), Applied = new Dictionary<string, long>(), MakeIntent = new Dictionary<string, long>();
         public Dictionary<string, int> Workshops = new Dictionary<string, int>(), Upgrades = new Dictionary<string, int>();
         public Dictionary<string, long> Stack = new Dictionary<string, long>();
         /// <summary>S3 demography: births, conceptions, deaths of infants (helpless) and of children born in the run, children born in the run who reached adulthood, alive by day (every 10 days), adults born in the run alive at the end, the gate.</summary>
@@ -196,6 +198,16 @@ namespace God.Train.Heuristic
                 events.Clear(); sim.DrainInto(events);
                 foreach (var e in events)
                 {
+                    // ---- E1: per-ware books of every ware (row status): foraged, consumed by reason, takes by ware and source, equipped ----
+                    if (e is ForageCollected fc0 && idset.Contains(fc0.Actor)) Inc(res.Foraged, fc0.Ware.ToString());
+                    else if (e is Consumed cs0 && cs0.Count > 0) Inc(res.ConsumedBy, cs0.Ware + " " + cs0.Reason, cs0.Count);
+                    else if (e is ControlApplied ta0 && ta0.Control == Prim.Take && idset.Contains(ta0.Actor)) { Inc(res.Takes, ta0.TargetKind + " " + (Ware)ta0.Ware); var tp0 = per[ta0.Actor]; tp0.Takes++; var tm0 = heur?.MindOf(ta0.Actor); if (tm0 != null) Inc(res.Takes, "by goal " + tm0.Goal + (tm0.Goal == HGoal.Make || tm0.Goal == HGoal.Upgrade || tm0.Goal == HGoal.House ? ":" + (tm0.Stack.Count > 0 ? tm0.Stack[tm0.Stack.Count - 1].Kind.ToString() : "none") : "") + " " + (Ware)ta0.Ware); }
+                    else if (e is ControlFailed tf0 && tf0.Control == Prim.Take && idset.Contains(tf0.Actor)) per[tf0.Actor].TakesRefused++;
+                    else if (e is NeedRelieved nr0 && idset.Contains(nr0.Actor)) Inc(res.Relieved, nr0.Channel.ToString());
+                    if (e is ControlApplied pa0 && idset.Contains(pa0.Actor)) Inc(res.Applied, pa0.Control.ToString());
+                    // E1: a furnishing occupied (the S2 case below never ran for persons of the run: an earlier case took the event)
+                    if (e is OccupancyChanged of0 && of0.Entered && of0.Fixture != 0 && idset.Contains(of0.Actor) && Resolver.LocateLot(s, of0.Fixture, out _, out var fw0)) Inc(res.UsedHow, fw0 + " occupied");
+                    if (e is Equipped eq0 && idset.Contains(eq0.Actor) && madeSet.Contains((Ware)eq0.Ware)) { Inc(res.Used, ((Ware)eq0.Ware).ToString()); Inc(res.UsedHow, (Ware)eq0.Ware + " worn"); var le = L(eq0.Actor); if (le != null) le.UsedMade++; }
                     switch (e)
                     {
                         // ---- S3: demography ----
@@ -324,6 +336,7 @@ namespace God.Train.Heuristic
                         var n = s.Population.Find(id);
                         if (n == null || !n.Alive) continue;
                         samples++; res.Samples++;
+                        { var gm = heur?.MindOf(id); if (gm != null && gm.Goal == HGoal.Make) Inc(res.MakeIntent, ((Ware)gm.GoalArg).ToString()); var eq = s.Unification.PersonOf(id); if (eq != null && eq.Equipped != 0) { var wl = n.Carry.FirstOrDefault(l => !l.Empty && l.Id == eq.Equipped); if (!wl.Empty) Inc(res.MakeIntent, "wearing " + wl.Ware); } } // E1: what persons intend to make, and wear (samples)
                         for (int c = 0; c < NeedChannels.Count; c++)
                         {
                             int v = Reading(s, n, id, (NeedChannel)c);
@@ -495,7 +508,7 @@ namespace God.Train.Heuristic
                 res.Family["care_feeds_planned"] = heur.CareFeeds; res.Family["company_steps"] = heur.CompanyChosen;
                 res.Family["housing_build_candidates"] = heur.HousingBuildCands; res.Family["nights_slept_outside"] = heur.SleptOutside; res.Family["roof_full_refusals"] = heur.RoofFull; // S5 Part A
                 res.Family["found_chosen"] = heur.FoundChosen; res.Family["found_walk_steps"] = heur.FoundSteps; res.Family["found_place_steps"] = heur.FoundBuilt; res.Family["found_settled"] = heur.FoundSettled; res.Family["found_abandoned"] = heur.FoundAbandoned; // S6
-                res.Stack["frames_pushed"] = heur.FramesPushed; res.Stack["frames_done"] = heur.FramesDone; res.Stack["frames_failed"] = heur.FramesFailed;
+                res.Stack["frames_pushed"] = heur.FramesPushed; res.Stack["frames_done"] = heur.FramesDone; res.Stack["frames_failed"] = heur.FramesFailed; res.Stack["benches_left_full"] = heur.BenchesLeftFull;
             }
             foreach (int id in ids)
             {
@@ -504,7 +517,7 @@ namespace God.Train.Heuristic
                 {
                     ["id"] = id, ["adult"] = adult[id], ["alive"] = s.Population.Find(id)?.Alive == true, ["died_day"] = p.DiedDay,
                     ["collected"] = p.Collected, ["deposited"] = p.Deposited, ["raw_types"] = p.Wares.Count, ["labour"] = p.Labour, ["placed"] = p.Placed,
-                    ["occupied"] = p.Occupied, ["uses"] = p.Uses, ["refused"] = p.Refused,
+                    ["occupied"] = p.Occupied, ["uses"] = p.Uses, ["refused"] = p.Refused, ["takes"] = p.Takes, ["takes_refused"] = p.TakesRefused,
                 };
                 if (mind != null)
                 {
@@ -635,7 +648,7 @@ namespace God.Train.Heuristic
             return false;
         }
 
-        private sealed class PersonStats { public long Collected, Deposited, Labour, Placed, Occupied, Uses, Refused; public int DiedDay = -1; public SortedSet<int> Wares = new SortedSet<int>(); }
+        private sealed class PersonStats { public long Collected, Deposited, Labour, Placed, Occupied, Uses, Refused, Takes, TakesRefused; public int DiedDay = -1; public SortedSet<int> Wares = new SortedSet<int>(); }
 
         /// <summary>S7 (P7, life histories): one person's life as the runner observed it (events and night samples; observer only).</summary>
         private sealed class LifeRec
@@ -769,6 +782,17 @@ namespace God.Train.Heuristic
             return 0;
         }
 
+        /// <summary>E1: per made ware, the seeds on which it was both made and used (autonomous demonstration, runner counters only).</summary>
+        /// <summary>E1: raw wares (collected or led); a recipe that hands one back (shearing returns the sheep) does not make it a made good.</summary>
+        private static readonly HashSet<string> RawNames = new HashSet<string>(new CatalogueMeans().RawWares.Select(w => w.ToString()));
+
+        public static SortedDictionary<string, int> MadeUsedSeeds(List<HRunResult> rs)
+        {
+            var d = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            foreach (var r in rs) foreach (var k in r.Made.Keys) if (!RawNames.Contains(k) && r.Made[k] > 0 && r.Used.TryGetValue(k, out long u) && u > 0) d[k] = (d.TryGetValue(k, out int q) ? q : 0) + 1;
+            return d;
+        }
+
         public static Dictionary<string, object> Summary(List<HRunResult> rs)
         {
             var d = new Dictionary<string, object>();
@@ -804,6 +828,8 @@ namespace God.Train.Heuristic
             d["persons_who_laboured"] = people.Count(p => Convert.ToInt64(p["labour"]) > 0);
             d["persons_who_occupied"] = people.Count(p => Convert.ToInt64(p["occupied"]) > 0);
             d["made"] = Merge(rs.Select(r => r.Made)); d["used"] = Merge(rs.Select(r => r.Used)); d["used_how"] = Merge(rs.Select(r => r.UsedHow));
+            d["foraged"] = Merge(rs.Select(r => r.Foraged)); d["consumed_by"] = Merge(rs.Select(r => r.ConsumedBy)); d["takes_by_target_ware"] = Merge(rs.Select(r => r.Takes)); d["relieved_by_channel"] = Merge(rs.Select(r => r.Relieved)); d["make_intent_samples"] = Merge(rs.Select(r => r.MakeIntent)); d["controls_applied"] = Merge(rs.Select(r => r.Applied));
+            d["e1_made_and_used_seeds"] = MadeUsedSeeds(rs); d["e1_distinct_made_used_per_seed"] = rs.Select(r => (long)r.Made.Keys.Count(k => !RawNames.Contains(k) && r.Made[k] > 0 && r.Used.TryGetValue(k, out long u) && u > 0)).ToList();
             d["workshops"] = Merge(rs.Select(r => r.Workshops.ToDictionary(k => k.Key, k => (long)k.Value))); d["upgrades"] = Merge(rs.Select(r => r.Upgrades.ToDictionary(k => k.Key, k => (long)k.Value)));
             d["stack"] = Merge(rs.Select(r => r.Stack));
             d["s2_gate"] = rs.Select(r => S2Gate(r)).ToList();

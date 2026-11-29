@@ -54,6 +54,7 @@ namespace God.Train
                     case "report": return ReportCmd(a, o, e);
                     case "trace": return TraceCmd(a, o, e);
                     case "heuristic": return God.Train.Heuristic.HeuristicRun.Command(a, o, e);
+                    case "row-status": return God.Train.Heuristic.RowStatus.Command(a, o, e);
                     default: e.WriteLine(Help); return Usage;
                 }
             }

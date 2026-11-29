@@ -102,6 +102,10 @@ namespace God.Sim.Unified
         public readonly List<Ware> Made = new List<Ware>();
         /// <summary>S3: per food ware, its row for USE on another person (feeding), by ware.</summary>
         public readonly Dictionary<int, InteractionDef> FeedRows = new Dictionary<int, InteractionDef>();
+        /// <summary>E1: goods used on oneself for a need (a Self row with the ware as its source: NeedRelief, Play, Treat), ware -> reliefs.</summary>
+        public readonly Dictionary<int, List<NeedMeans>> SelfUse = new Dictionary<int, List<NeedMeans>>();
+        /// <summary>E1: goods worn (a Self Equip row: A the need channel, B permille of its rise removed while worn), ware -> the means.</summary>
+        public readonly Dictionary<int, NeedMeans> Worn = new Dictionary<int, NeedMeans>();
 
         public CatalogueMeans()
         {
@@ -185,6 +189,26 @@ namespace God.Sim.Unified
                     if (o != null && o.Nutrition > 0 && r.Source == SourceReq.Ware && r.TargetKind == TargetKind.Npc) { FeedRows[(int)o.Ware] = r; break; }
                     if (o != null && o.Nutrition > 0 && r.Source == SourceReq.Ware)
                         ByNeed[(int)NeedChannel.Hunger].Add(new NeedMeans { Channel = NeedChannel.Hunger, Amount = o.Nutrition, Kind = TargetKind.Self, Cat = owner, Row = r, Source = (Ware)r.SourceArg });
+                    break;
+                case EffectKind.NeedRelief:
+                case EffectKind.Play:
+                case EffectKind.Treat:
+                {
+                    // E1: a good used on oneself for a need (its own ware as the source): a means of that need, and a good worth having
+                    if (o == null || r.TargetKind != TargetKind.Self || r.Source != SourceReq.Ware || r.SourceArg != (int)o.Ware) break;
+                    int ch = e0.Kind == EffectKind.Play ? (int)NeedChannel.Fun : e0.A;
+                    int amount = e0.Kind == EffectKind.Play ? e0.A : e0.B;
+                    if (ch < 0 || ch >= NeedChannels.Count || amount <= 0) break;
+                    var nm = new NeedMeans { Channel = (NeedChannel)ch, Amount = amount, Kind = TargetKind.Self, Cat = owner, Row = r, Source = o.Ware };
+                    ByNeed[ch].Add(nm);
+                    if (!SelfUse.TryGetValue((int)o.Ware, out var su)) SelfUse[(int)o.Ware] = su = new List<NeedMeans>();
+                    su.Add(nm);
+                    break;
+                }
+                case EffectKind.Equip:
+                    // E1: a worn good (A the channel it protects, B the permille of its rise removed)
+                    if (o != null && r.TargetKind == TargetKind.Self && e0.A >= 0 && e0.A < NeedChannels.Count && e0.B > 0)
+                        Worn[(int)o.Ware] = new NeedMeans { Channel = (NeedChannel)e0.A, Amount = e0.B, Kind = TargetKind.Self, Cat = owner, Row = r, Source = o.Ware };
                     break;
                 case EffectKind.Occupy:
                     foreach (var e in r.Effects)

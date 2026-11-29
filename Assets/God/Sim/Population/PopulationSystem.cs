@@ -328,7 +328,12 @@ namespace God.Sim.Population
             int exposureLoss = u1 != null && u1.NightColdOpenPerDay > 0 ? u1.ExposureLossPerDay : tu.ExposureLossPerDay;
             if (covered) inHut = true;
             if (inHut) Add(npc, Drive.Cold, -PerTick(tu.ColdHutFallPerDay, tpd));
-            else if (night) Add(npc, Drive.Cold, PerTick(coldNight, tpd));
+            else if (night)
+            {
+                // E1 (D17.1): a worn good that protects warmth (an Equip row) slows the night cold in the open; unified worlds only
+                int worn = u1 != null && u1.NightColdOpenPerDay > 0 ? Unified.EquipHandler.WornPermille(s, npc, Unified.NeedChannel.Warmth) : 0;
+                Add(npc, Drive.Cold, PerTick(worn > 0 ? coldNight * (1000 - worn) / 1000 : coldNight, tpd));
+            }
             else Add(npc, Drive.Cold, -PerTick(tu.ColdDayFallPerDay, tpd));
             Add(npc, Drive.Fear, -PerTick(tu.FearFallPerDay, tpd));
             // pain: the injury, or a decaying extra (a toxic meal), whichever is higher

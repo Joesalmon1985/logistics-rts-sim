@@ -55,7 +55,8 @@ namespace God.Sim.Unified
         private readonly Ware[] _carryWare = new Ware[ObsSchema.CarrySlots];
         private readonly int[] _carryCount = new int[ObsSchema.CarrySlots];
         private static readonly int ONeeds = ObsSchema.OffsetOf("needs"), OEnt = ObsSchema.OffsetOf("entities"), OCarry = ObsSchema.OffsetOf("carry"),
-            OCells = ObsSchema.OffsetOf("cells"), OLast = ObsSchema.OffsetOf("last_result"), OOcc = ObsSchema.OffsetOf("occupying"), OHealth = ObsSchema.OffsetOf("health");
+            OCells = ObsSchema.OffsetOf("cells"), OLast = ObsSchema.OffsetOf("last_result"), OOcc = ObsSchema.OffsetOf("occupying"), OHealth = ObsSchema.OffsetOf("health"),
+            OEquipped = ObsSchema.OffsetOf("equipped");
 
         public override PrimitiveControl Decide(in Percept p, short[] obs, ref BrainState b, in ActMask m, ref Rng rng)
         {
@@ -571,7 +572,12 @@ namespace God.Sim.Unified
                         if (PlanWare(w, 1, out var s) && (!ok || s.Cost < best.Cost)) { ok = true; best = s; }
                     step = best; return ok;
                 }
-                case HGoal.Build: return PlanBuild((ushort)arg, -1, 0, out step);
+                case HGoal.Build:
+                    // E1: a design whose material only a recipe makes (planks) is built through the goal stack, which plans the recipe
+                    // (S5 found the one-step build planner cannot); a stack already begun for it continues there
+                    if (_m.StackGoal == HGoal.Build && _m.StackArg == arg && _m.Stack.Count > 0) return PlanStack(goal, arg, out step);
+                    if (PlanBuild((ushort)arg, -1, 0, out step)) return true;
+                    return NeedsMadeMaterial((ushort)arg) && PlanStack(goal, arg, out step);
                 case HGoal.Collect:
                 {
                     var w = (Ware)arg;
@@ -589,6 +595,20 @@ namespace God.Sim.Unified
                 case HGoal.Accompany: case HGoal.Care: return PlanFamily(goal, arg, out step);
                 case HGoal.Tell: case HGoal.Visit: case HGoal.Trade: case HGoal.Fulfil: case HGoal.Share: return PlanSocial(goal, arg, out step);
                 case HGoal.Dispute: case HGoal.Defend: return PlanConflict(goal, arg, out step);
+            }
+            return false;
+        }
+
+        /// <summary>E1: a level-1 material of the design has no producer but a recipe (the one-step planner cannot obtain it).</summary>
+        private bool NeedsMadeMaterial(ushort design)
+        {
+            var d = Means.Design(design);
+            if (d == null) return false;
+            foreach (var q in d.Materials)
+            {
+                bool made = false, other = false;
+                foreach (var pr in Means.Producers(q.Ware)) { if (pr.Effect == EffectKind.RecipeWork) made = true; else other = true; }
+                if (made && !other) return true;
             }
             return false;
         }
@@ -626,7 +646,7 @@ namespace God.Sim.Unified
                 if (nm.Kind == TargetKind.Self)
                 {
                     int slot = CarrySlotOf(nm.Source);
-                    if (slot >= 0) s = new HPlanStep { Kind = HStep.UseSelf, Row = nm.Row, Source = nm.Source, Effect = EffectKind.Eat, Cost = nm.Row.Ticks, Depth = depth, Why = "eat " + nm.Source };
+                    if (slot >= 0) s = new HPlanStep { Kind = HStep.UseSelf, Row = nm.Row, Source = nm.Source, Effect = nm.Row.Effects[0].Kind, Cost = nm.Row.Ticks, Depth = depth, Why = "use " + nm.Source + " for " + ch };
                     else if (depth >= MaxDepth || !PlanWare(nm.Source, depth + 1, out s)) continue;
                     if (Better(gain, s.Cost, ref bestScore)) { step = s; found = true; }
                     continue;

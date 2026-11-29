@@ -19,6 +19,8 @@ namespace God.Sim.Unified
         static partial void RegisterUN8a(EffectRegistrar r)
         {
             r.Register(EffectKind.Strike, new StrikeHandler());
+            r.Register(EffectKind.Equip, new EquipHandler());   // E1 (D17.1, D17.4): worn goods
+            r.Register(EffectKind.Treat, new TreatHandler());   // E1: medicine heals injury and pain
         }
     }
 
@@ -76,6 +78,8 @@ namespace God.Sim.Unified
         public static void Hit(GodState s, EventBuffer ev, Npc actor, Npc t, int attack, short ware, ControlOrigin origin)
         {
             var tu = s.Tuning.Unification.UN8;
+            int def = EquipHandler.WornDefence(s, t); // E1: worn armour takes its defence off the attack (at least 1 lands)
+            if (def > 0) attack = Math.Max(1, attack - def);
             int dmg = (int)Math.Min(1000000L, (long)attack * tu.DamagePerAttack);
             bool handled = false;
             Divinity.DivinityHooks.Damage(s, ev, t, ref dmg, DamageCause.Violence, actor.Id, 0, ref handled);

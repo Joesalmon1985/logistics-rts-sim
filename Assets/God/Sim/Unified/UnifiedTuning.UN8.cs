@@ -16,5 +16,7 @@ namespace God.Sim.Unified
         public int PerceiveKin = 1;
         /// <summary>S5: how long (ticks) others in view see whom a person struck (the act is visible while it is fresh).</summary>
         public int SeenStrikeTicks = 90;
+        /// <summary>E1: injury (micro) one treatment step heals (a Treat row's C steps; herbs 1 = 100,000 of 1,000,000).</summary>
+        public int TreatInjuryStep = 100000;
     }
 }
