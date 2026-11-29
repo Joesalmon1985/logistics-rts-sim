@@ -11,7 +11,7 @@ namespace God.Sim.Unified
     /// labour and every material are present the materials are consumed <c>Built</c> and <see cref="Buildings.Create"/> makes the
     /// building at once. Anyone may work any site; the founder and contributors are provenance, never title. There is no build
     /// order, no shelter goal and no "best site": what, where and when is the brain's choice.
-    /// <para>Not in slice 2 (UN4-b): upgrade sites (L2/L3), damage and destruction, stale-site decay.</para>
+    /// <para>S2: upgrade sites (L2/L3) on a standing building. Not yet (UN4-b): damage and destruction, stale-site decay.</para>
     /// </summary>
     public static class Sites
     {
@@ -94,6 +94,45 @@ namespace God.Sim.Unified
             return x;
         }
 
+        /// <summary>
+        /// S2 (UN4-b upgrades, L1 to L2 and on): <c>USE</c> of a design's level-k PlaceSite row on a finished building of that design at
+        /// level k-1 opens an upgrade site on the building's node (<see cref="ConstructionSite.UpgradeOf"/>); the building keeps
+        /// operating. Refusals are physical: no such building or another design (<c>Invalid</c>/<c>NoInteraction</c>), ruined
+        /// (<c>Blocked</c>), not at the level below (<c>BadSite</c>), an upgrade already begun there (<c>Occupied</c>), out of reach.
+        /// </summary>
+        public static MotorStatus UpgradeStatus(GodState s, int actor, ushort design, int level, int building)
+        {
+            var u = s.Unification;
+            var b = Buildings.ById(u, building);
+            if (b == null) return MotorStatus.Invalid;
+            if (b.Cat != design) return MotorStatus.NoInteraction;
+            var def = u.Book.Building(design);
+            if (def == null || level > def.Levels.Count) return MotorStatus.NoInteraction;
+            if (!Buildings.Operational(s, b)) return MotorStatus.Blocked;
+            if (b.Level != level - 1) return MotorStatus.BadSite;
+            foreach (var x in u.Sites) if (x.UpgradeOf == b.Id) return MotorStatus.Occupied;
+            var npc = s.Population.Find(actor);
+            if (npc == null || !npc.Alive) return MotorStatus.Dead;
+            if (s.Territory.Grid.Distance(npc.Node, b.Node) > Reach.Touch) return MotorStatus.OutOfReach;
+            return MotorStatus.Accepted;
+        }
+
+        /// <summary>An upgrade site on <paramref name="b"/>'s node for <paramref name="level"/> (after <see cref="UpgradeStatus"/>).</summary>
+        public static ConstructionSite PlaceUpgrade(GodState s, EventBuffer ev, int actor, Building b, byte level, ControlOrigin origin)
+        {
+            var u = s.Unification;
+            var lv = u.Book.Building(b.Cat).Levels[level - 1];
+            var x = new ConstructionSite
+            {
+                Id = u.NextSiteId++, Design = b.Cat, Level = level, Node = b.Node, Facing = b.Facing, UpgradeOf = b.Id,
+                Bin = Goods.NewBin(s, BinKind.Site, Owner.None, b.Node, 0), LabourNeed = lv.Labour, Founder = actor, Placed = s.Tick, LastWork = s.Tick,
+            };
+            u.Sites.Add(x);
+            u.Index.Reset();
+            ev?.Add(new SitePlaced { Site = x.Id, Design = b.Cat, Level = level, Node = b.Node, Facing = b.Facing, Founder = actor, Origin = origin });
+            return x;
+        }
+
         /// <summary>Units of <paramref name="w"/> the site still needs (requirement minus what its bin holds).</summary>
         public static int Needed(GodState s, ConstructionSite x, Ware w)
         {
@@ -155,7 +194,14 @@ namespace God.Sim.Unified
             var u = s.Unification;
             if (Buildings.Units(s, x.Bin) == 0) Goods.RemoveBin(s, x.Bin);
             u.Sites.Remove(x);
-            var b = Buildings.Create(s, ev, x.Design, x.Level, x.Node, x.Facing, x.Founder, x.Contributors, s.Tick);
+            Building b;
+            if (x.UpgradeOf != 0 && (b = Buildings.ById(u, x.UpgradeOf)) != null)
+            {
+                // S2: an upgrade raises the standing building's level (its stores, places and fixture slots grow at once)
+                Buildings.SetLevel(s, b, x.Level);
+                for (int i = 0; i < x.Contributors.Count && b.Contributors.Count < ConstructionSite.MaxContributors; i++) b.Contributors.Add(x.Contributors[i]);
+            }
+            else b = Buildings.Create(s, ev, x.Design, x.Level, x.Node, x.Facing, x.Founder, x.Contributors, s.Tick);
             u.Index.Reset();
             ev?.Add(new SiteCompleted { Building = b.Id, Site = x.Id, Design = x.Design, Level = x.Level, Node = x.Node, Founder = x.Founder, Contributors = x.Contributors.Count, Origin = origin });
             return true;
@@ -169,8 +215,9 @@ namespace God.Sim.Unified
         {
             var npc = s.Population.Find(c.Actor);
             if (npc == null || !npc.Alive) return MotorStatus.Dead;
-            if (c.Effect.B != 1 || c.Target.Kind != TargetKind.Placement) return MotorStatus.Disabled;
             ushort design = (ushort)c.Effect.A;
+            if (c.Effect.B >= 2 && c.Target.Kind == TargetKind.Building) return Sites.UpgradeStatus(s, c.Actor, design, c.Effect.B, c.Target.Id);
+            if (c.Effect.B != 1 || c.Target.Kind != TargetKind.Placement) return MotorStatus.Disabled;
             if (c.Control.Design != 0 && c.Control.Design != design) return MotorStatus.NoInteraction;
             return Sites.Legal(s, c.Actor, design, c.Target.Id);
         }
@@ -185,6 +232,7 @@ namespace God.Sim.Unified
                 ev?.Add(new SitePlaceFailed { Actor = c.Actor, Design = (ushort)c.Effect.A, Node = c.Target.Id, Reason = st, Origin = c.Origin });
                 return st;
             }
+            if (c.Effect.B >= 2) { Sites.PlaceUpgrade(s, ev, c.Actor, Buildings.ById(s.Unification, c.Target.Id), (byte)c.Effect.B, c.Origin); return MotorStatus.Accepted; }
             var u = s.Unification.PersonOf(c.Actor);
             byte facing = u != null ? u.Facing : (byte)0;
             Sites.Place(s, ev, c.Actor, (ushort)c.Effect.A, c.Target.Id, facing, c.Origin);

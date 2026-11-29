@@ -15,5 +15,9 @@ namespace God.Sim.Unified
         /// for everyone born or founded there; the lifespan phenotype (0-1000) and jitter still add. 6500 + ~500 lets a founder of
         /// 1000-1050 live about 6 sim years = 60 sim days at 10 days per year. 0 keeps the legacy base. Life speed is unchanged.</summary>
         public int MaxAgeBaseMilli = 6500;
+        // ---- S2 (lead default): the settlement area of the InSettlement placement rule (Settlement.Inside) ----
+        /// <summary>A node is in a settlement area when this many completed buildings stand within <see cref="SettlementRadius"/> nodes of it
+        /// (or one with at least <see cref="SettlementHallSpots"/> sleeping places). Radius 0 disables the area (no InSettlement site is legal).</summary>
+        public int SettlementRadius = 4, SettlementMinBuildings = 2, SettlementHallSpots = 8;
     }
 }

@@ -158,19 +158,21 @@ namespace God.Runner.Tests
             var f = Setup(out var a, out _, out _, out int node);
             Assert.AreEqual(MotorStatus.Accepted, Use(f, a, Placement(node), design: Woodcutter));
             var x = f.U.Sites.Single();
-            // the level-2 row of the same design (10 logs, 300 ticks) on this site: the material path of an upgrade
+            // the level-2 row of the same design (S2: 4 logs + 6 planks, 300 ticks) on this site: the material path of an upgrade
             x.Level = 2; x.LabourNeed = 300;
             var site = T(TargetKind.Site, x.Id);
             for (int trip = 0; trip < 4; trip++)
             {
                 int lot = Give(f, a, Ware.Log, 3);
                 Assert.AreEqual(MotorStatus.Accepted, Use(f, a, site, src: lot), "trip " + trip);
-                Assert.LessOrEqual(BinCount(f, x.Bin, Ware.Log), 10, "never above the requirement");
+                Assert.LessOrEqual(BinCount(f, x.Bin, Ware.Log), 4, "never above the requirement");
                 if (CarryCount(a, Ware.Log) > 0) break;
             }
-            Assert.AreEqual(10, BinCount(f, x.Bin, Ware.Log));
+            Assert.AreEqual(4, BinCount(f, x.Bin, Ware.Log));
             Assert.AreEqual(2, CarryCount(a, Ware.Log), "the surplus stays carried");
             Assert.AreEqual(MotorStatus.Full, f.Submit(f.C(Prim.Use, a, site, CarryLot(a, Ware.Log))), "nothing more is needed");
+            for (int trip = 0; trip < 3; trip++) Assert.AreEqual(MotorStatus.Accepted, Use(f, a, site, src: Give(f, a, Ware.Plank, 2)), "plank trip " + trip);
+            Assert.AreEqual(6, BinCount(f, x.Bin, Ware.Plank));
             Assert.AreEqual(0, f.Of<Consumed>().Count(c => c.Reason == ConsumeReason.Built), "nothing consumed before completion");
             for (int i = 0; i < 10; i++) Assert.AreEqual(MotorStatus.Accepted, Use(f, a, site));
             Assert.AreEqual(0, f.U.Sites.Count);

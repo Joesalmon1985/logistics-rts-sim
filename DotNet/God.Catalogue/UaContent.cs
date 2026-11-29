@@ -77,7 +77,9 @@ namespace God.Catalogue
                 I("treat-self", "Self", null, 3, "Ware", "Herbs", 0, 60, E("Treat", "Pain", 500, 1)));
             // processed inputs (recipe inputs only)
             d["OBJ-063"] = O("Plank", 3, 0, "input");
-            d["OBJ-084"] = O("Bedding", 2, 0, "input");
+            // S2 (lead default, owner decision): bedding is also a furnishing (a hay bed laid in a shelter): as the sleeping mat, Energy 200, Comfort 100
+            var bedding = Seat("OBJ-084", "Bedding", 2, 1, 200, 100); bedding.Role = "furnishing";
+            d["OBJ-084"] = bedding;
             // tools: speed multipliers (permille of the base duration) and strike-capable objects (E, G4, G13)
             var hammer = O("StoneHammer", 3, 0, "tool", I("strike", "Npc", null, 3, "Ware", "StoneHammer", 1, 12, E("Strike", 2, 100)));
             hammer.StrikeAttack = 2; hammer.ToolMultipliers.Add(new ToolMulData { Effect = "Labour", Permille = 700 });
@@ -137,12 +139,13 @@ namespace God.Catalogue
             b.Capabilities.AddRange(new[] { "Storage", "Sleep", "Fixtures", "Collect", "Shelter" });
             // D9.4 b: L1 labour only 600 ticks, storage 10, 4 sleeping spots (P1 / R90.5; was 2); L2 10 wood + 300 ticks, 30, 4; L3 20 wood + 10 stone + 600 ticks, 60, 6
             b.Levels.Add(L(1, 600, 10, 4, 0, ware, 2));
-            b.Levels.Add(L(2, 300, 30, 4, 2, ware, 2, Q("Log", 10)));
+            // S2 (lead default, owner decision): L2 takes 4 logs and 6 planks (was 10 logs): planks are a construction material
+            b.Levels.Add(L(2, 300, 30, 4, 2, ware, 2, Q("Log", 4), Q("Plank", 6)));
             b.Levels.Add(L(3, 600, 60, 6, 4, ware, 2, Q("Log", 20), Q("Stone", 10)));
             b.Interactions.Add(I("deposit", "Building", cat, 1, "Any", null, 1, 10, E("Deposit", 0, 0)));
             b.Interactions.Add(I("install", "Building", cat, 2, "Any", null, 1, 10, E("Install", 0)));
             b.Interactions.Add(I("occupy", "Building", cat, 1, "EmptyHand", null, 1, 100, E("Occupy", 0), E("NeedRelief", "Energy", 120), E("NeedRelief", "Warmth", 40), E("NeedRelief", "Comfort", 30)));
-            Construction(b, cat, new[] { "Log", "Stone" }, true);
+            Construction(b, cat, new[] { "Log", "Stone", "Plank" }, true);
             return b;
         }
 
@@ -213,7 +216,7 @@ namespace God.Catalogue
             carp.Recipes.Add(R(1103, "Cradle", 150, new[] { Q("Log", 2), Q("Bedding", 1) }, Q("Cradle", 1)));
             carp.Recipes.Add(R(1136, "Latrine", 180, new[] { Q("Log", 2), Q("Clay", 1) }, Q("Latrine", 1)));
             carp.Recipes.Add(R(1068, "Stone hammer", 120, new[] { Q("Log", 1), Q("Stone", 1) }, Q("StoneHammer", 1)));
-            carp.Recipes.Add(R(1069, "Stone axe", 120, new[] { Q("Log", 1), Q("Stone", 1) }, Q("Axe", 1)));
+            carp.Recipes.Add(R(1069, "Stone axe", 120, new[] { Q("Log", 1), Q("Stone", 2) }, Q("Axe", 1))); // S2 (lead default): 2 stone (was 1), so its inputs differ from the hammer's (the laid-out inputs select the recipe)
             d["BLD-055"] = carp;
             return d;
         }

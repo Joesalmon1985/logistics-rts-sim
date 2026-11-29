@@ -317,7 +317,7 @@ namespace God.Runner.Tests
                 if (row.Source == SourceReq.Tool) { var tool = Cat.Object((ushort)row.SourceArg); Assert.IsNotNull(tool, who); Assert.IsTrue(tool.ToolMultiplier.Count > 0 || tool.StrikeAttack > 0, who); }
                 if (row.TargetCat != 0) Assert.IsTrue(CatId.IsObject(row.TargetCat) || CatId.IsBuilding(row.TargetCat), who);
             }
-            Assert.AreEqual(131, rows);
+            Assert.AreEqual(139, rows); // S2: +2 bedding fixture rows, +6 contribute-plank rows
             // slots are distinct per (target, source) in the generated tables too
             foreach (var g in all.GroupBy(x => (x.row.TargetKind, x.row.TargetCat)))
             {
@@ -358,7 +358,7 @@ namespace God.Runner.Tests
                 var b = Cat.Building((ushort)id);
                 Assert.AreEqual(3, b.Levels.Count, id.ToString());
                 Assert.AreEqual(600, b.Levels[0].Labour); Assert.AreEqual(0, b.Levels[0].Materials.Count);
-                Assert.AreEqual(300, b.Levels[1].Labour); Assert.AreEqual(1, b.Levels[1].Materials.Count); Assert.AreEqual(Ware.Log, b.Levels[1].Materials[0].Ware); Assert.AreEqual(10, b.Levels[1].Materials[0].Count);
+                Assert.AreEqual(300, b.Levels[1].Labour); Assert.AreEqual(2, b.Levels[1].Materials.Count); Assert.AreEqual(Ware.Log, b.Levels[1].Materials[0].Ware); Assert.AreEqual(4, b.Levels[1].Materials[0].Count); Assert.AreEqual(Ware.Plank, b.Levels[1].Materials[1].Ware); Assert.AreEqual(6, b.Levels[1].Materials[1].Count); // S2: 4 logs + 6 planks (was 10 logs)
                 Assert.AreEqual(600, b.Levels[2].Labour); Assert.AreEqual(2, b.Levels[2].Materials.Count);
                 Assert.AreEqual(Ware.Log, b.Levels[2].Materials[0].Ware); Assert.AreEqual(20, b.Levels[2].Materials[0].Count); Assert.AreEqual(Ware.Stone, b.Levels[2].Materials[1].Ware); Assert.AreEqual(10, b.Levels[2].Materials[1].Count);
                 CollectionAssert.AreEqual(new[] { 10, 30, 60 }, b.Levels.Select(l => l.Storage).ToArray());

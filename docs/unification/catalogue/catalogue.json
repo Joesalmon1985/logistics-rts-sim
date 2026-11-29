@@ -3291,10 +3291,51 @@
         "nutrition": 0,
         "strikeAttack": 0,
         "defence": 0,
-        "role": "input",
+        "role": "furnishing",
         "endowmentOnly": false,
         "toolMultipliers": [],
-        "interactions": []
+        "interactions": [
+          {
+            "name": "occupy",
+            "target": "Fixture",
+            "targetCat": "OBJ-084",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 100,
+            "effects": [
+              {
+                "kind": "Occupy",
+                "a": 1
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Energy",
+                "b": 200
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Comfort",
+                "b": 100
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-084",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
       },
       "workbook": {
         "type": "Material",
@@ -5226,7 +5267,11 @@
             "materials": [
               {
                 "ware": "Log",
-                "count": 10
+                "count": 4
+              },
+              {
+                "ware": "Plank",
+                "count": 6
               }
             ],
             "storage": 30,
@@ -5395,6 +5440,23 @@
               {
                 "kind": "Contribute",
                 "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-plank",
+            "target": "Site",
+            "targetCat": "BLD-002",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Plank",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Plank",
                 "b": 0
               }
             ]
@@ -5536,7 +5598,11 @@
             "materials": [
               {
                 "ware": "Log",
-                "count": 10
+                "count": 4
+              },
+              {
+                "ware": "Plank",
+                "count": 6
               }
             ],
             "storage": 30,
@@ -5705,6 +5771,23 @@
               {
                 "kind": "Contribute",
                 "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-plank",
+            "target": "Site",
+            "targetCat": "BLD-005",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Plank",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Plank",
                 "b": 0
               }
             ]
@@ -5802,7 +5885,11 @@
             "materials": [
               {
                 "ware": "Log",
-                "count": 10
+                "count": 4
+              },
+              {
+                "ware": "Plank",
+                "count": 6
               }
             ],
             "storage": 30,
@@ -5971,6 +6058,23 @@
               {
                 "kind": "Contribute",
                 "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-plank",
+            "target": "Site",
+            "targetCat": "BLD-006",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Plank",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Plank",
                 "b": 0
               }
             ]
@@ -7154,7 +7258,11 @@
             "materials": [
               {
                 "ware": "Log",
-                "count": 10
+                "count": 4
+              },
+              {
+                "ware": "Plank",
+                "count": 6
               }
             ],
             "storage": 30,
@@ -7323,6 +7431,23 @@
               {
                 "kind": "Contribute",
                 "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-plank",
+            "target": "Site",
+            "targetCat": "BLD-051",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Plank",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Plank",
                 "b": 0
               }
             ]
@@ -7420,7 +7545,11 @@
             "materials": [
               {
                 "ware": "Log",
-                "count": 10
+                "count": 4
+              },
+              {
+                "ware": "Plank",
+                "count": 6
               }
             ],
             "storage": 30,
@@ -7589,6 +7718,23 @@
               {
                 "kind": "Contribute",
                 "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-plank",
+            "target": "Site",
+            "targetCat": "BLD-052",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Plank",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Plank",
                 "b": 0
               }
             ]
@@ -7686,7 +7832,11 @@
             "materials": [
               {
                 "ware": "Log",
-                "count": 10
+                "count": 4
+              },
+              {
+                "ware": "Plank",
+                "count": 6
               }
             ],
             "storage": 30,
@@ -7855,6 +8005,23 @@
               {
                 "kind": "Contribute",
                 "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-plank",
+            "target": "Site",
+            "targetCat": "BLD-053",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Plank",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Plank",
                 "b": 0
               }
             ]
@@ -8475,7 +8642,7 @@
               },
               {
                 "ware": "Stone",
-                "count": 1
+                "count": 2
               }
             ],
             "outputs": [

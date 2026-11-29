@@ -91,27 +91,25 @@ namespace God.Sim.Unified
                     var b = s.Unification.BuildingById(c.Target.Id);
                     if (b == null) return MotorStatus.Invalid;
                     if (!Buildings.Operational(s, b)) return MotorStatus.Blocked; // UN3b hunk (flagged): a ruined building's stores are Blocked
-                    foreach (int binId in new BinPair(b.WorkOut, b.Storage))
+                    // S2: then the workstation's laid-out inputs (a person may take back what lies on the bench)
+                    for (int bi = 0; bi < 3; bi++)
                     {
+                        int binId = bi == 0 ? b.WorkOut : bi == 1 ? b.Storage : b.WorkIn;
                         var bin = binId != 0 ? Goods.BinById(p, binId) : null;
                         if (bin == null) continue;
                         foreach (var l in bin.Lots)
-                            if (!l.Empty) { t.From = Holder.Bin(bin.Id); t.Lot = l.Id; t.Ware = l.Ware; t.Why = MoveReason.Withdraw; return Count(in c, l.Count, ref t); }
+                            if (!l.Empty)
+                            {
+                                t.From = Holder.Bin(bin.Id); t.Lot = l.Id; t.Ware = l.Ware; t.Why = MoveReason.Withdraw;
+                                // S2: from a store, a count above the lot's takes the whole lot (the taker cannot see how much lies there)
+                                t.Count = c.Quantity > 0 && c.Quantity < l.Count ? c.Quantity : l.Count;
+                                return MotorStatus.Accepted;
+                            }
                     }
                     return MotorStatus.NotEnough;
                 }
                 default: return MotorStatus.Invalid;
             }
-        }
-
-        /// <summary>Two bin ids in order without allocating (workstation output, then storage).</summary>
-        private struct BinPair
-        {
-            private readonly int _a, _b; private int _i;
-            public BinPair(int a, int b) { _a = a; _b = b; _i = -1; }
-            public BinPair GetEnumerator() => this;
-            public int Current => _i == 0 ? _a : _b;
-            public bool MoveNext() => ++_i < 2;
         }
 
         private static MotorStatus FromPerson(GodState s, Npc npc, Npc holder, int lot, in PrimitiveControl c, ref TakeFrom t)

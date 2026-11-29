@@ -188,6 +188,12 @@ namespace God.Sim.Unified
                     new ToolMul[] {  },
                     new InteractionDef[]
                     {
+                        new InteractionDef(TargetKind.Fixture, 1084, 1, SourceReq.EmptyHand, 0, 1, 100,
+                            new EffectDef(EffectKind.Occupy, (short)1, (short)0, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)1, (short)200, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)100, (short)0)),
+                        new InteractionDef(TargetKind.Fixture, 1084, 2, SourceReq.EmptyHand, 0, 1, 15,
+                            new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0))
                     }),
                 // OBJ-092 Bed
                 new ObjectDef(1092, Ware.Bed, true, 12, 0, 0, 0,

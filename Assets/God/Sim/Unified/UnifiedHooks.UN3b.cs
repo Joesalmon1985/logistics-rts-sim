@@ -43,10 +43,18 @@ namespace God.Sim.Unified
         static partial void OnInteractionCompletedUN3b(GodState s, EventBuffer ev, in EffectCall c, MotorStatus result)
         {
             if (c.Target.Kind == TargetKind.Building) Workstations.Ended(s.Unification, c.Target.Id, c.Actor);
-            ev?.Add(new InteractionCompleted
+            if (ev == null) return;
+            var tool = Ware.None;
+            if (c.Row != null && c.Row.Source == SourceReq.Tool && c.SourceLot != 0)
+            {
+                var npc = s.Population.Find(c.Actor);
+                if (npc != null && PhysFx.Carried(npc, c.SourceLot, out var tl)) tool = tl.Ware;
+            }
+            ev.Add(new InteractionCompleted
             {
                 Actor = c.Actor, Control = c.Control.Control, TargetKind = c.Target.Kind, Target = c.Target.Id, Slot = c.Control.Slot,
                 Effects = (byte)(c.Row != null ? c.Row.Effects.Count : 0), Status = result, Origin = c.Origin,
+                Effect = c.Row != null && c.Row.Effects.Count > 0 ? c.Row.Effects[0].Kind : EffectKind.None, Tool = tool,
             });
         }
 

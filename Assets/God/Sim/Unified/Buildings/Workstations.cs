@@ -28,7 +28,31 @@ namespace God.Sim.Unified
                 if (effectA != 0) { if (r.Id == (ushort)effectA) return r; continue; }
                 if (design != 0 && (r.Id == design || r.Id % 10000 == design)) return r;
             }
-            return effectA == 0 && design == 0 && def.Recipes.Count == 1 ? def.Recipes[0] : null;
+            if (effectA != 0 || design != 0) return null;
+            if (def.Recipes.Count == 1) return def.Recipes[0];
+            return ByInputs(s, b, def);
+        }
+
+        /// <summary>
+        /// S2 (lead default): at a station of several recipes, a work USE that names none makes what the laid-out inputs make: the
+        /// recipe whose inputs equal the input bin's contents exactly (every ware and count); several such (the same inputs): the first
+        /// in catalogue order. Physics, not knowledge: what lies on the bench decides the product. Null when nothing matches.
+        /// </summary>
+        public static RecipeDef ByInputs(GodState s, Building b, BuildingDef def)
+        {
+            int bin = InputBin(b);
+            var x = bin != 0 ? Goods.BinById(s.Population, bin) : null;
+            if (x == null) return null;
+            int total = 0;
+            foreach (var l in x.Lots) if (!l.Empty) total += l.Count;
+            if (total == 0) return null;
+            foreach (var r in def.Recipes)
+            {
+                int need = 0; bool ok = true;
+                foreach (var q in r.Inputs) { need += q.Count; if (CountIn(s, bin, q.Ware) != q.Count) { ok = false; break; } }
+                if (ok && need == total) return r;
+            }
+            return null;
         }
 
         /// <summary>Units of a ware in a bin.</summary>
