@@ -75,7 +75,9 @@ namespace God.Sim.Unified
             PerceivePeople(p.Tick); // S3
             var choice = InfantBody(in m) ? InfantChoice(in m, p.Tick) : Choose(in m, ref rng); // S3: an infant's body only waits, sleeps or cries
             LastChoice = choice;
-            return Body != null ? Body.Decode(State, in p, in choice) : new PrimitiveControl { Control = (Prim)choice.Control, Actor = p.Actor };
+            var ctl = Body != null ? Body.Decode(State, in p, in choice) : new PrimitiveControl { Control = (Prim)choice.Control, Actor = p.Actor };
+            PatchGesture(ref ctl); // S4: a gesture names its referents directly (a remote place, a design, a carried lot)
+            return ctl;
         }
 
         // ================================================================ sensing (own percept only)
@@ -178,6 +180,7 @@ namespace God.Sim.Unified
             }
             JudgeCombat(st);
             JudgeFrames(st, tick);
+            JudgeSocial(st, tick); // S4
             m.LastControl = Prim.None;
         }
 
@@ -357,6 +360,8 @@ namespace God.Sim.Unified
             AddMake(opportunity, tick);
             // ---- S3: company and care (sociability, nurturing, kinship) ----
             AddFamily(opportunity, tick);
+            // ---- S4: telling, told places, exchange, promises, sharing ----
+            AddSocial(opportunity, tick);
             // ---- persistence: the current intention keeps a patience bonus ----
             for (int i = 0; i < _cands.Count; i++)
             {
@@ -478,7 +483,7 @@ namespace God.Sim.Unified
         {
             int cls = CatalogueMeans.ClassOfWare(w);
             foreach (var x in _m.Memory) if (x.Kind == TargetKind.RawNode && x.Class == cls) return true;
-            return false;
+            return ToldRaw(w); // S4: a source it was told of counts as known (it goes to see it)
         }
 
         private bool CollectableKnown(Ware w)
@@ -569,6 +574,7 @@ namespace God.Sim.Unified
                 case HGoal.Strike: case HGoal.TakeStore: case HGoal.TakeCarry: case HGoal.Retreat: return PlanCombat(goal, arg, out step);
                 case HGoal.Make: case HGoal.Upgrade: return PlanStack(goal, arg, out step);
                 case HGoal.Accompany: case HGoal.Care: return PlanFamily(goal, arg, out step);
+                case HGoal.Tell: case HGoal.Visit: case HGoal.Trade: case HGoal.Fulfil: case HGoal.Share: return PlanSocial(goal, arg, out step);
             }
             return false;
         }
@@ -621,6 +627,13 @@ namespace God.Sim.Unified
                 {
                     // a building that would relieve it: building one is an investment (scored as Build), not an urgent relief
                     continue;
+                }
+                else if (ToldFor(nm.Cat) is int tf && tf >= 0)
+                {
+                    // S4: a place it was told of: go and see it
+                    var tp = _m.Told[tf];
+                    s = new HPlanStep { Kind = HStep.Explore, Node = tp.Node, Cost = _g.Distance(_p.Node, tp.Node) * 7 + 60, Depth = depth, Why = "go to a told place for " + ch };
+                    if (Better(gain / 2, s.Cost, ref bestScore)) { step = s; found = true; }
                 }
                 else
                 {
@@ -708,6 +721,11 @@ namespace God.Sim.Unified
                     {
                         int c = _g.Distance(_p.Node, _m.Memory[k].Node) * 7 + pr.Row.Ticks;
                         if (c < bestCost) { step = UseOf(k, pr.Row, Ware.None, c, depth, "forage " + w); bestCost = c; found = true; }
+                    }
+                    else if (ToldFor(pr.Cat) is int tf && tf >= 0)
+                    {
+                        int c = _g.Distance(_p.Node, _m.Told[tf].Node) * 7 + 120; // S4: a told forage place
+                        if (c < bestCost) { step = new HPlanStep { Kind = HStep.Explore, Node = _m.Told[tf].Node, Cost = c, Depth = depth, Why = "go to a told place for " + w }; bestCost = c; found = true; }
                     }
                     continue;
                 }
@@ -997,6 +1015,7 @@ namespace God.Sim.Unified
                 case HStep.Take: return ExecTake(in s, in mask, ref rng);
                 case HStep.Retreat: return Navigate(s.Node, 0, 0, in mask, ref rng);
                 case HStep.Follow: return Navigate(s.Node, 0, 1, in mask, ref rng);
+                case HStep.Gesture: return ExecGesture(in s, in mask, ref rng);
                 default:
                     // S1: a site search walks to the chosen unseen node itself
                     if (s.Design != 0 && s.Node >= 0) return Navigate(s.Node, 0, _m.Passable[s.Node] == 2 ? 1 : 0, in mask, ref rng);

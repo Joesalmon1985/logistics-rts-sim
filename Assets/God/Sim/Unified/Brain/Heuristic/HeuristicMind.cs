@@ -59,13 +59,40 @@ namespace God.Sim.Unified
         /// <summary>Until this tick the person avoids it (a refusal it met: full, blocked, gone, out of stock ...).</summary>
         public long AvoidUntil;
         public byte LastRefusal;
+        /// <summary>S4: the person who told it of this place before it saw it (0 = found by itself).</summary>
+        public int Told;
+    }
+
+    /// <summary>S4: a place it was told of (a belief with a source; it may be stale or wrong, and it decays): what kind of thing (catalogue
+    /// class as the percept shows it, and the ware it holds or yields), where, who told it, when.</summary>
+    public struct HTold
+    {
+        public int Node, Class, From;
+        public God.Sim.Ware Ware;
+        public long Tick;
+    }
+
+    /// <summary>S4: one exchange it is part of (D9.5: an offer, an answer, separate hand-overs; nothing enforced). Role 1: it offered
+    /// (it gives <see cref="Give"/> and hopes for <see cref="Get"/>); role 2: it was offered (it may receive Give and owes Get if it
+    /// accepted or promised). Stage: 0 offered / heard, 1 accepted (held out at once), 2 promised (to bring later), 3 refused or void.</summary>
+    public struct HDeal
+    {
+        public uint Corr;
+        public int Partner, PartnerNode;
+        public byte Role, Stage;
+        public God.Sim.Ware Give, Get;
+        public int GiveHad;
+        public bool Received, Delivered, Accused, WasPromised;
+        public long Since, Deadline;
     }
 
     /// <summary>The intention kinds a person can hold (chosen by utility; never a role).</summary>
-    public enum HGoal : byte { None = 0, Relieve = 1, StockFood = 2, Build = 3, Collect = 4, Explore = 5, Rest = 6, Strike = 7, TakeStore = 8, TakeCarry = 9, Retreat = 10, Make = 11, Upgrade = 12, Accompany = 13, Care = 14 }
+    public enum HGoal : byte { None = 0, Relieve = 1, StockFood = 2, Build = 3, Collect = 4, Explore = 5, Rest = 6, Strike = 7, TakeStore = 8, TakeCarry = 9, Retreat = 10, Make = 11, Upgrade = 12, Accompany = 13, Care = 14,
+        /// <summary>S4: tell or teach a person near; go and see a told place; offer, answer or complete an exchange; keep a promise; share food.</summary>
+        Tell = 15, Visit = 16, Trade = 17, Fulfil = 18, Share = 19 }
 
     /// <summary>The step kinds the backward planner ends in (each executed through the 12 primitive controls only).</summary>
-    public enum HStep : byte { None = 0, UseEntity = 1, UseSelf = 2, Place = 3, Sleep = 4, Explore = 5, Wait = 6, Drop = 7, Take = 8, Retreat = 9, Follow = 10 }
+    public enum HStep : byte { None = 0, UseEntity = 1, UseSelf = 2, Place = 3, Sleep = 4, Explore = 5, Wait = 6, Drop = 7, Take = 8, Retreat = 9, Follow = 10, Gesture = 11 }
 
     /// <summary>One concrete next step: what to do, on which remembered entity or node, with which hand and row.</summary>
     public struct HPlanStep
@@ -85,6 +112,11 @@ namespace God.Sim.Unified
         /// <summary>Estimated ticks (travel + work) and the chain depth that produced it.</summary>
         public int Cost, Depth;
         public string Why;
+        /// <summary>S4: a gesture step: the act, both referents (named directly: a remote place, a design, a carried lot), quantity and correlation id.</summary>
+        public byte Act;
+        public Referent R1, R2;
+        public short Quantity;
+        public uint Corr;
     }
 
     /// <summary>S2: the subgoal kinds of the goal stack.</summary>
@@ -161,7 +193,7 @@ namespace God.Sim.Unified
         public readonly HashSet<int> BadPlacement = new HashSet<int>();
         /// <summary>The raw wares this person ever collected (novelty for curiosity) and counts by intention (activity variation).</summary>
         public readonly int[] CollectedOf = new int[64];
-        public readonly int[] GoalDecisions = new int[16];
+        public readonly int[] GoalDecisions = new int[24];
         // ---- S2 (D16.5): persistent subgoals: a goal stack that survives decisions and interruptions ----
         public readonly List<HFrame> Stack = new List<HFrame>();
         /// <summary>The goal (kind, arg) the stack serves; it is kept while other intentions interrupt it.</summary>
@@ -201,6 +233,27 @@ namespace God.Sim.Unified
 
         public const int FamiliarCap = 12;
 
+        // ---- S4: communication, exchange, promises, sharing ----
+        /// <summary>Places it was told of (beliefs with a source, decaying), and the newest heard message it has read.</summary>
+        public readonly List<HTold> Told = new List<HTold>();
+        public int LastHeard;
+        /// <summary>When it last told each person something, and its rotation over what it can tell.</summary>
+        public readonly Dictionary<int, long> ToldTo = new Dictionary<int, long>();
+        public int TellNext;
+        /// <summary>Its own trust in people from its dealings with them (-1000..1000) and the promises they broke to it.</summary>
+        public readonly Dictionary<int, int> Trust = new Dictionary<int, int>();
+        public readonly Dictionary<int, int> Broken = new Dictionary<int, int>();
+        /// <summary>The exchanges it is part of, a sequence for its correlation ids, and when it last offered to each person.</summary>
+        public readonly List<HDeal> Deals = new List<HDeal>();
+        public int DealSeq;
+        public readonly Dictionary<int, long> OfferedTo = new Dictionary<int, long>();
+        /// <summary>A person it heard ask for food (id, node, when), and when it last asked itself.</summary>
+        public int ShareTo, ShareNode = -1;
+        public long ShareSeen, AskedFood;
+        /// <summary>Its own counts: told places it used, exchanges completed, promises it kept and broke, food it shared.</summary>
+        public int ToldUses, Exchanges, Kept, BrokeOwn, Shared;
+        public const int ToldCap = 16, DealCap = 4;
+
         /// <summary>D16.8: the mind's hash (personality, memory, intention, plan, goal stack and the learned tables, sorted keys).</summary>
         public void AddTo(ref StateHasher h)
         {
@@ -211,7 +264,7 @@ namespace God.Sim.Unified
             foreach (var x in Memory)
             {
                 h.Add((int)x.Kind); h.Add(x.Id); h.Add(x.Node); h.Add(x.Class); h.Add(x.Seen); h.Add(x.Empty ? 1 : 0);
-                h.Add((int)x.Show0 | ((int)x.Show1 << 10) | ((int)x.Show2 << 20)); h.Add(x.ShowSeen); h.Add(x.AvoidUntil); h.Add(x.LastRefusal);
+                h.Add((int)x.Show0 | ((int)x.Show1 << 10) | ((int)x.Show2 << 20)); h.Add(x.ShowSeen); h.Add(x.AvoidUntil); h.Add(x.LastRefusal); h.Add(x.Told);
             }
             if (Terrain != null) foreach (var t in Terrain) h.Add(t);
             if (Passable != null) foreach (var t in Passable) h.Add(t);
@@ -240,12 +293,24 @@ namespace God.Sim.Unified
             AddMap(ref h, SiteSearch); AddMap(ref h, GaveUpUntil);
             AddMap(ref h, Familiar); h.Add(Bond); h.Add(BondNode); h.Add(BondSeen);
             h.Add(Ward); h.Add(WardNode); h.Add(WardSeen); h.Add((WardCrying ? 1 : 0) | (WardMine ? 2 : 0));
+            // S4
+            h.Add(Told.Count); foreach (var t in Told) { h.Add(t.Node); h.Add(t.Class); h.Add(t.From); h.Add((int)t.Ware); h.Add(t.Tick); }
+            h.Add(LastHeard); AddMap(ref h, ToldTo); h.Add(TellNext); AddMap(ref h, Trust); AddMap(ref h, Broken);
+            h.Add(Deals.Count);
+            foreach (var d in Deals)
+            {
+                h.Add((int)d.Corr); h.Add(d.Partner); h.Add(d.PartnerNode); h.Add(d.Role | (d.Stage << 8) | ((int)d.Give << 16)); h.Add((int)d.Get); h.Add(d.GiveHad);
+                h.Add((d.Received ? 1 : 0) | (d.Delivered ? 2 : 0) | (d.Accused ? 4 : 0) | (d.WasPromised ? 8 : 0)); h.Add(d.Since); h.Add(d.Deadline);
+            }
+            h.Add(DealSeq); AddMap(ref h, OfferedTo); h.Add(ShareTo); h.Add(ShareNode); h.Add(ShareSeen); h.Add(AskedFood);
+            h.Add(ToldUses); h.Add(Exchanges); h.Add(Kept); h.Add(BrokeOwn); h.Add(Shared);
         }
 
         private static void AddStep(ref StateHasher h, in HPlanStep s)
         {
             h.Add((int)s.Kind); h.Add(s.Mem); h.Add(s.Node); h.Add((int)s.TargetKind); h.Add(s.TargetId); h.Add(CatalogueRefConverter.IndexOf(s.Row));
             h.Add((int)s.Source); h.Add(s.Count); h.Add(s.Design); h.Add((int)s.Effect); h.Add(s.Cost); h.Add(s.Depth);
+            h.Add(s.Act); s.R1.AddTo(ref h); s.R2.AddTo(ref h); h.Add(s.Quantity); h.Add((int)s.Corr);
         }
 
         private static void AddSet(ref StateHasher h, HashSet<int> set) { var _keys = new List<int>(set); _keys.Sort(); h.Add(_keys.Count); foreach (int k in _keys) h.Add(k); }
