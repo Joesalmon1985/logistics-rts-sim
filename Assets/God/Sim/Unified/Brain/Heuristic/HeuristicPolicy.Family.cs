@@ -45,7 +45,7 @@ namespace God.Sim.Unified
                 if (Percept.TargetKindOf(p.EntityKind[e]) != TargetKind.Npc) continue;
                 int id = p.EntityId[e], d = _obs[OEnt + e * ObsSchema.EntityFields + 2], look = p.EntityLook != null ? p.EntityLook[e] : 0;
                 if (d <= 2) Familiarise(id);
-                if (id == m.Bond) { m.BondNode = p.EntityNode[e]; m.BondSeen = tick; }
+                if (id == m.Bond) { m.BondNode = p.EntityNode[e]; m.BondSeen = tick; if (p.EntityIn != null && p.EntityIn[e] != 0) { m.BondIn = p.EntityIn[e]; m.BondInSeen = tick; } } // S5: where it lies
                 // company: the most familiar adult of the other sex (as it looks), switching only past a margin
                 int stage = look & Percept.Look.StageMask;
                 bool other = (look & Percept.Look.Female) != 0 != _female;
@@ -133,6 +133,12 @@ namespace God.Sim.Unified
         {
             var m = _m;
             if (m.Bond == 0 || m.BondNode < 0 || tick - m.BondSeen > 2400) return -1;
+            // S5: the building its company was seen lying in tonight comes first (sleeping beside it)
+            if (m.BondIn != 0 && tick - m.BondInSeen <= 600)
+            {
+                int k = m.FindMem(TargetKind.Building, m.BondIn);
+                if (k >= 0 && m.Memory[k].AvoidUntil <= tick && _g.Distance(_p.Node, m.Memory[k].Node) <= ShelterWalkNight) { var row = OccupyRow((ushort)m.Memory[k].Class); if (row != null && Relieves(row, NeedChannel.Energy)) return k; }
+            }
             int best = -1, bd = 4;
             for (int i = 0; i < m.Memory.Count; i++)
             {

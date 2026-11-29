@@ -16,6 +16,10 @@ namespace God.Sim.Unified
     {
         /// <summary>P5 counters: strike and take submissions, retreats chosen.</summary>
         public long StrikesTried, TakesTried, RetreatsChosen, StrikeCandidates, TakeCandidates, OutsidersSeen;
+        /// <summary>S5: a retreat is kept for this many ticks (until 4 away from the threat).</summary>
+        public int RetreatTicks = 240;
+        /// <summary>S5: grudge points one blow dealt in return takes away (plus forgiveness / 2).</summary>
+        public int RevengeSatisfies = 300;
 
         private const int FKin = 4, FAggr = 7, FBits = 3, FDist = 2;
         private static readonly int OInjury = ObsSchema.OffsetOf("injury");
@@ -75,6 +79,12 @@ namespace God.Sim.Unified
             var m = _m;
             if (st == MotorStatus.Accepted && m.LastControl == Prim.Use && m.LastEffect == EffectKind.Deposit && m.LastTargetKind == TargetKind.Building)
                 m.MyStores.Add(m.LastTargetId);
+            // S5: a blow dealt in return satisfies part of the grudge (revenge is not endless; forgiveness shortens it)
+            if (st == MotorStatus.Accepted && m.LastControl == Prim.Use && m.LastEffect == EffectKind.Strike && m.LastTargetKind == TargetKind.Npc && m.Grudge.TryGetValue(m.LastTargetId, out int g))
+            {
+                g -= RevengeSatisfies + m.P.Forgiveness / 2;
+                if (g <= 0) { m.Grudge.Remove(m.LastTargetId); m.GrudgeWhy.Remove(m.LastTargetId); } else m.Grudge[m.LastTargetId] = g;
+            }
         }
 
         private void AddCombat(int opportunity)
@@ -86,7 +96,7 @@ namespace God.Sim.Unified
             if (m.Grudge.Count > 0)
             {
                 _keys.Clear(); _keys.AddRange(m.Grudge.Keys); _keys.Sort();
-                foreach (var k in _keys) { int g = m.Grudge[k] - 1 - P.Forgiveness / 250; if (g <= 0) m.Grudge.Remove(k); else m.Grudge[k] = g; }
+                foreach (var k in _keys) { int g = m.Grudge[k] - 1 - P.Forgiveness / 250; if (g <= 0) { m.Grudge.Remove(k); m.GrudgeWhy.Remove(k); } else m.Grudge[k] = g; }
             }
             if (m.OutsiderHostility > 0) m.OutsiderHostility -= 1 + P.Forgiveness / 250;
             if (m.OutsiderHostility < 0) m.OutsiderHostility = 0;
@@ -98,20 +108,31 @@ namespace God.Sim.Unified
                 if (ag > 0)
                 {
                     int g = m.Grudge.TryGetValue(id, out int old) ? old : 0;
-                    if (ag > g) m.Grudge[id] = ag;
+                    if (ag > g) { m.Grudge[id] = ag; m.GrudgeWhy[id] = StrikeWhy.Blow; } // S5: the reason is remembered
                     if (EntField(e, FKin) == 0 && ag / 2 > m.OutsiderHostility) m.OutsiderHostility = ag / 2;
                 }
                 int d = EntField(e, FDist);
                 if (Awake(e) && (EntField(e, FKin) == 0 || ag > 0) && d < threatDist) { threatDist = d; nearThreat = e; }
             }
-            // ---- retreat: pain above the band with a threat near
+            // ---- retreat: pain above the band with a threat near (S5: one retreat is kept until it is 4 away or the window ends: no oscillation)
             int band = State.Tuning.Unification.UN8.PainBreaksOff;
+            long tick = _p.Tick;
             if (pain >= band && nearThreat >= 0 && threatDist <= 2)
-                _cands.Add(new Cand { Goal = HGoal.Retreat, Arg = _p.EntityId[nearThreat], Score = pain * (500 + P.RiskAversion) / 1000 + 150 });
-            if (pain >= band) return; // a body in that much pain does not start a fight
+            {
+                int from = _p.EntityId[nearThreat];
+                if (m.RetreatFrom != from || tick > m.RetreatUntil) { m.RetreatFrom = from; m.RetreatUntil = tick + RetreatTicks; RetreatEpisodes++; }
+            }
+            if (m.RetreatFrom != 0 && tick <= m.RetreatUntil)
+            {
+                int re = NpcSlot(m.RetreatFrom);
+                if (re >= 0 && EntField(re, FDist) < 4) _cands.Add(new Cand { Goal = HGoal.Retreat, Arg = m.RetreatFrom, Score = (pain > band ? pain : band) * (500 + P.RiskAversion) / 1000 + 150 });
+                else m.RetreatFrom = 0;
+            }
             int myAttack = BestStrike(out _);
             int value = GoodsValue();
             int aggr = 600 + 2 * P.Aggression; // permille scale of every combat score
+            AddConflict(opportunity, tick, myAttack, injury, aggr); // S5: answer threats, disputes, defence
+            if (pain >= band) return; // a body in that much pain does not start a fight
             // ---- strike a perceived person
             for (int e = 0; e < _p.EntityCount; e++)
             {
@@ -120,7 +141,7 @@ namespace God.Sim.Unified
                 bool kin = EntField(e, FKin) != 0;
                 int grudge = m.Grudge.TryGetValue(id, out int gv) ? gv : 0;
                 if (!kin) OutsidersSeen++;
-                if (kin && grudge == 0) continue;
+                if (grudge == 0) continue; // S5: a gain is sought by a dispute first (a threat), never by an unannounced blow
                 bool carrying = (EntField(e, FBits) & Percept.Bits.Carrying) != 0;
                 Count(_p.EntityNode[e], 2, id, out int allies, out int defenders);
                 if (kin) { int t = allies; allies = defenders; defenders = t; } // a quarrel with kin: the kin around are not on its side
@@ -167,10 +188,10 @@ namespace God.Sim.Unified
                 {
                     int e = EntityOf(TargetKind.Npc, arg);
                     if (e < 0) return false;
-                    BestStrike(out var w);
-                    var row = StrikeRow(w);
-                    if (row == null) return false;
-                    step = new HPlanStep { Kind = HStep.UseEntity, TargetKind = TargetKind.Npc, TargetId = arg, Node = _p.EntityNode[e], Row = row, Source = w, Effect = EffectKind.Strike, Mem = -1, Why = "strike" };
+                    if (!StrikeAt(arg, e, out step)) return false;
+                    RetaliationsChosen++;
+                    SetWhy(arg, _m.GrudgeWhy.TryGetValue(arg, out int why) ? why : StrikeWhy.Blow); // S5: retaliation, by the grudge's reason
+                    step.Why = "retaliate";
                     return true;
                 }
                 case HGoal.TakeStore: case HGoal.TakeCarry:

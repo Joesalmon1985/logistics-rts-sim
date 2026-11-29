@@ -83,8 +83,9 @@ namespace God.Sim.Unified
                 {
                     case GestureAct.Report: if (h.R1.Kind == ReferentKind.Place && h.R2.Kind == ReferentKind.Class) HearPlace(in h, tick); break;
                     case GestureAct.Offer: if (h.ToMe && h.Corr != 0) HearOffer(in h, tick); break;
-                    case GestureAct.Accept: case GestureAct.Promise: case GestureAct.Refuse: if (h.ToMe && h.Corr != 0) HearAnswer(in h, tick); break;
+                    case GestureAct.Accept: case GestureAct.Promise: case GestureAct.Refuse: if (h.ToMe && h.Corr != 0) { HearAnswer(in h, tick); if (h.Act == (byte)GestureAct.Refuse) HearConflict(in h, tick); } break;
                     case GestureAct.NeedFood: if (h.ToMe) { m.ShareTo = h.Speaker; m.ShareNode = h.SpeakerNode; m.ShareSeen = tick; } break;
+                    case GestureAct.Threaten: case GestureAct.Surrender: HearConflict(in h, tick); break; // S5
                 }
             }
             m.LastHeard = newest;

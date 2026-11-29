@@ -73,6 +73,8 @@ namespace God.Sim.Unified
             Judge(p.Tick);
             Perceive(p.Tick);
             PerceivePeople(p.Tick); // S3
+            PerceiveHousing(p.Tick); // S5
+            PerceiveConflict(p.Tick); // S5
             var choice = InfantBody(in m) ? InfantChoice(in m, p.Tick) : Choose(in m, ref rng); // S3: an infant's body only waits, sleeps or cries
             LastChoice = choice;
             var ctl = Body != null ? Body.Decode(State, in p, in choice) : new PrimitiveControl { Control = (Prim)choice.Control, Actor = p.Actor };
@@ -181,6 +183,7 @@ namespace God.Sim.Unified
             JudgeCombat(st);
             JudgeFrames(st, tick);
             JudgeSocial(st, tick); // S4
+            JudgeHousing(st, tick); // S5
             m.LastControl = Prim.None;
         }
 
@@ -296,6 +299,7 @@ namespace God.Sim.Unified
             int maxUrg = 0;
             bool night = PopulationSystem.TimeOf(SimCalendar.Of(State), tick) == TimeOfDay.Night;
             int health = _obs[OHealth];
+            _housing = HousingPressure(tick); // S5
             // ---- needs and projected needs ----
             for (int c = 0; c < NeedChannels.Count; c++)
             {
@@ -359,6 +363,8 @@ namespace God.Sim.Unified
             AddCombat(opportunity);
             // ---- S2: make goods worth making, upgrade buildings (generic over the catalogue's recipes and levels) ----
             AddMake(opportunity, tick);
+            // ---- S5: housing pressure makes new sleeping places worth building ----
+            AddHousing(opportunity, tick);
             // ---- S3: company and care (sociability, nurturing, kinship) ----
             AddFamily(opportunity, tick);
             // ---- S4: telling, told places, exchange, promises, sharing ----
@@ -575,9 +581,10 @@ namespace God.Sim.Unified
                 case HGoal.Explore: step = new HPlanStep { Kind = HStep.Explore, Node = -1, Why = "explore" }; return true;
                 case HGoal.Rest: step = new HPlanStep { Kind = HStep.Wait, Why = "rest" }; return true;
                 case HGoal.Strike: case HGoal.TakeStore: case HGoal.TakeCarry: case HGoal.Retreat: return PlanCombat(goal, arg, out step);
-                case HGoal.Make: case HGoal.Upgrade: return PlanStack(goal, arg, out step);
+                case HGoal.Make: case HGoal.Upgrade: case HGoal.House: return PlanStack(goal, arg, out step);
                 case HGoal.Accompany: case HGoal.Care: return PlanFamily(goal, arg, out step);
                 case HGoal.Tell: case HGoal.Visit: case HGoal.Trade: case HGoal.Fulfil: case HGoal.Share: return PlanSocial(goal, arg, out step);
+                case HGoal.Dispute: case HGoal.Defend: return PlanConflict(goal, arg, out step);
             }
             return false;
         }
@@ -999,6 +1006,7 @@ namespace God.Sim.Unified
             switch (s.Kind)
             {
                 case HStep.Sleep:
+                    if (PopulationSystem.TimeOf(SimCalendar.Of(State), _p.Tick) != TimeOfDay.Day) NoteSleep(_p.Tick); // S5: a night in the open
                     if (ActMask.Allows(mask.Control, (int)Prim.Sleep)) return Remember(BrainChoice.Of(Prim.Sleep));
                     return Remember(BrainChoice.Of(Prim.Wait));
                 case HStep.Wait: return Remember(BrainChoice.Of(ActMask.Allows(mask.Control, (int)Prim.Wait) ? Prim.Wait : Prim.TurnRight));

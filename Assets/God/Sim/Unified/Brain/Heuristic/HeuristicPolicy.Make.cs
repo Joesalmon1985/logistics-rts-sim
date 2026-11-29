@@ -269,7 +269,8 @@ namespace God.Sim.Unified
                 foreach (var q in next.Materials) if (!WareKnown(q.Ware, 0)) { can = false; break; }
                 if (!can) continue;
                 bool full = x.LastRefusal == (byte)MotorStatus.Full || m.MyStores.Contains(x.Id);
-                int v = (next.Storage - now.Storage) * (full ? 8 : 3) + (next.FixtureSlots - now.FixtureSlots) * 40 - next.Materials.Count * 30 - _g.Distance(_p.Node, x.Node) * 5;
+                int v = (next.Storage - now.Storage) * (full ? 8 : 3) + (next.FixtureSlots - now.FixtureSlots) * 40 - next.Materials.Count * 30 - _g.Distance(_p.Node, x.Node) * 5
+                    + (SleepDesign(d) ? PlacesValue(next.SleepSpots - now.SleepSpots, _housing) : 0); // S5: the places it adds, at its housing pressure
                 if (v > bv) { bv = v; best = i; }
             }
             if (best >= 0)
@@ -292,6 +293,7 @@ namespace God.Sim.Unified
                 m.Stack.Clear(); m.StackGoal = goal; m.StackArg = arg;
                 if (goal == HGoal.Make && Carried((Ware)arg) > 0 && Means.Furnishing.ContainsKey(arg)) m.Stack.Add(new HFrame { Kind = HFrameKind.Install, Ware = (Ware)arg, Since = tick }); // S2b: one in hand: install it
                 else if (goal == HGoal.Make) m.Stack.Add(new HFrame { Kind = HFrameKind.Make, Ware = (Ware)arg, Count = Carried((Ware)arg), Since = tick });
+                else if (goal == HGoal.House) m.Stack.Add(new HFrame { Kind = HFrameKind.Build, Design = (ushort)arg, Count = 1, Since = tick }); // S5: a new one, even where one stands
                 else
                 {
                     int k = m.FindMem(TargetKind.Building, arg);
@@ -331,7 +333,7 @@ namespace God.Sim.Unified
             var m = _m;
             FramesFailed++;
             Finding("S2 " + goal + ": " + why);
-            m.MakeGaveUp[goal == HGoal.Make ? arg : -arg] = _p.Tick + MakeGiveUpTicks + m.P.Patience;
+            m.MakeGaveUp[goal == HGoal.Make ? arg : goal == HGoal.House ? HouseKey(arg) : -arg] = _p.Tick + MakeGiveUpTicks + m.P.Patience;
             m.Stack.Clear();
         }
 
@@ -533,7 +535,7 @@ namespace God.Sim.Unified
             var d = Means.Design(f.Design);
             if (d == null || d.Levels.Count == 0) return Ex.Failed;
             int b = Known(TargetKind.Building, f.Design);
-            if (b >= 0 && _g.Distance(_p.Node, _m.Memory[b].Node) <= 20) return Ex.Done;
+            if (f.Count == 0 && b >= 0 && _g.Distance(_p.Node, _m.Memory[b].Node) <= 20) return Ex.Done; // S5: a House frame (Count 1) wants a new one
             int site = -1, sd = int.MaxValue;
             var mem = _m.Memory;
             for (int i = 0; i < mem.Count; i++)
@@ -544,6 +546,7 @@ namespace God.Sim.Unified
                 if (dd < sd && dd <= 20) { sd = dd; site = i; }
             }
             if (site >= 0) { f.Placed = true; return WorkSite(ref f, d, d.Levels[0], site, sd, out step); }
+            if (f.Count != 0 && f.Placed) return Ex.Done; // S5: the site it worked is gone: the new building stands (or the site was lost)
             int anchor = d.Rule == PlacementRule.InSettlement ? SettlementAnchor() : -1;
             bool planned = PlanBuild(f.Design, anchor, 1, out step);
             if (planned && step.Kind == HStep.Explore && d.Rule == PlacementRule.InSettlement)

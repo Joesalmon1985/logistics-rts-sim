@@ -89,7 +89,9 @@ namespace God.Sim.Unified
     /// <summary>The intention kinds a person can hold (chosen by utility; never a role).</summary>
     public enum HGoal : byte { None = 0, Relieve = 1, StockFood = 2, Build = 3, Collect = 4, Explore = 5, Rest = 6, Strike = 7, TakeStore = 8, TakeCarry = 9, Retreat = 10, Make = 11, Upgrade = 12, Accompany = 13, Care = 14,
         /// <summary>S4: tell or teach a person near; go and see a told place; offer, answer or complete an exchange; keep a promise; share food.</summary>
-        Tell = 15, Visit = 16, Trade = 17, Fulfil = 18, Share = 19 }
+        Tell = 15, Visit = 16, Trade = 17, Fulfil = 18, Share = 19,
+        /// <summary>S5: build a new place to sleep (housing pressure); defend a person attacked near; settle a dispute over a contested good.</summary>
+        House = 20, Defend = 21, Dispute = 22 }
 
     /// <summary>The step kinds the backward planner ends in (each executed through the 12 primitive controls only).</summary>
     public enum HStep : byte { None = 0, UseEntity = 1, UseSelf = 2, Place = 3, Sleep = 4, Explore = 5, Wait = 6, Drop = 7, Take = 8, Retreat = 9, Follow = 10, Gesture = 11 }
@@ -254,6 +256,35 @@ namespace God.Sim.Unified
         public int ToldUses, Exchanges, Kept, BrokeOwn, Shared;
         public const int ToldCap = 16, DealCap = 4;
 
+        // ---- S5 Part A: housing (its own nights: under a roof, in the open, turned away from a full roof, beside or apart from its company) ----
+        public long HousedAt, SleptOutAt, CrowdedAt, SharedAt, ApartAt;
+        /// <summary>The building its company was last seen lying in (0 none) and when.</summary>
+        public int BondIn;
+        public long BondInSeen;
+
+        // ---- S5 Part B: conflict ----
+        /// <summary>Why it holds each grudge (HeuristicPolicy.StrikeWhy: a blow felt, a take from its carry, a blow on kin, a dispute).</summary>
+        public readonly Dictionary<int, int> GrudgeWhy = new Dictionary<int, int>();
+        /// <summary>A person it saw strike someone near (to step in against), the one struck, when, and whether that was kin.</summary>
+        public int DefendAgainst, DefendVictim;
+        public long DefendSeen;
+        public bool DefendKin;
+        /// <summary>A threat addressed to it: by whom, from where, over which ware, when, the correlation id, answered yet.</summary>
+        public int ThreatBy, ThreatNode;
+        public God.Sim.Ware ThreatWare;
+        public long ThreatAt;
+        public uint ThreatCorr;
+        public bool ThreatAnswered;
+        /// <summary>Its own dispute: with whom, over which ware, stage (1 threatened, 2 yielded, 3 refused), since, correlation id, carried count before the take.</summary>
+        public int DispWith, DispStage, DispHad;
+        public God.Sim.Ware DispWare;
+        public long DispSince;
+        public uint DispCorr;
+        /// <summary>When it last threatened each person (a cooldown); the reason and target of its last chosen strike; a retreat it keeps.</summary>
+        public readonly Dictionary<int, long> ThreatenedAt = new Dictionary<int, long>();
+        public int StrikeWhyTarget, StrikeWhyCode, RetreatFrom;
+        public long RetreatUntil;
+
         /// <summary>D16.8: the mind's hash (personality, memory, intention, plan, goal stack and the learned tables, sorted keys).</summary>
         public void AddTo(ref StateHasher h)
         {
@@ -304,6 +335,12 @@ namespace God.Sim.Unified
             }
             h.Add(DealSeq); AddMap(ref h, OfferedTo); h.Add(ShareTo); h.Add(ShareNode); h.Add(ShareSeen); h.Add(AskedFood);
             h.Add(ToldUses); h.Add(Exchanges); h.Add(Kept); h.Add(BrokeOwn); h.Add(Shared);
+            // S5
+            h.Add(HousedAt); h.Add(SleptOutAt); h.Add(CrowdedAt); h.Add(SharedAt); h.Add(ApartAt); h.Add(BondIn); h.Add(BondInSeen);
+            AddMap(ref h, GrudgeWhy); h.Add(DefendAgainst); h.Add(DefendVictim); h.Add(DefendSeen); h.Add(DefendKin ? 1 : 0);
+            h.Add(ThreatBy); h.Add(ThreatNode); h.Add((int)ThreatWare); h.Add(ThreatAt); h.Add((int)ThreatCorr); h.Add(ThreatAnswered ? 1 : 0);
+            h.Add(DispWith); h.Add(DispStage); h.Add(DispHad); h.Add((int)DispWare); h.Add(DispSince); h.Add((int)DispCorr);
+            AddMap(ref h, ThreatenedAt); h.Add(StrikeWhyTarget); h.Add(StrikeWhyCode); h.Add(RetreatFrom); h.Add(RetreatUntil);
         }
 
         private static void AddStep(ref StateHasher h, in HPlanStep s)
