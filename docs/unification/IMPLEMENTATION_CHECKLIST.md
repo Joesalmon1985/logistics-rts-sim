@@ -28,7 +28,7 @@ The only plan in force. Decisions: `docs/civdiv/OWNER_DECISION_REGISTER.md` (D9,
 
 ## Seven-day sequence (D16; controls the order below)
 - [x] S1 Viable world, all six raw chains (P1, H3) (R94: judged at 6x12; held-out 900001-900020: all six wares 20/20, alive 0.994 at day 30; 12p alone 0/20 recorded as finding; docs/unification/heuristic/s1/S1_REPORT.md) (29 Nov S1 run: held-out 72p all six on 20/20, 12p on 0/20, so not ticked; R92 lifespan, suite fixes, stall diagnosis done; `docs/unification/heuristic/s1/S1_REPORT.md`)
-- [ ] S2 Manufacturing and recipe planning, useful objects and buildings, upgrades; planner subgoals and persistent multi-step intentions (P4, H4-H6)
+- [ ] S2 Manufacturing and recipe planning, useful objects and buildings, upgrades; planner subgoals and persistent multi-step intentions (P4, H4-H6) (29 Nov S2 run: goal stack + recipe planning built; gate **not met, 4/20** held-out seeds 6x12x40 d with 3 made-and-used goods (cooked fish 20/20, + hammer 15/20); stalls on 3 seeds; cause: local knowledge of stores, carry 6; `docs/unification/heuristic/s2/S2_REPORT.md`)
 - [ ] S3 Families, housing, generations (P3, H13); save/load and hashing of minds
 - [ ] S4 Communication, exchange, promises, deception, sharing, contested goods, specialisation, informal communities (H7-H10, H12, H14)
 - [ ] S5 Competition, disputes, combat, retaliation, kin protection, collective defence (P5, H11; minimal combat on `unity/p5`)
@@ -41,9 +41,9 @@ Same percept, 12 controls and physics as the neural brains (`Brain.Kind` heurist
 - [x] H1 survive independently (12 persons, held-out seeds; beside V2/V3) (no need-caused death in 12p or 72p x 30 days x 20 held-out seeds; deaths are old age, a world finding)
 - [x] H2 construct collection shelters (placed, completed and occupied on every seed, 12p and 72p)
 - [ ] H3 collect and transport all six raw resources (S1, held-out 900001-900020 x 30 days: **72p (6 x 12) all six deposited on 20/20 seeds: met; 12p (1 x 12) on 0/20: not met** (2-5 wares per seed; Clay missing on 16, Sheep on 12); `docs/unification/heuristic/s1/S1_REPORT.md`)
-- [ ] H4 combine and manufacture goods
-- [ ] H5 construct workshops and improved buildings
-- [ ] H6 manufacture and use tools and furniture
+- [x] H4 combine and manufacture goods (S2: cooked fish, stone hammer, axe, planks, stool by generic recipe planning; cooked fish made and eaten on 20/20 held-out seeds)
+- [ ] H5 construct workshops and improved buildings (S2: 62 hearths + 59 carpenters on 20 seeds; only 2 L1->L2 upgrades, on 2 seeds: improved buildings not shown broadly)
+- [ ] H6 manufacture and use tools and furniture (S2: crafted hammers used for labour on 15/20 seeds; furniture made (9 stools) but never installed: L1 shelters have no fixture slot)
 - [ ] H7 communicate offers and promises
 - [ ] H8 exchange goods voluntarily
 - [ ] H9 break promises and respond to deception
@@ -57,7 +57,7 @@ Same percept, 12 controls and physics as the neural brains (`Brain.Kind` heurist
 - [x] P1 World-balance fixes per R90: b-e done and merged 29 Nov (night cold, 4 places, shelter sites, sheep herding; 12p seeds 500001-500005 30 days: alive 0.033 -> 0.817, all six wares deposited); a done by R92 in S1 (unified maximum age base 6500, founders live about 60 days); World_Scale_NoAllPairs measured 0.27-0.34 ms/tick (pre-P1 0.36; the 0.51-0.54 was load); held-out H3: see H3
 - [ ] P2 Scarcity and storage (D15.2): finite regrowing forage, lean season, spoilage; stores and cooking matter
 - [ ] P3 Housing and reproduction (D15.3): dwellings with sleeping places; conception and infant survival gated by condition and dwelling
-- [ ] P4 Tools and recipes (D15.4, H4-H6): tools multiply labour; cooking; bedding; workstation buildable
+- [ ] P4 Tools and recipes (D15.4, H4-H6): tools multiply labour; cooking; bedding; workstation buildable (S2: workstations buildable (InSettlement area), tools x0.6/x0.7, cooking, bedding a furnishing; owner decisions O1-O6 in the S2 report)
 - [ ] P5 Numbers and weapons (D15.5, H11) (minimal combat merged 29 Nov: strike damage, wounds, injury, retreat, heuristic strike/take/retaliate; strikes stop after day 6, cause open; expansion waits for S5): strike damage, injury, retreat, raiding as a heuristic option
 - [ ] P6 Territory and new settlements (D15.6, H15)
 - [ ] P7 Prosperity scorecard per lineage/group and viewer population/territory graphs (D15.7); run after each of P1-P6

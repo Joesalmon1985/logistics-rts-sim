@@ -1825,3 +1825,18 @@ Report `docs/unification/heuristic/s1/S1_REPORT.md`, numbers `S1_NUMBERS.json`, 
 ### Resume here (S1)
 - Owner: is H3 judged at 72p (met) or also 12p? For 12p: lead with one hand (herding while carrying a food reserve), more clay-pit ground near clay.
 - Then S2 (manufacturing, furniture as the use of comfort and stores).
+
+## S2 record (unity/poc, R91 sequential; from 8df1db0)
+
+Report `docs/unification/heuristic/s2/S2_REPORT.md`, numbers `S2_NUMBERS.json`, suite output `FULL_TEST_OUTPUT.txt` (same folder). Unified only; legacy untouched. Mechanical/reference evidence.
+
+- **Physics** (21f9bd9, ba7b951): InSettlement area (2 completed buildings within 6 nodes, or a hall of 8+ places); a work USE naming no recipe makes the recipe whose inputs equal the input bin exactly; TAKE from a building: output, storage, then laid-out inputs (a take above the lot takes the lot); UN4-b upgrade sites (PlaceSite B>=2 on the building at the level below; completion `SetLevel`); `InteractionCompleted.Effect/Tool/ToolLot`.
+- **Catalogue** (lead defaults, owner decisions O1-O3): bedding a furnishing (Energy 200, Comfort 100); shelter L2 = 4 logs + 6 planks; axe = 1 log + 2 stone. CatalogueHash -> `0154b41f25226d0ea537df1c655b620797c6753daa23bdc8789eccc0f2ecfb8d`; workbook SHA unchanged, V1-V3 load.
+- **Brain** (d8c27c5): Make/Upgrade intentions; persistent goal stack (make, obtain, build, upgrade, install frames; 6 frames, 10 expansions per decision; survives interruption; failure gives the intention up); tool rows used when carried; memory cap 192 (buildings forgotten last). Tuning O6: MakePermille 2000, CommitBonus 100.
+- **Gate** (held-out 900001-900020, 6 x 12, 40 d): **4/20 seeds** with 3 made-and-used goods (900010, 900015, 900017, 900020); cooked fish 1,506 made / 1,463 eaten (20/20 seeds); crafted hammers 75 made, 132 labour uses (15/20 seeds); planks 50 made, 12 built in; 2 L2 upgrades; 9 stools never installed. Stall (3 days < 5) on 900003 (d35), 900008 (d29), 900016 (d21). Mean collection/day 31.6, 22.3, 12.6, 10.7 by decade. Alive 0.990; deaths wound 7, exposure 3, starvation 2, disease 1+1.
+- **Scale** 900003 6 x 100 x 40 d (not committed, hash 47ee175765c47094): alive 600 -> 592 (d10) -> 582 (d20) -> 572 (d30) -> 566 (d40); deaths wound 28, exposure 6; cooked fish 225 made / 223 eaten, 1 hammer, 6 hearths, 1 carpenter, no upgrade; collection 82-139/day early, 27-46/day on days 30-39 (S1: 12-26).
+- **Cause of the shortfall:** frames fail mostly at "obtain X: no store of it known" (people's knowledge is local, no sharing before S4); carry 6 makes every material run one unit (tool 3 + log 3; stone 4); L1 has no fixture slot, so furniture waits for L2; a bench (weight 10) made by leftover inputs blocks a carpenter's output.
+
+### Resume here (S2)
+- Owner: O1-O6 defaults; carry or tool weight; a fixture slot on L1; heavy furniture built in place.
+- Then: a store-content belief from seen deposits; place knowledge shared through gestures (S4); rerun the S2 gate (`god-train heuristic --seeds 900001-900020 --tribes 6 --days 40`). `S2DEBUG=-1` prints stack traces.
