@@ -1,0 +1,979 @@
+diff --git a/Assets/God/Sim/Unified/Brain/Heuristic/CatalogueMeans.cs b/Assets/God/Sim/Unified/Brain/Heuristic/CatalogueMeans.cs
+index 5ad1987..4aa0f26 100644
+--- a/Assets/God/Sim/Unified/Brain/Heuristic/CatalogueMeans.cs
++++ b/Assets/God/Sim/Unified/Brain/Heuristic/CatalogueMeans.cs
+@@ -119,6 +119,10 @@ namespace God.Sim.Unified
+                 {
+                     if (r.Source == SourceReq.Tool) AddToolRow(r, o.CatId);
+                     if (r.Effects.Count > 0 && r.Effects[0].Kind == EffectKind.Eat && o.Nutrition > 0 && !Foods.Contains(o.Ware)) Foods.Add(o.Ware);
++                    // E1b: a fixture whose own row relieves a need without occupying it (a latrine, an ornament) is a furnishing too
++                    if (r.TargetKind == TargetKind.Fixture && r.Source == SourceReq.EmptyHand && r.Effects.Count > 0 && (r.Effects[0].Kind == EffectKind.Relieve || r.Effects[0].Kind == EffectKind.NeedRelief)
++                        && r.Effects[0].A >= 0 && r.Effects[0].A < NeedChannels.Count && r.Effects[0].B > 0 && !Furnishing.ContainsKey((int)o.Ware))
++                        Furnishing[(int)o.Ware] = new List<NeedMeans> { new NeedMeans { Channel = (NeedChannel)r.Effects[0].A, Amount = r.Effects[0].B, Kind = TargetKind.Fixture, Cat = o.CatId, Row = r } };
+                     if (r.TargetKind == TargetKind.Fixture && r.Effects.Count > 0 && r.Effects[0].Kind == EffectKind.Occupy)
+                     {
+                         var l = new List<NeedMeans>();
+@@ -190,6 +194,16 @@ namespace God.Sim.Unified
+                     if (o != null && o.Nutrition > 0 && r.Source == SourceReq.Ware)
+                         ByNeed[(int)NeedChannel.Hunger].Add(new NeedMeans { Channel = NeedChannel.Hunger, Amount = o.Nutrition, Kind = TargetKind.Self, Cat = owner, Row = r, Source = (Ware)r.SourceArg });
+                     break;
++                case EffectKind.Relieve:
++                    // E1b: relieving oneself (A the channel, B the relief): at a fixture (a latrine) or where one stands (an empty-hand Self row)
++                    if (e0.A < 0 || e0.A >= NeedChannels.Count || e0.B <= 0 || r.Source != SourceReq.EmptyHand) break;
++                    if (r.TargetKind == TargetKind.Fixture || r.TargetKind == TargetKind.Self)
++                        ByNeed[e0.A].Add(new NeedMeans { Channel = (NeedChannel)e0.A, Amount = e0.B, Kind = r.TargetKind, Cat = r.TargetKind == TargetKind.Self ? (ushort)0 : owner, Row = r });
++                    break;
++                case EffectKind.NeedRelief when r.TargetKind == TargetKind.Fixture && r.Source == SourceReq.EmptyHand:
++                    // E1b: a fixture looked at or used in place (an installed ornament)
++                    if (e0.A >= 0 && e0.A < NeedChannels.Count && e0.B > 0) ByNeed[e0.A].Add(new NeedMeans { Channel = (NeedChannel)e0.A, Amount = e0.B, Kind = TargetKind.Fixture, Cat = owner, Row = r });
++                    break;
+                 case EffectKind.NeedRelief:
+                 case EffectKind.Play:
+                 case EffectKind.Treat:
+diff --git a/Assets/God/Sim/Unified/Brain/Heuristic/HeuristicPolicy.Make.cs b/Assets/God/Sim/Unified/Brain/Heuristic/HeuristicPolicy.Make.cs
+index 40fb927..2f42835 100644
+--- a/Assets/God/Sim/Unified/Brain/Heuristic/HeuristicPolicy.Make.cs
++++ b/Assets/God/Sim/Unified/Brain/Heuristic/HeuristicPolicy.Make.cs
+@@ -225,7 +225,7 @@ namespace God.Sim.Unified
+                 {
+                     int lv = Need(nm.Channel), proj = lv + m.Rate[(int)nm.Channel] * 300 / 1000;
+                     if (proj > 1000) proj = 1000;
+-                    f += nm.Amount * proj / 1000;
++                    f += nm.Amount * proj / 1000 * (nm.Periodic ? 1000 : FixtureOneShotPermille) / 1000; // E1b: a one-use relief (a latrine) is worth its share over the body's own means
+                 }
+                 f = f / 2 + FoodBase;
+                 v = Max(v, f);
+@@ -268,6 +268,63 @@ namespace God.Sim.Unified
+             return false;
+         }
+ 
++        // ================================================================ E1b: net-of-inputs valuation
++
++        /// <summary>E1b: a made good is worth what it gives less what making it uses up (its inputs' own uses and the labour).</summary>
++        public bool NetValuation = true;
++        /// <summary>E1b: recipe labour ticks per value point, and the value of a collected or foraged unit that is not food (its fetching).</summary>
++        public int LabourPerValue = 6, RawInputCost = 5;
++        /// <summary>E1b: value points of a route's inputs that weigh as one node of distance when choosing a station.</summary>
++        public int RouteCostPerNode = 5;
++        /// <summary>E1b: the share (permille) of a one-use fixture relief (a latrine, an ornament) a furnishing is worth: the body has its own means (outdoors, a carried ornament).</summary>
++        public int FixtureOneShotPermille = 250;
++        private readonly int[] _costMemo = new int[256]; private readonly long[] _costAt = new long[256]; private int _costActor = -1;
++
++        /// <summary>E1b: the least that making one unit of the ware uses up over the recipes the person knows and can reach (0 when none):
++        /// an edible input forgoes half its nutrition (the same scale as <see cref="GoodValue"/>), a made input its own cost, a collected
++        /// one its fetching; an input the recipe hands back (shearing) is not used up; recipe labour counts by <see cref="LabourPerValue"/>.</summary>
++        private int InputCost(Ware w, int depth)
++        {
++            int k = (int)w & 255;
++            if (depth == 0 && _costActor == _p.Actor && _costAt[k] == _p.Tick + 1) return _costMemo[k];
++            int best = int.MaxValue, any = int.MaxValue;
++            foreach (var pr in Means.Producers(w))
++            {
++                if (pr.Effect != EffectKind.RecipeWork || !KnowsRecipe(pr.Recipe)) continue;
++                int c = RecipeCost(pr.Recipe, w, depth);
++                if (c < any) any = c;
++                if (c < best && StationReachable(pr.Cat)) best = c;
++            }
++            int r = best != int.MaxValue ? best : any != int.MaxValue ? any : 0;
++            if (depth == 0) { if (_costActor != _p.Actor) { _costActor = _p.Actor; System.Array.Clear(_costAt, 0, _costAt.Length); } _costMemo[k] = r; _costAt[k] = _p.Tick + 1; }
++            return r;
++        }
++
++        private int RecipeCost(RecipeDef r, Ware w, int depth)
++        {
++            int outN = 0;
++            foreach (var q in r.Outputs) if (q.Ware == w) outN += q.Count;
++            foreach (var q in r.Inputs) if (q.Ware == w) outN -= q.Count;
++            if (outN <= 0) return int.MaxValue;
++            long c = r.LabourTicks / (LabourPerValue > 0 ? LabourPerValue : 1);
++            foreach (var q in r.Inputs)
++            {
++                int used = q.Count;
++                foreach (var o in r.Outputs) if (o.Ware == q.Ware) used -= o.Count;
++                if (used > 0) c += (long)used * ForgoneValue(q.Ware, depth + 1);
++            }
++            return (int)(c / outN);
++        }
++
++        private int ForgoneValue(Ware x, int depth)
++        {
++            var o = InteractionBook.Default.OfWare(x);
++            if (o != null && o.Nutrition > 0) return o.Nutrition / 2;
++            foreach (var pr in Means.Producers(x)) if (pr.Effect != EffectKind.RecipeWork) return RawInputCost;
++            if (depth >= 3) return RawInputCost;
++            return InputCost(x, depth);
++        }
++
+         private void AddMake(int opportunity, long tick)
+         {
+             var m = _m; var P = m.P;
+@@ -276,6 +333,8 @@ namespace God.Sim.Unified
+                 if (m.MakeGaveUp.TryGetValue((int)w, out long gu) && gu > tick) continue;
+                 int v = GoodValue(w);
+                 if (v <= 0) continue;
++                // E1b: net of what making it uses up (one in hand or waiting is already made)
++                if (NetValuation && Carried(w) == 0) { v -= InputCost(w, 0); if (v <= 0) continue; }
+                 // S2b: one in hand needs no recipe (it is installed); one made and waiting at its station, or seen lying in a store,
+                 // is fetched even when the inputs are no longer known
+                 bool feasible = Carried(w) > 0 || WaitingOrSeen(w, tick);
+@@ -423,6 +482,7 @@ namespace God.Sim.Unified
+                     if (pr.Effect != EffectKind.RecipeWork || !KnowsRecipe(pr.Recipe)) continue;
+                     int k = Known(TargetKind.Building, pr.Cat);
+                     int c = k >= 0 ? _g.Distance(_p.Node, _m.Memory[k].Node) : Knowledge.KnowsDesign(_b, pr.Cat) ? 1000 : int.MaxValue;
++                    if (NetValuation && c != int.MaxValue) { int rc = RecipeCost(pr.Recipe, w, 1); c += rc == int.MaxValue ? 1000 : rc / RouteCostPerNode; } // E1b: the route that uses up least
+                     if (c < bestCost) { bestCost = c; f.Recipe = pr.Recipe; f.Design = pr.Cat; }
+                 }
+                 if (f.Recipe == null) return Ex.Failed;
+diff --git a/Assets/God/Sim/Unified/Brain/Heuristic/HeuristicPolicy.cs b/Assets/God/Sim/Unified/Brain/Heuristic/HeuristicPolicy.cs
+index 0633a11..9ff43c8 100644
+--- a/Assets/God/Sim/Unified/Brain/Heuristic/HeuristicPolicy.cs
++++ b/Assets/God/Sim/Unified/Brain/Heuristic/HeuristicPolicy.cs
+@@ -278,6 +278,13 @@ namespace God.Sim.Unified
+                 case NeedChannel.Energy: return 900;
+                 case NeedChannel.Warmth: return 500 + p.RiskAversion / 2;
+                 case NeedChannel.Comfort: return 250 + p.Patience / 10;
++                // E1b (D16.4): the six needs unmasked; the body's survival needs stay first
++                case NeedChannel.Safety: return 400 + p.RiskAversion / 2;
++                case NeedChannel.Bladder: return 300;
++                case NeedChannel.Social: return 150 + p.Sociability / 10;
++                case NeedChannel.Fun: return 150 + p.Curiosity / 10;
++                case NeedChannel.Hygiene: return 180;
++                case NeedChannel.Room: return 150;
+                 default: return 250;
+             }
+         }
+@@ -403,6 +410,17 @@ namespace God.Sim.Unified
+             return Remember(BrainChoice.Of(ActMask.Allows(mask.Control, (int)Prim.Wait) ? Prim.Wait : Prim.TurnRight));
+         }
+ 
++        /// <summary>E1b: the cost (ticks-equivalent) per person in view of relieving oneself where one stands (plus reciprocity / 10).</summary>
++        public int OutdoorCostBase = 20;
++
++        /// <summary>E1b: persons in the percept's entity slots (the people who would be near).</summary>
++        private int PersonsInView()
++        {
++            int n = 0;
++            for (int e = 0; e < _p.EntityCount; e++) if (Percept.TargetKindOf(_p.EntityKind[e]) == TargetKind.Npc && _g.Distance(_p.Node, _p.EntityNode[e]) <= 3) n++;
++            return n;
++        }
++
+         /// <summary>S4 (H12): the most a person's own record of collecting a ware adds to the value of collecting it again (its practice makes it faster).</summary>
+         public int PracticeValueCap = 100;
+         /// <summary>Relief rate (per 100 ticks of the means' own row) from which a known means counts as fully effective.</summary>
+@@ -422,7 +440,7 @@ namespace God.Sim.Unified
+                 if (nm.Kind == TargetKind.None) known = true;
+                 else if (nm.Kind == TargetKind.Self)
+                 {
+-                    known = Carried(nm.Source) > 0;
++                    known = nm.Source == Ware.None || Carried(nm.Source) > 0; // E1b: an empty-hand Self row needs nothing
+                     if (!known) foreach (var pr in Means.Producers(nm.Source)) if (Known(pr.Kind, pr.Cat) >= 0) { known = true; break; }
+                 }
+                 else known = Known(nm.Kind, nm.Cat) >= 0;
+@@ -518,7 +536,7 @@ namespace God.Sim.Unified
+             foreach (var nm in Means.ByNeed[(int)c])
+             {
+                 if (nm.Kind == TargetKind.None) return true;
+-                if (nm.Kind == TargetKind.Self) { if (Carried(nm.Source) > 0) return true; foreach (var pr in Means.Producers(nm.Source)) if (Known(pr.Kind, pr.Cat) >= 0) return true; continue; }
++                if (nm.Kind == TargetKind.Self) { if (nm.Source == Ware.None || Carried(nm.Source) > 0) return true; foreach (var pr in Means.Producers(nm.Source)) if (Known(pr.Kind, pr.Cat) >= 0) return true; continue; }
+                 if (Known(nm.Kind, nm.Cat) >= 0) return true;
+             }
+             return false;
+@@ -643,6 +661,14 @@ namespace God.Sim.Unified
+                     if (Better(gain, s.Cost, ref bestScore)) { step = s; found = true; }
+                     continue;
+                 }
++                if (nm.Kind == TargetKind.Self && nm.Source == Ware.None)
++                {
++                    // E1b: a relief needing only the body (relieving oneself outdoors): it costs its time and what the persons in view
++                    // would suffer from it, weighed by reciprocity (a latrine it knows is then the better means)
++                    s = new HPlanStep { Kind = HStep.UseSelf, Row = nm.Row, Source = Ware.None, Effect = nm.Row.Effects[0].Kind, Cost = nm.Row.Ticks + PersonsInView() * (OutdoorCostBase + _m.P.Reciprocity / 10), Depth = depth, Why = "relieve " + ch + " where it stands" };
++                    if (Better(gain, s.Cost, ref bestScore)) { step = s; found = true; }
++                    continue;
++                }
+                 if (nm.Kind == TargetKind.Self)
+                 {
+                     int slot = CarrySlotOf(nm.Source);
+@@ -1037,7 +1063,7 @@ namespace God.Sim.Unified
+                 case HStep.UseSelf:
+                 {
+                     var c = BrainChoice.Of(Prim.Use);
+-                    c.Target = Motor.TargetSelf; c.Source = CarrySlotOf(s.Source); c.Slot = s.Row.Slot; c.Design = Motor.DesignNone;
++                    c.Target = Motor.TargetSelf; c.Source = s.Source == Ware.None ? Motor.SourceEmpty : CarrySlotOf(s.Source); c.Slot = s.Row.Slot; c.Design = Motor.DesignNone;
+                     return Remember(c, TargetKind.Self, 0, s.Effect);
+                 }
+                 case HStep.Drop:
+diff --git a/Assets/God/Sim/Unified/Buildings/Occupancy.cs b/Assets/God/Sim/Unified/Buildings/Occupancy.cs
+index bb2e3d6..8813e57 100644
+--- a/Assets/God/Sim/Unified/Buildings/Occupancy.cs
++++ b/Assets/God/Sim/Unified/Buildings/Occupancy.cs
+@@ -98,6 +98,13 @@ namespace God.Sim.Unified
+             return true;
+         }
+ 
++        /// <summary>E1b: another person occupies the same building (company is physical presence, never a consent flag).</summary>
++        private static bool Company(UnifiedState u, OccupancyRec o)
++        {
++            foreach (var x in u.Occupancy) if (x.Building == o.Building && x.Npc != o.Npc) return true;
++            return false;
++        }
++
+         private static bool Stepping(Prim k) => k == Prim.StepForward || k == Prim.StepBack || k == Prim.StepLeft || k == Prim.StepRight;
+ 
+         /// <summary>
+@@ -127,6 +134,7 @@ namespace God.Sim.Unified
+                     {
+                         var ch = (NeedChannel)o.Relief[k];
+                         int amount = o.Relief[k + 1];
++                        if (ch == NeedChannel.Social && !Company(u, o)) continue; // E1b: company needs a second body in the same place
+                         if (amount > 0 && Needs.Apply(s, npc, ch, -amount))
+                             ev?.Add(new NeedRelieved { Actor = o.Npc, Channel = ch, Amount = amount, Source = o.Fixture != 0 ? Fixtures.CatOfLot(s, o.Fixture) : b.Cat, Origin = p.ActionOrigin });
+                     }
+diff --git a/Assets/God/Sim/Unified/Catalogue/Generated/Catalogue.Buildings.g.cs b/Assets/God/Sim/Unified/Catalogue/Generated/Catalogue.Buildings.g.cs
+index d12fa24..ab0cc5a 100644
+--- a/Assets/God/Sim/Unified/Catalogue/Generated/Catalogue.Buildings.g.cs
++++ b/Assets/God/Sim/Unified/Catalogue/Generated/Catalogue.Buildings.g.cs
+@@ -31,7 +31,9 @@ namespace God.Sim.Unified
+                             new EffectDef(EffectKind.Occupy, (short)0, (short)0, (short)0),
+                             new EffectDef(EffectKind.NeedRelief, (short)1, (short)120, (short)0),
+                             new EffectDef(EffectKind.NeedRelief, (short)2, (short)40, (short)0),
+-                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0)),
++                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0),
++                            new EffectDef(EffectKind.NeedRelief, (short)3, (short)50, (short)0),
++                            new EffectDef(EffectKind.NeedRelief, (short)8, (short)30, (short)0)),
+                         new InteractionDef(TargetKind.Building, 2001, 2, SourceReq.EmptyHand, 0, 1, 0,
+                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
+                     },
+@@ -59,7 +61,9 @@ namespace God.Sim.Unified
+                             new EffectDef(EffectKind.Occupy, (short)0, (short)0, (short)0),
+                             new EffectDef(EffectKind.NeedRelief, (short)1, (short)120, (short)0),
+                             new EffectDef(EffectKind.NeedRelief, (short)2, (short)40, (short)0),
+-                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0)),
++                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0),
++                            new EffectDef(EffectKind.NeedRelief, (short)3, (short)50, (short)0),
++                            new EffectDef(EffectKind.NeedRelief, (short)8, (short)30, (short)0)),
+                         new InteractionDef(TargetKind.Placement, 2002, 1, SourceReq.EmptyHand, 0, 1, 10,
+                             new EffectDef(EffectKind.PlaceSite, (short)2002, (short)1, (short)0)),
+                         new InteractionDef(TargetKind.Building, 2002, 2, SourceReq.EmptyHand, 0, 1, 10,
+@@ -108,6 +112,7 @@ namespace God.Sim.Unified
+                     new RecipeDef[]
+                     {
+                         new RecipeDef(11053, 2004, new WareQty[] { new WareQty(Ware.Rabbit, 1) }, new WareQty[] { new WareQty(Ware.RawMeat, 1) }, 60, 0), // Raw meat
++                        new RecipeDef(1053, 2004, new WareQty[] { new WareQty(Ware.Sheep, 1) }, new WareQty[] { new WareQty(Ware.RawMeat, 2), new WareQty(Ware.Hide, 1) }, 120, 0), // Raw meat and hide (slaughter a sheep)
+                     }),
+                 // BLD-005 Woodcutter's shelter
+                 new BuildingDef(2005,
+@@ -129,7 +134,9 @@ namespace God.Sim.Unified
+                             new EffectDef(EffectKind.Occupy, (short)0, (short)0, (short)0),
+                             new EffectDef(EffectKind.NeedRelief, (short)1, (short)120, (short)0),
+                             new EffectDef(EffectKind.NeedRelief, (short)2, (short)40, (short)0),
+-                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0)),
++                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0),
++                            new EffectDef(EffectKind.NeedRelief, (short)3, (short)50, (short)0),
++                            new EffectDef(EffectKind.NeedRelief, (short)8, (short)30, (short)0)),
+                         new InteractionDef(TargetKind.Placement, 2005, 1, SourceReq.EmptyHand, 0, 1, 10,
+                             new EffectDef(EffectKind.PlaceSite, (short)2005, (short)1, (short)0)),
+                         new InteractionDef(TargetKind.Building, 2005, 2, SourceReq.EmptyHand, 0, 1, 10,
+@@ -170,7 +177,9 @@ namespace God.Sim.Unified
+                             new EffectDef(EffectKind.Occupy, (short)0, (short)0, (short)0),
+                             new EffectDef(EffectKind.NeedRelief, (short)1, (short)120, (short)0),
+                             new EffectDef(EffectKind.NeedRelief, (short)2, (short)40, (short)0),
+-                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0)),
++                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0),
++                            new EffectDef(EffectKind.NeedRelief, (short)3, (short)50, (short)0),
++                            new EffectDef(EffectKind.NeedRelief, (short)8, (short)30, (short)0)),
+                         new InteractionDef(TargetKind.Placement, 2006, 1, SourceReq.EmptyHand, 0, 1, 10,
+                             new EffectDef(EffectKind.PlaceSite, (short)2006, (short)1, (short)0)),
+                         new InteractionDef(TargetKind.Building, 2006, 2, SourceReq.EmptyHand, 0, 1, 10,
+@@ -207,7 +216,9 @@ namespace God.Sim.Unified
+                             new EffectDef(EffectKind.Occupy, (short)0, (short)0, (short)0),
+                             new EffectDef(EffectKind.NeedRelief, (short)1, (short)120, (short)0),
+                             new EffectDef(EffectKind.NeedRelief, (short)2, (short)40, (short)0),
+-                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0)),
++                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0),
++                            new EffectDef(EffectKind.NeedRelief, (short)3, (short)50, (short)0),
++                            new EffectDef(EffectKind.NeedRelief, (short)8, (short)30, (short)0)),
+                         new InteractionDef(TargetKind.Placement, 2008, 1, SourceReq.EmptyHand, 0, 1, 10,
+                             new EffectDef(EffectKind.PlaceSite, (short)2008, (short)1, (short)0)),
+                         new InteractionDef(TargetKind.Site, 2008, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
+@@ -293,7 +304,9 @@ namespace God.Sim.Unified
+                             new EffectDef(EffectKind.Occupy, (short)0, (short)0, (short)0),
+                             new EffectDef(EffectKind.NeedRelief, (short)1, (short)120, (short)0),
+                             new EffectDef(EffectKind.NeedRelief, (short)2, (short)40, (short)0),
+-                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0)),
++                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0),
++                            new EffectDef(EffectKind.NeedRelief, (short)3, (short)50, (short)0),
++                            new EffectDef(EffectKind.NeedRelief, (short)8, (short)30, (short)0)),
+                         new InteractionDef(TargetKind.Placement, 2051, 1, SourceReq.EmptyHand, 0, 1, 10,
+                             new EffectDef(EffectKind.PlaceSite, (short)2051, (short)1, (short)0)),
+                         new InteractionDef(TargetKind.Building, 2051, 2, SourceReq.EmptyHand, 0, 1, 10,
+@@ -334,7 +347,9 @@ namespace God.Sim.Unified
+                             new EffectDef(EffectKind.Occupy, (short)0, (short)0, (short)0),
+                             new EffectDef(EffectKind.NeedRelief, (short)1, (short)120, (short)0),
+                             new EffectDef(EffectKind.NeedRelief, (short)2, (short)40, (short)0),
+-                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0)),
++                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0),
++                            new EffectDef(EffectKind.NeedRelief, (short)3, (short)50, (short)0),
++                            new EffectDef(EffectKind.NeedRelief, (short)8, (short)30, (short)0)),
+                         new InteractionDef(TargetKind.Placement, 2052, 1, SourceReq.EmptyHand, 0, 1, 10,
+                             new EffectDef(EffectKind.PlaceSite, (short)2052, (short)1, (short)0)),
+                         new InteractionDef(TargetKind.Building, 2052, 2, SourceReq.EmptyHand, 0, 1, 10,
+@@ -375,7 +390,9 @@ namespace God.Sim.Unified
+                             new EffectDef(EffectKind.Occupy, (short)0, (short)0, (short)0),
+                             new EffectDef(EffectKind.NeedRelief, (short)1, (short)120, (short)0),
+                             new EffectDef(EffectKind.NeedRelief, (short)2, (short)40, (short)0),
+-                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0)),
++                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0),
++                            new EffectDef(EffectKind.NeedRelief, (short)3, (short)50, (short)0),
++                            new EffectDef(EffectKind.NeedRelief, (short)8, (short)30, (short)0)),
+                         new InteractionDef(TargetKind.Placement, 2053, 1, SourceReq.EmptyHand, 0, 1, 10,
+                             new EffectDef(EffectKind.PlaceSite, (short)2053, (short)1, (short)0)),
+                         new InteractionDef(TargetKind.Building, 2053, 2, SourceReq.EmptyHand, 0, 1, 10,
+@@ -493,7 +510,6 @@ namespace God.Sim.Unified
+                     new RecipeDef[]
+                     {
+                         new RecipeDef(1056, 2058, new WareQty[] { new WareQty(Ware.Sheep, 1) }, new WareQty[] { new WareQty(Ware.Wool, 2), new WareQty(Ware.Sheep, 1) }, 90, 0), // Wool
+-                        new RecipeDef(1053, 2058, new WareQty[] { new WareQty(Ware.Sheep, 1) }, new WareQty[] { new WareQty(Ware.RawMeat, 2), new WareQty(Ware.Hide, 1) }, 120, 0), // Raw meat
+                     }),
+                 // BLD-059 Tannery
+                 new BuildingDef(2059,
+diff --git a/Assets/God/Sim/Unified/Catalogue/Generated/Catalogue.Index.g.cs b/Assets/God/Sim/Unified/Catalogue/Generated/Catalogue.Index.g.cs
+index 51e554c..a8657e2 100644
+--- a/Assets/God/Sim/Unified/Catalogue/Generated/Catalogue.Index.g.cs
++++ b/Assets/God/Sim/Unified/Catalogue/Generated/Catalogue.Index.g.cs
+@@ -8,7 +8,7 @@ namespace God.Sim.Unified
+     public static partial class Catalogue
+     {
+         /// <summary>The SHA-256 of the canonical active-row JSON (catalogue.json, rows sorted by CatId); recorded by UN6t's artifact header.</summary>
+-        public const string CatalogueHash = "7eed1bd542969c2ad0f6abb1b5a2c6a1ca6090ebab2deeebc2c9d2b72ea6857c";
++        public const string CatalogueHash = "6f79a6d314fa0be83927c732e3d95d4a0fb547a5b2e22dacde6c91e1d055edd6";
+ 
+         /// <summary>The strike attack of an empty hand (manifest fix E); held objects carry their own <c>ObjectDef.StrikeAttack</c>.</summary>
+         public const int EmptyHandStrikeAttack = 1;
+diff --git a/Assets/God/Sim/Unified/Catalogue/Generated/Catalogue.Objects.g.cs b/Assets/God/Sim/Unified/Catalogue/Generated/Catalogue.Objects.g.cs
+index 974ca91..14ef909 100644
+--- a/Assets/God/Sim/Unified/Catalogue/Generated/Catalogue.Objects.g.cs
++++ b/Assets/God/Sim/Unified/Catalogue/Generated/Catalogue.Objects.g.cs
+@@ -346,7 +346,9 @@ namespace God.Sim.Unified
+                     {
+                         new InteractionDef(TargetKind.Fixture, 1136, 1, SourceReq.Ware, (int)Ware.Waste, 1, 20,
+                             new EffectDef(EffectKind.Deposit, (short)Ware.Waste, (short)20, (short)0),
+-                            new EffectDef(EffectKind.NeedRelief, (short)11, (short)200, (short)0))
++                            new EffectDef(EffectKind.NeedRelief, (short)11, (short)200, (short)0)),
++                        new InteractionDef(TargetKind.Self, 0, 3, SourceReq.EmptyHand, 0, 0, 30,
++                            new EffectDef(EffectKind.Relieve, (short)7, (short)1000, (short)0))
+                     }),
+                 // OBJ-127 Bench
+                 new ObjectDef(1127, Ware.Bench, true, 10, 0, 0, 0,
+diff --git a/Assets/God/Sim/Unified/Interactions/EffectHandlers.UN8a.cs b/Assets/God/Sim/Unified/Interactions/EffectHandlers.UN8a.cs
+index 3f809dd..81f8496 100644
+--- a/Assets/God/Sim/Unified/Interactions/EffectHandlers.UN8a.cs
++++ b/Assets/God/Sim/Unified/Interactions/EffectHandlers.UN8a.cs
+@@ -92,6 +92,7 @@ namespace God.Sim.Unified
+                 t.Injury = Math.Min(1000000, t.Injury + dmg);
+                 t.Health = Math.Max(0, t.Health - dmg);
+                 t.Drives[Drive.Pain] = Math.Max(t.Injury, t.PainExtra);
++                if (tu.FearPerBlow > 0) Needs.Apply(s, t, NeedChannel.Safety, tu.FearPerBlow); // E1b: a blow frightens (inactive channel: no change)
+             }
+             bool killed = t.Health <= 0 && t.Alive;
+             ev?.Add(new Struck { Actor = actor.Id, Target = t.Id, Ware = ware, Attack = (short)attack, Damage = handled ? 0 : dmg, HealthAfter = t.Health, Killed = killed, Origin = origin });
+diff --git a/Assets/God/Sim/Unified/Interactions/Effects.UN3b.cs b/Assets/God/Sim/Unified/Interactions/Effects.UN3b.cs
+index e615b45..cbc47eb 100644
+--- a/Assets/God/Sim/Unified/Interactions/Effects.UN3b.cs
++++ b/Assets/God/Sim/Unified/Interactions/Effects.UN3b.cs
+@@ -466,7 +466,7 @@ namespace God.Sim.Unified
+                 }
+             }
+             // outdoors (or a full latrine): the waste lies where the body is; the persons near it feel it
+-            int g = Goods.Produce(s, ev, Holder.Ground(npc.Node), Ware.Waste, 1, -1, 0, Owner.None, ProduceReason.Excreted, npc.Id, 0);
++            int g = Goods.Produce(s, ev, Holder.Ground(npc.Node), Ware.Waste, 1, t.OutdoorWasteDays > 0 ? (int)SimCalendar.Of(s).Day(s.Tick) + t.OutdoorWasteDays : -1, 0, Owner.None, ProduceReason.Excreted, npc.Id, 0); // E1b: it decomposes
+             if (g != 0) { UnifiedGoods.SetSource(s, g, OriginSource.Npc, npc.Id); ev?.Add(new WasteProduced { Building = 0, Actor = npc.Id, Units = 1 }); }
+             var hits = u.Scratch;
+             u.Index.MarkDirty();
+diff --git a/Assets/God/Sim/Unified/UnifiedTuning.UN3.cs b/Assets/God/Sim/Unified/UnifiedTuning.UN3.cs
+index 62c9eb8..d17c85e 100644
+--- a/Assets/God/Sim/Unified/UnifiedTuning.UN3.cs
++++ b/Assets/God/Sim/Unified/UnifiedTuning.UN3.cs
+@@ -22,6 +22,8 @@ namespace God.Sim.Unified
+         public int FuelTicksPerWood = 1200, WarmthRadius = 2, WarmthRelief = 100;
+         /// <summary>Outdoor relief (G8): persons within this radius gain Hygiene and Room pressure (and a Waste lot lies on the ground).</summary>
+         public int OutdoorRadius = 2, OutdoorHygiene = 50, OutdoorRoom = 50;
++        /// <summary>E1b: days until waste left in the open has decomposed (it is gone at that day start like spoiled food); a latrine keeps it.</summary>
++        public int OutdoorWasteDays = 3;
+         /// <summary>Shared play: another person's Play within <see cref="PlayNodes"/> in the last <see cref="PlayWindowTicks"/> relieves Social by <see cref="PlaySocialRelief"/>.</summary>
+         public int PlayNodes = 2, PlayWindowTicks = 120, PlaySocialRelief = 150;
+     }
+diff --git a/Assets/God/Sim/Unified/UnifiedTuning.UN8.cs b/Assets/God/Sim/Unified/UnifiedTuning.UN8.cs
+index f0cbd6e..1de5a64 100644
+--- a/Assets/God/Sim/Unified/UnifiedTuning.UN8.cs
++++ b/Assets/God/Sim/Unified/UnifiedTuning.UN8.cs
+@@ -18,5 +18,7 @@ namespace God.Sim.Unified
+         public int SeenStrikeTicks = 90;
+         /// <summary>E1: injury (micro) one treatment step heals (a Treat row's C steps; herbs 1 = 100,000 of 1,000,000).</summary>
+         public int TreatInjuryStep = 100000;
++        /// <summary>E1b: Safety (fear) pressure points a blow adds to the struck body when the Safety channel is active (shelter and company relieve it).</summary>
++        public int FearPerBlow = 300;
+     }
+ }
+diff --git a/DotNet/God.Train/Heuristic/HeuristicRun.cs b/DotNet/God.Train/Heuristic/HeuristicRun.cs
+index 94a989c..e52506f 100644
+--- a/DotNet/God.Train/Heuristic/HeuristicRun.cs
++++ b/DotNet/God.Train/Heuristic/HeuristicRun.cs
+@@ -16,7 +16,7 @@ namespace God.Train.Heuristic
+         public long Seed;
+         /// <summary>"heuristic", "v2", "v3" (the game's own brain), "mixed" (heuristic + V3, alternate ids).</summary>
+         public string Arm = "heuristic";
+-        public int Tribes = 1, PerTribe = 12, Days = 30, NeedMask = 0x437;
++        public int Tribes = 1, PerTribe = 12, Days = 30, NeedMask = 0xFFF; // E1b (R102, D16.4): all twelve needs are motivations
+         /// <summary>Adults know the level-1 collection designs at tick 0 (slice 2's start rule: UN5's founder knowledge).</summary>
+         public bool Designs = true;
+         /// <summary>0 = the default carry strength; otherwise a supplementary variant (an owner decision, never the default result).</summary>
+@@ -29,7 +29,7 @@ namespace God.Train.Heuristic
+         public double WoundShareBar = 0.15;
+         public int LateStrikeDay = 10;
+         /// <summary>S5 variants (supplementary, never the default result): 0 turns the unified conflict physics off (no strikes); housing 0 turns S5 housing pressure off.</summary>
+-        public int Conflict = 1, Housing = 1, Found = 1, TakeCost = 1;
++        public int Conflict = 1, Housing = 1, Found = 1, TakeCost = 1, NetValue = 1;
+         /// <summary>0 = the default calendar life scale (100); a lower value slows ageing (a supplementary variant).</summary>
+         public int LifeScale;
+         /// <summary>S7: write every person's observed life (life histories); save at the end of this day, load as a second sim and compare hashes (0 = off).</summary>
+@@ -63,6 +63,11 @@ namespace God.Train.Heuristic
+         /// <summary>E1: foraged lots by ware, consumed units by ware and reason (every ware), applied takes by target kind and ware.</summary>
+         public Dictionary<string, long> Foraged = new Dictionary<string, long>(), ConsumedBy = new Dictionary<string, long>(), Takes = new Dictionary<string, long>(), Relieved = new Dictionary<string, long>(), Applied = new Dictionary<string, long>(), MakeIntent = new Dictionary<string, long>();
+         public Dictionary<string, int> Workshops = new Dictionary<string, int>(), Upgrades = new Dictionary<string, int>();
++        /// <summary>E1b: reliefs (NeedRelieved, drink and wash) of a channel while it pressed (the person's last sampled level at least <see cref="PressedAt"/>), by channel; mean level by 10-day window.</summary>
++        public Dictionary<string, long> ReliefPressed = new Dictionary<string, long>();
++        public Dictionary<string, long> EndStock = new Dictionary<string, long>();
++        public List<Dictionary<string, double>> NeedByWindow = new List<Dictionary<string, double>>();
++        public const int PressedAt = 100;
+         public Dictionary<string, long> Stack = new Dictionary<string, long>();
+         /// <summary>S3 demography: births, conceptions, deaths of infants (helpless) and of children born in the run, children born in the run who reached adulthood, alive by day (every 10 days), adults born in the run alive at the end, the gate.</summary>
+         public int Births, Conceptions, InfantDeaths, ChildDeaths, ReachedAdult, BornAdultsEnd, BornAliveEnd, FoundersAliveEnd, MaxGeneration;
+@@ -145,6 +150,7 @@ namespace God.Train.Heuristic
+             if (heur != null && spec.Housing == 0) heur.HousingPlaceValue = 0; // S5 variant: no housing pressure
+             if (heur != null && spec.Found == 0) heur.FoundOn = false; // S6 variant: no founding
+             if (heur != null && spec.TakeCost == 0) heur.TakeCostOn = false; // S6 variant: takes without their social cost
++            if (heur != null && spec.NetValue == 0) heur.NetValuation = false; // E1b variant: a made good valued by its own use only (slice 1)
+             var res = new HRunResult { Seed = spec.Seed, Arm = spec.Arm, Persons = ids.Count };
+             var dbg = Environment.GetEnvironmentVariable("S2DEBUG");
+             if (heur != null && !string.IsNullOrEmpty(dbg)) { int who = int.Parse(dbg); heur.Trace = (id, line) => { if (who < 0 || id == who) Console.Error.WriteLine(id + " " + line); }; }
+@@ -168,6 +174,8 @@ namespace God.Train.Heuristic
+             int tpd = s.Setup.TicksPerDay;
+             long end = (long)spec.Days * tpd;
+             long samples = 0; var needSum = new double[NeedChannels.Count];
++            var lastLvl = new Dictionary<int, int[]>(); var winSum = new double[NeedChannels.Count]; long winSamples = 0; long needWin = 10L * s.Setup.TicksPerDay;
++            void Pressed(int actor, NeedChannel ch) { if (lastLvl.TryGetValue(actor, out var lv) && lv[(int)ch] >= HRunResult.PressedAt) Inc(res.ReliefPressed, ch.ToString()); }
+             long decisions0 = rt.Decisions;
+             var idset = new HashSet<int>(ids);
+             long dayCollected = 0, dayDeposited = 0, dayPlaced = 0, dayCompleted = 0; var dayRefused = new SortedDictionary<string, long>(StringComparer.Ordinal);
+@@ -203,7 +211,8 @@ namespace God.Train.Heuristic
+                     else if (e is Consumed cs0 && cs0.Count > 0) Inc(res.ConsumedBy, cs0.Ware + " " + cs0.Reason, cs0.Count);
+                     else if (e is ControlApplied ta0 && ta0.Control == Prim.Take && idset.Contains(ta0.Actor)) { Inc(res.Takes, ta0.TargetKind + " " + (Ware)ta0.Ware); var tp0 = per[ta0.Actor]; tp0.Takes++; var tm0 = heur?.MindOf(ta0.Actor); if (tm0 != null) Inc(res.Takes, "by goal " + tm0.Goal + (tm0.Goal == HGoal.Make || tm0.Goal == HGoal.Upgrade || tm0.Goal == HGoal.House ? ":" + (tm0.Stack.Count > 0 ? tm0.Stack[tm0.Stack.Count - 1].Kind.ToString() : "none") : "") + " " + (Ware)ta0.Ware); }
+                     else if (e is ControlFailed tf0 && tf0.Control == Prim.Take && idset.Contains(tf0.Actor)) per[tf0.Actor].TakesRefused++;
+-                    else if (e is NeedRelieved nr0 && idset.Contains(nr0.Actor)) Inc(res.Relieved, nr0.Channel.ToString());
++                    else if (e is NeedRelieved nr0 && idset.Contains(nr0.Actor)) { Inc(res.Relieved, nr0.Channel.ToString()); Pressed(nr0.Actor, nr0.Channel); }
++                    if (e is WaterUsed wu0 && idset.Contains(wu0.Actor)) Pressed(wu0.Actor, wu0.Slot == 0 ? NeedChannel.Thirst : NeedChannel.Hygiene);
+                     if (e is ControlApplied pa0 && idset.Contains(pa0.Actor)) Inc(res.Applied, pa0.Control.ToString());
+                     // E1: a furnishing occupied (the S2 case below never ran for persons of the run: an earlier case took the event)
+                     if (e is OccupancyChanged of0 && of0.Entered && of0.Fixture != 0 && idset.Contains(of0.Actor) && Resolver.LocateLot(s, of0.Fixture, out _, out var fw0)) Inc(res.UsedHow, fw0 + " occupied");
+@@ -329,6 +338,12 @@ namespace God.Train.Heuristic
+                 }
+                 foreach (int nbId in newborn) { if (idset.Add(nbId)) { ids.Add(nbId); born.Add(nbId); per[nbId] = new PersonStats(); adult[nbId] = false; } }
+                 newborn.Clear();
++                if ((t + 1) % needWin == 0 && winSamples > 0)
++                {
++                    var wd = new Dictionary<string, double> { ["day"] = (t + 1) / s.Setup.TicksPerDay };
++                    for (int c = 0; c < NeedChannels.Count; c++) { wd[((NeedChannel)c).ToString()] = Math.Round(winSum[c] / winSamples, 1); winSum[c] = 0; }
++                    res.NeedByWindow.Add(wd); winSamples = 0;
++                }
+                 if (t % 100 == 99)
+                 {
+                     foreach (int id in ids)
+@@ -341,7 +356,9 @@ namespace God.Train.Heuristic
+                         {
+                             int v = Reading(s, n, id, (NeedChannel)c);
+                             needSum[c] += v; if (v > res.PeakNeed[c]) res.PeakNeed[c] = v;
++                            winSum[c] += v; if (!lastLvl.TryGetValue(id, out var lv0)) lastLvl[id] = lv0 = new int[NeedChannels.Count]; lv0[c] = v;
+                         }
++                        winSamples++;
+                         if (s.Unification.PersonOf(id)?.Occupying != 0) res.OccupancySamples++;
+                     }
+                 }
+@@ -427,6 +444,12 @@ namespace God.Train.Heuristic
+             }
+             if (spec.Days < 10) res.AliveDay10 = -1;
+             res.AliveEnd = ids.Count(i => s.Population.Find(i)?.Alive == true);
++            // E1b: where every ware lies at the end (ground, bins, carried): leftovers of made goods
++            foreach (var g0 in s.Population.Lots) if (!g0.Lot.Empty) Inc(res.EndStock, g0.Lot.Ware + " ground", g0.Lot.Count);
++            var binRole = new Dictionary<int, string>();
++            foreach (var bb in s.Unification.Buildings) { string c0 = CatId.Code(bb.Cat); if (bb.WorkOut != 0) binRole[bb.WorkOut] = c0 + " out"; if (bb.WorkIn != 0) binRole[bb.WorkIn] = c0 + " in"; if (bb.Storage != 0) binRole[bb.Storage] = c0 + " store"; }
++            foreach (var b0 in s.Population.Bins) foreach (var l0 in b0.Lots) if (!l0.Empty) Inc(res.EndStock, l0.Ware + " bin " + (binRole.TryGetValue(b0.Id, out var br) ? br : "other"), l0.Count);
++            foreach (var n0 in s.Population.Npcs) if (n0.Alive && n0.Carry != null) foreach (var l0 in n0.Carry) if (!l0.Empty) Inc(res.EndStock, l0.Ware + " carried", l0.Count);
+             res.AdultsAliveEnd = ids.Count(i => adult[i] && s.Population.Find(i)?.Alive == true);
+             res.BornAliveEnd = born.Count(i => s.Population.Find(i)?.Alive == true);
+             res.BornAdultsEnd = born.Count(i => { var bn = s.Population.Find(i); return bn != null && bn.Alive && bn.Stage != LifeStage.Child; });
+@@ -756,7 +779,7 @@ namespace God.Train.Heuristic
+             var seeds = God.Train.Honesty.SeedPolicy.ParseSeeds(a.TryGetValue("seeds", out var sv) ? sv : "900001-900020");
+             var arms = (a.TryGetValue("arms", out var av) ? av : "heuristic").Split(',');
+             int tribes = a.TryGetValue("tribes", out var tv) ? int.Parse(tv) : 1, days = a.TryGetValue("days", out var dv) ? int.Parse(dv) : 30;
+-            int mask = a.TryGetValue("needmask", out var mv) ? Convert.ToInt32(mv, 16) : 0x437;
++            int mask = a.TryGetValue("needmask", out var mv) ? Convert.ToInt32(mv, 16) : 0xFFF;
+             int carry = a.TryGetValue("carry", out var cv) ? int.Parse(cv) : 0;
+             int life = a.TryGetValue("lifescale", out var lv) ? int.Parse(lv) : 0;
+             int workers = a.TryGetValue("workers", out var wv) ? int.Parse(wv) : 8;
+@@ -766,7 +789,7 @@ namespace God.Train.Heuristic
+             int conflict = a.TryGetValue("conflict", out var cfv) ? int.Parse(cfv) : 1, housing = a.TryGetValue("housing", out var hov) ? int.Parse(hov) : 1, found = a.TryGetValue("found", out var fov) ? int.Parse(fov) : 1, takeCost = a.TryGetValue("takecost", out var tcv) ? int.Parse(tcv) : 1;
+             int perTribe = a.TryGetValue("persons", out var pv) ? int.Parse(pv) : 12;
+             double woundBar = a.TryGetValue("wound-bar", out var wbv) ? double.Parse(wbv, System.Globalization.CultureInfo.InvariantCulture) : 0.15;
+-            foreach (var arm in arms) foreach (var sd in seeds) jobs.Add(new HRunSpec { Lives = a.ContainsKey("lives") && a["lives"] != "0", SaveDay = a.TryGetValue("saveday", out var sdv) ? int.Parse(sdv) : 0, Seed = sd, Arm = arm, Tribes = tribes, PerTribe = perTribe, Days = days, NeedMask = mask, CarryWeight = carry, LifeScale = life, DesignsBar = bar, Conflict = conflict, Housing = housing, Found = found, TakeCost = takeCost, WoundShareBar = woundBar });
++            foreach (var arm in arms) foreach (var sd in seeds) jobs.Add(new HRunSpec { Lives = a.ContainsKey("lives") && a["lives"] != "0", SaveDay = a.TryGetValue("saveday", out var sdv) ? int.Parse(sdv) : 0, Seed = sd, Arm = arm, Tribes = tribes, PerTribe = perTribe, Days = days, NeedMask = mask, CarryWeight = carry, LifeScale = life, DesignsBar = bar, Conflict = conflict, Housing = housing, Found = found, TakeCost = takeCost, WoundShareBar = woundBar, NetValue = a.TryGetValue("netvalue", out var nvv) ? int.Parse(nvv) : 1 });
+             var results = new HRunResult[jobs.Count];
+             Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = workers }, j => results[j] = Run(jobs[j]));
+             var doc = new Dictionary<string, object>
+@@ -829,6 +852,10 @@ namespace God.Train.Heuristic
+             d["persons_who_occupied"] = people.Count(p => Convert.ToInt64(p["occupied"]) > 0);
+             d["made"] = Merge(rs.Select(r => r.Made)); d["used"] = Merge(rs.Select(r => r.Used)); d["used_how"] = Merge(rs.Select(r => r.UsedHow));
+             d["foraged"] = Merge(rs.Select(r => r.Foraged)); d["consumed_by"] = Merge(rs.Select(r => r.ConsumedBy)); d["takes_by_target_ware"] = Merge(rs.Select(r => r.Takes)); d["relieved_by_channel"] = Merge(rs.Select(r => r.Relieved)); d["make_intent_samples"] = Merge(rs.Select(r => r.MakeIntent)); d["controls_applied"] = Merge(rs.Select(r => r.Applied));
++            d["e1b_relief_pressed"] = Merge(rs.Select(r => r.ReliefPressed));
++            d["e1b_end_stock"] = Merge(rs.Select(r => r.EndStock));
++            d["e1b_seeds_relieved_by_channel"] = Enumerable.Range(0, NeedChannels.Count).ToDictionary(c => ((NeedChannel)c).ToString(), c => rs.Count(r => r.ReliefPressed.TryGetValue(((NeedChannel)c).ToString(), out long v) && v > 0));
++            d["e1b_mean_need_by_window"] = rs.SelectMany(r => r.NeedByWindow).GroupBy(w => (int)w["day"]).OrderBy(g => g.Key).Select(g => g.First().Keys.ToDictionary(k => k, k => Math.Round(g.Average(w => w[k]), 1))).ToList();
+             d["e1_made_and_used_seeds"] = MadeUsedSeeds(rs); d["e1_distinct_made_used_per_seed"] = rs.Select(r => (long)r.Made.Keys.Count(k => !RawNames.Contains(k) && r.Made[k] > 0 && r.Used.TryGetValue(k, out long u) && u > 0)).ToList();
+             d["workshops"] = Merge(rs.Select(r => r.Workshops.ToDictionary(k => k.Key, k => (long)k.Value))); d["upgrades"] = Merge(rs.Select(r => r.Upgrades.ToDictionary(k => k.Key, k => (long)k.Value)));
+             d["stack"] = Merge(rs.Select(r => r.Stack));
+diff --git a/DotNet/God.Train/Heuristic/RowStatus.cs b/DotNet/God.Train/Heuristic/RowStatus.cs
+index efaf5a8..1984d73 100644
+--- a/DotNet/God.Train/Heuristic/RowStatus.cs
++++ b/DotNet/God.Train/Heuristic/RowStatus.cs
+@@ -25,7 +25,7 @@ namespace God.Train.Heuristic
+     {
+         public const int Broad = 15;
+         /// <summary>The runner's default need mask (Hunger, Energy, Warmth, Pain, Thirst, Comfort).</summary>
+-        public const int RunnerMask = 0x437;
++        public const int RunnerMask = 0xFFF; // E1b (R102): all twelve needs
+ 
+         public static int Command(Dictionary<string, string> a, TextWriter o, TextWriter e)
+         {
+diff --git a/docs/unification/catalogue/CATALOG1_REPORT.md b/docs/unification/catalogue/CATALOG1_REPORT.md
+index 5466644..036a551 100644
+--- a/docs/unification/catalogue/CATALOG1_REPORT.md
++++ b/docs/unification/catalogue/CATALOG1_REPORT.md
+@@ -1,6 +1,6 @@
+ # CATALOG-1 coverage report
+ 
+-Generated by `God.Catalogue report` from `docs/unification/catalogue/catalogue.json` (UN3a). Do not edit by hand. Workbook SHA-256 `f764df01de6b98aa5cc61e612b300446cf87366bda971804428544d9455405a0`; catalogue hash (canonical active rows) `7eed1bd542969c2ad0f6abb1b5a2c6a1ca6090ebab2deeebc2c9d2b72ea6857c`.
++Generated by `God.Catalogue report` from `docs/unification/catalogue/catalogue.json` (UN3a). Do not edit by hand. Workbook SHA-256 `f764df01de6b98aa5cc61e612b300446cf87366bda971804428544d9455405a0`; catalogue hash (canonical active rows) `6f79a6d314fa0be83927c732e3d95d4a0fb547a5b2e22dacde6c91e1d055edd6`.
+ 
+ ## 1. Counts
+ 
+@@ -11,7 +11,7 @@ Generated by `God.Catalogue report` from `docs/unification/catalogue/catalogue.j
+ | Objects | 138 | 29 | 54 | 55 | 0 | 37 | 46 | 55 | 0 |
+ | Buildings | 65 | 11 | 13 | 41 | 0 | 15 | 9 | 41 | 0 |
+ 
+-Generated content: 38 object definitions (29 UA-initial plus 9 endowment-only), 15 building definitions, 22 recipes, 186 interaction rows. Ware ids requested for the UB rows: 44 new (94-137), 10 reused.
++Generated content: 38 object definitions (29 UA-initial plus 9 endowment-only), 15 building definitions, 22 recipes, 187 interaction rows. Ware ids requested for the UB rows: 44 new (94-137), 10 reused.
+ 
+ ## 2. Needs: active channels and relief rows
+ 
+@@ -21,14 +21,14 @@ All 12 channels are active (default mask, design D9.4 d). Relief rows are the ac
+ |---|---|---|---|---|---|
+ | NEED-001 | Hunger | 0 Hunger | Implemented | OBJ-027, OBJ-044, OBJ-045, OBJ-046, OBJ-047, OBJ-048, OBJ-049, OBJ-050, OBJ-054 |  |
+ | NEED-002 | Energy | 1 Energy | Implemented (inverse) | OBJ-084, OBJ-092, OBJ-093, OBJ-103, BLD-001, BLD-002, BLD-005, BLD-006, BLD-008, BLD-051, BLD-052, BLD-053 |  |
+-| NEED-003 | Social | 8 Social | Partial: traits, relationships and social acts | none | gestures and shared play (no catalogue row) |
++| NEED-003 | Social | 8 Social | Partial: traits, relationships and social acts | BLD-001, BLD-002, BLD-005, BLD-006, BLD-008, BLD-051, BLD-052, BLD-053 | gestures and shared play (no catalogue row) |
+ | NEED-004 | Fun | 9 Fun | Missing as explicit drive | OBJ-132 |  |
+ | NEED-005 | Comfort | 10 Comfort | Partial: cold, fatigue, shelter | OBJ-084, OBJ-092, OBJ-093, OBJ-097, OBJ-103, OBJ-127, BLD-001, BLD-002, BLD-005, BLD-006, BLD-008, BLD-051, BLD-052, BLD-053 |  |
+ | NEED-006 | Hygiene | 6 Hygiene | Missing as explicit drive | OBJ-039 |  |
+-| NEED-007 | Bladder | 7 Bladder | Missing as explicit drive | OBJ-136 |  |
++| NEED-007 | Bladder | 7 Bladder | Missing as explicit drive | OBJ-114, OBJ-136 |  |
+ | NEED-008 | Room | 11 Room | Missing as explicit drive | OBJ-107, OBJ-108, OBJ-114 |  |
+ | NEED-009 | Warmth | 2 Warmth | Implemented | BLD-001, BLD-002, BLD-005, BLD-006, BLD-008, BLD-051, BLD-052, BLD-053, BLD-054 |  |
+-| NEED-010 | Safety | 3 Safety | Implemented | none | movement away from a threat (no catalogue row) |
++| NEED-010 | Safety | 3 Safety | Implemented | BLD-001, BLD-002, BLD-005, BLD-006, BLD-008, BLD-051, BLD-052, BLD-053 | movement away from a threat (no catalogue row) |
+ | NEED-011 | Freedom from pain | 4 Pain | Implemented | OBJ-075 |  |
+ | NEED-012 | Thirst | 5 Thirst | Not present in core drive table | OBJ-039 |  |
+ 
+@@ -82,6 +82,7 @@ Round 2:
+ Round 3:
+ 
+ - craft Raw meat at BLD-004 (1 Rabbit)
++- craft Raw meat and hide (slaughter a sheep) at BLD-004 (1 Sheep)
+ - craft Planks at BLD-055 (1 Log)
+ - craft Bedding at BLD-055 (2 Hay)
+ - craft Stool at BLD-055 (2 Log)
+@@ -93,7 +94,6 @@ Round 3:
+ - craft Stone axe at BLD-055 (1 Log + 2 Stone)
+ - craft Stone pick at BLD-055 (1 Log + 1 Stone)
+ - craft Wool at BLD-058 (1 Sheep)
+-- craft Raw meat at BLD-058 (1 Sheep)
+ 
+ Round 4:
+ 
+@@ -373,7 +373,7 @@ Append in this order (manifest order, append only). Rows marked reuse name an ex
+ | OBJ-111 | 1111 | 115 | Food stall | Later | deferred | C | Later: needs cloth (outside the UA closure); corrections C to apply before activation |
+ | OBJ-112 | 1112 | 116 | Water feature | Later | deferred | G | Later: needs charcoal (outside the UA closure); corrections G to apply before activation |
+ | OBJ-113 | 1113 | 117 | Waste basket | UB | staged | A | UB: needs reed (outside the UA closure); reed and seed are UB (G7); corrections A to apply before activation |
+-| OBJ-114 | 1114 | 118 | Waste | UA-initial | implemented | E | By-product of the latrine; disposed of by a deposit into a latrine (G8); room relief |
++| OBJ-114 | 1114 | 118 | Waste | UA-initial | implemented | E | By-product of the latrine; disposed of by a deposit into a latrine (G8); room relief; E1b: relieving outdoors leaves it on the ground |
+ | OBJ-115 | 1115 | 119 | Memorial stone | UB | staged |  | UB: no UA need and no UA closure role; defined after the first tier |
+ | OBJ-116 | 1116 | 120 | Potted plant | Later | deferred |  | Later: needs pottery (outside the UA closure) |
+ | OBJ-117 | 1117 | 121 | Climbing frame | UB | staged |  | UB: needs reed (outside the UA closure); reed and seed are UB (G7) |
+@@ -403,14 +403,14 @@ Append in this order (manifest order, append only). Rows marked reuse name an ex
+ 
+ | Id | CatId | WB row | Name | Stage | Status | Fix | Reason |
+ |---|---|---|---|---|---|---|---|
+-| BLD-001 | 2001 | 5 | Communal hall | UA-initial | implemented | AF | Founder building: storage 40, 12 sleeping spots, integral hearth, 15 fixture slots; later construction TBD (inactive); the endowment ledger is UN5's (G6) |
+-| BLD-002 | 2002 | 6 | Fisher's shelter | UA-initial | implemented | FG | Collection shelter L1-L3 for fish; stands on a coast node (G1); 600 / 300 / 600 labour ticks, storage 10/30/60, sleeping spots 2/4/6, radius 2 |
++| BLD-001 | 2001 | 5 | Communal hall | UA-initial | implemented | AF | Founder building: storage 40, 12 sleeping spots, integral hearth, 15 fixture slots; later construction TBD (inactive); the endowment ledger is UN5's (G6); E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building) |
++| BLD-002 | 2002 | 6 | Fisher's shelter | UA-initial | implemented | FG | Collection shelter L1-L3 for fish; stands on a coast node (G1); 600 / 300 / 600 labour ticks, storage 10/30/60, sleeping spots 2/4/6, radius 2; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building) |
+ | BLD-003 | 2003 | 7 | Gamekeeper's Hut | Later | deferred | E | Later: no UA need and no UA closure role; defined after the first tier; corrections E to apply before activation |
+-| BLD-004 | 2004 | 8 | Hunter's Hut | UB | implemented |  | E1: hunter's hut 1 stone + 4 wood + 300 labour, in a settlement: 1 rabbit -> 1 raw meat |
+-| BLD-005 | 2005 | 9 | Woodcutter's shelter | UA-initial | implemented | FG | Collection shelter L1-L3 for wood; stands on forest; same numbers as the other five |
+-| BLD-006 | 2006 | 10 | Stonecutter's shelter | UA-initial | implemented | FG | Collection shelter L1-L3 for stone; stands on mountain; same numbers as the other five |
++| BLD-004 | 2004 | 8 | Hunter's Hut | UB | implemented |  | E1: hunter's hut 1 stone + 4 wood + 300 labour, in a settlement: 1 rabbit -> 1 raw meat; E1b: also slaughters a sheep (2 raw meat + 1 hide), moved from the sheep pen |
++| BLD-005 | 2005 | 9 | Woodcutter's shelter | UA-initial | implemented | FG | Collection shelter L1-L3 for wood; stands on forest; same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building) |
++| BLD-006 | 2006 | 10 | Stonecutter's shelter | UA-initial | implemented | FG | Collection shelter L1-L3 for stone; stands on mountain; same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building) |
+ | BLD-007 | 2007 | 11 | Ranger's Hut | Later | deferred | E | Later: no UA need and no UA closure role; defined after the first tier; corrections E to apply before activation |
+-| BLD-008 | 2008 | 12 | Scout's Hut | UA-initial | implemented | E | Dwelling (S5 / R98 lead default, to be confirmed): the Scout's Hut activated as a small hut: 3 wood + 1 stone + 300 labour ticks, 4 sleeping places, 1 fixture slot, in a settlement |
++| BLD-008 | 2008 | 12 | Scout's Hut | UA-initial | implemented | E | Dwelling (S5 / R98 lead default, to be confirmed): the Scout's Hut activated as a small hut: 3 wood + 1 stone + 300 labour ticks, 4 sleeping places, 1 fixture slot, in a settlement; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building) |
+ | BLD-009 | 2009 | 13 | Sentry | Later | deferred | EH | Later: needs blackwood (outside the UA closure); corrections EH to apply before activation |
+ | BLD-010 | 2010 | 14 | Well | UA-initial | implemented | E | Well: 4 wood + 300 ticks; creates a fresh-water point where it stands (G3) |
+ | BLD-011 | 2011 | 15 | Bakery | Later | deferred |  | Later: needs blackwood, reed (outside the UA closure); reed and seed are UB (G7) |
+@@ -453,14 +453,14 @@ Append in this order (manifest order, append only). Rows marked reuse name an ex
+ | BLD-048 | 2048 | 52 | Deeper Gold Mine | Later | deferred | F | Later: finite deposits have no placement data and no bootstrap path (G10); corrections F to apply before activation |
+ | BLD-049 | 2049 | 53 | Deeper Iron Mine | Later | deferred | F | Later: finite deposits have no placement data and no bootstrap path (G10); corrections F to apply before activation |
+ | BLD-050 | 2050 | 54 | Port | Later | deferred | C | Later: needs blackwood, gold, mortar, iron, reed (outside the UA closure); reed and seed are UB (G7); corrections C to apply before activation |
+-| BLD-051 | 2051 | 55 | Clay gatherer's shelter | UA-initial | implemented | FG | Collection shelter L1-L3 for clay; stands on wetland (stored as terrain Hills, which UN1 maps to Wetland); same numbers as the other five |
+-| BLD-052 | 2052 | 56 | Shepherd's shelter | UA-initial | implemented | FG | Collection shelter L1-L3 for sheep; stands on pasture; same numbers as the other five |
+-| BLD-053 | 2053 | 57 | Hay gatherer's shelter | UA-initial | implemented | FG | Collection shelter L1-L3 for hay; stands on fields; same numbers as the other five |
++| BLD-051 | 2051 | 55 | Clay gatherer's shelter | UA-initial | implemented | FG | Collection shelter L1-L3 for clay; stands on wetland (stored as terrain Hills, which UN1 maps to Wetland); same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building) |
++| BLD-052 | 2052 | 56 | Shepherd's shelter | UA-initial | implemented | FG | Collection shelter L1-L3 for sheep; stands on pasture; same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building) |
++| BLD-053 | 2053 | 57 | Hay gatherer's shelter | UA-initial | implemented | FG | Collection shelter L1-L3 for hay; stands on fields; same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building) |
+ | BLD-054 | 2054 | 58 | Primitive hearth | UA-initial | implemented | G | Primitive hearth: 1 stone + 120 ticks; cooked fish only in UA (meat, charcoal, mortar, infusion, flour are UB); fuel 1 wood per 1,200 ticks, warms within 2 nodes |
+ | BLD-055 | 2055 | 59 | Carpenter | UA-initial | implemented | G | Carpenter: 3 wood + 1 stone; the twelve UA products are separate recipes; the other products are UB or Later |
+ | BLD-056 | 2056 | 60 | Pottery | UB | staged | G | UB: no UA need and no UA closure role; defined after the first tier; corrections G to apply before activation |
+ | BLD-057 | 2057 | 61 | Stone workshop | UB | staged | G | UB: no UA need and no UA closure role; defined after the first tier; corrections G to apply before activation |
+-| BLD-058 | 2058 | 62 | Sheep pen | UB | implemented | FG | E1: sheep pen 2 wood + 300 labour, in a settlement: shearing (1 sheep -> the sheep + 2 wool) and slaughter (1 sheep -> 2 raw meat + 1 hide) |
++| BLD-058 | 2058 | 62 | Sheep pen | UB | implemented | FG | E1: sheep pen 2 wood + 300 labour, in a settlement: shearing (1 sheep -> the sheep + 2 wool) and slaughter (1 sheep -> 2 raw meat + 1 hide); E1b: slaughter moved to the hunter's hut (shearing and slaughter both take exactly one sheep, so at one station the bench contents could never choose slaughter) |
+ | BLD-059 | 2059 | 63 | Tannery | UB | implemented |  | E1: tannery 3 wood + 2 stone + 300 labour: leather (1 hide + 1 wood) and light armour (2 cloth + 1 leather) |
+ | BLD-060 | 2060 | 64 | Copper Mine | Later | deferred |  | Later: finite deposits have no placement data and no bootstrap path (G10) |
+ | BLD-061 | 2061 | 65 | Primitive forge | Later | deferred | G | Later: no UA need and no UA closure role; defined after the first tier; corrections G to apply before activation |
+diff --git a/docs/unification/catalogue/catalogue.json b/docs/unification/catalogue/catalogue.json
+index d6cbdc2..95f6dec 100644
+--- a/docs/unification/catalogue/catalogue.json
++++ b/docs/unification/catalogue/catalogue.json
+@@ -4680,7 +4680,7 @@
+         "E: explicit interaction slots; tools only change durations; raw fish gives no nutrition"
+       ],
+       "status": "implemented",
+-      "reason": "By-product of the latrine; disposed of by a deposit into a latrine (G8); room relief",
++      "reason": "By-product of the latrine; disposed of by a deposit into a latrine (G8); room relief; E1b: relieving outdoors leaves it on the ground",
+       "def": {
+         "ware": "Waste",
+         "weight": 1,
+@@ -4713,6 +4713,22 @@
+                 "b": 200
+               }
+             ]
++          },
++          {
++            "effects": [
++              {
++                "a": "Bladder",
++                "b": 1000,
++                "c": 0,
++                "kind": "Relieve"
++              }
++            ],
++            "name": "relieve outdoors",
++            "reach": 0,
++            "slot": 3,
++            "source": "EmptyHand",
++            "target": "Self",
++            "ticks": 30
+           }
+         ]
+       },
+@@ -5394,7 +5410,7 @@
+         "F: alternatives are separate recipes; TBD costs stay inactive; L2 and L3 numbers are configurable defaults"
+       ],
+       "status": "implemented",
+-      "reason": "Founder building: storage 40, 12 sleeping spots, integral hearth, 15 fixture slots; later construction TBD (inactive); the endowment ledger is UN5's (G6)",
++      "reason": "Founder building: storage 40, 12 sleeping spots, integral hearth, 15 fixture slots; later construction TBD (inactive); the endowment ledger is UN5's (G6); E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
+       "def": {
+         "founder": true,
+         "placement": "InSettlement",
+@@ -5493,6 +5509,16 @@
+                 "kind": "NeedRelief",
+                 "a": "Comfort",
+                 "b": 30
++              },
++              {
++                "a": "Safety",
++                "b": 50,
++                "kind": "NeedRelief"
++              },
++              {
++                "a": "Social",
++                "b": 30,
++                "kind": "NeedRelief"
+               }
+             ]
+           },
+@@ -5571,7 +5597,7 @@
+         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
+       ],
+       "status": "implemented",
+-      "reason": "Collection shelter L1-L3 for fish; stands on a coast node (G1); 600 / 300 / 600 labour ticks, storage 10/30/60, sleeping spots 2/4/6, radius 2",
++      "reason": "Collection shelter L1-L3 for fish; stands on a coast node (G1); 600 / 300 / 600 labour ticks, storage 10/30/60, sleeping spots 2/4/6, radius 2; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
+       "def": {
+         "founder": false,
+         "placement": "Coast",
+@@ -5691,6 +5717,16 @@
+                 "kind": "NeedRelief",
+                 "a": "Comfort",
+                 "b": 30
++              },
++              {
++                "a": "Safety",
++                "b": 50,
++                "kind": "NeedRelief"
++              },
++              {
++                "a": "Social",
++                "b": 30,
++                "kind": "NeedRelief"
+               }
+             ]
+           },
+@@ -5871,7 +5907,7 @@
+       "fixApplied": [],
+       "corrections": [],
+       "status": "implemented",
+-      "reason": "E1: hunter's hut 1 stone + 4 wood + 300 labour, in a settlement: 1 rabbit -> 1 raw meat",
++      "reason": "E1: hunter's hut 1 stone + 4 wood + 300 labour, in a settlement: 1 rabbit -> 1 raw meat; E1b: also slaughters a sheep (2 raw meat + 1 hide), moved from the sheep pen",
+       "def": {
+         "founder": false,
+         "placement": "InSettlement",
+@@ -6029,6 +6065,28 @@
+             ],
+             "labourTicks": 60,
+             "toolBonus": 0
++          },
++          {
++            "id": 1053,
++            "name": "Raw meat and hide (slaughter a sheep)",
++            "inputs": [
++              {
++                "ware": "Sheep",
++                "count": 1
++              }
++            ],
++            "outputs": [
++              {
++                "ware": "RawMeat",
++                "count": 2
++              },
++              {
++                "ware": "Hide",
++                "count": 1
++              }
++            ],
++            "labourTicks": 120,
++            "toolBonus": 0
+           }
+         ],
+         "endowment": []
+@@ -6062,7 +6120,7 @@
+         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
+       ],
+       "status": "implemented",
+-      "reason": "Collection shelter L1-L3 for wood; stands on forest; same numbers as the other five",
++      "reason": "Collection shelter L1-L3 for wood; stands on forest; same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
+       "def": {
+         "founder": false,
+         "placement": "Terrain",
+@@ -6183,6 +6241,16 @@
+                 "kind": "NeedRelief",
+                 "a": "Comfort",
+                 "b": 30
++              },
++              {
++                "a": "Safety",
++                "b": 50,
++                "kind": "NeedRelief"
++              },
++              {
++                "a": "Social",
++                "b": 30,
++                "kind": "NeedRelief"
+               }
+             ]
+           },
+@@ -6349,7 +6417,7 @@
+         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
+       ],
+       "status": "implemented",
+-      "reason": "Collection shelter L1-L3 for stone; stands on mountain; same numbers as the other five",
++      "reason": "Collection shelter L1-L3 for stone; stands on mountain; same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
+       "def": {
+         "founder": false,
+         "placement": "Terrain",
+@@ -6470,6 +6538,16 @@
+                 "kind": "NeedRelief",
+                 "a": "Comfort",
+                 "b": 30
++              },
++              {
++                "a": "Safety",
++                "b": 50,
++                "kind": "NeedRelief"
++              },
++              {
++                "a": "Social",
++                "b": 30,
++                "kind": "NeedRelief"
+               }
+             ]
+           },
+@@ -6656,7 +6734,7 @@
+         "E: explicit interaction slots; tools only change durations; raw fish gives no nutrition"
+       ],
+       "status": "implemented",
+-      "reason": "Dwelling (S5 / R98 lead default, to be confirmed): the Scout's Hut activated as a small hut: 3 wood + 1 stone + 300 labour ticks, 4 sleeping places, 1 fixture slot, in a settlement",
++      "reason": "Dwelling (S5 / R98 lead default, to be confirmed): the Scout's Hut activated as a small hut: 3 wood + 1 stone + 300 labour ticks, 4 sleeping places, 1 fixture slot, in a settlement; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
+       "def": {
+         "founder": false,
+         "placement": "InSettlement",
+@@ -6728,6 +6806,16 @@
+                 "kind": "NeedRelief",
+                 "a": "Comfort",
+                 "b": 30
++              },
++              {
++                "a": "Safety",
++                "b": 50,
++                "kind": "NeedRelief"
++              },
++              {
++                "a": "Social",
++                "b": 30,
++                "kind": "NeedRelief"
+               }
+             ]
+           },
+@@ -8046,7 +8134,7 @@
+         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
+       ],
+       "status": "implemented",
+-      "reason": "Collection shelter L1-L3 for clay; stands on wetland (stored as terrain Hills, which UN1 maps to Wetland); same numbers as the other five",
++      "reason": "Collection shelter L1-L3 for clay; stands on wetland (stored as terrain Hills, which UN1 maps to Wetland); same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
+       "def": {
+         "founder": false,
+         "placement": "Terrain",
+@@ -8167,6 +8255,16 @@
+                 "kind": "NeedRelief",
+                 "a": "Comfort",
+                 "b": 30
++              },
++              {
++                "a": "Safety",
++                "b": 50,
++                "kind": "NeedRelief"
++              },
++              {
++                "a": "Social",
++                "b": 30,
++                "kind": "NeedRelief"
+               }
+             ]
+           },
+@@ -8333,7 +8431,7 @@
+         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
+       ],
+       "status": "implemented",
+-      "reason": "Collection shelter L1-L3 for sheep; stands on pasture; same numbers as the other five",
++      "reason": "Collection shelter L1-L3 for sheep; stands on pasture; same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
+       "def": {
+         "founder": false,
+         "placement": "Terrain",
+@@ -8454,6 +8552,16 @@
+                 "kind": "NeedRelief",
+                 "a": "Comfort",
+                 "b": 30
++              },
++              {
++                "a": "Safety",
++                "b": 50,
++                "kind": "NeedRelief"
++              },
++              {
++                "a": "Social",
++                "b": 30,
++                "kind": "NeedRelief"
+               }
+             ]
+           },
+@@ -8620,7 +8728,7 @@
+         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
+       ],
+       "status": "implemented",
+-      "reason": "Collection shelter L1-L3 for hay; stands on fields; same numbers as the other five",
++      "reason": "Collection shelter L1-L3 for hay; stands on fields; same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
+       "def": {
+         "founder": false,
+         "placement": "Terrain",
+@@ -8741,6 +8849,16 @@
+                 "kind": "NeedRelief",
+                 "a": "Comfort",
+                 "b": 30
++              },
++              {
++                "a": "Safety",
++                "b": 50,
++                "kind": "NeedRelief"
++              },
++              {
++                "a": "Social",
++                "b": 30,
++                "kind": "NeedRelief"
+               }
+             ]
+           },
+@@ -9593,7 +9711,7 @@
+         "G: E1 activation (a workstation in a settlement; listed products are separate recipes)"
+       ],
+       "status": "implemented",
+-      "reason": "E1: sheep pen 2 wood + 300 labour, in a settlement: shearing (1 sheep -> the sheep + 2 wool) and slaughter (1 sheep -> 2 raw meat + 1 hide)",
++      "reason": "E1: sheep pen 2 wood + 300 labour, in a settlement: shearing (1 sheep -> the sheep + 2 wool) and slaughter (1 sheep -> 2 raw meat + 1 hide); E1b: slaughter moved to the hunter's hut (shearing and slaughter both take exactly one sheep, so at one station the bench contents could never choose slaughter)",
+       "def": {
+         "founder": false,
+         "placement": "InSettlement",
+@@ -9734,28 +9852,6 @@
+             ],
+             "labourTicks": 90,
+             "toolBonus": 0
+-          },
+-          {
+-            "id": 1053,
+-            "name": "Raw meat",
+-            "inputs": [
+-              {
+-                "ware": "Sheep",
+-                "count": 1
+-              }
+-            ],
+-            "outputs": [
+-              {
+-                "ware": "RawMeat",
+-                "count": 2
+-              },
+-              {
+-                "ware": "Hide",
+-                "count": 1
+-              }
+-            ],
+-            "labourTicks": 120,
+-            "toolBonus": 0
+           }
+         ],
+         "endowment": []
