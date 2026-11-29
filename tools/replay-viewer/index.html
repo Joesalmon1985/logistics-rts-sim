@@ -88,7 +88,8 @@ function loadTrace(obj, name){
   var st = T.static; idx = {sites:{},bld:{},ware:st.wares,personRow:{}};
   st.sites.forEach(function(r){idx.sites[r[0]]=r;});
   st.buildings.forEach(function(r){idx.bld[r[0]]=r;});
-  T.frames.forEach(function(f){f.pm={}; f.p.forEach(function(p){f.pm[p[0]]=p;});});
+  // S7 compact traces write dead persons as short rows [id,tribe,x,z,face,0]: pad them to the full row shape
+  T.frames.forEach(function(f){f.pm={}; f.p.forEach(function(p){ while(p.length<17) p.push(0); if(p.length<18) p.push([]); f.pm[p[0]]=p;});});
   idx.tribe = {}; T.frames[0].p.forEach(function(p){ idx.tribe[p[0]] = p[1]; });
   (T.late||[]).forEach(function(r){ idx.tribe[r[0]] = r[1]; });
   T.events.forEach(function(e){ if(e[1]==="born") idx.tribe[e[2]] = e[4]; });
@@ -111,7 +112,7 @@ $("file").addEventListener("change", function(e){
   box.appendChild(document.createTextNode("Samples: "));
   list.forEach(function(t,i){
     var b = document.createElement("button"), m = t.meta;
-    b.textContent = ({"16a12097ebd516f7":"S6: ","906d7eaea35dc43b":"S6: ","f67ec19277578cf2":"S5: ","284d63f43f740e37":"S5: ","7be4baaa048501e2":"S4: ","f378c76c3545177d":"S3: ","ec36b22478cb217c":"S2b: ","47ee175765c47094":"S2: ","10ae005060801cb4":"S1: ","2943b948ad951bbe":"DEMO A: ","fe993c13a4428ae0":"DEMO B: ","fcda9004be23530e":"DEMO C: "}[m.hash]||(m.settlements?"S6: ":""))+(m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"+((t.events||[]).some(function(e){return e[1]==="strike";})?" combat":"");
+    b.textContent = (m.compact!==undefined?"S7: ":({"16a12097ebd516f7":"S6: ","906d7eaea35dc43b":"S6: ","f67ec19277578cf2":"S5: ","284d63f43f740e37":"S5: ","7be4baaa048501e2":"S4: ","f378c76c3545177d":"S3: ","ec36b22478cb217c":"S2b: ","47ee175765c47094":"S2: ","10ae005060801cb4":"S1: ","2943b948ad951bbe":"DEMO A: ","fe993c13a4428ae0":"DEMO B: ","fcda9004be23530e":"DEMO C: "}[m.hash]||(m.settlements?"S6: ":"")))+(m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"+((t.events||[]).some(function(e){return e[1]==="strike";})?" combat":"");
     b.onclick = function(){ loadTrace(t, b.textContent); };
     box.appendChild(b); box.appendChild(document.createTextNode(" "));
   });
@@ -302,7 +303,9 @@ function refreshUI(){
   var tick = curTick(), n = eventsUpTo(tick), f = curFrame();
   $("clock").textContent = "day "+(Math.floor(tick/T.meta.tpd)+1)+"/"+T.meta.days+"  tick "+tick+"/"+T.meta.ticks+"  frame "+(Math.floor(pos)+1)+"/"+T.frames.length;
   var c = {born:0,death:0,done:0,place:0,deposit:0,collect:0,drink:0,forage:0,eat:0,strike:0,take:0,kill:0,gesture:0,handover:0,learned:0,threat:0,yield:0,refuse:0,defence:0,retal:0,dispute:0}, causes = {wound:0};
-  for(var i=0;i<n;i++){ var e=T.events[i]; c[e[1]]++; if(e[1]==="death") causes[e[6]||"?"]=(causes[e[6]||"?"]||0)+1; if(e[1]==="strike"){ if(e[5]) c.kill++; var wy=e[6]||""; if(wy==="kin_defence"||wy==="defence") c.defence++; else if(wy.indexOf("retaliation")===0) c.retal++; else if(wy==="dispute") c.dispute++; } else if(e[1]==="gesture"){ if(e[3]==="threaten") c.threat++; else if(e[3]==="surrender") c.yield++; else if(e[3]==="refuse") c.refuse++; } }
+  for(var i=0;i<n;i++){ var e=T.events[i]; c[e[1]]=(c[e[1]]||0)+1; if(e[1]==="death") causes[e[6]||"?"]=(causes[e[6]||"?"]||0)+1; if(e[1]==="strike"){ if(e[5]) c.kill++; var wy=e[6]||""; if(wy==="kin_defence"||wy==="defence") c.defence++; else if(wy.indexOf("retaliation")===0) c.retal++; else if(wy==="dispute") c.dispute++; } else if(e[1]==="gesture"){ if(e[3]==="threaten") c.threat++; else if(e[3]==="surrender") c.yield++; else if(e[3]==="refuse") c.refuse++; } }
+  // S7 compact traces drop drink/forage/collect events into meta.dropped (per-day counts): add the days completed so far
+  var dr = T.meta && T.meta.dropped; if(dr){ var dday = Math.floor(tick/T.meta.tpd); Object.keys(dr).forEach(function(k){ var a = dr[k], tot = 0; for(var d=0; d<=dday && d<a.length; d++) tot += a[d]; c[k] = (c[k]||0) + tot; }); }
   var gm = {}, gu = {}, gk = 0;
   for(var q=0;q<n;q++){ var g2=T.events[q]; if(g2[1]==="made"){ gm[g2[3]]=(gm[g2[3]]||0)+g2[4]; gk=1; } else if(g2[1]==="used"){ gu[g2[3]]=(gu[g2[3]]||0)+g2[4]; gk=1; } }
   var gh = ""; Object.keys(Object.assign({},gm,gu)).forEach(function(w){ gh += "<div>"+wareName(+w)+": made "+(gm[w]||0)+", used "+(gu[w]||0)+"</div>"; });
@@ -365,7 +368,7 @@ draw();
   var list = window.REPLAY_TRACES||[], box = document.getElementById("samples"); box.innerHTML = ""; box.style.color = "";
   if(!list.length){ box.textContent = "(no sample scripts found next to the page: use the file picker)"; box.style.color="var(--dim)"; return; }
   box.appendChild(document.createTextNode("Samples: "));
-  list.forEach(function(t){ var b = document.createElement("button"), m = t.meta; b.textContent = ({"16a12097ebd516f7":"S6: ","906d7eaea35dc43b":"S6: ","f67ec19277578cf2":"S5: ","284d63f43f740e37":"S5: ","7be4baaa048501e2":"S4: ","f378c76c3545177d":"S3: ","ec36b22478cb217c":"S2b: ","47ee175765c47094":"S2: ","10ae005060801cb4":"S1: ","2943b948ad951bbe":"DEMO A: ","fe993c13a4428ae0":"DEMO B: ","fcda9004be23530e":"DEMO C: "}[m.hash]||(m.settlements?"S6: ":""))+(m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"+((t.events||[]).some(function(e){return e[1]==="strike";})?" combat":""); b.onclick = function(){ loadTrace(t,b.textContent); }; box.appendChild(b); box.appendChild(document.createTextNode(" ")); });
+  list.forEach(function(t){ var b = document.createElement("button"), m = t.meta; b.textContent = (m.compact!==undefined?"S7: ":({"16a12097ebd516f7":"S6: ","906d7eaea35dc43b":"S6: ","f67ec19277578cf2":"S5: ","284d63f43f740e37":"S5: ","7be4baaa048501e2":"S4: ","f378c76c3545177d":"S3: ","ec36b22478cb217c":"S2b: ","47ee175765c47094":"S2: ","10ae005060801cb4":"S1: ","2943b948ad951bbe":"DEMO A: ","fe993c13a4428ae0":"DEMO B: ","fcda9004be23530e":"DEMO C: "}[m.hash]||(m.settlements?"S6: ":"")))+(m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"+((t.events||[]).some(function(e){return e[1]==="strike";})?" combat":""); b.onclick = function(){ loadTrace(t,b.textContent); }; box.appendChild(b); box.appendChild(document.createTextNode(" ")); });
   loadTrace(list[list.length-1], "sample");
 })();
 </script>
