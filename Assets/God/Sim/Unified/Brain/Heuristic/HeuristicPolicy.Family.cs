@@ -16,6 +16,8 @@ namespace God.Sim.Unified
         /// <summary>Utility weights (lead defaults): company base, dusk bonus; care base; kin factors (permille).</summary>
         public int CompanyBase = 120, CompanyDusk = 220, CareBase = 350, CareMine = 1600, CareKin = 1100, CareOther = 500;
         public long CareFeeds, CompanyChosen;
+        /// <summary>S3: at dusk and night (or with its own infant) a person walks this far to a remembered roof to sleep (6 by day).</summary>
+        public int ShelterWalkNight = 12;
 
         private bool _female;
 

@@ -589,7 +589,7 @@ namespace God.Sim.Unified
                     if (_obs[OOcc] == 0)
                     {
                         int sh = ShelterByBond(_p.Tick); // S3: beside its company
-                        if (sh < 0) sh = NearestOccupy(NeedChannel.Energy, _m.Ward != 0 && _m.WardMine ? 12 : 6); // S3: with its infant it walks further to a roof
+                        if (sh < 0) sh = NearestOccupy(NeedChannel.Energy, _m.Ward != 0 && _m.WardMine || PopulationSystem.TimeOf(SimCalendar.Of(State), _p.Tick) != TimeOfDay.Day ? ShelterWalkNight : 6); // S3: with its infant it walks further to a roof
                         if (sh >= 0)
                         {
                             var x = _m.Memory[sh];

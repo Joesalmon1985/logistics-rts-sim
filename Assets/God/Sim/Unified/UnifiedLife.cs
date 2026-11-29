@@ -109,6 +109,19 @@ namespace God.Sim.Unified
                 for (int i = 0; i < 4; i++) { u.CloseId[i] = 0; u.CloseTicks[i] = 0; }
                 u.CloseDay = day;
             }
+            // asleep in a building's place: every man asleep in a place of the same building shares the dwelling with her
+            if (npc.Action.Asleep && u.Occupying != 0)
+            {
+                var b = s.Unification.BuildingById(u.Occupying);
+                if (b != null)
+                    foreach (int o in b.Occupants)
+                    {
+                        var mm = s.Population.Find(o);
+                        if (mm == null || mm.Id == npc.Id || !mm.Alive || !mm.Action.Asleep || !Reproduction.MayConceiveWith(npc, mm)) continue;
+                        Credit(u, mm.Id);
+                    }
+                return;
+            }
             var g = s.Territory.Grid; var ix = s.Unification.Index; var scratch = s.Unification.Scratch;
             for (int dir = -1; dir < 6; dir++)
             {
@@ -119,12 +132,17 @@ namespace God.Sim.Unified
                 {
                     var m = s.Population.Find(scratch[k].Id);
                     if (m == null || m.Id == npc.Id || !m.Alive || m.Node != node || !Reproduction.MayConceiveWith(npc, m)) continue;
-                    int at = -1, low = 0;
-                    for (int i = 0; i < 4; i++) { if (u.CloseId[i] == m.Id) { at = i; break; } if (u.CloseTicks[i] < u.CloseTicks[low]) low = i; }
-                    if (at < 0) { at = low; u.CloseId[at] = m.Id; u.CloseTicks[at] = 0; }
-                    u.CloseTicks[at] += CloseEvery;
+                    Credit(u, m.Id);
                 }
             }
+        }
+
+        private static void Credit(UnifiedNpc u, int man)
+        {
+            int at = -1, low = 0;
+            for (int i = 0; i < 4; i++) { if (u.CloseId[i] == man) { at = i; break; } if (u.CloseTicks[i] < u.CloseTicks[low]) low = i; }
+            if (at < 0) { at = low; u.CloseId[at] = man; u.CloseTicks[at] = 0; }
+            u.CloseTicks[at] += CloseEvery;
         }
 
         // ---------------------------------------------------------------- conception and birth
@@ -148,7 +166,8 @@ namespace God.Sim.Unified
             var fu = s.Unification.PersonOf(father.Id);
             int tpd = cal.TicksPerDay;
             // the night before in the same building's places (a dwelling, not the open)
-            if (fu == null || u.NightBuilding == 0 || fu.NightBuilding != u.NightBuilding || s.Tick - u.NightTick > tpd || s.Tick - fu.NightTick > tpd) return false;
+            if (u.NightBuilding == 0 || s.Tick - u.NightTick > tpd) return false;
+            if (fu == null || fu.NightBuilding != u.NightBuilding || s.Tick - fu.NightTick > tpd) return false;
             if (!FedAndRested(s, mother, t) || !FedAndRested(s, father, t)) return false;
             if (Nursing(s, mother)) return false; // she holds an infant (nursing): no conception meanwhile
             int chance = Reproduction.DailyPermille(lt, life.Pheno.Fertility, mother.NutritionPermille, (int)age, end);

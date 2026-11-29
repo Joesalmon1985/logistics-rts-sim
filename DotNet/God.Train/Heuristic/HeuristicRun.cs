@@ -135,7 +135,7 @@ namespace God.Train.Heuristic
             var goalPrev = new long[15];
             var madeSet = new HashSet<Ware>(new CatalogueMeans().Made);
             long dayMade = 0, dayUsed = 0; var craftedLots = new HashSet<int>();
-            var born = new HashSet<int>(); var newborn = new List<int>(); var bornTick = new Dictionary<int, long>(); var gen = new Dictionary<int, int>();
+            int birthsPrev = 0, concPrev = 0; var born = new HashSet<int>(); var newborn = new List<int>(); var bornTick = new Dictionary<int, long>(); var gen = new Dictionary<int, int>();
             int infantMilli = s.Tuning.Unification.UN5.InfantMilli;
             var foods = new HashSet<Ware>(new CatalogueMeans().Foods); bool madeOrFood(Ware w) => foods.Contains(w);
             for (long t = 0; t < end; t++)
@@ -265,9 +265,9 @@ namespace God.Train.Heuristic
                         ["day"] = (int)(t / tpd), ["alive"] = ids.Count(i => s.Population.Find(i)?.Alive == true), ["collected"] = dayCollected, ["deposited"] = dayDeposited,
                         ["placed"] = dayPlaced, ["completed"] = dayCompleted, ["stores"] = stores, ["full_stores"] = fullStores, ["stored"] = stored, ["capacity"] = cap,
                         ["know_raw"] = KnowRaw(s, heur, ids), ["memory_mean"] = heur == null ? 0 : Math.Round(ids.Select(i => heur.MindOf(i)).Where(mm => mm != null).DefaultIfEmpty().Average(mm => mm == null ? 0 : mm.Memory.Count), 1),
-                        ["made"] = dayMade, ["used"] = dayUsed, ["settlement_nodes"] = SettlementNodes(s), ["stored_by_design"] = storedBy, ["raw_stock"] = s.Unification.RawNodes.Sum(r => (long)r.Stock), ["refused"] = new SortedDictionary<string, long>(dayRefused, StringComparer.Ordinal), ["goals"] = gd,
+                        ["made"] = dayMade, ["used"] = dayUsed, ["births"] = res.Births - birthsPrev, ["conceptions"] = res.Conceptions - concPrev, ["adults_alive"] = ids.Count(i => { var an = s.Population.Find(i); return an != null && an.Alive && an.Stage != LifeStage.Child; }), ["women_fertile_unpregnant"] = FertileWomen(s, ids), ["know_designs_mean"] = KnowDesigns(s, ids), ["settlement_nodes"] = SettlementNodes(s), ["stored_by_design"] = storedBy, ["raw_stock"] = s.Unification.RawNodes.Sum(r => (long)r.Stock), ["refused"] = new SortedDictionary<string, long>(dayRefused, StringComparer.Ordinal), ["goals"] = gd,
                     });
-                    dayCollected = dayDeposited = dayPlaced = dayCompleted = 0; dayMade = dayUsed = 0; dayRefused.Clear();
+                    dayCollected = dayDeposited = dayPlaced = dayCompleted = 0; dayMade = dayUsed = 0; dayRefused.Clear(); birthsPrev = res.Births; concPrev = res.Conceptions;
                 }
                 if (t % (10L * tpd) == 10L * tpd - 1) res.AliveByDay[(int)((t + 1) / tpd)] = ids.Count(i => s.Population.Find(i)?.Alive == true);
                 if (t == 10L * tpd - 1) res.AliveDay10 = ids.Count(i => s.Population.Find(i)?.Alive == true);
@@ -338,6 +338,9 @@ namespace God.Train.Heuristic
             for (int i = 0; i < g.Count; i++) if (Sites.SiteStatus(s, 2055, i) == MotorStatus.Accepted) n++;
             return n;
         }
+
+        private static int FertileWomen(GodState s, List<int> ids) { int k = 0; foreach (int i in ids) { var n = s.Population.Find(i); if (n?.Life == null || !n.Alive || n.Life.Sex != 0 || n.Stage == LifeStage.Child || n.Life.PregFather != 0) continue; long age = Bodies.AgeMilli(SimCalendar.Of(s), n, s.Tick); if (age <= UnifiedLife.FertileEnd(s, s.Tuning.Households.Life, n.Life.Pheno.Fertility)) k++; } return k; }
+        private static double KnowDesigns(GodState s, List<int> ids) { int k = 0, p = 0; foreach (int i in ids) { var n = s.Population.Find(i); var u = s.Unification.PersonOf(i); if (n == null || !n.Alive || u == null) continue; p++; for (int r = 0; r < BrainState.DesignBits; r++) if (Knowledge.Knows(u.Brain, KnowledgeKind.Design, r)) k++; } return p == 0 ? 0 : Math.Round((double)k / p, 2); }
 
         private static bool HasPlaceRow(God.Sim.Unified.BuildingDef d)
         {
