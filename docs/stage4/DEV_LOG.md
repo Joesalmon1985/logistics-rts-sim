@@ -2011,3 +2011,18 @@ Report: `docs/unification/heuristic/s7/S7_REPORT.md`. Numbers: `S7_NUMBERS.json`
 - Open: thirst of walking children and born adults (no care for walkers; crowded water), growth without a plateau (S7-2), starvation up.
 - Owner: S7-1..S7-5 in the report.
 - Debugging: summary `family.thirst_*` keys (age band, holder, last feed/drink).
+
+## E1 record (unity/poc, R91 sequential; from 3d56236)
+
+Report: `docs/unification/catalogue/E1_REPORT.md`. Numbers: `E1_NUMBERS.json`. Row status: `ROW_STATUS.md` / `ROW_STATUS.json` (`god-train row-status --run <heuristic.json>`). Suite output: `E1_FULL_TEST_OUTPUT.txt` (same folder): God.Sim.Tests 675/675, God.Runner.Tests 443 passed, 1 skipped, 0 failed. Unified only; legacy untouched. Mechanical/reference evidence.
+
+- **Motor** (3496a2f): a TAKE event names the ware taken (was 0 for every take).
+- **Brain and physics** (63c085c): Self-use goods (NeedRelief, Play, Treat Self rows) and worn goods (Equip rows) are means and valued by need pressure; Treat (heals injury and pain) and Equip (put on; warmth slows night cold in the open; defence blunts blows) registered; a bench refused as full or whose contents do not make the product is left for another station (the repeated TAKE); Build goal through the goal stack when a material is only made; stack 8 frames / 12 expansions. Runner: per-ware books, takes by goal, make intents, E1 made-and-used per seed. `god-train row-status`.
+- **Catalogue tier 1** (455d069, CatalogueHash `7eed1bd5...`): sheep pen, hunter's hut, tannery, weaving mill; meat, raw meat, hide, wool, cloth, leather, stone pick, light armour; owner questions E1-1..E1-12 with defaults.
+- **60 d before/after** (held-out 900001-900020, 6 x 12): distinct made-and-used per seed 3.55 -> 6.35 (6+ on 18/20; 15+ on 0/20: target not met); objects autonomous on 15/20 seeds 17 -> 21, integration 14 -> 18; buildings 10 -> 14; applied takes 167,889 -> 78,967; upgrades 2 -> 3; productive top share d40-80 0.726 -> 0.841; Pain relieved 0 -> 20/20 seeds. Negatives: cooked fish 11,147 -> 284 made (meat outbids it), starvation 27 -> 49, raw meat over-made (7,493 / 649 used), no garment finished.
+- **120 d** (committed state, 455d069): S3/S4/S5/S6 gates 20/20/20/**18** (S7 20/20/20/20; 900015, 900020: founded settlements not occupied at the end), R98 kept 20/20; mean alive d60/d120 349/555 (S7 358/581); starvation 300 (225), thirst 910 (837), exposure 198 (145); distinct made-and-used 6.75 per seed; on 15/20 seeds: cooked fish, meat, raw meat, hammer, axe, bedding, wool; row status objects autonomous-broad 22, integration 20; buildings 14/14.
+
+### Resume here (E1)
+- Next row tier: (1) net-of-inputs food valuation (E1-4) and the raw-meat leftovers; (2) weapons and armour valued by conflict experience (sling, small shield; D17.4 overlap); (3) the owner's decision on the six masked needs (E1-6), which unlocks toys, ornaments, latrines, chests, wash basin, drum, ball and most UB furnishings; (4) reed and seed sources (Reed Yard, Seed plot: world-generation raw nodes), then sleeping mats, baskets, mill reed recipes; (5) a container fill interaction (water jug, infusion, leather by water); then pottery, brick, charcoal and stone-workshop rows.
+- Regenerate the table after any change: `god-train heuristic --seeds 900001-900020 --tribes 6 --days 60 --json r.json` then `god-train row-status --run r.json` (run from the repo root).
+- Untested idea kept out of the commits: take only what the obtain needs, store a made good instead of setting it down (a 4-seed probe showed no change in raw-meat waste).
