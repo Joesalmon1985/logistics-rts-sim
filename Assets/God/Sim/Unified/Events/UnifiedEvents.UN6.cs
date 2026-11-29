@@ -20,7 +20,7 @@ namespace God.Sim.Unified
     }
 
     /// <summary>Where knowledge came from.</summary>
-    public enum KnowledgeSource : byte { Own = 0, Observed = 1, Taught = 2, Start = 3 }
+    public enum KnowledgeSource : byte { Own = 0, Observed = 1, Taught = 2, Start = 3, /** S4: told by a TEACH gesture addressed to the learner */ Told = 4 }
 
     /// <summary>1320: the brain of this game (emitted once, at the first person tick of a new game; a load does not repeat it).</summary>
     public sealed class BrainAttached : DomainEvent

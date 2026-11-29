@@ -19,6 +19,7 @@ namespace God.Sim.Unified
         {
             if (c.Gesture == 0 || c.Gesture > MaxGesture) return MotorStatus.Invalid;
             if (s.Social == null) return MotorStatus.Disabled;
+            if (!Social4.Valid(s, npc, u, in c)) return MotorStatus.NotKnown; // S4: one cannot teach what one does not know
             if (!apply) return MotorStatus.Accepted;
             int addressee = c.Target.Kind == TargetKind.Npc ? c.Target.Id : 0;
             var m = Messages.Compose((GestureAct)c.Gesture, TopicOf(in c.R1), c.Quantity, TopicOf(in c.R2), addressee);
@@ -28,6 +29,7 @@ namespace God.Sim.Unified
             int at = list.Count;
             while (at > 0 && list[at - 1].Message > id) at--;
             list.Insert(at, ext);
+            Social4.Gestured(s, ev, npc, u, in c, origin); // S4: teaching reaches the addressee; an offer with a correlation id holds a lot out
             return Start(s, u, Prim.Gesture, s.Tuning.Unification.UN2.GestureTicks, c.Target, origin, true);
         }
 

@@ -205,7 +205,7 @@ namespace God.Sim.Unified
             var v = p.V;
             for (int i = 0; i < v.Length; i++) v[i] = 0;
             for (int i = 0; i < p.CarryLot.Length; i++) p.CarryLot[i] = 0;
-            p.EntityCount = 0;
+            p.EntityCount = 0; p.HeardCount = 0;
             p.Actor = actor; p.Tick = s.Tick;
             var npc = s.Population?.Find(actor);
             var u = s.Unification?.PersonOf(actor);
@@ -291,8 +291,10 @@ namespace God.Sim.Unified
                             p.EntityLook[e] = LookOf(s, npc, other);
                             if (ou != null && ou.Busy) bits |= Bits.Busy;
                             if (other.Carry != null) foreach (var l in other.Carry) if (!l.Empty) { bits |= Bits.Carrying; break; }
+                            // S4: what a person near visibly carries (struct only: EntityShows, as a store's wares; Obs v1 is unchanged)
+                            if (other.Carry != null && hit.Distance <= 2) { int k = 0; foreach (var l in other.Carry) if (!l.Empty && k < StoreShows) p.EntityShows[e * StoreShows + k++] = l.Ware; }
                             if (u.ResistedBy == hit.Id && s.Tick - u.ResistedTick <= s.Tuning.Unification.UN2.ResistedMemoryTicks) bits |= Bits.ResistedMe;
-                            foreach (var x in w.HoldOuts) if (x.Npc == hit.Id && (x.To == 0 || x.To == actor) && x.Expires >= s.Tick) { bits |= Bits.HeldOutToMe; break; }
+                            foreach (var x in w.HoldOuts) if (x.Npc == hit.Id && (x.To == 0 || x.To == actor) && x.Expires >= s.Tick && Motor.CarrySlotOf(other, x.Lot) >= 0) { bits |= Bits.HeldOutToMe; break; }
                             if (Unified.ConflictOn(s))
                             {
                                 // P5: kin by sight (same faction) and aggression seen (this person struck me: 1000 fading to 0 over the memory)
@@ -354,6 +356,7 @@ namespace God.Sim.Unified
                     else v[o + 3] = msg.Quantity;
                 }
             }
+            p.EncodeHeard(s, npc); // S4: the heard gestures with their referents (struct only)
             // ---- memory (the body's own)
             var br = u.Brain;
             for (int k = 0; k < BrainState.PlaceSlots && k < ObsSchema.Places; k++)

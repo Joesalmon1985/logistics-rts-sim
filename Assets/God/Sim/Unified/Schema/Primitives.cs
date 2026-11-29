@@ -29,10 +29,12 @@ namespace God.Sim.Unified
         public void AddTo(ref StateHasher h) { h.Add((int)Kind); h.Add(Id); }
     }
 
-    /// <summary>The kinds of <see cref="Referent"/>: a ware, a lot, a person, a place (node).</summary>
+    /// <summary>The kinds of <see cref="Referent"/>: a ware, a lot, a person, a place (node). S4 (append-only): a design (Id = its
+    /// <see cref="CatId"/>), a recipe (Id = its catalogue index), a kind of thing (Id = a catalogue class as the percept shows it,
+    /// Ware = the ware it holds or yields). The Act v1 heads never decode the S4 kinds; a richer controller may name them.</summary>
     public static class ReferentKind
     {
-        public const byte None = 0, Ware = 1, Lot = 2, Person = 3, Place = 4;
+        public const byte None = 0, Ware = 1, Lot = 2, Person = 3, Place = 4, Design = 5, Recipe = 6, Class = 7;
     }
 
     /// <summary>UN0 (contracts 23.5, 23.9): what a gesture refers to (<see cref="ReferentKind"/>).</summary>

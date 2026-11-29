@@ -62,7 +62,7 @@ namespace God.Sim.Social
         /// <summary>The price belief of a ware, or its own consume or production use at a moderate need when it has none yet.</summary>
         public static int PriceOf(short[] price, Ware w)
         {
-            int p = price[(int)w];
+            int p = price != null && (int)w >= 0 && (int)w < price.Length ? price[(int)w] : 0; // S4: a unified ware beyond the legacy price table has no belief yet
             if (p > 0) return p;
             return Math.Max(1, Marginal(w, 0, 300, true, true, null));
         }

@@ -197,6 +197,7 @@ namespace God.Sim.Unified
             int ticks = Duration(book, def, ware, c.SourceLot);
             ticks = Workstations.Duration(s, def, in c, ticks); // UN3b hunk (flagged): a RecipeWork row with Ticks 0 runs its recipe's LabourTicks (R88)
             ticks = InjuredDuration(s, npc, def, ticks);
+            ticks = Practice.Duration(s, u, def, r.Cat, ticks); // S4 (H12): a practised activity goes faster
             Motor.Start(s, u, Prim.Use, ticks, c.Target, origin, true, c.SourceLot, c.Slot);
             u.ActionDesign = c.Design; u.ActionCat = r.Cat; u.ActionRow = row;
             var first = CallOf(npc.Id, in c, origin, def, 0, 0);
@@ -219,6 +220,7 @@ namespace God.Sim.Unified
                 var st = table.Apply(s, ev, in call);
                 if (st != MotorStatus.Accepted) { result = st; break; } // a refused effect stops the row: later effects do not apply
             }
+            Practice.Gain(s, u, def, u.ActionCat, result); // S4 (H12): practice from experience
             var done = CallOf(npc.Id, in c, u.ActionOrigin, def, 0, u.ActionTotal);
             UnifiedHooks.OnInteractionCompleted(s, ev, in done, result);
             s.Unification.Index.MarkDirty();
