@@ -241,16 +241,16 @@ namespace God.Runner.Tests
             Assert.AreEqual(MotorStatus.NotEnough, f.Submit(f.C(Prim.Take, a, T(TargetKind.Building, bld.Id))), "an empty output");
             // a container
             int ct = f.NewBin(BinKind.Container, v); int cl = f.InBin(ct, Ware.Rock, 1);
-            // the hand: grain 2 + rock 2 = 4 of 6: a log (4) does not fit
+            // the hand: grain 2 + rock 2 = 4 of 12 (S2b / R95 a: unified strength 12): five logs do not fit
             Assert.AreEqual(MotorStatus.Accepted, f.Submit(f.C(Prim.Take, a, T(TargetKind.Lot, cl))));
             f.Step();
-            int log = f.Ground(v, Ware.Log, 1);
+            int log = f.Ground(v, Ware.Log, 5);
             Assert.AreEqual(MotorStatus.NoRoom, f.Submit(f.C(Prim.Take, a, T(TargetKind.Lot, log))), "weight");
             // out of reach
             int far = f.Ground(g.Neighbour(g.Neighbour(v, 4), 4), Ware.Rock, 1);
             Assert.AreEqual(MotorStatus.OutOfReach, f.Submit(f.C(Prim.Take, a, T(TargetKind.Lot, far))));
             // count
-            Assert.AreEqual(MotorStatus.NotEnough, f.Submit(new PrimitiveControl { Control = Prim.Take, Actor = a.Id, Target = T(TargetKind.Lot, log), Quantity = 5 }));
+            Assert.AreEqual(MotorStatus.NotEnough, f.Submit(new PrimitiveControl { Control = Prim.Take, Actor = a.Id, Target = T(TargetKind.Lot, log), Quantity = 6 })); // S2b: five logs lie there
             Assert.IsEmpty(f.Invariants());
             TestContext.WriteLine("T4: ground, storage, workstation output, container taken; NoRoom, OutOfReach, NotEnough refused");
         }

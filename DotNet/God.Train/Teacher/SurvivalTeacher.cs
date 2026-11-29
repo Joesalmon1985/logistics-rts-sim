@@ -171,7 +171,7 @@ namespace God.Train.Teacher
             int forageCls = forage >= 0 ? v[OEnt + forage * ObsSchema.EntityFields] : 0;
             bool sameLot = false;
             for (int k = 0; k < ObsSchema.CarrySlots; k++) if (forageCls != 0 && v[OCarry + k * ObsSchema.CarryFields] == forageCls) sameLot = true;
-            bool room = (used < ObsSchema.CarrySlots || sameLot) && (forageCls == 0 || s.Tuning.Population.CarryWeight - load >= PopulationModule.Weight(WareOfClass(s, forageCls)));
+            bool room = (used < ObsSchema.CarrySlots || sameLot) && (forageCls == 0 || God.Sim.Unified.Unified.CarryStrength(s) - load >= PopulationModule.Weight(WareOfClass(s, forageCls)));
 
             if (waterNeed && thirst >= ThirstAt && water >= 0) return Use(water, Heads.SourceEmpty, 1);
             if (foodNeed && hunger >= HungerAt && foodSlot >= 0) return Use(Heads.TargetSelf, foodSlot, 0);
@@ -330,7 +330,7 @@ namespace God.Train.Teacher
                 if (rE < 0 || Dist(v, rE) > 3 || Rested(person, v, rE)) return false;
                 int cls = v[OEnt + rE * ObsSchema.EntityFields];
                 int w = PopulationModule.Weight(WareOfClass(s, cls));
-                bool room = s.Tuning.Population.CarryWeight - load >= w && CarryUsed(v) < ObsSchema.CarrySlots;
+                bool room = God.Sim.Unified.Unified.CarryStrength(s) - load >= w && CarryUsed(v) < ObsSchema.CarrySlots;
                 if (!room) return false;
                 if (Dist(v, rE) <= Reach.Touch) { if (use) { c = Use(rE, Heads.SourceEmpty, 0); _lastTry[person] = (NodeKey(v, rE), 1, 0); return true; } return false; }
                 return Approach(v, rE, m, out c);
@@ -394,7 +394,7 @@ namespace God.Train.Teacher
         }
 
         /// <summary>One unit of the raw ware fits an empty carry (catalogue weight against the body's capacity): sheep (10) never do with the default capacity 6, so a shepherd's shelter could never be used by carrying.</summary>
-        private static bool Carriable(GodState s, int rawCls) => PopulationModule.Weight(WareOfClass(s, rawCls)) <= s.Tuning.Population.CarryWeight;
+        private static bool Carriable(GodState s, int rawCls) => PopulationModule.Weight(WareOfClass(s, rawCls)) <= God.Sim.Unified.Unified.CarryStrength(s);
 
         private static bool KnowsAnyDesign(short[] v) { for (int k = 0; k < 5; k++) if (v[ODesignsT + k] != 0) return true; return false; }
 

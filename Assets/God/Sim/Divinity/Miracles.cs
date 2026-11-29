@@ -219,7 +219,7 @@ namespace God.Sim.Divinity
         private static bool CarryFits(GodState s, Npc n, Ware w, int count, Owner owner)
         {
             if (n == null || !n.Alive) return false;
-            int free = s.Tuning.Population.CarryWeight - PopulationModule.CarryWeight(n);
+            int free = Unified.Unified.CarryStrength(s) - PopulationModule.CarryWeight(n);
             if (free / PopulationModule.Weight(w) < count) return false;
             foreach (var l in n.Carry) if (l.Empty || l.Ware == w && w != Ware.Axe && l.Owner.Same(owner)) return true;
             return false;

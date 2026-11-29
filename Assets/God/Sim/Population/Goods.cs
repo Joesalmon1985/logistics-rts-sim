@@ -505,14 +505,10 @@ namespace God.Sim.Population
                     var npc = p.Find(to.Id);
                     if (npc == null || !npc.Alive) return false;
                     bool u = Unified.Unified.On(s);
-                    if (u && Unified.UnifiedGoods.Led(w))
-                    {
-                        // P1 / R90.1: one led animal, with empty hands (it walks; its weight is not lifted)
-                        if (count != 1) return false;
-                        foreach (var l in npc.Carry) if (!l.Empty) return false;
-                        return true;
-                    }
-                    int free = s.Tuning.Population.CarryWeight - PopulationModule.CarryWeight(npc);
+                    // P1 / R90.1: one led animal, with empty hands (it walks; its weight is not lifted); S2b / R95 (b): likewise one
+                    // object heavier than the strength, dragged
+                    if (u && Unified.UnifiedGoods.Hauled(s, w)) return Unified.UnifiedGoods.HaulFits(npc, count);
+                    int free = Unified.Unified.CarryStrength(s) - PopulationModule.CarryWeight(npc);
                     if (free / PopulationModule.Weight(w) < count) return false;
                     foreach (var l in npc.Carry) if (l.Empty || merge == MergeRule.Merge && (u ? Unified.UnifiedGoods.Mergeable(l, probe) : Mergeable(l, w, owner))) return true;
                     return false;

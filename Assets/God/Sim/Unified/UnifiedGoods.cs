@@ -18,6 +18,41 @@ namespace God.Sim.Unified
             return i >= 0 && i < LedTable.Length && LedTable[i];
         }
 
+        /// <summary>S2b / R95 (b): an object heavier than the carry strength is dragged (when <c>UN5.DragStepPermille</c> is above 0).</summary>
+        public static bool Dragged(GodState s, Ware w) =>
+            !Led(w) && s.Tuning.Unification.UN5.DragStepPermille > 0 && PopulationModule.Weight(w) > Unified.CarryStrength(s);
+
+        /// <summary>
+        /// S2b / R95 (b): a ware moved by hauling rather than lifting: led (a Herd row) or dragged (heavier than the strength). One
+        /// unit at a time, with empty hands; its weight is unchanged and still fills the carry (nothing else is lifted beside it
+        /// when it is at or over the strength).
+        /// </summary>
+        public static bool Hauled(GodState s, Ware w) => Led(w) || Dragged(s, w);
+
+        /// <summary>The room rule of a hauled ware: one unit, and every hand empty.</summary>
+        public static bool HaulFits(Npc npc, int count)
+        {
+            if (count != 1) return false;
+            foreach (var l in npc.Carry) if (!l.Empty) return false;
+            return true;
+        }
+
+        /// <summary>True when the person drags something (its steps are slower: <c>UN5.DragStepPermille</c>).</summary>
+        public static bool Dragging(GodState s, Npc npc)
+        {
+            if (npc?.Carry == null) return false;
+            foreach (var l in npc.Carry) if (!l.Empty && Dragged(s, l.Ware)) return true;
+            return false;
+        }
+
+        /// <summary>True when the person hauls something (led or dragged): its carry may then weigh more than its strength.</summary>
+        public static bool Hauling(GodState s, Npc npc)
+        {
+            if (npc?.Carry == null) return false;
+            foreach (var l in npc.Carry) if (!l.Empty && Hauled(s, l.Ware)) return true;
+            return false;
+        }
+
         /// <summary>S1: a pure function of the frozen catalogue, built once by the type initialiser (no mutable static).</summary>
         private static readonly ReadOnlyArray<bool> LedTable = BuildLed();
 

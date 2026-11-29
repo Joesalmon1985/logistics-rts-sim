@@ -20,6 +20,11 @@ namespace God.Sim.Unified
         public static bool ExchangeOn(GodState s) => On(s) && s.Tuning.Unification.Exchange != 0;
         public static bool ConflictOn(GodState s) => On(s) && s.Tuning.Unification.Conflict != 0;
 
+        /// <summary>S2b / R95 (a): a person's carry strength in weight units: <c>UN5.CarryStrength</c> in a unified game (when above 0),
+        /// else the legacy <c>Population.CarryWeight</c> (legacy games are unchanged).</summary>
+        public static int CarryStrength(GodState s) =>
+            On(s) && s.Tuning.Unification.UN5.CarryStrength > 0 ? s.Tuning.Unification.UN5.CarryStrength : s.Tuning.Population.CarryWeight;
+
         /// <summary>True when need channel <paramref name="c"/> is active (<c>Needs.ActiveMask</c>).</summary>
         public static bool NeedActive(GodState s, NeedChannel c) => On(s) && (s.Tuning.Unification.Needs.ActiveMask & (1 << (int)c)) != 0;
     }

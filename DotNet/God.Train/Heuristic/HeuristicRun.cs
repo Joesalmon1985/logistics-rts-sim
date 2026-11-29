@@ -69,7 +69,7 @@ namespace God.Train.Heuristic
             var tuning = new SimTuning();
             tuning.Unification.Enabled = 1;
             tuning.Unification.Needs.ActiveMask = spec.NeedMask;
-            if (spec.CarryWeight > 0) tuning.Population.CarryWeight = spec.CarryWeight;
+            if (spec.CarryWeight > 0) { tuning.Population.CarryWeight = spec.CarryWeight; tuning.Unification.UN5.CarryStrength = spec.CarryWeight; }
             switch (spec.Arm)
             {
                 case "v2": tuning.Unification.Brain.Kind = BrainKind.Trained; tuning.Unification.Brain.Artifact = 2; break;
@@ -378,7 +378,7 @@ namespace God.Train.Heuristic
             var doc = new Dictionary<string, object>
             {
                 ["label"] = "D14 heuristic reference brain: mechanical/reference evidence (scripted reasoning over the catalogue), never learned or emergent",
-                ["tribes"] = tribes, ["per_tribe"] = 12, ["days"] = days, ["need_mask"] = "0x" + mask.ToString("x3"), ["carry_weight"] = carry > 0 ? carry : new SimTuning().Population.CarryWeight, ["life_scale"] = life > 0 ? life : 100,
+                ["tribes"] = tribes, ["per_tribe"] = 12, ["days"] = days, ["need_mask"] = "0x" + mask.ToString("x3"), ["carry_weight"] = carry > 0 ? carry : new SimTuning().Unification.UN5.CarryStrength, ["life_scale"] = life > 0 ? life : 100,
                 ["designs_known_at_start"] = "adults: the six L1 collection designs (slice-2 start rule)",
                 ["summary"] = arms.ToDictionary(x => x, x => Summary(results.Where(r => r.Arm == x).ToList())),
                 ["runs"] = results,

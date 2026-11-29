@@ -23,7 +23,7 @@ namespace God.Runner.Tests.Support
         /// <summary>A stub unified world; <paramref name="carry"/> &gt; 0 sets the carry weight (furnishings weigh up to 15; the default carry is 6).</summary>
         public static PrimitiveFixture Make(ulong seed = 31, int perFaction = 3, int carry = 0)
         {
-            var f = PrimitiveFixture.Create(seed, perFaction, t => { if (carry > 0) t.Population.CarryWeight = carry; });
+            var f = PrimitiveFixture.Create(seed, perFaction, t => { if (carry > 0) { t.Population.CarryWeight = carry; t.Unification.UN5.CarryStrength = carry; } });
             Rest(f);
             return f;
         }

@@ -185,7 +185,7 @@ namespace God.Sim.Population
         /// <summary>How many units of a ware still fit (weight and a free or matching slot).</summary>
         public static int Room(GodState s, Npc npc, Ware w)
         {
-            int free = s.Tuning.Population.CarryWeight - CarryWeight(npc);
+            int free = Unified.Unified.CarryStrength(s) - CarryWeight(npc); // S2b: the unified strength (legacy unchanged)
             int n = free / Weight(w);
             if (n <= 0) return 0;
             bool slot = false;

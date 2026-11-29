@@ -31,6 +31,10 @@ namespace God.Sim.Unified
         public int EntityCount;
         public SpatialKind[] EntityKind;
         public int[] EntityId, EntityNode;
+        /// <summary>S2b / R95 (d): the wares seen in a store within store reach (<see cref="StoreShows"/> per entity, in the order a TAKE's
+        /// slot names them: <c>Motor.StoreWares</c>; <c>Ware.None</c> past the last). Not in the vector (Obs v1 is unchanged).</summary>
+        public Ware[] EntityShows;
+        public const int StoreShows = 3;
         /// <summary>The carried lot in each carry slot of the vector (0 = empty).</summary>
         public int[] CarryLot;
         /// <summary>The body's node and facing when encoded; the sight radius used.</summary>
@@ -52,6 +56,7 @@ namespace God.Sim.Unified
             if (V == null || V.Length != ObsSchema.Length) V = new short[ObsSchema.Length];
             if (EntityKind == null) { EntityKind = new SpatialKind[ObsSchema.Entities]; EntityId = new int[ObsSchema.Entities]; EntityNode = new int[ObsSchema.Entities]; }
             if (CarryLot == null) CarryLot = new int[ObsSchema.CarrySlots];
+            if (EntityShows == null) EntityShows = new Ware[ObsSchema.Entities * StoreShows];
             if (_hits == null) _hits = new SpatialHit[ObsSchema.Entities + 1];
         }
 
@@ -261,6 +266,7 @@ namespace God.Sim.Unified
                 if (hit.Kind == SpatialKind.Npc && hit.Id == actor) continue;
                 int e = p.EntityCount++;
                 p.EntityKind[e] = hit.Kind; p.EntityId[e] = hit.Id; p.EntityNode[e] = hit.Node;
+                for (int k = 0; k < StoreShows; k++) p.EntityShows[e * StoreShows + k] = Ware.None;
                 int o = OEntities + e * ObsSchema.EntityFields;
                 int rel = SectorOf(g, npc.Node, hit.Node);
                 v[o + 1] = (short)(rel == 6 ? 6 : (rel - u.Facing + 6) % 6);
@@ -303,6 +309,7 @@ namespace God.Sim.Unified
                         {
                             v[o] = (short)b.Cat;
                             if (hit.Distance <= Reach.Store && (BinHolds(s, b.Storage) || BinHolds(s, b.WorkOut))) bits |= Bits.StoreHolds;
+                            if (hit.Distance <= Reach.Store) Motor.StoreWares(s, b, p.EntityShows, e * StoreShows, StoreShows); // S2b: what lies there, seen
                         }
                         break;
                     }

@@ -43,7 +43,7 @@ namespace God.Sim.Population
                     if (l.Count <= 0) bad.Add("npc " + n.Id + " carries an empty lot " + l.Id);
                     Lot(p, l, ids, held, "npc " + n.Id + "'s carry", bad);
                 }
-                if (PopulationModule.CarryWeight(n) > s.Tuning.Population.CarryWeight) bad.Add("npc " + n.Id + " carries over its limit");
+                if (PopulationModule.CarryWeight(n) > Unified.Unified.CarryStrength(s) && !(Unified.Unified.On(s) && Unified.UnifiedGoods.Hauling(s, n))) bad.Add("npc " + n.Id + " carries over its limit");
                 for (int d = 0; d < n.Drives.Length; d++) if (n.Drives[d] < 0 || n.Drives[d] > 1000000) bad.Add("npc " + n.Id + " drive " + d + " out of range");
                 var m = n.Mind;
                 if (m == null) { bad.Add("living npc " + n.Id + " has no mind"); continue; }

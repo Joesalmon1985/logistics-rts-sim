@@ -60,7 +60,10 @@ namespace God.Sim.Unified
         {
             int to = StepNode(s.Territory.Grid, npc.Node, u.Facing, c.Control);
             if (to < 0 || !Passable(s, to)) return MotorStatus.Blocked;
-            return Start(s, u, c.Control, s.Tuning.Unification.UN2.StepTicks, new TargetRef(TargetKind.Node, to), origin, apply);
+            int ticks = s.Tuning.Unification.UN2.StepTicks;
+            // S2b / R95 (b): dragging an object heavier than the strength slows every step
+            if (UnifiedGoods.Dragging(s, npc)) { int t = ticks * s.Tuning.Unification.UN5.DragStepPermille / 1000; ticks = t > ticks ? t : ticks; }
+            return Start(s, u, c.Control, ticks, new TargetRef(TargetKind.Node, to), origin, apply);
         }
 
         /// <summary>The step's edge is taken now (re-checked: the node may have become impassable meanwhile).</summary>

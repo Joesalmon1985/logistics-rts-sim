@@ -92,24 +92,82 @@ namespace God.Sim.Unified
                     if (b == null) return MotorStatus.Invalid;
                     if (!Buildings.Operational(s, b)) return MotorStatus.Blocked; // UN3b hunk (flagged): a ruined building's stores are Blocked
                     // S2: then the workstation's laid-out inputs (a person may take back what lies on the bench)
+                    // S2b: the first lot the taker can hold (what it cannot lift is passed over); when none fits, the first lot (NoRoom).
+                    // Slot k (1-3) reaches for the k-th ware seen there (StoreWares order, as the percept shows it); slot 0 any ware.
+                    bool any = false; TakeFrom first = default;
+                    var only = Ware.None;
+                    if (c.Slot > 0)
+                    {
+                        only = NthStoreWare(s, b, c.Slot - 1);
+                        if (only == Ware.None) return MotorStatus.NotEnough;
+                    }
                     for (int bi = 0; bi < 3; bi++)
                     {
                         int binId = bi == 0 ? b.WorkOut : bi == 1 ? b.Storage : b.WorkIn;
                         var bin = binId != 0 ? Goods.BinById(p, binId) : null;
                         if (bin == null) continue;
                         foreach (var l in bin.Lots)
-                            if (!l.Empty)
+                            if (!l.Empty && (only == Ware.None || l.Ware == only))
                             {
-                                t.From = Holder.Bin(bin.Id); t.Lot = l.Id; t.Ware = l.Ware; t.Why = MoveReason.Withdraw;
+                                var x = new TakeFrom { From = Holder.Bin(bin.Id), Lot = l.Id, Ware = l.Ware, Why = MoveReason.Withdraw };
                                 // S2: from a store, a count above the lot's takes the whole lot (the taker cannot see how much lies there)
-                                t.Count = c.Quantity > 0 && c.Quantity < l.Count ? c.Quantity : l.Count;
-                                return MotorStatus.Accepted;
+                                x.Count = c.Quantity > 0 && c.Quantity < l.Count ? c.Quantity : l.Count;
+                                if (!any) { first = x; any = true; }
+                                if (CarryFits(s, npc, x.Ware, x.Count, l)) { t = x; return MotorStatus.Accepted; }
                             }
                     }
+                    if (any) { t = first; return MotorStatus.Accepted; }
                     return MotorStatus.NotEnough;
                 }
                 default: return MotorStatus.Invalid;
             }
+        }
+
+        /// <summary>
+        /// S2b / R95 (d): the distinct wares a building's bins show, in the order a TAKE reaches them (workstation output, storage,
+        /// laid-out inputs; lots in id order), written to <paramref name="into"/> from <paramref name="at"/>, at most <paramref name="max"/>.
+        /// Returns how many. What a person standing within store reach sees there; TAKE slot k names the k-th.
+        /// </summary>
+        public static int StoreWares(GodState s, Building b, Ware[] into, int at, int max)
+        {
+            int n = 0;
+            for (int k = 0; k < max; k++) { var w = NthStoreWare(s, b, k); if (w == Ware.None) break; into[at + k] = w; n++; }
+            return n;
+        }
+
+        /// <summary>The <paramref name="k"/>-th distinct ware (0-based) in a building's bins in TAKE order, or <c>Ware.None</c>.</summary>
+        public static Ware NthStoreWare(GodState s, Building b, int k)
+        {
+            var p = s.Population;
+            int seen = 0;
+            for (int bi = 0; bi < 3; bi++)
+            {
+                int binId = bi == 0 ? b.WorkOut : bi == 1 ? b.Storage : b.WorkIn;
+                var bin = binId != 0 ? Goods.BinById(p, binId) : null;
+                if (bin == null) continue;
+                for (int i = 0; i < bin.Lots.Count; i++)
+                {
+                    var l = bin.Lots[i];
+                    if (l.Empty || EarlierWare(p, b, bi, i, l.Ware)) continue;
+                    if (seen == k) return l.Ware;
+                    seen++;
+                }
+            }
+            return Ware.None;
+        }
+
+        /// <summary>True when ware <paramref name="w"/> already showed before lot <paramref name="li"/> of bin <paramref name="bi"/>.</summary>
+        private static bool EarlierWare(PopulationState p, Building b, int bi, int li, Ware w)
+        {
+            for (int bj = 0; bj <= bi; bj++)
+            {
+                int binId = bj == 0 ? b.WorkOut : bj == 1 ? b.Storage : b.WorkIn;
+                var bin = binId != 0 ? Goods.BinById(p, binId) : null;
+                if (bin == null) continue;
+                int end = bj == bi ? li : bin.Lots.Count;
+                for (int i = 0; i < end; i++) if (!bin.Lots[i].Empty && bin.Lots[i].Ware == w) return true;
+            }
+            return false;
         }
 
         private static MotorStatus FromPerson(GodState s, Npc npc, Npc holder, int lot, in PrimitiveControl c, ref TakeFrom t)
@@ -237,11 +295,7 @@ namespace God.Sim.Unified
                 {
                     var t = s.Population.Find(to.Id);
                     if (t == null || !t.Alive) return MotorStatus.Invalid;
-                    int free = s.Tuning.Population.CarryWeight - PopulationModule.CarryWeight(t);
-                    if (free / System.Math.Max(1, PopulationModule.Weight(w)) < count) return MotorStatus.NoRoom;
-                    var probe = ProbeOf(s, from, lot);
-                    foreach (var l in t.Carry) if (l.Empty || UnifiedGoods.Mergeable(l, probe)) return MotorStatus.Accepted;
-                    return MotorStatus.NoRoom;
+                    return CarryFits(s, t, w, count, ProbeOf(s, from, lot)) ? MotorStatus.Accepted : MotorStatus.NoRoom;
                 }
                 case HolderKind.Ground: return to.Id >= 0 && to.Id < s.Territory.Grid.Count ? MotorStatus.Accepted : MotorStatus.Invalid;
                 case HolderKind.Bin:
@@ -252,6 +306,18 @@ namespace God.Sim.Unified
                 }
             }
             return MotorStatus.Invalid;
+        }
+
+        /// <summary>The carry room rule of <c>Goods.Fits</c> (weight against the strength and a free or mergeable slot; a led or dragged
+        /// ware needs empty hands, one at a time), without moving anything.</summary>
+        private static bool CarryFits(GodState s, Npc t, Ware w, int count, in ItemLot probe)
+        {
+            if (UnifiedGoods.Hauled(s, w)) return UnifiedGoods.HaulFits(t, count); // S2b: led or dragged
+            int free = Unified.CarryStrength(s) - PopulationModule.CarryWeight(t);
+            int wt = PopulationModule.Weight(w);
+            if (free / (wt > 1 ? wt : 1) < count) return false;
+            foreach (var l in t.Carry) if (l.Empty || UnifiedGoods.Mergeable(l, probe)) return true;
+            return false;
         }
 
         private static ItemLot ProbeOf(GodState s, Holder from, int lot)

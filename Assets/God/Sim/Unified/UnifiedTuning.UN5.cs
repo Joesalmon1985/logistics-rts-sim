@@ -19,5 +19,11 @@ namespace God.Sim.Unified
         /// <summary>A node is in a settlement area when this many completed buildings stand within <see cref="SettlementRadius"/> nodes of it
         /// (or one with at least <see cref="SettlementHallSpots"/> sleeping places). Radius 0 disables the area (no InSettlement site is legal).</summary>
         public int SettlementRadius = 6, SettlementMinBuildings = 2, SettlementHallSpots = 8;
+        // ---- S2b / R95 (a, b): carry strength and hauling ----
+        /// <summary>A person's carry strength in a unified world (weight units; legacy <c>Population.CarryWeight</c> is 6). 0 keeps the legacy value.</summary>
+        public int CarryStrength = 12;
+        /// <summary>An object heavier than the carry strength is dragged (empty hands, one at a time, like a led animal): each step then
+        /// takes this permille of the normal step ticks. 0 disables dragging (such an object cannot be taken).</summary>
+        public int DragStepPermille = 2500;
     }
 }
