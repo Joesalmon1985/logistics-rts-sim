@@ -84,7 +84,33 @@ Detail: the S1-S7 and E1 records at the end of `docs/stage4/DEV_LOG.md`, the rep
   - Treat and Equip are registered; take events record the ware; bench-clearing TAKE loops are gone.
   - Tier-1 rows added: meat, hide, wool, cloth, leather, stone pick, light armour; sheep pen, hunter's hut, tannery, weaving mill.
 
-**Next (start here): E1 slice 2 (R102).**
+**Next (start here, 30 Nov ~10:00, ~12-hour run): finish E1 slice 2 (R102).** A partial slice 2 was stopped at the owner's request on 29 Nov at 22:21. No slice-2 code is committed. All of its work is in `docs/unification/catalogue/E1B_WIP.patch` (979 lines, made against dd20d3f, applies cleanly to e15e330). It has not been compiled with check-game-compile, tested or gate-run. Read the DEV_LOG "E1 slice 2 record (partial)" and its "Resume here" first.
+
+What the patch does:
+- Outdoor relief and fear from a blow.
+- Social and Safety relief while sharing a roof.
+- Slaughter moved to the hunter's hut.
+- Net-of-inputs valuation.
+- Default need mask 0xFFF.
+- New runner counters.
+
+Its 30-day probe on 8 seeds:
+- Bladder, Hygiene, Social and Thirst are relieved on 8 of 8 seeds, and Safety on 5 of 8.
+- Fun and Room are relieved on 0 of 8.
+- Distinct made goods stayed at 4.75 per seed.
+- Mean alive on day 30 fell from 188 to 171.
+
+The raw-meat surplus is measured: leftovers that match no recipe clog the hearths' input bins.
+
+Order for the run:
+1. Apply the patch (`git apply docs/unification/catalogue/E1B_WIP.patch`), run the compile check and targeted tests, update the changed pins and counts, and commit.
+2. Fix the clogged bench generically: clear other people's leftovers into a store.
+3. Find out why toys and ornaments are never made, so that Fun and Room get relief.
+4. Make fear rise from seeing a blow nearby, not only from being struck.
+5. Recover S6 to 20/20.
+6. Run the 120-day gate. Refresh ROW_STATUS and write E1B_NUMBERS.
+
+The slice-2 targets, in full:
 1. Unmask all twelve needs (need mask 0xFFF). Make Social, Fun, Hygiene, Bladder, Room and Safety relievable by catalogue objects and buildings, keeping survival gates.
 2. Value food net of the food its recipe uses up (cooked fish fell 11,147 -> 284 when meat came in), and fix the raw-meat surplus.
 3. Recover the S6 gate to 20/20.
