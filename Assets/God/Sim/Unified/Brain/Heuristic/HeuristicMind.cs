@@ -52,6 +52,10 @@ namespace God.Sim.Unified
         public long Seen;
         /// <summary>S2: a store last seen from within reach held goods (the percept's StoreHolds bit; true until seen empty).</summary>
         public bool Empty;
+        /// <summary>S2b / R95 (d): the wares it last saw in this store from within reach (its own sight only; nothing is shared) and when.
+        /// The belief decays: it is trusted for <c>HeuristicPolicy.StoreBeliefTicks</c> after <see cref="ShowSeen"/>.</summary>
+        public God.Sim.Ware Show0, Show1, Show2;
+        public long ShowSeen;
         /// <summary>Until this tick the person avoids it (a refusal it met: full, blocked, gone, out of stock ...).</summary>
         public long AvoidUntil;
         public byte LastRefusal;
@@ -104,6 +108,8 @@ namespace God.Sim.Unified
         public int Fed0, Fed1, Fed2, Fed3, Unneeded;
         /// <summary>Make: the recipe ran (its output waits); Build/Upgrade: labour found complete; the site was placed; clear the station first.</summary>
         public bool Worked, LabourDone, Placed, Clear;
+        /// <summary>S2b: a TAKE for this frame was refused NoRoom: free the hands before the next take.</summary>
+        public bool HandsFull;
         public long Since;
         public int Steps;
 
@@ -172,6 +178,8 @@ namespace God.Sim.Unified
         /// <summary>Per ware: until when making it is given up (a plan failed); per store id * 64 + ware: until when a take there did not give the ware.</summary>
         public readonly Dictionary<int, long> MakeGaveUp = new Dictionary<int, long>();
         public readonly Dictionary<int, long> TakeMiss = new Dictionary<int, long>();
+        /// <summary>S2b: per station id, when it last found someone else's inputs on the bench and went elsewhere.</summary>
+        public readonly Dictionary<int, long> BenchAvoided = new Dictionary<int, long>();
         /// <summary>P5: grudges (person id -> weight 0..1000) from blows this body felt, fading with forgiveness; hostility to outsiders (non-kin) in general.</summary>
         public readonly Dictionary<int, int> Grudge = new Dictionary<int, int>();
         public int OutsiderHostility;

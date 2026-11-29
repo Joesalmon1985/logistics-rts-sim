@@ -78,7 +78,7 @@ namespace God.Sim.Unified
 
         private void ReadCarry()
         {
-            _load = 0; _used = 0; _cap = State.Tuning.Population.CarryWeight;
+            _load = 0; _used = 0; _cap = Unified.CarryStrength(State); // S2b: the unified strength (R95 a)
             for (int k = 0; k < ObsSchema.CarrySlots; k++)
             {
                 int o = OCarry + k * ObsSchema.CarryFields, cls = _obs[o];
@@ -96,9 +96,40 @@ namespace God.Sim.Unified
         {
             int wt = CatalogueMeans.Weight(w);
             if (wt <= 0) wt = 1;
+            // S2b / R95 (b): an object heavier than its strength is dragged: one, with empty hands
+            if (wt > _cap && !Means.LedWares.Contains(w)) return _used == 0 && State.Tuning.Unification.UN5.DragStepPermille > 0 ? 1 : 0;
             if (_used >= ObsSchema.CarrySlots && CarrySlotOf(w) < 0) return 0;
             int free = _cap - _load;
             return free <= 0 ? 0 : free / wt;
+        }
+
+        /// <summary>S2b / R95 (d): ticks a store-content sighting is trusted (then the belief has decayed).</summary>
+        public int StoreBeliefTicks = 3600;
+
+        /// <summary>S2b: what it sees lying in a store within reach (its own percept), remembered with the tick.</summary>
+        private static void SeeStore(ref HMemory x, in Percept p, int e, long tick)
+        {
+            if (p.EntityShows == null) return;
+            int o = e * Percept.StoreShows;
+            x.Show0 = p.EntityShows[o]; x.Show1 = p.EntityShows[o + 1]; x.Show2 = p.EntityShows[o + 2];
+            x.ShowSeen = tick;
+        }
+
+        /// <summary>S2b: the TAKE slot (1-3) of ware <paramref name="w"/> in a store as last seen, while the sighting is fresh; 0 not seen there.</summary>
+        private int SeenSlot(in HMemory x, Ware w, long tick)
+        {
+            if (w == Ware.None || x.ShowSeen <= 0 || tick - x.ShowSeen > StoreBeliefTicks) return 0;
+            return x.Show0 == w ? 1 : x.Show1 == w ? 2 : x.Show2 == w ? 3 : 0;
+        }
+
+        /// <summary>S2b: the quantity-head option for <paramref name="count"/> units: the largest bucket not above it (0 = the whole lot).</summary>
+        private static int QuantityOption(int count)
+        {
+            if (count <= 0) return 0;
+            var q = Percept.QuantityBuckets;
+            int best = 0;
+            for (int i = 1; i < q.Count; i++) if (q[i] <= count) best = i;
+            return best;
         }
 
         private int Need(NeedChannel c) => _obs[ONeeds + (int)c];
@@ -171,11 +202,13 @@ namespace God.Sim.Unified
                 if (d > far) far = d;
                 int i = m.FindMem(kind, p.EntityId[e]);
                 bool empty = kind == TargetKind.Building && d <= Reach.Store && (_obs[OEnt + e * ObsSchema.EntityFields + 3] & Percept.Bits.StoreHolds) == 0;
-                if (i >= 0) { var x = m.Memory[i]; x.Seen = tick; x.Node = p.EntityNode[e]; x.Class = cls; if (kind == TargetKind.Building && d <= Reach.Store) x.Empty = empty; m.Memory[i] = x; }
+                if (i >= 0) { var x = m.Memory[i]; x.Seen = tick; x.Node = p.EntityNode[e]; x.Class = cls; if (kind == TargetKind.Building && d <= Reach.Store) { x.Empty = empty; SeeStore(ref x, in p, e, tick); } m.Memory[i] = x; }
                 else
                 {
                     if (m.Memory.Count >= HeuristicMind.MemoryCap) Forget();
-                    m.Memory.Add(new HMemory { Kind = kind, Id = p.EntityId[e], Node = p.EntityNode[e], Class = cls, Seen = tick, Empty = empty });
+                    var x = new HMemory { Kind = kind, Id = p.EntityId[e], Node = p.EntityNode[e], Class = cls, Seen = tick, Empty = empty };
+                    if (kind == TargetKind.Building && d <= Reach.Store) SeeStore(ref x, in p, e, tick);
+                    m.Memory.Add(x);
                 }
                 if (kind == TargetKind.Building || kind == TargetKind.Site) m.Passable[p.EntityNode[e]] = kind == TargetKind.Building ? (byte)2 : m.Passable[p.EntityNode[e]];
             }
@@ -948,7 +981,7 @@ namespace God.Sim.Unified
                 }
                 case HStep.Drop:
                 {
-                    var c = BrainChoice.Of(Prim.Drop); c.Source = CarrySlotOf(s.Source); c.Quantity = s.Count > 0 && s.Count <= 6 ? s.Count : 0;
+                    var c = BrainChoice.Of(Prim.Drop); c.Source = CarrySlotOf(s.Source); c.Quantity = QuantityOption(s.Count);
                     return Remember(c);
                 }
                 case HStep.UseEntity: return ExecUse(in s, in mask, ref rng);

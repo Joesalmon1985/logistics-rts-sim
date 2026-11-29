@@ -125,7 +125,7 @@ namespace God.Sim.Unified
             foreach (var x in _m.Memory)
             {
                 if ((x.Kind == TargetKind.RawNode || x.Kind == TargetKind.ForagePlace) && x.Class == cls) return true;
-                if (x.Kind == TargetKind.Building && !x.Empty) { var d = Means.Design((ushort)x.Class); if (d != null && d.Collects == w) return true; }
+                if (x.Kind == TargetKind.Building && !x.Empty) { var d = Means.Design((ushort)x.Class); if (d != null && d.Collects == w || SeenSlot(in x, w, _p.Tick) > 0) return true; }
             }
             if (depth >= 2) return false;
             foreach (var pr in Means.Producers(w))
@@ -186,7 +186,9 @@ namespace God.Sim.Unified
         /// <summary>Generic value of holding one more unit of a made ware (0: none now). Read from the catalogue rows only.</summary>
         private int GoodValue(Ware w)
         {
-            if (Carried(w) > 0) return 0;
+            // S2b: a carried furnishing keeps its value while a slot to install it is believed free (its use is installing it)
+            bool install = Means.Furnishing.ContainsKey((int)w) && InstallTarget() >= 0;
+            if (Carried(w) > 0 && !install) return 0;
             var m = _m; var P = m.P;
             int v = 0;
             var o = InteractionBook.Default.OfWare(w);
@@ -203,13 +205,31 @@ namespace God.Sim.Unified
                 int uses = m.ToolableUses.TryGetValue((int)w, out int u) ? u : 0;
                 if (uses >= 3) v = Max(v, (1000 - tr.Permille) * (uses >= 20 ? 2 : 1) / 2);
             }
-            if (Means.Furnishing.TryGetValue((int)w, out var reliefs) && InstallTarget() >= 0)
+            if (install && Means.Furnishing.TryGetValue((int)w, out var reliefs))
             {
-                int f = 100;
-                foreach (var nm in reliefs) if (Need(nm.Channel) > 0 || m.Rate[(int)nm.Channel] > 0) f += nm.Amount;
+                // S2b: each relief is worth as much as its need presses now (as a food's value follows hunger): a furnishing no
+                // longer outbids eating once fixture slots exist at L1 (R95 c)
+                int f = 0;
+                foreach (var nm in reliefs)
+                {
+                    int lv = Need(nm.Channel), proj = lv + m.Rate[(int)nm.Channel] * 300 / 1000;
+                    if (proj > 1000) proj = 1000;
+                    f += nm.Amount * proj / 1000;
+                }
+                f = f / 2 + FoodBase;
                 v = Max(v, f);
             }
             return v;
+        }
+
+        /// <summary>S2b: its own stack holds this ware made and waiting at the station, or it saw one lying in a store lately.</summary>
+        private bool WaitingOrSeen(Ware w, long tick)
+        {
+            var m = _m;
+            if (m.StackGoal == HGoal.Make && m.StackArg == (int)w) foreach (var f in m.Stack) if (f.Kind == HFrameKind.Make && f.Ware == w && f.Worked) return true;
+            foreach (var x in m.Memory)
+                if (x.Kind == TargetKind.Building && SeenSlot(in x, w, tick) > 0 && !(m.TakeMiss.TryGetValue(x.Id * 64 + (int)w, out long mi) && mi > tick)) return true;
+            return false;
         }
 
         private void AddMake(int opportunity, long tick)
@@ -220,8 +240,10 @@ namespace God.Sim.Unified
                 if (m.MakeGaveUp.TryGetValue((int)w, out long gu) && gu > tick) continue;
                 int v = GoodValue(w);
                 if (v <= 0) continue;
-                bool feasible = false;
-                foreach (var pr in Means.Producers(w))
+                // S2b: one in hand needs no recipe (it is installed); one made and waiting at its station, or seen lying in a store,
+                // is fetched even when the inputs are no longer known
+                bool feasible = Carried(w) > 0 || WaitingOrSeen(w, tick);
+                if (!feasible) foreach (var pr in Means.Producers(w))
                     if (pr.Effect == EffectKind.RecipeWork && StationReachable(pr.Cat) && InputsKnown(pr.Recipe, 0)) { feasible = true; break; }
                 if (!feasible) continue;
                 MakeCandidates++;
@@ -265,7 +287,8 @@ namespace God.Sim.Unified
             if (m.StackGoal != goal || m.StackArg != arg || m.Stack.Count == 0)
             {
                 m.Stack.Clear(); m.StackGoal = goal; m.StackArg = arg;
-                if (goal == HGoal.Make) m.Stack.Add(new HFrame { Kind = HFrameKind.Make, Ware = (Ware)arg, Count = Carried((Ware)arg), Since = tick });
+                if (goal == HGoal.Make && Carried((Ware)arg) > 0 && Means.Furnishing.ContainsKey(arg)) m.Stack.Add(new HFrame { Kind = HFrameKind.Install, Ware = (Ware)arg, Since = tick }); // S2b: one in hand: install it
+                else if (goal == HGoal.Make) m.Stack.Add(new HFrame { Kind = HFrameKind.Make, Ware = (Ware)arg, Count = Carried((Ware)arg), Since = tick });
                 else
                 {
                     int k = m.FindMem(TargetKind.Building, arg);
@@ -337,6 +360,14 @@ namespace God.Sim.Unified
                 if (index == 0 && Means.Furnishing.ContainsKey((int)w)) { f = new HFrame { Kind = HFrameKind.Install, Ware = w, Since = f.Since }; return ExpandInstall(ref f, out step); }
                 return Ex.Done;
             }
+            // S2b / R95 (d): one already made lies in a store it saw lately: fetch that before making another
+            if (index == 0 && f.Recipe == null && f.Steps <= 1)
+            {
+                long tk = _p.Tick;
+                foreach (var x in _m.Memory)
+                    if (x.Kind == TargetKind.Building && SeenSlot(in x, w, tk) > 0 && !(_m.TakeMiss.TryGetValue(x.Id * 64 + (int)w, out long mi) && mi > tk))
+                        return Push(new HFrame { Kind = HFrameKind.Obtain, Ware = w, Count = f.Count + 1 });
+            }
             if (f.Recipe == null)
             {
                 int bestCost = int.MaxValue;
@@ -369,6 +400,7 @@ namespace God.Sim.Unified
             {
                 // take back what lies on the bench, or the output that waits
                 int room = Room(f.Worked ? w : f.Recipe != null && f.Recipe.Inputs.Count > 0 ? f.Recipe.Inputs[0].Ware : w);
+                if (f.HandsFull) { f.HandsFull = false; if (FreeFor(w, out step)) return Ex.Step; } // S2b: what lies there did not fit: free the hands first
                 if (room <= 0 && !FreeFor(w, out step)) return Ex.Failed;
                 if (room <= 0) return Ex.Step;
                 step = new HPlanStep { Kind = HStep.Take, TargetKind = TargetKind.Building, TargetId = f.Building, Node = _m.Memory[sm].Node, Mem = sm, Source = w,
@@ -419,10 +451,13 @@ namespace God.Sim.Unified
             {
                 var x = mem[i];
                 if (x.Kind != TargetKind.Building || x.Empty) continue; // a store refused as full is exactly one to take from
+                // S2b / R95 (d): a store where it saw the ware lying (its own fresh sighting), or one that collects it
+                int seen = SeenSlot(in x, w, tick);
                 var d = Means.Design((ushort)x.Class);
-                if (d == null || d.Collects != w || d.Storage <= 0) continue;
+                if (seen == 0 && (d == null || d.Collects != w || d.Storage <= 0)) continue;
+                if (seen == 0 && x.ShowSeen > 0 && tick - x.ShowSeen <= StoreBeliefTicks) continue; // seen lately without it
                 if (_m.TakeMiss.TryGetValue(x.Id * 64 + (int)w, out long miss) && miss > tick) continue;
-                int c = _g.Distance(_p.Node, x.Node) * 7 + 10;
+                int c = _g.Distance(_p.Node, x.Node) * 7 + 10 - (seen > 0 ? 5 : 0);
                 if (c < bestCost)
                 {
                     bestCost = c; found = true;
@@ -608,6 +643,16 @@ namespace God.Sim.Unified
                     case EffectKind.WorkInput:
                         if (st == MotorStatus.Accepted && f.Recipe != null)
                         { for (int i = 0; i < f.Recipe.Inputs.Count && i < 4; i++) if (f.Recipe.Inputs[i].Ware == m.LastSource) { f.AddFed(i, m.LastSourceCount); break; } }
+                        else if ((st == MotorStatus.Full || st == MotorStatus.NoInteraction) && f.Fed0 + f.Fed1 + f.Fed2 + f.Fed3 == 0 && !f.Clear
+                            && !(m.BenchAvoided.TryGetValue(f.Building, out long ba) && tick - ba < 3000))
+                        {
+                            m.BenchAvoided[f.Building] = tick; // the next time within 3000 ticks it is cleared (the work there was left)
+                            // S2b: a bench it laid nothing on is full: someone else's work lies there; it goes to another station for a while
+                            // instead of clearing theirs (else they undo each other's work at one bench)
+                            int k = m.FindMem(TargetKind.Building, f.Building);
+                            if (k >= 0) { var x = m.Memory[k]; x.AvoidUntil = tick + 300 + m.P.Patience / 2; m.Memory[k] = x; }
+                            f.Building = 0; f.ResetFed(); f.Steps += 10;
+                        }
                         else if (st == MotorStatus.Full || st == MotorStatus.NoInteraction) f.Clear = true;
                         else if (st == MotorStatus.Invalid) { f.Building = 0; f.ResetFed(); }
                         break;
@@ -643,7 +688,7 @@ namespace God.Sim.Unified
                 if (f.Kind == HFrameKind.Make)
                 {
                     if (st == MotorStatus.Accepted || st == MotorStatus.NotEnough) { f.Clear = false; f.Worked = false; f.ResetFed(); }
-                    else if (st == MotorStatus.NoRoom) f.Steps += 20;
+                    else if (st == MotorStatus.NoRoom) { f.Steps += 20; f.HandsFull = true; }
                 }
                 else if (f.Kind == HFrameKind.Obtain && (st != MotorStatus.Accepted || Carried(f.Ware) <= m.LastSourceCount))
                     m.TakeMiss[m.LastTargetId * 64 + (int)f.Ware] = tick + 1500;

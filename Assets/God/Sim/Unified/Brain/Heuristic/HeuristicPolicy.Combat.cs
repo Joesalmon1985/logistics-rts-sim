@@ -209,7 +209,10 @@ namespace God.Sim.Unified
             int reach = s.TargetKind == TargetKind.Building ? Reach.Store : Reach.Touch;
             if (e >= 0 && dist <= reach && ActMask.Allows(mask.Control, (int)Prim.Take))
             {
-                var c = BrainChoice.Of(Prim.Take); c.Target = e; c.Quantity = s.Count > 0 && s.Count <= 6 ? s.Count : 0; // S2: bucket index = units up to 6
+                var c = BrainChoice.Of(Prim.Take); c.Target = e; c.Quantity = QuantityOption(s.Count); // S2b: the largest bucket not above the count (a count above 6 once took the whole lot)
+                // S2b / R95 (d): reach for the wanted ware where it is seen lying in the store (TAKE slot = its place among the wares seen)
+                if (s.TargetKind == TargetKind.Building && s.Source != Ware.None && _p.EntityShows != null)
+                    for (int k = 0; k < Percept.StoreShows; k++) if (_p.EntityShows[e * Percept.StoreShows + k] == s.Source) { c.Slot = k + 1; break; }
                 TakesTried++;
                 return Remember(c, s.TargetKind, s.TargetId);
             }
