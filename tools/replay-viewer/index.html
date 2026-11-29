@@ -106,7 +106,7 @@ $("file").addEventListener("change", function(e){
   box.appendChild(document.createTextNode("Samples: "));
   list.forEach(function(t,i){
     var b = document.createElement("button"), m = t.meta;
-    b.textContent = ({"2943b948ad951bbe":"DEMO A: ","fe993c13a4428ae0":"DEMO B: ","fcda9004be23530e":"DEMO C: "}[m.hash]||"")+(m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"+((t.events||[]).some(function(e){return e[1]==="strike";})?" combat":"");
+    b.textContent = ({"47ee175765c47094":"S2: ","10ae005060801cb4":"S1: ","2943b948ad951bbe":"DEMO A: ","fe993c13a4428ae0":"DEMO B: ","fcda9004be23530e":"DEMO C: "}[m.hash]||"")+(m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"+((t.events||[]).some(function(e){return e[1]==="strike";})?" combat":"");
     b.onclick = function(){ loadTrace(t, b.textContent); };
     box.appendChild(b); box.appendChild(document.createTextNode(" "));
   });
@@ -312,7 +312,7 @@ draw();
   var list = window.REPLAY_TRACES||[], box = document.getElementById("samples"); box.innerHTML = ""; box.style.color = "";
   if(!list.length){ box.textContent = "(no sample scripts found next to the page: use the file picker)"; box.style.color="var(--dim)"; return; }
   box.appendChild(document.createTextNode("Samples: "));
-  list.forEach(function(t){ var b = document.createElement("button"), m = t.meta; b.textContent = ({"2943b948ad951bbe":"DEMO A: ","fe993c13a4428ae0":"DEMO B: ","fcda9004be23530e":"DEMO C: "}[m.hash]||"")+(m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"+((t.events||[]).some(function(e){return e[1]==="strike";})?" combat":""); b.onclick = function(){ loadTrace(t,b.textContent); }; box.appendChild(b); box.appendChild(document.createTextNode(" ")); });
+  list.forEach(function(t){ var b = document.createElement("button"), m = t.meta; b.textContent = ({"47ee175765c47094":"S2: ","10ae005060801cb4":"S1: ","2943b948ad951bbe":"DEMO A: ","fe993c13a4428ae0":"DEMO B: ","fcda9004be23530e":"DEMO C: "}[m.hash]||"")+(m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"+((t.events||[]).some(function(e){return e[1]==="strike";})?" combat":""); b.onclick = function(){ loadTrace(t,b.textContent); }; box.appendChild(b); box.appendChild(document.createTextNode(" ")); });
   loadTrace(list[list.length-1], "sample");
 })();
 </script>
