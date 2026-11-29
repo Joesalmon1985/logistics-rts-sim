@@ -1,0 +1,1356 @@
+{
+ "label": "S5 held-out 900001-900020, 6 tribes of 12, god-train heuristic (D14 heuristic brain: mechanical/reference evidence, never learned)",
+ "s4_baseline_160d_at_f3326ab": {
+  "mean_alive_day10": 101.3,
+  "mean_alive_day30": 166.9,
+  "mean_alive_day60": 205.4,
+  "mean_alive_day90": 144,
+  "mean_alive_day120": 109.4,
+  "mean_alive_day160": 103.7,
+  "per_seed_alive_d60_d120_d160": {
+   "900001": [
+    187,
+    122,
+    96
+   ],
+   "900002": [
+    174,
+    164,
+    157
+   ],
+   "900003": [
+    236,
+    83,
+    82
+   ],
+   "900004": [
+    175,
+    112,
+    116
+   ],
+   "900005": [
+    227,
+    131,
+    117
+   ],
+   "900006": [
+    192,
+    84,
+    80
+   ],
+   "900007": [
+    212,
+    135,
+    127
+   ],
+   "900008": [
+    213,
+    131,
+    145
+   ],
+   "900009": [
+    165,
+    73,
+    66
+   ],
+   "900010": [
+    233,
+    123,
+    87
+   ],
+   "900011": [
+    184,
+    82,
+    93
+   ],
+   "900012": [
+    210,
+    112,
+    93
+   ],
+   "900013": [
+    184,
+    110,
+    92
+   ],
+   "900014": [
+    218,
+    128,
+    114
+   ],
+   "900015": [
+    179,
+    70,
+    81
+   ],
+   "900016": [
+    214,
+    89,
+    90
+   ],
+   "900017": [
+    223,
+    113,
+    114
+   ],
+   "900018": [
+    226,
+    105,
+    88
+   ],
+   "900019": [
+    242,
+    128,
+    152
+   ],
+   "900020": [
+    214,
+    93,
+    83
+   ]
+  },
+  "seeds_d120_at_least_85pct_of_d60": 1,
+  "seeds_d160_at_least_85pct_of_d60": 1,
+  "births": 7051,
+  "deaths": {
+   "accident": 1,
+   "childbirth": 58,
+   "disease": 19,
+   "exposure": 636,
+   "oldage": 5110,
+   "starvation": 13,
+   "thirst": 467,
+   "thirst+starvation": 1,
+   "wound": 113
+  },
+  "completed_by_design": {
+   "BLD-002": 247,
+   "BLD-005": 249,
+   "BLD-005 L2": 3,
+   "BLD-006": 182,
+   "BLD-051": 69,
+   "BLD-052": 207,
+   "BLD-052 L2": 1,
+   "BLD-053": 216,
+   "BLD-054": 177,
+   "BLD-055": 269
+  }
+ },
+ "part_a_housing_only_8_seeds_120d": {
+  "mean_alive_day10": 100.4,
+  "mean_alive_day30": 166.6,
+  "mean_alive_day60": 253,
+  "mean_alive_day90": 236.6,
+  "mean_alive_day120": 231.8,
+  "per_seed_alive_d60_d120_d160": {
+   "900001": [
+    232,
+    216,
+    null
+   ],
+   "900002": [
+    264,
+    238,
+    null
+   ],
+   "900003": [
+    270,
+    208,
+    null
+   ],
+   "900004": [
+    256,
+    266,
+    null
+   ],
+   "900005": [
+    261,
+    207,
+    null
+   ],
+   "900006": [
+    216,
+    173,
+    null
+   ],
+   "900007": [
+    280,
+    286,
+    null
+   ],
+   "900008": [
+    245,
+    260,
+    null
+   ]
+  },
+  "seeds_d120_at_least_85pct_of_d60": 5,
+  "births": 3494,
+  "deaths": {
+   "childbirth": 21,
+   "disease": 13,
+   "exposure": 40,
+   "oldage": 1711,
+   "starvation": 22,
+   "thirst": 335,
+   "wound": 74
+  },
+  "completed_by_design": {
+   "BLD-002": 144,
+   "BLD-005": 502,
+   "BLD-005 L2": 1,
+   "BLD-006": 488,
+   "BLD-008": 377,
+   "BLD-051": 31,
+   "BLD-052": 672,
+   "BLD-053": 656,
+   "BLD-054": 73,
+   "BLD-055": 131
+  },
+  "note": "housing pressure + dwelling + sleeping beside company; P5 combat as before S5 Part B (seeds 900001-900008)"
+ },
+ "final_120d": {
+  "mean_alive_day10": 98.4,
+  "mean_alive_day30": 158.8,
+  "mean_alive_day60": 224.4,
+  "mean_alive_day90": 209.4,
+  "mean_alive_day120": 207.2,
+  "per_seed_alive_d60_d120_d160": {
+   "900001": [
+    211,
+    208,
+    null
+   ],
+   "900002": [
+    218,
+    211,
+    null
+   ],
+   "900003": [
+    256,
+    222,
+    null
+   ],
+   "900004": [
+    214,
+    194,
+    null
+   ],
+   "900005": [
+    222,
+    150,
+    null
+   ],
+   "900006": [
+    174,
+    120,
+    null
+   ],
+   "900007": [
+    226,
+    204,
+    null
+   ],
+   "900008": [
+    235,
+    261,
+    null
+   ],
+   "900009": [
+    204,
+    183,
+    null
+   ],
+   "900010": [
+    240,
+    279,
+    null
+   ],
+   "900011": [
+    239,
+    198,
+    null
+   ],
+   "900012": [
+    205,
+    154,
+    null
+   ],
+   "900013": [
+    185,
+    225,
+    null
+   ],
+   "900014": [
+    217,
+    250,
+    null
+   ],
+   "900015": [
+    179,
+    178,
+    null
+   ],
+   "900016": [
+    303,
+    311,
+    null
+   ],
+   "900017": [
+    255,
+    240,
+    null
+   ],
+   "900018": [
+    229,
+    147,
+    null
+   ],
+   "900019": [
+    244,
+    232,
+    null
+   ],
+   "900020": [
+    233,
+    178,
+    null
+   ]
+  },
+  "seeds_d120_at_least_85pct_of_d60": 14,
+  "births": 7900,
+  "deaths": {
+   "accident": 1,
+   "childbirth": 58,
+   "disease": 26,
+   "exposure": 121,
+   "oldage": 3867,
+   "starvation": 53,
+   "thirst": 673,
+   "wound": 396
+  },
+  "completed_by_design": {
+   "BLD-002": 352,
+   "BLD-005": 1226,
+   "BLD-005 L2": 4,
+   "BLD-006": 1208,
+   "BLD-008": 876,
+   "BLD-051": 73,
+   "BLD-052": 1670,
+   "BLD-053": 1519,
+   "BLD-054": 185,
+   "BLD-055": 323
+  },
+  "s3_gate_seeds_met": 20,
+  "s4_gate_seeds_met": 20,
+  "s5_gate_seeds_met": 20,
+  "population_kept_seeds": 14,
+  "conflict": {
+   "back_offs": 1894,
+   "collective_defence_events": 123,
+   "defends_chosen": 194,
+   "escalations": 1089,
+   "killing_blows": 360,
+   "kin_defends_chosen": 3206,
+   "landed_defence_of_another": 37,
+   "landed_escalated_dispute": 552,
+   "landed_kin_defence": 506,
+   "landed_retaliation_blow": 2889,
+   "landed_retaliation_kin_blow": 335,
+   "landed_retaliation_theft": 1316,
+   "refusals": 602,
+   "retaliations_chosen": 24334,
+   "retreat_episodes": 24406,
+   "retreat_steps": 89950,
+   "strikes_between_tribes": 5560,
+   "strikes_landed": 5635,
+   "strikes_submitted": 8381,
+   "strikes_with_held_axe": 641,
+   "strikes_with_held_stonehammer": 239,
+   "strikes_within_tribe": 75,
+   "takes_submitted": 347136,
+   "threats": 4347,
+   "threats_heard": 3665,
+   "yield_takes": 1359,
+   "yields": 2266
+  },
+  "strikes_by_10day_window": {
+   "0": 560,
+   "10": 455,
+   "20": 602,
+   "30": 543,
+   "40": 667,
+   "50": 706,
+   "60": 484,
+   "70": 388,
+   "80": 426,
+   "90": 288,
+   "100": 233,
+   "110": 283
+  },
+  "social": {
+   "accusations": 2,
+   "exchanges_completed": 615,
+   "exchanges_observed": 631,
+   "food_asked": 15,
+   "hand_overs": 2758,
+   "hand_overs_taken": 1393,
+   "heard_places": 96808,
+   "offers_accepted": 660,
+   "offers_made": 8101,
+   "offers_promised": 45,
+   "offers_refused": 4409,
+   "promises_broken": 26,
+   "promises_dropped_by_promiser": 38,
+   "promises_kept": 4,
+   "refused_for_broken_promise": 0,
+   "store_takes_from_others_stock": 21202,
+   "store_takes_from_own_stock": 19107,
+   "store_takes_unstocked": 26939,
+   "tells_place": 177526,
+   "tells_teach": 378189,
+   "told_confirmed": 15464,
+   "told_design_learned": 27361,
+   "told_design_placed": 1461,
+   "told_place_used": 81484,
+   "told_recipe_learned": 32976,
+   "told_wrong": 0,
+   "visits_chosen": 56222
+  },
+  "s5_gate": [
+   {
+    "seed": 900001,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 194,
+    "retaliations_landed": 224,
+    "kin_defences_landed": 16,
+    "collective_defence_events": 4,
+    "strikes_after_day_10": 248,
+    "strikes_landed": 262,
+    "wound_deaths": 21,
+    "deaths": 245,
+    "wound_share": 0.086,
+    "alive_day60": 211,
+    "alive_day120": 208,
+    "met": true
+   },
+   {
+    "seed": 900002,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 77,
+    "retaliations_landed": 339,
+    "kin_defences_landed": 15,
+    "collective_defence_events": 6,
+    "strikes_after_day_10": 356,
+    "strikes_landed": 377,
+    "wound_deaths": 24,
+    "deaths": 245,
+    "wound_share": 0.098,
+    "alive_day60": 218,
+    "alive_day120": 211,
+    "met": true
+   },
+   {
+    "seed": 900003,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 217,
+    "retaliations_landed": 235,
+    "kin_defences_landed": 28,
+    "collective_defence_events": 6,
+    "strikes_after_day_10": 273,
+    "strikes_landed": 282,
+    "wound_deaths": 20,
+    "deaths": 273,
+    "wound_share": 0.073,
+    "alive_day60": 256,
+    "alive_day120": 222,
+    "met": true
+   },
+   {
+    "seed": 900004,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 220,
+    "retaliations_landed": 286,
+    "kin_defences_landed": 43,
+    "collective_defence_events": 12,
+    "strikes_after_day_10": 332,
+    "strikes_landed": 366,
+    "wound_deaths": 27,
+    "deaths": 244,
+    "wound_share": 0.111,
+    "alive_day60": 214,
+    "alive_day120": 194,
+    "met": true
+   },
+   {
+    "seed": 900005,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 88,
+    "retaliations_landed": 349,
+    "kin_defences_landed": 28,
+    "collective_defence_events": 6,
+    "strikes_after_day_10": 347,
+    "strikes_landed": 398,
+    "wound_deaths": 24,
+    "deaths": 266,
+    "wound_share": 0.09,
+    "alive_day60": 222,
+    "alive_day120": 150,
+    "met": true
+   },
+   {
+    "seed": 900006,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 75,
+    "retaliations_landed": 113,
+    "kin_defences_landed": 8,
+    "collective_defence_events": 2,
+    "strikes_after_day_10": 132,
+    "strikes_landed": 140,
+    "wound_deaths": 8,
+    "deaths": 225,
+    "wound_share": 0.036,
+    "alive_day60": 174,
+    "alive_day120": 120,
+    "met": true
+   },
+   {
+    "seed": 900007,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 155,
+    "retaliations_landed": 172,
+    "kin_defences_landed": 29,
+    "collective_defence_events": 9,
+    "strikes_after_day_10": 214,
+    "strikes_landed": 244,
+    "wound_deaths": 19,
+    "deaths": 265,
+    "wound_share": 0.072,
+    "alive_day60": 226,
+    "alive_day120": 204,
+    "met": true
+   },
+   {
+    "seed": 900008,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 312,
+    "retaliations_landed": 288,
+    "kin_defences_landed": 61,
+    "collective_defence_events": 18,
+    "strikes_after_day_10": 375,
+    "strikes_landed": 399,
+    "wound_deaths": 34,
+    "deaths": 277,
+    "wound_share": 0.123,
+    "alive_day60": 235,
+    "alive_day120": 261,
+    "met": true
+   },
+   {
+    "seed": 900009,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 368,
+    "retaliations_landed": 344,
+    "kin_defences_landed": 24,
+    "collective_defence_events": 7,
+    "strikes_after_day_10": 378,
+    "strikes_landed": 421,
+    "wound_deaths": 31,
+    "deaths": 248,
+    "wound_share": 0.125,
+    "alive_day60": 204,
+    "alive_day120": 183,
+    "met": true
+   },
+   {
+    "seed": 900010,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 160,
+    "retaliations_landed": 244,
+    "kin_defences_landed": 27,
+    "collective_defence_events": 5,
+    "strikes_after_day_10": 279,
+    "strikes_landed": 298,
+    "wound_deaths": 23,
+    "deaths": 283,
+    "wound_share": 0.081,
+    "alive_day60": 240,
+    "alive_day120": 279,
+    "met": true
+   },
+   {
+    "seed": 900011,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 207,
+    "retaliations_landed": 120,
+    "kin_defences_landed": 9,
+    "collective_defence_events": 3,
+    "strikes_after_day_10": 182,
+    "strikes_landed": 194,
+    "wound_deaths": 12,
+    "deaths": 256,
+    "wound_share": 0.047,
+    "alive_day60": 239,
+    "alive_day120": 198,
+    "met": true
+   },
+   {
+    "seed": 900012,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 83,
+    "retaliations_landed": 141,
+    "kin_defences_landed": 10,
+    "collective_defence_events": 2,
+    "strikes_after_day_10": 145,
+    "strikes_landed": 160,
+    "wound_deaths": 8,
+    "deaths": 226,
+    "wound_share": 0.035,
+    "alive_day60": 205,
+    "alive_day120": 154,
+    "met": true
+   },
+   {
+    "seed": 900013,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 115,
+    "retaliations_landed": 157,
+    "kin_defences_landed": 17,
+    "collective_defence_events": 4,
+    "strikes_after_day_10": 180,
+    "strikes_landed": 194,
+    "wound_deaths": 10,
+    "deaths": 218,
+    "wound_share": 0.046,
+    "alive_day60": 185,
+    "alive_day120": 225,
+    "met": true
+   },
+   {
+    "seed": 900014,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 213,
+    "retaliations_landed": 252,
+    "kin_defences_landed": 18,
+    "collective_defence_events": 4,
+    "strikes_after_day_10": 228,
+    "strikes_landed": 295,
+    "wound_deaths": 19,
+    "deaths": 271,
+    "wound_share": 0.07,
+    "alive_day60": 217,
+    "alive_day120": 250,
+    "met": true
+   },
+   {
+    "seed": 900015,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 119,
+    "retaliations_landed": 217,
+    "kin_defences_landed": 13,
+    "collective_defence_events": 3,
+    "strikes_after_day_10": 233,
+    "strikes_landed": 284,
+    "wound_deaths": 20,
+    "deaths": 202,
+    "wound_share": 0.099,
+    "alive_day60": 179,
+    "alive_day120": 178,
+    "met": true
+   },
+   {
+    "seed": 900016,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 104,
+    "retaliations_landed": 216,
+    "kin_defences_landed": 39,
+    "collective_defence_events": 6,
+    "strikes_after_day_10": 266,
+    "strikes_landed": 266,
+    "wound_deaths": 16,
+    "deaths": 315,
+    "wound_share": 0.051,
+    "alive_day60": 303,
+    "alive_day120": 311,
+    "met": true
+   },
+   {
+    "seed": 900017,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 85,
+    "retaliations_landed": 197,
+    "kin_defences_landed": 21,
+    "collective_defence_events": 4,
+    "strikes_after_day_10": 206,
+    "strikes_landed": 229,
+    "wound_deaths": 19,
+    "deaths": 265,
+    "wound_share": 0.072,
+    "alive_day60": 255,
+    "alive_day120": 240,
+    "met": true
+   },
+   {
+    "seed": 900018,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 66,
+    "retaliations_landed": 245,
+    "kin_defences_landed": 41,
+    "collective_defence_events": 9,
+    "strikes_after_day_10": 209,
+    "strikes_landed": 298,
+    "wound_deaths": 14,
+    "deaths": 270,
+    "wound_share": 0.052,
+    "alive_day60": 229,
+    "alive_day120": 147,
+    "met": true
+   },
+   {
+    "seed": 900019,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 167,
+    "retaliations_landed": 250,
+    "kin_defences_landed": 36,
+    "collective_defence_events": 7,
+    "strikes_after_day_10": 311,
+    "strikes_landed": 323,
+    "wound_deaths": 25,
+    "deaths": 319,
+    "wound_share": 0.078,
+    "alive_day60": 244,
+    "alive_day120": 232,
+    "met": true
+   },
+   {
+    "seed": 900020,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 228,
+    "retaliations_landed": 151,
+    "kin_defences_landed": 23,
+    "collective_defence_events": 6,
+    "strikes_after_day_10": 181,
+    "strikes_landed": 205,
+    "wound_deaths": 22,
+    "deaths": 282,
+    "wound_share": 0.078,
+    "alive_day60": 233,
+    "alive_day120": 178,
+    "met": true
+   }
+  ]
+ },
+ "final_160d": {
+  "mean_alive_day10": 98.4,
+  "mean_alive_day30": 158.8,
+  "mean_alive_day60": 224.4,
+  "mean_alive_day90": 209.4,
+  "mean_alive_day120": 207.2,
+  "mean_alive_day160": 205.6,
+  "per_seed_alive_d60_d120_d160": {
+   "900001": [
+    211,
+    208,
+    201
+   ],
+   "900002": [
+    218,
+    211,
+    216
+   ],
+   "900003": [
+    256,
+    222,
+    203
+   ],
+   "900004": [
+    214,
+    194,
+    148
+   ],
+   "900005": [
+    222,
+    150,
+    131
+   ],
+   "900006": [
+    174,
+    120,
+    118
+   ],
+   "900007": [
+    226,
+    204,
+    239
+   ],
+   "900008": [
+    235,
+    261,
+    280
+   ],
+   "900009": [
+    204,
+    183,
+    180
+   ],
+   "900010": [
+    240,
+    279,
+    276
+   ],
+   "900011": [
+    239,
+    198,
+    159
+   ],
+   "900012": [
+    205,
+    154,
+    160
+   ],
+   "900013": [
+    185,
+    225,
+    219
+   ],
+   "900014": [
+    217,
+    250,
+    281
+   ],
+   "900015": [
+    179,
+    178,
+    204
+   ],
+   "900016": [
+    303,
+    311,
+    305
+   ],
+   "900017": [
+    255,
+    240,
+    268
+   ],
+   "900018": [
+    229,
+    147,
+    140
+   ],
+   "900019": [
+    244,
+    232,
+    208
+   ],
+   "900020": [
+    233,
+    178,
+    176
+   ]
+  },
+  "seeds_d120_at_least_85pct_of_d60": 14,
+  "seeds_d160_at_least_85pct_of_d60": 12,
+  "births": 10431,
+  "deaths": {
+   "accident": 1,
+   "childbirth": 75,
+   "disease": 34,
+   "exposure": 154,
+   "oldage": 6139,
+   "starvation": 72,
+   "thirst": 838,
+   "wound": 446
+  },
+  "completed_by_design": {
+   "BLD-002": 358,
+   "BLD-005": 1285,
+   "BLD-005 L2": 4,
+   "BLD-006": 1267,
+   "BLD-008": 1047,
+   "BLD-051": 79,
+   "BLD-052": 1714,
+   "BLD-053": 1628,
+   "BLD-054": 196,
+   "BLD-055": 327
+  },
+  "s3_gate_seeds_met": 20,
+  "s4_gate_seeds_met": 20,
+  "s5_gate_seeds_met": 20,
+  "population_kept_seeds": 14,
+  "conflict": {
+   "back_offs": 2066,
+   "collective_defence_events": 147,
+   "defends_chosen": 208,
+   "escalations": 1226,
+   "killing_blows": 408,
+   "kin_defends_chosen": 3583,
+   "landed_defence_of_another": 40,
+   "landed_escalated_dispute": 620,
+   "landed_kin_defence": 613,
+   "landed_retaliation_blow": 3334,
+   "landed_retaliation_kin_blow": 390,
+   "landed_retaliation_theft": 1566,
+   "refusals": 680,
+   "retaliations_chosen": 27567,
+   "retreat_episodes": 28187,
+   "retreat_steps": 103919,
+   "strikes_between_tribes": 6469,
+   "strikes_landed": 6563,
+   "strikes_submitted": 9720,
+   "strikes_with_held_axe": 648,
+   "strikes_with_held_stonehammer": 240,
+   "strikes_within_tribe": 94,
+   "takes_submitted": 399680,
+   "threats": 4784,
+   "threats_heard": 4040,
+   "yield_takes": 1488,
+   "yields": 2475
+  },
+  "strikes_by_10day_window": {
+   "0": 560,
+   "10": 455,
+   "20": 602,
+   "30": 543,
+   "40": 667,
+   "50": 706,
+   "60": 484,
+   "70": 388,
+   "80": 426,
+   "90": 288,
+   "100": 233,
+   "110": 283,
+   "120": 248,
+   "130": 160,
+   "140": 205,
+   "150": 315
+  },
+  "social": {
+   "accusations": 2,
+   "exchanges_completed": 725,
+   "exchanges_observed": 741,
+   "food_asked": 17,
+   "food_shared_with_non_infant": 1,
+   "hand_overs": 3127,
+   "hand_overs_taken": 1632,
+   "heard_places": 138647,
+   "offers_accepted": 781,
+   "offers_made": 9262,
+   "offers_promised": 51,
+   "offers_refused": 5078,
+   "promises_broken": 28,
+   "promises_dropped_by_promiser": 44,
+   "promises_kept": 4,
+   "refused_for_broken_promise": 0,
+   "store_takes_from_others_stock": 26697,
+   "store_takes_from_own_stock": 21514,
+   "store_takes_unstocked": 35800,
+   "tells_place": 269825,
+   "tells_teach": 541281,
+   "told_confirmed": 21735,
+   "told_design_learned": 37790,
+   "told_design_placed": 1780,
+   "told_place_used": 122974,
+   "told_recipe_learned": 45932,
+   "told_wrong": 0,
+   "visits_chosen": 77565
+  },
+  "s5_gate": [
+   {
+    "seed": 900001,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 209,
+    "retaliations_landed": 233,
+    "kin_defences_landed": 16,
+    "collective_defence_events": 4,
+    "strikes_after_day_10": 258,
+    "strikes_landed": 272,
+    "wound_deaths": 21,
+    "deaths": 371,
+    "wound_share": 0.057,
+    "alive_day60": 211,
+    "alive_day120": 208,
+    "met": true
+   },
+   {
+    "seed": 900002,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 79,
+    "retaliations_landed": 439,
+    "kin_defences_landed": 23,
+    "collective_defence_events": 8,
+    "strikes_after_day_10": 464,
+    "strikes_landed": 485,
+    "wound_deaths": 30,
+    "deaths": 375,
+    "wound_share": 0.08,
+    "alive_day60": 218,
+    "alive_day120": 211,
+    "met": true
+   },
+   {
+    "seed": 900003,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 226,
+    "retaliations_landed": 262,
+    "kin_defences_landed": 31,
+    "collective_defence_events": 6,
+    "strikes_after_day_10": 304,
+    "strikes_landed": 313,
+    "wound_deaths": 20,
+    "deaths": 419,
+    "wound_share": 0.048,
+    "alive_day60": 256,
+    "alive_day120": 222,
+    "met": true
+   },
+   {
+    "seed": 900004,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 227,
+    "retaliations_landed": 300,
+    "kin_defences_landed": 50,
+    "collective_defence_events": 12,
+    "strikes_after_day_10": 355,
+    "strikes_landed": 389,
+    "wound_deaths": 29,
+    "deaths": 372,
+    "wound_share": 0.078,
+    "alive_day60": 214,
+    "alive_day120": 194,
+    "met": true
+   },
+   {
+    "seed": 900005,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 88,
+    "retaliations_landed": 389,
+    "kin_defences_landed": 38,
+    "collective_defence_events": 8,
+    "strikes_after_day_10": 399,
+    "strikes_landed": 450,
+    "wound_deaths": 27,
+    "deaths": 362,
+    "wound_share": 0.075,
+    "alive_day60": 222,
+    "alive_day120": 150,
+    "met": true
+   },
+   {
+    "seed": 900006,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 76,
+    "retaliations_landed": 166,
+    "kin_defences_landed": 8,
+    "collective_defence_events": 2,
+    "strikes_after_day_10": 185,
+    "strikes_landed": 193,
+    "wound_deaths": 10,
+    "deaths": 304,
+    "wound_share": 0.033,
+    "alive_day60": 174,
+    "alive_day120": 120,
+    "met": true
+   },
+   {
+    "seed": 900007,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 208,
+    "retaliations_landed": 227,
+    "kin_defences_landed": 34,
+    "collective_defence_events": 11,
+    "strikes_after_day_10": 295,
+    "strikes_landed": 325,
+    "wound_deaths": 23,
+    "deaths": 383,
+    "wound_share": 0.06,
+    "alive_day60": 226,
+    "alive_day120": 204,
+    "met": true
+   },
+   {
+    "seed": 900008,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 369,
+    "retaliations_landed": 365,
+    "kin_defences_landed": 83,
+    "collective_defence_events": 24,
+    "strikes_after_day_10": 491,
+    "strikes_landed": 515,
+    "wound_deaths": 40,
+    "deaths": 429,
+    "wound_share": 0.093,
+    "alive_day60": 235,
+    "alive_day120": 261,
+    "met": true
+   },
+   {
+    "seed": 900009,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 417,
+    "retaliations_landed": 395,
+    "kin_defences_landed": 24,
+    "collective_defence_events": 7,
+    "strikes_after_day_10": 431,
+    "strikes_landed": 474,
+    "wound_deaths": 34,
+    "deaths": 355,
+    "wound_share": 0.096,
+    "alive_day60": 204,
+    "alive_day120": 183,
+    "met": true
+   },
+   {
+    "seed": 900010,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 173,
+    "retaliations_landed": 283,
+    "kin_defences_landed": 35,
+    "collective_defence_events": 7,
+    "strikes_after_day_10": 331,
+    "strikes_landed": 350,
+    "wound_deaths": 26,
+    "deaths": 453,
+    "wound_share": 0.057,
+    "alive_day60": 240,
+    "alive_day120": 279,
+    "met": true
+   },
+   {
+    "seed": 900011,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 209,
+    "retaliations_landed": 127,
+    "kin_defences_landed": 11,
+    "collective_defence_events": 4,
+    "strikes_after_day_10": 192,
+    "strikes_landed": 204,
+    "wound_deaths": 13,
+    "deaths": 384,
+    "wound_share": 0.034,
+    "alive_day60": 239,
+    "alive_day120": 198,
+    "met": true
+   },
+   {
+    "seed": 900012,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 96,
+    "retaliations_landed": 174,
+    "kin_defences_landed": 17,
+    "collective_defence_events": 5,
+    "strikes_after_day_10": 189,
+    "strikes_landed": 204,
+    "wound_deaths": 12,
+    "deaths": 326,
+    "wound_share": 0.037,
+    "alive_day60": 205,
+    "alive_day120": 154,
+    "met": true
+   },
+   {
+    "seed": 900013,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 124,
+    "retaliations_landed": 175,
+    "kin_defences_landed": 17,
+    "collective_defence_events": 4,
+    "strikes_after_day_10": 202,
+    "strikes_landed": 216,
+    "wound_deaths": 11,
+    "deaths": 346,
+    "wound_share": 0.032,
+    "alive_day60": 185,
+    "alive_day120": 225,
+    "met": true
+   },
+   {
+    "seed": 900014,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 220,
+    "retaliations_landed": 291,
+    "kin_defences_landed": 25,
+    "collective_defence_events": 5,
+    "strikes_after_day_10": 274,
+    "strikes_landed": 341,
+    "wound_deaths": 20,
+    "deaths": 424,
+    "wound_share": 0.047,
+    "alive_day60": 217,
+    "alive_day120": 250,
+    "met": true
+   },
+   {
+    "seed": 900015,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 119,
+    "retaliations_landed": 234,
+    "kin_defences_landed": 14,
+    "collective_defence_events": 3,
+    "strikes_after_day_10": 251,
+    "strikes_landed": 302,
+    "wound_deaths": 21,
+    "deaths": 298,
+    "wound_share": 0.07,
+    "alive_day60": 179,
+    "alive_day120": 178,
+    "met": true
+   },
+   {
+    "seed": 900016,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 104,
+    "retaliations_landed": 291,
+    "kin_defences_landed": 59,
+    "collective_defence_events": 8,
+    "strikes_after_day_10": 361,
+    "strikes_landed": 361,
+    "wound_deaths": 20,
+    "deaths": 515,
+    "wound_share": 0.039,
+    "alive_day60": 303,
+    "alive_day120": 311,
+    "met": true
+   },
+   {
+    "seed": 900017,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 108,
+    "retaliations_landed": 206,
+    "kin_defences_landed": 27,
+    "collective_defence_events": 6,
+    "strikes_after_day_10": 224,
+    "strikes_landed": 247,
+    "wound_deaths": 22,
+    "deaths": 413,
+    "wound_share": 0.053,
+    "alive_day60": 255,
+    "alive_day120": 240,
+    "met": true
+   },
+   {
+    "seed": 900018,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 85,
+    "retaliations_landed": 267,
+    "kin_defences_landed": 42,
+    "collective_defence_events": 10,
+    "strikes_after_day_10": 234,
+    "strikes_landed": 323,
+    "wound_deaths": 15,
+    "deaths": 361,
+    "wound_share": 0.042,
+    "alive_day60": 229,
+    "alive_day120": 147,
+    "met": true
+   },
+   {
+    "seed": 900019,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 176,
+    "retaliations_landed": 295,
+    "kin_defences_landed": 36,
+    "collective_defence_events": 7,
+    "strikes_after_day_10": 359,
+    "strikes_landed": 371,
+    "wound_deaths": 29,
+    "deaths": 479,
+    "wound_share": 0.061,
+    "alive_day60": 244,
+    "alive_day120": 232,
+    "met": true
+   },
+   {
+    "seed": 900020,
+    "s3_alive_born_adults": true,
+    "disputes_resolved_without_strike": 241,
+    "retaliations_landed": 171,
+    "kin_defences_landed": 23,
+    "collective_defence_events": 6,
+    "strikes_after_day_10": 204,
+    "strikes_landed": 228,
+    "wound_deaths": 23,
+    "deaths": 390,
+    "wound_share": 0.059,
+    "alive_day60": 233,
+    "alive_day120": 178,
+    "met": true
+   }
+  ]
+ },
+ "scale_6x100_25d_900003_combat_on": {
+  "persons": 600,
+  "alive_end": 1010,
+  "births": 499,
+  "deaths": {
+   "wound": 20,
+   "thirst": 41,
+   "exposure": 19,
+   "disease": 7,
+   "childbirth": 2
+  },
+  "conflict": {
+   "back_offs": 64,
+   "collective_defence_events": 12,
+   "defends_chosen": 0,
+   "escalations": 29,
+   "killing_blows": 17,
+   "kin_defends_chosen": 184,
+   "landed_escalated_dispute": 14,
+   "landed_kin_defence": 56,
+   "landed_retaliation_blow": 168,
+   "landed_retaliation_kin_blow": 25,
+   "landed_retaliation_theft": 104,
+   "refusals": 15,
+   "retaliations_chosen": 1613,
+   "retreat_episodes": 3018,
+   "retreat_steps": 8345,
+   "strikes_between_tribes": 366,
+   "strikes_landed": 367,
+   "strikes_submitted": 572,
+   "strikes_with_held_axe": 69,
+   "strikes_with_held_stonehammer": 4,
+   "strikes_within_tribe": 1,
+   "takes_submitted": 1969,
+   "threats": 118,
+   "threats_heard": 100,
+   "yield_takes": 25,
+   "yields": 50
+  },
+  "strikes_by_10day_window": {
+   "0": 130,
+   "10": 149,
+   "20": 88
+  },
+  "seconds": 363.7
+ },
+ "scale_6x100_25d_900003_combat_off": {
+  "persons": 600,
+  "alive_end": 1014,
+  "births": 523,
+  "deaths": {
+   "childbirth": 3,
+   "thirst": 82,
+   "exposure": 22,
+   "disease": 2
+  },
+  "conflict": {
+   "back_offs": 11,
+   "defends_chosen": 0,
+   "escalations": 4,
+   "kin_defends_chosen": 0,
+   "refusals": 3,
+   "retaliations_chosen": 0,
+   "retreat_episodes": 0,
+   "retreat_steps": 0,
+   "strikes_submitted": 0,
+   "takes_submitted": 1697,
+   "threats": 25,
+   "threats_heard": 21,
+   "yield_takes": 10,
+   "yields": 18
+  },
+  "strikes_by_10day_window": {},
+  "seconds": 358.2
+ }
+}

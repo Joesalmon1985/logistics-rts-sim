@@ -1955,3 +1955,23 @@ Report: `docs/unification/heuristic/s4/S4_REPORT.md`. Numbers: `S4_NUMBERS.json`
 - Open: concealment (H10), specialisation that rises (H12: practice exists; the productive index falls; exchange is still rare relative to work), promises rarely kept (Fulfil loses to needs or the partner is lost), told places never refuted in crowded settlements.
 - Owner: S4-1..S4-8 in the report (teaching chance, hold-out, practice, visible carry, direct referents vs Act v1 heads, weights).
 - Debugging: `god-train heuristic` summary keys `social`, `s4_gate`, `specialisation_by_window`, `communities_day60/end`.
+
+## S5 record (unity/poc, R91 sequential; from f3326ab)
+
+Report: `docs/unification/heuristic/s5/S5_REPORT.md`. Numbers: `S5_NUMBERS.json` (S4 baseline re-measured 160 d, Part A housing-only subset, final 120 d and 160 d, 6 x 100 scale check). Suite output: `FULL_TEST_OUTPUT.txt`. Unified only; legacy untouched. Mechanical/reference evidence.
+
+- **Catalogue** (6d83a27, owner question S5-1): BLD-008 Scout's Hut activated as a dwelling (3 logs + 1 stone + 300 labour, 4 places, 1 fixture, InSettlement). CatalogueHash -> `57fd70b44179f612994e33efc4c109bdd475166d9efd8a3edd8caec6a92d5234`.
+- **Sim** (fdd843e): visible blows (`EntityStruck`, 90 ticks), takes from a sleeper's carry found with the taker (`EntityTookMine`), SURRENDER with a corr holds the lot out, visible occupancy (`EntityIn`); struct only, Obs v1 unchanged. S5Tests (4).
+- **Heuristic** (5555454): housing pressure (`HeuristicPolicy.Housing.cs`: night in the open, full roof, apart from company -> House intention building new sleeping places; sleep in the building the company lies in); disputes (threaten -> yield/refuse -> take/back off/escalate), grudges with reasons and revenge satisfaction, kin and collective defence (`HeuristicPolicy.Conflict.cs`); gain blows only via disputes; retreat kept (no oscillation).
+- **Runner** (c9670cc): `conception_blockers` daily diagnostic, conflict counters by reason, collective-defence observer, S5 gate, options `--persons --conflict --housing --wound-bar`. **Trace/viewer** (2b5c926, helper): strike reason, threaten/surrender, `meta.tribe_alive`, "S5: " labels.
+- **Measured cause of the post-d60 fall:** the first unmet conception condition was mostly "different_buildings" (the man she was with slept under another roof), not sleeping in the open.
+- **S5 gate** (held-out 900001-900020, 6 x 12, 120 d): **20/20** (dispute without strike, retaliation, kin defence, strikes after d10, wound deaths 7.6% < 15%, S3 kept); S4 20/20, S3 20/20.
+- **Part A:** mean alive d60/d120/d160 224/207/206 (S4: 205/109/104); d120 >= 85% of d60 on **14/20 (bar 15/20: not met)**; d160 on 12/20. Births 7,900 in 120 d (S4 5,786); exposure deaths 121 (580).
+- **Scale** (6 x 100, 25 d, 900003): combat on 1,010 alive, 367 strikes, 20 wound deaths of 89; off 1,014 alive, 0 strikes, 109 deaths. P5's "strikes only days 1-6" is not reproduced at f3326ab (351 strikes over days 0-24).
+- Traces (local, `s5_*` excluded): 500004 6 x 12 x 120 d `f67ec19277578cf2`; 900003 6 x 100 x 25 d `284d63f43f740e37`.
+
+### Resume here (S5)
+- S5 gate met; Part A narrowly missed (14/20). Levers: thirst deaths (838 in 160 d, crowded water), non-mutual bonds (the woman follows her company, he may follow another), labour-only collection shelters outbid the hut.
+- Open: Equip and Treat unregistered (herbs cannot treat pain; "equipped" = held); thefts from sleepers/stores very common (P5 take intentions unchanged) and the second source of retaliation; no raids or group plans; concealment (H10).
+- Owner: S5-1..S5-7 in the report (dwelling row and cost, housing weights, visible occupancy and blows, SURRENDER hold-out, dispute-first rule and weights, gate refinement).
+- Debugging: `god-train heuristic` daily `conception_blockers`; summary keys `conflict`, `strikes_by_10day_window`, `s5_gate`, `population_kept_seeds`.
