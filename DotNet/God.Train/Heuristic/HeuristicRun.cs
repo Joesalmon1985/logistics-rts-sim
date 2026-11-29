@@ -152,6 +152,7 @@ namespace God.Train.Heuristic
             // ---- S4 observers ----
             var toldKnow = new HashSet<(int, int, int)>(); // (person, what, index) learned by being told
             var handOvers = new List<(int from, int to, long tick)>(); var hoUsed = new HashSet<int>();
+            var stockedBy = new Dictionary<int, HashSet<int>>(); // building -> persons who deposited there
             long winTicks = 40L * tpd; var act = new Dictionary<(int person, int win), Dictionary<string, int>>();
             void Act(int person, long tick, string what) { var key = (person, (int)(tick / winTicks)); if (!act.TryGetValue(key, out var dd)) act[key] = dd = new Dictionary<string, int>(); dd[what] = (dd.TryGetValue(what, out int q) ? q : 0) + 1; }
             for (long t = 0; t < end; t++)
@@ -173,6 +174,15 @@ namespace God.Train.Heuristic
                         // ---- S4: knowledge told, hand-overs, practice of activities ----
                         case KnowledgeAcquired ka when ka.Source == KnowledgeSource.Told:
                             toldKnow.Add((ka.Npc, (int)ka.What, ka.Index)); Inc(res.Social, "told_" + ka.What.ToString().ToLowerInvariant() + "_learned"); break;
+                        case ItemMoved iw when iw.Reason == MoveReason.Withdraw && iw.FromKind == HolderKind.Bin && iw.ToKind == HolderKind.Carry && idset.Contains(iw.ToId):
+                        {
+                            int bld = 0; foreach (var bb in s.Unification.Buildings) if (bb.Storage == iw.FromId || bb.WorkOut == iw.FromId) { bld = bb.Id; break; }
+                            if (bld == 0) break;
+                            bool own = stockedBy.TryGetValue(bld, out var sb2) && sb2.Contains(iw.ToId);
+                            bool others = sb2 != null && sb2.Any(x => x != iw.ToId);
+                            Inc(res.Social, own ? "store_takes_from_own_stock" : others ? "store_takes_from_others_stock" : "store_takes_unstocked");
+                            break;
+                        }
                         case ItemMoved im when im.Reason == MoveReason.HandOver && im.FromKind == HolderKind.Carry && im.ToKind == HolderKind.Carry:
                         {
                             Inc(res.Social, "hand_overs");
@@ -210,6 +220,7 @@ namespace God.Train.Heuristic
                             collectedAt[(rc.Actor, (int)rc.Ware)] = World.RawNodeById(s.Unification, rc.Node)?.Node ?? -1;
                             break;
                         case Deposited dp when idset.Contains(dp.Actor):
+                            { if (!stockedBy.TryGetValue(dp.Building, out var sb)) stockedBy[dp.Building] = sb = new HashSet<int>(); sb.Add(dp.Actor); }
                             Inc(res.Deposited, dp.Ware.ToString(), dp.Units); Inc(res.Interactions, "Deposit"); per[dp.Actor].Deposited += dp.Units; dayDeposited += dp.Units;
                             if (collectedAt.TryGetValue((dp.Actor, (int)dp.Ware), out int from) && from >= 0)
                             {
@@ -329,13 +340,26 @@ namespace God.Train.Heuristic
             for (int wi = 0; wi < wins; wi++)
             {
                 var shares = new List<double>(); var tops = new SortedDictionary<string, int>(StringComparer.Ordinal);
+                var pshares = new List<double>(); var ptops = new SortedDictionary<string, int>(StringComparer.Ordinal);
                 foreach (var kv in act.Where(k => k.Key.win == wi).OrderBy(k => k.Key.person))
                 {
-                    int tot = kv.Value.Values.Sum(); if (tot < 10) continue;
-                    var top = kv.Value.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.Ordinal).First();
-                    shares.Add((double)top.Value / tot); tops[top.Key] = (tops.TryGetValue(top.Key, out int tq) ? tq : 0) + 1;
+                    int tot = kv.Value.Values.Sum();
+                    if (tot >= 10)
+                    {
+                        var top = kv.Value.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.Ordinal).First();
+                        shares.Add((double)top.Value / tot); tops[top.Key] = (tops.TryGetValue(top.Key, out int tq) ? tq : 0) + 1;
+                    }
+                    // productive work only (collection of each ware, recipe work, labour; foraging for one's own food left out)
+                    var prod = kv.Value.Where(x => x.Key != "forage").ToList();
+                    int pt = prod.Sum(x => x.Value);
+                    if (pt >= 10)
+                    {
+                        var top = prod.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.Ordinal).First();
+                        pshares.Add((double)top.Value / pt); ptops[top.Key] = (ptops.TryGetValue(top.Key, out int pq) ? pq : 0) + 1;
+                    }
                 }
-                res.Specialisation.Add(new Dictionary<string, object> { ["window_days"] = (wi * 40) + "-" + (wi * 40 + 40), ["persons"] = shares.Count, ["mean_top_share"] = shares.Count > 0 ? Math.Round(shares.Average(), 3) : 0, ["persons_top_share_over_0_6"] = shares.Count(x => x > 0.6), ["top_activity_counts"] = tops });
+                res.Specialisation.Add(new Dictionary<string, object> { ["window_days"] = (wi * 40) + "-" + (wi * 40 + 40), ["persons"] = shares.Count, ["mean_top_share"] = shares.Count > 0 ? Math.Round(shares.Average(), 3) : 0, ["persons_top_share_over_0_6"] = shares.Count(x => x > 0.6), ["top_activity_counts"] = tops,
+                    ["productive_persons"] = pshares.Count, ["productive_mean_top_share"] = pshares.Count > 0 ? Math.Round(pshares.Average(), 3) : 0, ["productive_top_share_over_0_6"] = pshares.Count(x => x > 0.6), ["productive_top_activity_counts"] = ptops });
             }
             { var pm = new List<int>(); foreach (int id in ids) { var n = s.Population.Find(id); var u = s.Unification.PersonOf(id); if (n == null || !n.Alive || u?.PracticeLevel == null) continue; pm.Add(u.PracticeLevel.Max()); } res.PracticeMaxMean = pm.Count > 0 ? Math.Round(pm.Average(), 1) : 0; }
             long told = (res.Social.TryGetValue("told_place_used", out long tu) ? tu : 0) + (res.Social.TryGetValue("told_design_placed", out long tdp) ? tdp : 0);
@@ -564,7 +588,9 @@ namespace God.Train.Heuristic
             d["s4_gate_seeds_met"] = rs.Count(r => r.S4Met);
             d["s4_criteria_seeds"] = new Dictionary<string, int> { ["s3_alive_born_adults"] = rs.Count(r => r.S3Met), ["exchange"] = rs.Count(r => r.Social.TryGetValue("exchanges_observed", out long v) && v > 0), ["told_used"] = rs.Count(r => (r.Social.TryGetValue("told_place_used", out long a) ? a : 0) + (r.Social.TryGetValue("told_design_placed", out long b) ? b : 0) > 0), ["designs_day100"] = rs.Count(r => r.S4.TryGetValue("designs_bar", out var bar) && r.DesignsDay100 >= Convert.ToDouble(bar)) };
             d["designs_day100_mean"] = rs.Count > 0 ? Math.Round(rs.Average(r => r.DesignsDay100), 3) : 0;
-            d["specialisation_by_window"] = Enumerable.Range(0, rs.Count > 0 ? rs.Max(r => r.Specialisation.Count) : 0).Select(w => new Dictionary<string, object> { ["window"] = rs.First(r => r.Specialisation.Count > w).Specialisation[w]["window_days"], ["mean_top_share"] = Math.Round(rs.Where(r => r.Specialisation.Count > w && Convert.ToInt32(r.Specialisation[w]["persons"]) > 0).Select(r => Convert.ToDouble(r.Specialisation[w]["mean_top_share"])).DefaultIfEmpty(0).Average(), 3), ["persons"] = rs.Sum(r => r.Specialisation.Count > w ? Convert.ToInt32(r.Specialisation[w]["persons"]) : 0) }).ToList();
+            d["specialisation_by_window"] = Enumerable.Range(0, rs.Count > 0 ? rs.Max(r => r.Specialisation.Count) : 0).Select(w => new Dictionary<string, object> { ["window"] = rs.First(r => r.Specialisation.Count > w).Specialisation[w]["window_days"], ["mean_top_share"] = Math.Round(rs.Where(r => r.Specialisation.Count > w && Convert.ToInt32(r.Specialisation[w]["persons"]) > 0).Select(r => Convert.ToDouble(r.Specialisation[w]["mean_top_share"])).DefaultIfEmpty(0).Average(), 3), ["persons"] = rs.Sum(r => r.Specialisation.Count > w ? Convert.ToInt32(r.Specialisation[w]["persons"]) : 0),
+                ["productive_mean_top_share"] = Math.Round(rs.Where(r => r.Specialisation.Count > w && Convert.ToInt32(r.Specialisation[w]["productive_persons"]) > 0).Select(r => Convert.ToDouble(r.Specialisation[w]["productive_mean_top_share"])).DefaultIfEmpty(0).Average(), 3),
+                ["productive_persons"] = rs.Sum(r => r.Specialisation.Count > w ? Convert.ToInt32(r.Specialisation[w]["productive_persons"]) : 0) }).ToList();
             d["practice_max_mean"] = rs.Count > 0 ? Math.Round(rs.Average(r => r.PracticeMaxMean), 1) : 0;
             d["communities_day60"] = rs.Select(r => r.CommunitiesDay60).ToList(); d["communities_end"] = rs.Select(r => r.CommunitiesEnd).ToList();
             d["determinism_hashes"] = rs.Select(r => r.Seed + ":" + r.Hash.ToString("x16")).ToList();
