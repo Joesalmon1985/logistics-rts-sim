@@ -62,10 +62,10 @@ namespace God.Sim.Unified
     }
 
     /// <summary>The intention kinds a person can hold (chosen by utility; never a role).</summary>
-    public enum HGoal : byte { None = 0, Relieve = 1, StockFood = 2, Build = 3, Collect = 4, Explore = 5, Rest = 6, Strike = 7, TakeStore = 8, TakeCarry = 9, Retreat = 10, Make = 11, Upgrade = 12 }
+    public enum HGoal : byte { None = 0, Relieve = 1, StockFood = 2, Build = 3, Collect = 4, Explore = 5, Rest = 6, Strike = 7, TakeStore = 8, TakeCarry = 9, Retreat = 10, Make = 11, Upgrade = 12, Accompany = 13, Care = 14 }
 
     /// <summary>The step kinds the backward planner ends in (each executed through the 12 primitive controls only).</summary>
-    public enum HStep : byte { None = 0, UseEntity = 1, UseSelf = 2, Place = 3, Sleep = 4, Explore = 5, Wait = 6, Drop = 7, Take = 8, Retreat = 9 }
+    public enum HStep : byte { None = 0, UseEntity = 1, UseSelf = 2, Place = 3, Sleep = 4, Explore = 5, Wait = 6, Drop = 7, Take = 8, Retreat = 9, Follow = 10 }
 
     /// <summary>One concrete next step: what to do, on which remembered entity or node, with which hand and row.</summary>
     public struct HPlanStep
@@ -75,7 +75,7 @@ namespace God.Sim.Unified
         public int Mem, Node;
         public TargetKind TargetKind;
         public int TargetId;
-        public InteractionDef Row;
+        [Newtonsoft.Json.JsonConverter(typeof(CatalogueRefConverter))] public InteractionDef Row;
         /// <summary>The carried ware used as the source (None = empty hand).</summary>
         public God.Sim.Ware Source;
         /// <summary>S2: units for a TAKE or DROP (0 = the whole lot).</summary>
@@ -101,7 +101,7 @@ namespace God.Sim.Unified
         public God.Sim.Ware Ware;
         public int Count;
         public ushort Design;
-        public RecipeDef Recipe;
+        [Newtonsoft.Json.JsonConverter(typeof(CatalogueRefConverter))] public RecipeDef Recipe;
         /// <summary>The station or the building to upgrade (entity id), 0 none yet; the level an upgrade makes.</summary>
         public int Building, Level;
         /// <summary>Make: units laid out per recipe input (index 0-3); Build/Upgrade: material indexes found not needed (bits).</summary>
@@ -122,8 +122,7 @@ namespace God.Sim.Unified
     /// D14.3: the heuristic brain's own mind for one person: personality, its own memory of places and terrain (from what it
     /// perceived), its learned need rates, its current intention and plan, and its refusal memory. Nothing in it was copied from
     /// another person or read from the world: it is built only from the person's percepts and its own results.
-    /// <para>Not saved or hashed (held by the policy instance of one game, like the runtime scratch): a loaded game starts these
-    /// minds empty (a known gap of H0; the world state and the BrainState stay exact).</para>
+    /// <para>S3 / D16.8: game state (<see cref="UnifiedState.HMinds"/>): saved, loaded and hashed with the world (<see cref="AddTo"/>).</para>
     /// </summary>
     public sealed class HeuristicMind
     {
@@ -169,7 +168,7 @@ namespace God.Sim.Unified
         public HGoal StackGoal; public int StackArg;
         /// <summary>The stack frame whose step was submitted last (-1 none), the ware used as its source, and that ware's count then.</summary>
         public int LastFrame = -1; public God.Sim.Ware LastSource; public int LastSourceCount;
-        public InteractionDef LastRow;
+        [Newtonsoft.Json.JsonConverter(typeof(CatalogueRefConverter))] public InteractionDef LastRow;
         /// <summary>Accepted uses of rows a tool would shorten, by the tool's ware (the value of making that tool).</summary>
         public readonly Dictionary<int, int> ToolableUses = new Dictionary<int, int>();
         /// <summary>What it believes of buildings: their level (from upgrades it saw placed), and until when one has no fixture room.</summary>
@@ -189,6 +188,69 @@ namespace God.Sim.Unified
         /// <summary>Per design: decisions spent searching for a site without finding one, and until when it gave the design up (not worthwhile now).</summary>
         public readonly Dictionary<int, int> SiteSearch = new Dictionary<int, int>();
         public readonly Dictionary<int, long> GaveUpUntil = new Dictionary<int, long>();
+
+        // ---- S3: people it knows by sight (familiarity points from time spent near them) and the one it keeps company with ----
+        public readonly Dictionary<int, int> Familiar = new Dictionary<int, int>();
+        /// <summary>The person it keeps company with (0 none), where and when it last saw that person.</summary>
+        public int Bond, BondNode = -1;
+        public long BondSeen;
+        /// <summary>An infant it saw (id, node, when) that it may care for: crying, its own or kin; 0 none.</summary>
+        public int Ward, WardNode = -1;
+        public long WardSeen;
+        public bool WardCrying, WardMine;
+
+        public const int FamiliarCap = 12;
+
+        /// <summary>D16.8: the mind's hash (personality, memory, intention, plan, goal stack and the learned tables, sorted keys).</summary>
+        public void AddTo(ref StateHasher h)
+        {
+            h.Add(Id);
+            h.Add(P.Aggression); h.Add(P.RiskAversion); h.Add(P.Reciprocity); h.Add(P.Forgiveness); h.Add(P.Sociability); h.Add(P.Curiosity); h.Add(P.Nurturing); h.Add(P.Patience); h.Add(P.Trust);
+            if (P.Preference != null) foreach (int v in P.Preference) h.Add(v);
+            h.Add(Memory.Count);
+            foreach (var x in Memory)
+            {
+                h.Add((int)x.Kind); h.Add(x.Id); h.Add(x.Node); h.Add(x.Class); h.Add(x.Seen); h.Add(x.Empty ? 1 : 0);
+                h.Add((int)x.Show0 | ((int)x.Show1 << 10) | ((int)x.Show2 << 20)); h.Add(x.ShowSeen); h.Add(x.AvoidUntil); h.Add(x.LastRefusal);
+            }
+            if (Terrain != null) foreach (var t in Terrain) h.Add(t);
+            if (Passable != null) foreach (var t in Passable) h.Add(t);
+            if (Visited != null) foreach (var t in Visited) h.Add(t);
+            foreach (int r in Rate) h.Add(r);
+            foreach (short r in LastNeeds) h.Add(r);
+            h.Add(LastTick);
+            h.Add((int)Goal); h.Add(GoalArg); h.Add(GoalAnchor); h.Add(GoalSince); h.Add(GoalScore);
+            AddStep(ref h, in Step);
+            h.Add(Path.Count); foreach (int n in Path) h.Add(n);
+            h.Add(PathGoal); h.Add(ExploreNode); h.Add(ExploreSince);
+            h.Add((int)LastControl); h.Add((int)LastTargetKind); h.Add(LastTargetId); h.Add(LastMem); h.Add(LastNodeTried); h.Add(LastDesign); h.Add((int)LastEffect); h.Add(LastStepNode);
+            AddSet(ref h, BadPlacement);
+            foreach (int v in CollectedOf) h.Add(v);
+            foreach (int v in GoalDecisions) h.Add(v);
+            h.Add(Stack.Count);
+            foreach (var f in Stack)
+            {
+                h.Add((int)f.Kind); h.Add((int)f.Ware); h.Add(f.Count); h.Add(f.Design); h.Add(CatalogueRefConverter.IndexOf(f.Recipe)); h.Add(f.Building); h.Add(f.Level);
+                h.Add(f.Fed0); h.Add(f.Fed1); h.Add(f.Fed2); h.Add(f.Fed3); h.Add(f.Unneeded);
+                h.Add((f.Worked ? 1 : 0) | (f.LabourDone ? 2 : 0) | (f.Placed ? 4 : 0) | (f.Clear ? 8 : 0) | (f.HandsFull ? 16 : 0)); h.Add(f.Since); h.Add(f.Steps);
+            }
+            h.Add((int)StackGoal); h.Add(StackArg); h.Add(LastFrame); h.Add((int)LastSource); h.Add(LastSourceCount); h.Add(CatalogueRefConverter.IndexOf(LastRow));
+            AddMap(ref h, ToolableUses); AddMap(ref h, LevelBelief); AddMap(ref h, NoFixtureRoom); AddMap(ref h, MakeGaveUp); AddMap(ref h, TakeMiss);
+            AddMap(ref h, BenchAvoided); AddMap(ref h, Grudge); h.Add(OutsiderHostility); AddSet(ref h, MyStores); h.Add(Refusals);
+            AddMap(ref h, SiteSearch); AddMap(ref h, GaveUpUntil);
+            AddMap(ref h, Familiar); h.Add(Bond); h.Add(BondNode); h.Add(BondSeen);
+            h.Add(Ward); h.Add(WardNode); h.Add(WardSeen); h.Add((WardCrying ? 1 : 0) | (WardMine ? 2 : 0));
+        }
+
+        private static void AddStep(ref StateHasher h, in HPlanStep s)
+        {
+            h.Add((int)s.Kind); h.Add(s.Mem); h.Add(s.Node); h.Add((int)s.TargetKind); h.Add(s.TargetId); h.Add(CatalogueRefConverter.IndexOf(s.Row));
+            h.Add((int)s.Source); h.Add(s.Count); h.Add(s.Design); h.Add((int)s.Effect); h.Add(s.Cost); h.Add(s.Depth);
+        }
+
+        private static void AddSet(ref StateHasher h, HashSet<int> set) { var _keys = new List<int>(set); _keys.Sort(); h.Add(_keys.Count); foreach (int k in _keys) h.Add(k); }
+        private static void AddMap(ref StateHasher h, Dictionary<int, int> d) { var _keys = new List<int>(d.Keys); _keys.Sort(); h.Add(_keys.Count); foreach (int k in _keys) { h.Add(k); h.Add(d[k]); } }
+        private static void AddMap(ref StateHasher h, Dictionary<int, long> d) { var _keys = new List<int>(d.Keys); _keys.Sort(); h.Add(_keys.Count); foreach (int k in _keys) { h.Add(k); h.Add(d[k]); } }
 
         public int FindMem(TargetKind kind, int id)
         {

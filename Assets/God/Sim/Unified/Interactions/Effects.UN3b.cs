@@ -97,6 +97,8 @@ namespace God.Sim.Unified
             if (!PhysFx.ValidChannel(c.Effect.A)) return MotorStatus.Invalid;
             var o = s.Unification.Book.OfWare(l.Ware);
             if (o == null || o.Nutrition <= 0) return MotorStatus.NoInteraction; // raw fish and raw meat have nutrition 0 (G2)
+            // S3: USE of a food on another person (the feed row) feeds that person: a living body other than the actor
+            if (c.Target.Kind == TargetKind.Npc) { var t = s.Population.Find(c.Target.Id); if (t == null || !t.Alive || t.Id == npc.Id || !Bodies.IsPerson(t)) return MotorStatus.Invalid; }
             return MotorStatus.Accepted;
         }
 
@@ -107,10 +109,12 @@ namespace God.Sim.Unified
             var npc = PhysFx.Actor(s, in c);
             PhysFx.Carried(npc, c.SourceLot, out var l);
             var o = s.Unification.Book.OfWare(l.Ware);
-            if (!Goods.Consume(s, ev, Holder.Carry(npc.Id), l.Id, 1, ConsumeReason.Eaten, npc.Id)) return MotorStatus.NotEnough;
+            var eater = c.Target.Kind == TargetKind.Npc ? s.Population.Find(c.Target.Id) : npc;
+            if (!Goods.Consume(s, ev, Holder.Carry(npc.Id), l.Id, 1, ConsumeReason.Eaten, eater.Id)) return MotorStatus.NotEnough;
             var u = s.Unification.PersonOf(npc.Id);
             if (u != null && u.Equipped == l.Id && Motor.CarrySlotOf(npc, l.Id) < 0) u.Equipped = 0;
-            PhysFx.Relieved(s, ev, npc, (NeedChannel)c.Effect.A, o.Nutrition, o.CatId, c.Origin);
+            PhysFx.Relieved(s, ev, eater, (NeedChannel)c.Effect.A, o.Nutrition, o.CatId, c.Origin);
+            if (eater != npc) UnifiedLife.Fed(s, ev, npc, eater, l.Ware); // S3: an infant fed is held by its feeder
             return MotorStatus.Accepted;
         }
     }

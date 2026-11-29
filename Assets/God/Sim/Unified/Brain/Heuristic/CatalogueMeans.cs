@@ -100,6 +100,8 @@ namespace God.Sim.Unified
         public readonly List<ToolRow> ToolRows = new List<ToolRow>();
         /// <summary>S2: wares some recipe produces (catalogue order).</summary>
         public readonly List<Ware> Made = new List<Ware>();
+        /// <summary>S3: per food ware, its row for USE on another person (feeding), by ware.</summary>
+        public readonly Dictionary<int, InteractionDef> FeedRows = new Dictionary<int, InteractionDef>();
 
         public CatalogueMeans()
         {
@@ -179,6 +181,8 @@ namespace God.Sim.Unified
                     ByNeed[e0.A == 0 ? (int)NeedChannel.Thirst : (int)NeedChannel.Hygiene].Add(new NeedMeans { Channel = e0.A == 0 ? NeedChannel.Thirst : NeedChannel.Hygiene, Amount = e0.B, Kind = r.TargetKind, Cat = owner, Row = r });
                     break;
                 case EffectKind.Eat:
+                    // S3: a food used on another person (the feed row) is a means of caring for that person, not of its own hunger
+                    if (o != null && o.Nutrition > 0 && r.Source == SourceReq.Ware && r.TargetKind == TargetKind.Npc) { FeedRows[(int)o.Ware] = r; break; }
                     if (o != null && o.Nutrition > 0 && r.Source == SourceReq.Ware)
                         ByNeed[(int)NeedChannel.Hunger].Add(new NeedMeans { Channel = NeedChannel.Hunger, Amount = o.Nutrition, Kind = TargetKind.Self, Cat = owner, Row = r, Source = (Ware)r.SourceArg });
                     break;

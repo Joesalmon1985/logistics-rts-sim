@@ -111,6 +111,7 @@ namespace God.Sim.Unified
                 int lot = Goods.Produce(s, ev, Holder.Bin(outBin), q.Ware, q.Count, PhysFx.SpoilDayOf(s, q.Ware), 0, Owner.None, ProduceReason.Crafted, actor, b.Id);
                 if (lot != 0) { UnifiedGoods.SetSource(s, lot, OriginSource.Building, b.Id); outs += q.Count; }
             }
+            UnifiedLife.RecipeDone(s, ev, actor, r); // S3 (D9.11): watchers nearby may learn the recipe
             return outs;
         }
 

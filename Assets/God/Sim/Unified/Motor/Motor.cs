@@ -66,6 +66,8 @@ namespace God.Sim.Unified
             if (!npc.Alive) return MotorStatus.Dead;
             if (npc.Action.Asleep) return MotorStatus.Asleep;
             if (u.Busy) return MotorStatus.Busy;
+            // S3: an infant's body cannot walk, turn, take, drop or use anything (it waits, sleeps, or cries: a gesture)
+            if (c.Control != Prim.Wait && c.Control != Prim.Sleep && c.Control != Prim.Gesture && UnifiedLife.Helpless(s, npc)) return MotorStatus.Blocked;
             return MotorStatus.Accepted;
         }
 

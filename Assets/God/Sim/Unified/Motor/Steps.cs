@@ -62,7 +62,8 @@ namespace God.Sim.Unified
             if (to < 0 || !Passable(s, to)) return MotorStatus.Blocked;
             int ticks = s.Tuning.Unification.UN2.StepTicks;
             // S2b / R95 (b): dragging an object heavier than the strength slows every step
-            if (UnifiedGoods.Dragging(s, npc)) { int t = ticks * s.Tuning.Unification.UN5.DragStepPermille / 1000; ticks = t > ticks ? t : ticks; }
+            // S3 / R96 (4): a led animal slows its leader by the same factor
+            if (UnifiedGoods.Hauling(s, npc)) { int t = ticks * s.Tuning.Unification.UN5.DragStepPermille / 1000; ticks = t > ticks ? t : ticks; }
             return Start(s, u, c.Control, ticks, new TargetRef(TargetKind.Node, to), origin, apply);
         }
 

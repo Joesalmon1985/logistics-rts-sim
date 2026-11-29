@@ -21,6 +21,7 @@ namespace God.Sim.Unified
             PersonTickUN2(s, ev, npc);
             PersonTickUN8(s, ev, npc);
             PersonTickUN9(s, ev, npc);
+            UnifiedLife.PersonTick(s, ev, npc); // S3: infants held, nights and closeness recorded
             PersonTickUN6(s, ev, npc);
         }
 
@@ -123,7 +124,7 @@ namespace God.Sim.Unified
         public static void OnInteractionStarted(GodState s, EventBuffer ev, in EffectCall c) => OnInteractionStartedUN3b(s, ev, in c);
 
         /// <summary>UN2's resolver completed an interaction (after the effects applied): UN3b emits <c>InteractionCompleted</c> (1261).</summary>
-        public static void OnInteractionCompleted(GodState s, EventBuffer ev, in EffectCall c, MotorStatus result) => OnInteractionCompletedUN3b(s, ev, in c, result);
+        public static void OnInteractionCompleted(GodState s, EventBuffer ev, in EffectCall c, MotorStatus result) { OnInteractionCompletedUN3b(s, ev, in c, result); UnifiedLife.Completed(s, ev, in c, result); }
 
         /// <summary>Package invariants (from <see cref="UnifiedInvariants.Check"/>): UN1, UN3, UN4, UN6, UN7, UN8.</summary>
         internal static void Check(GodState s, List<string> bad)

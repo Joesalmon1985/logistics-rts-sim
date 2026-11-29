@@ -146,7 +146,7 @@ namespace God.Sim.Population.Households
             var lt = s.Tuning.Households.Life;
             long age = Bodies.AgeMilli(cal, npc, s.Tick);
             // ageing and stage
-            var stage = SimCalendar.StageOf(age);
+            var stage = s.Unification != null ? Unified.UnifiedLife.StageOf(s, age) : SimCalendar.StageOf(age); // S3 / R94 (2): unified stages follow the longer life
             if (stage != npc.Stage)
             {
                 var from = npc.Stage;
@@ -329,6 +329,7 @@ namespace God.Sim.Population.Households
                 }
                 return;
             }
+            if (s.Unification != null) { Unified.UnifiedLife.Conceive(s, ev, mother, day, age); return; } // S3: the physical rule (no "try" decision in a unified world)
             if (s.Tuning.Households.Partner.NoConception != 0) return;
             if (mother.Stage == LifeStage.Child || age < lt.FertileFromMilli) return;
             int end = FertileEnd(lt, life.Pheno.Fertility);
@@ -439,6 +440,7 @@ namespace God.Sim.Population.Households
             }
             ml.PregFather = 0;
             ml.LastBirthTick = s.Tick;
+            if (s.Unification != null) Unified.UnifiedLife.Born(s, mother, child); // S3: the mother holds the newborn
             hs.Stats.Births++;
             ev.Add(NpcGenome.Of(child));
             ev.Add(new NpcBorn

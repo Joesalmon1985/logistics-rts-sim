@@ -129,9 +129,12 @@ namespace God.Sim.Unified
             }
             if (depth >= 2) return false;
             foreach (var pr in Means.Producers(w))
-                if (pr.Effect == EffectKind.RecipeWork && StationReachable(pr.Cat) && InputsKnown(pr.Recipe, depth + 1)) return true;
+                if (pr.Effect == EffectKind.RecipeWork && KnowsRecipe(pr.Recipe) && StationReachable(pr.Cat) && InputsKnown(pr.Recipe, depth + 1)) return true;
             return false;
         }
+
+        /// <summary>S3 (R83, D9.11): a recipe is planned only when the person knows it (founders at the start; others by watching or doing).</summary>
+        private bool KnowsRecipe(RecipeDef r) { int i = UnifiedLife.RecipeIndex(r); return i >= 0 && Knowledge.Knows(_b, KnowledgeKind.Recipe, i); }
 
         private int LevelOf(int building) => _m.LevelBelief.TryGetValue(building, out int l) ? l : 1;
 
@@ -244,7 +247,7 @@ namespace God.Sim.Unified
                 // is fetched even when the inputs are no longer known
                 bool feasible = Carried(w) > 0 || WaitingOrSeen(w, tick);
                 if (!feasible) foreach (var pr in Means.Producers(w))
-                    if (pr.Effect == EffectKind.RecipeWork && StationReachable(pr.Cat) && InputsKnown(pr.Recipe, 0)) { feasible = true; break; }
+                    if (pr.Effect == EffectKind.RecipeWork && KnowsRecipe(pr.Recipe) && StationReachable(pr.Cat) && InputsKnown(pr.Recipe, 0)) { feasible = true; break; }
                 if (!feasible) continue;
                 MakeCandidates++;
                 _cands.Add(new Cand { Goal = HGoal.Make, Arg = (int)w, Score = v * MakePermille / 1000 * (500 + P.Patience) / 1000 - opportunity });
@@ -373,7 +376,7 @@ namespace God.Sim.Unified
                 int bestCost = int.MaxValue;
                 foreach (var pr in Means.Producers(w))
                 {
-                    if (pr.Effect != EffectKind.RecipeWork) continue;
+                    if (pr.Effect != EffectKind.RecipeWork || !KnowsRecipe(pr.Recipe)) continue;
                     int k = Known(TargetKind.Building, pr.Cat);
                     int c = k >= 0 ? _g.Distance(_p.Node, _m.Memory[k].Node) : Knowledge.KnowsDesign(_b, pr.Cat) ? 1000 : int.MaxValue;
                     if (c < bestCost) { bestCost = c; f.Recipe = pr.Recipe; f.Design = pr.Cat; }

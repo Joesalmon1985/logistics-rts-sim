@@ -95,6 +95,7 @@ namespace God.Sim.Unified
             }
             if (s.Social != null) c = ActMask.With(c, (int)Prim.Gesture);
             c = ActMask.With(c, (int)Prim.Sleep); c = ActMask.With(c, (int)Prim.Wait);
+            if (UnifiedLife.Helpless(s, npc)) c &= ActMask.With(ActMask.With(ActMask.With(0, (int)Prim.Wait), (int)Prim.Sleep), (int)Prim.Gesture); // S3: an infant
             mask.Control = c;
         }
     }

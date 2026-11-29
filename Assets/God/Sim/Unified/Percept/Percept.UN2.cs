@@ -35,6 +35,10 @@ namespace God.Sim.Unified
         /// slot names them: <c>Motor.StoreWares</c>; <c>Ware.None</c> past the last). Not in the vector (Obs v1 is unchanged).</summary>
         public Ware[] EntityShows;
         public const int StoreShows = 3;
+        /// <summary>S3: how a perceived person looks (<see cref="Look"/> bits; 0 for other entities). Not in the vector (Obs v1 is unchanged).</summary>
+        public int[] EntityLook;
+        /// <summary>S3: visible facts of a person: its stage (1 adult, 2 child, 3 elder), female, an infant (helpless), crying (an infant's hunger or cold), and the observer's own kin belief (kin, its child).</summary>
+        public static class Look { public const int StageMask = 3, Female = 4, Infant = 8, Crying = 16, Kin = 32, MyChild = 64; }
         /// <summary>The carried lot in each carry slot of the vector (0 = empty).</summary>
         public int[] CarryLot;
         /// <summary>The body's node and facing when encoded; the sight radius used.</summary>
@@ -57,6 +61,7 @@ namespace God.Sim.Unified
             if (EntityKind == null) { EntityKind = new SpatialKind[ObsSchema.Entities]; EntityId = new int[ObsSchema.Entities]; EntityNode = new int[ObsSchema.Entities]; }
             if (CarryLot == null) CarryLot = new int[ObsSchema.CarrySlots];
             if (EntityShows == null) EntityShows = new Ware[ObsSchema.Entities * StoreShows];
+            if (EntityLook == null) EntityLook = new int[ObsSchema.Entities];
             if (_hits == null) _hits = new SpatialHit[ObsSchema.Entities + 1];
         }
 
@@ -267,6 +272,7 @@ namespace God.Sim.Unified
                 int e = p.EntityCount++;
                 p.EntityKind[e] = hit.Kind; p.EntityId[e] = hit.Id; p.EntityNode[e] = hit.Node;
                 for (int k = 0; k < StoreShows; k++) p.EntityShows[e * StoreShows + k] = Ware.None;
+                p.EntityLook[e] = 0;
                 int o = OEntities + e * ObsSchema.EntityFields;
                 int rel = SectorOf(g, npc.Node, hit.Node);
                 v[o + 1] = (short)(rel == 6 ? 6 : (rel - u.Facing + 6) % 6);
@@ -282,6 +288,7 @@ namespace God.Sim.Unified
                         if (other != null)
                         {
                             if (other.Action.Asleep) bits |= Bits.Asleep;
+                            p.EntityLook[e] = LookOf(s, npc, other);
                             if (ou != null && ou.Busy) bits |= Bits.Busy;
                             if (other.Carry != null) foreach (var l in other.Carry) if (!l.Empty) { bits |= Bits.Carrying; break; }
                             if (u.ResistedBy == hit.Id && s.Tick - u.ResistedTick <= s.Tuning.Unification.UN2.ResistedMemoryTicks) bits |= Bits.ResistedMe;

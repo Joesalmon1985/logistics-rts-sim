@@ -350,6 +350,7 @@ namespace God.Sim.Population
             if (!inHut && npc.DriveOf(Drive.Cold) >= tu.BandPain)
             {
                 int ex = PerTick(exposureLoss, tpd);
+                if (u1 != null && s.Tuning.Unification.UN5.InfantExposurePermille != 1000 && Unified.UnifiedLife.Helpless(s, npc)) ex = ex * s.Tuning.Unification.UN5.InfantExposurePermille / 1000; // S3: an infant in the open at night is frail
                 if (ex > loss) cause = DeathCause.Exposure;
                 loss += ex;
             }

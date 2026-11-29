@@ -166,8 +166,10 @@ namespace God.Sim.Unified
             for (int i = 0; i < Needs.Length; i++) h.Add(Needs[i]);
             h.Add(ActionTicksLeft); ActionTarget.AddTo(ref h); h.Add(Equipped); h.Add(Occupying); h.Add(OccupyingSpot);
             Brain.AddTo(ref h);
-            AddToUN1(ref h); AddToUN2(ref h); AddToUN6(ref h); AddToUN7(ref h); AddToUN8(ref h);
+            AddToUN1(ref h); AddToUN2(ref h); AddToUN6(ref h); AddToUN7(ref h); AddToUN8(ref h); AddToS3(ref h);
         }
+
+        partial void AddToS3(ref StateHasher h);
 
         partial void AddToUN1(ref StateHasher h);
         partial void AddToUN2(ref StateHasher h);

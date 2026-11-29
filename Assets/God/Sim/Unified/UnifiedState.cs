@@ -86,7 +86,7 @@ namespace God.Sim.Unified
             h.Add(MessageExt.Count); foreach (var x in MessageExt) x.AddTo(ref h);
             h.Add(HoldOuts.Count); foreach (var x in HoldOuts) x.AddTo(ref h);
             AddToUN1(ref h); AddToUN2(ref h); AddToUN3(ref h); AddToUN4(ref h); AddToUN5(ref h);
-            AddToUN6(ref h); AddToUN7(ref h); AddToUN8(ref h); AddToUN9(ref h); AddToUB(ref h);
+            AddToUN6(ref h); AddToUN7(ref h); AddToUN8(ref h); AddToUN9(ref h); AddToUB(ref h); AddToS3(ref h);
         }
 
         partial void AddToUN1(ref StateHasher h);
@@ -99,5 +99,6 @@ namespace God.Sim.Unified
         partial void AddToUN8(ref StateHasher h);
         partial void AddToUN9(ref StateHasher h);
         partial void AddToUB(ref StateHasher h);
+        partial void AddToS3(ref StateHasher h);
     }
 }

@@ -27,7 +27,9 @@ namespace God.Sim.Unified
 
         /// <summary>The catalogue's means-ends tables (built once per policy from the generated catalogue).</summary>
         public readonly CatalogueMeans Means = new CatalogueMeans();
-        private readonly Dictionary<int, HeuristicMind> _minds = new Dictionary<int, HeuristicMind>();
+        /// <summary>S3 / D16.8: the minds live in the game state (saved, loaded, hashed); a policy without a unified state keeps its own.</summary>
+        private readonly UnifiedState _local = new UnifiedState();
+        private UnifiedState Minds => State?.Unification ?? _local;
         /// <summary>World-balance findings: every place the planner found an interaction impossible or not worthwhile (text -> times).</summary>
         public readonly SortedDictionary<string, int> Findings = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
         /// <summary>Refused or failed results the brain observed for its own controls ("Use:Full" ...).</summary>
@@ -40,8 +42,8 @@ namespace God.Sim.Unified
         /// <summary>Decisions a person spends searching for a design's site before it gives the design up for a while (plus patience / 10).</summary>
         public int SearchBudget = 80;
 
-        public HeuristicMind MindOf(int id) => _minds.TryGetValue(id, out var m) ? m : null;
-        public IEnumerable<int> MindIds() { var l = new List<int>(_minds.Keys); l.Sort(); return l; }
+        public HeuristicMind MindOf(int id) => Minds.MindOf(id);
+        public IEnumerable<int> MindIds() { var l = new List<int>(); foreach (var x in Minds.HMinds) l.Add(x.Id); return l; }
 
         // ---- per-decision context ----
         private Percept _p;
@@ -59,17 +61,19 @@ namespace God.Sim.Unified
         {
             LastMacs = 0;
             _p = p; _obs = obs; _b = b; _g = State.Territory.Grid;
-            if (!_minds.TryGetValue(p.Actor, out _m))
+            _m = Minds.MindOf(p.Actor);
+            if (_m == null)
             {
                 _m = new HeuristicMind { Id = p.Actor, P = HeuristicPersonality.Seed(obs, State.Rng.Fork("heuristic.personality", p.Actor), Means.RawWares) };
                 _m.Terrain = new sbyte[_g.Count]; _m.Passable = new byte[_g.Count]; _m.Visited = new long[_g.Count];
                 for (int i = 0; i < _g.Count; i++) _m.Terrain[i] = -1;
-                _minds[p.Actor] = _m;
+                Minds.AddMind(_m);
             }
             ReadCarry();
             Judge(p.Tick);
             Perceive(p.Tick);
-            var choice = Choose(in m, ref rng);
+            PerceivePeople(p.Tick); // S3
+            var choice = InfantBody(in m) ? InfantChoice(in m, p.Tick) : Choose(in m, ref rng); // S3: an infant's body only waits, sleeps or cries
             LastChoice = choice;
             return Body != null ? Body.Decode(State, in p, in choice) : new PrimitiveControl { Control = (Prim)choice.Control, Actor = p.Actor };
         }
@@ -351,6 +355,8 @@ namespace God.Sim.Unified
             AddCombat(opportunity);
             // ---- S2: make goods worth making, upgrade buildings (generic over the catalogue's recipes and levels) ----
             AddMake(opportunity, tick);
+            // ---- S3: company and care (sociability, nurturing, kinship) ----
+            AddFamily(opportunity, tick);
             // ---- persistence: the current intention keeps a patience bonus ----
             for (int i = 0; i < _cands.Count; i++)
             {
@@ -562,6 +568,7 @@ namespace God.Sim.Unified
                 case HGoal.Rest: step = new HPlanStep { Kind = HStep.Wait, Why = "rest" }; return true;
                 case HGoal.Strike: case HGoal.TakeStore: case HGoal.TakeCarry: case HGoal.Retreat: return PlanCombat(goal, arg, out step);
                 case HGoal.Make: case HGoal.Upgrade: return PlanStack(goal, arg, out step);
+                case HGoal.Accompany: case HGoal.Care: return PlanFamily(goal, arg, out step);
             }
             return false;
         }
@@ -581,7 +588,8 @@ namespace God.Sim.Unified
                     // SLEEP (body control): in a known shelter that relieves Energy when one is near, else where it stands
                     if (_obs[OOcc] == 0)
                     {
-                        int sh = NearestOccupy(NeedChannel.Energy, 6);
+                        int sh = ShelterByBond(_p.Tick); // S3: beside its company
+                        if (sh < 0) sh = NearestOccupy(NeedChannel.Energy, _m.Ward != 0 && _m.WardMine ? 12 : 6); // S3: with its infant it walks further to a roof
                         if (sh >= 0)
                         {
                             var x = _m.Memory[sh];
@@ -988,6 +996,7 @@ namespace God.Sim.Unified
                 case HStep.Place: return ExecPlace(in s, in mask, ref rng);
                 case HStep.Take: return ExecTake(in s, in mask, ref rng);
                 case HStep.Retreat: return Navigate(s.Node, 0, 0, in mask, ref rng);
+                case HStep.Follow: return Navigate(s.Node, 0, 1, in mask, ref rng);
                 default:
                     // S1: a site search walks to the chosen unseen node itself
                     if (s.Design != 0 && s.Node >= 0) return Navigate(s.Node, 0, _m.Passable[s.Node] == 2 ? 1 : 0, in mask, ref rng);
