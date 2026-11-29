@@ -1887,3 +1887,42 @@ Report: the S2b section of `docs/unification/heuristic/s2/S2_REPORT.md`. Numbers
   - Should a led animal also slow its leader?
 - Remaining S2 misses: persons who never saw a store of fish ("stores known 0", 515 findings) need place knowledge shared through gestures (S4).
 - Debugging: `S2DEBUG=-1` prints every stack expansion; `S2DEBUG=<id>` prints one person's.
+
+## S3 record (unity/poc, R91 sequential; from f853200)
+
+Report: `docs/unification/heuristic/s3/S3_REPORT.md`. Numbers: `S3_NUMBERS.json`. Suite output: `FULL_TEST_OUTPUT.txt`. Unified only; legacy branches guarded. Mechanical/reference evidence.
+
+- **Catalogue** (74b5b04): every food has a feed row (USE of a food on a person within reach 1 feeds that person). CatalogueHash -> `7449b061e2fcb1ddd5559d2b98ce9acf10e94fe25e92a861f32672c4bf970398`.
+- **Sim** (fcafe28, 0f8a641):
+  - Conception (`UnifiedLife.Conceive`) replaces the legacy both-try gate: a fertile woman and a man together for at least 120 ticks the day before (touch reach awake, or asleep in the same building), both asleep in places of the same building the night before, both fed, healthy and rested, and not nursing. Then the legacy daily chance applies.
+  - Infants under 0.3 years are helpless (WAIT, SLEEP, GESTURE only). The mother, then the last feeder, holds the infant. It moves with its holder and takes a free place in the holder's building. Its food is also its drink, and its exposure is 3x.
+  - R94 (2): stages scale with the unified life.
+  - R96 (4): a led animal slows its leader.
+  - D9.11: designs and recipes are demonstrated to watchers; recipes are knowledge.
+  - The percept struct shows how a person looks.
+  - D16.8: heuristic minds are game state (`UnifiedState.HMinds`), saved, loaded and hashed.
+- **Brain:**
+  - Company intention: familiarity and sociability, at dusk.
+  - Care intention: nurturing and kin; it fetches food and feeds a crying infant.
+  - Infants wait or sleep.
+  - At night a person walks up to 12 nodes to a roof.
+- **Runner, trace, viewer** (9a83e2e): demography counters and the S3 gate. `UnifiedWorld.People` grows. The trace has `born` and `late`; the viewer shows births and per-tribe population now/start.
+- **Gate** (held-out 900001-900020, 6 x 12, 120 d): **20/20, met.**
+  - 5,548 births, 269 infant deaths, 360 child deaths, 4,612 reached adulthood.
+  - Alive (mean): d30 164, d60 202, d90 133, d120 101 (53-131). Every founder is dead by d120; up to generation 7.
+  - Deaths: old age 3,738, exposure 680, thirst 351, wound 127, childbirth 36, disease 20, starvation 9.
+  - Before 0f8a641 the gate was also 20/20, but the population fell to 3-50 by d120.
+- **Save/load:** saved at tick 1,800 and loaded; the hashes are equal after 6 x 300-tick continuations.
+- **Tests:**
+  - check-game-compile: 0 errors.
+  - Full suite once (`FULL_TEST_OUTPUT.txt`): Sim 673/675, Runner 424 passed, 1 skipped, 1 failed.
+  - The failures were static audits (sex read outside Reproduction; mutable static caches). They were fixed and the classes rerun alone: 14/14 and 15/15. The full suite was not rerun.
+- **Trace:** 500004 6 x 12 x 120 d, `f378c76c3545177d` (not committed), viewer label "S3: ". The 6 x 100 x 90 d trace was not recorded.
+
+### Resume here (S3)
+- S3 gate met. The population still falls after day 60, as the first generation ages out.
+  - Measured causes: mates in other buildings, sleeping in the open, low health.
+  - Knowledge also declines: known designs per person 9 -> under 1 by day 65 (observation teaches little).
+- Next is S4. Teaching by gesture and telling places should carry designs across generations.
+- Owner: a dwelling building, and should housing pressure drive shelter building? Also S3-1..S3-9 in the report.
+- Debugging: the daily rows of `god-train heuristic` carry births, conceptions, adults, fertile women and mean known designs.

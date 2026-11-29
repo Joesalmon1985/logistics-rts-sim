@@ -29,7 +29,7 @@ The only plan in force. Decisions: `docs/civdiv/OWNER_DECISION_REGISTER.md` (D9,
 ## Seven-day sequence (D16; controls the order below)
 - [x] S1 Viable world, all six raw chains (P1, H3) (R94: judged at 6x12; held-out 900001-900020: all six wares 20/20, alive 0.994 at day 30; 12p alone 0/20 recorded as finding; docs/unification/heuristic/s1/S1_REPORT.md) (29 Nov S1 run: held-out 72p all six on 20/20, 12p on 0/20, so not ticked; R92 lifespan, suite fixes, stall diagnosis done; `docs/unification/heuristic/s1/S1_REPORT.md`)
 - [x] S2 Manufacturing and recipe planning, useful objects and buildings, upgrades; planner subgoals and persistent multi-step intentions (P4, H4-H6) (29 Nov S2 run: goal stack + recipe planning, gate not met 4/20. **S2b (R95): gate met, 16/20** held-out seeds 6x12x40 d with 3+ made-and-used goods, no stall; carry 12, dragging, L1 fixture slot, store-content memory, TAKE of what fits or of a seen ware; `docs/unification/heuristic/s2/S2_REPORT.md` S2b)
-- [ ] S3 Families, housing, generations (P3, H13); save/load and hashing of minds
+- [x] S3 Families, housing, generations (P3, H13); save/load and hashing of minds (29 Nov S3 run: **gate met 20/20** held-out 6x12x120 d, population above zero with adults born in the run; 5,548 births, all founders dead by d120, up to generation 7; population falls after d60 (mean d60 202 -> d120 101); heuristic minds saved/loaded/hashed, continuation hashes equal; `docs/unification/heuristic/s3/S3_REPORT.md`)
 - [ ] S4 Communication, exchange, promises, deception, sharing, contested goods, specialisation, informal communities (H7-H10, H12, H14)
 - [ ] S5 Competition, disputes, combat, retaliation, kin protection, collective defence (P5, H11; minimal combat on `unity/p5`)
 - [ ] S6 Communities, new settlements, scale 600-1,200 (P6, H15); scarcity (P2) wherever it is needed earlier
@@ -50,13 +50,13 @@ Same percept, 12 controls and physics as the neural brains (`Brain.Kind` heurist
 - [ ] H10 share, conceal and take stored goods
 - [ ] H11 initiate violence, retaliate and retreat
 - [ ] H12 develop productive specialisations
-- [ ] H13 care for children and reproduce
+- [x] H13 care for children and reproduce (S3: care and company intentions; 63,759 feed uses; 4,612 children raised to adulthood on 20/20 seeds; long-run persistence not yet shown)
 - [ ] H14 form informal communities
 - [ ] H15 establish new settlements
 - [ ] Milestone: 72 heuristic NPCs, multiple generations, productive economy, own communities; world-balance findings logged (e.g. sheep 10 > carry 6)
 - [x] P1 World-balance fixes per R90: b-e done and merged 29 Nov (night cold, 4 places, shelter sites, sheep herding; 12p seeds 500001-500005 30 days: alive 0.033 -> 0.817, all six wares deposited); a done by R92 in S1 (unified maximum age base 6500, founders live about 60 days); World_Scale_NoAllPairs measured 0.27-0.34 ms/tick (pre-P1 0.36; the 0.51-0.54 was load); held-out H3: see H3
 - [ ] P2 Scarcity and storage (D15.2): finite regrowing forage, lean season, spoilage; stores and cooking matter
-- [ ] P3 Housing and reproduction (D15.3): dwellings with sleeping places; conception and infant survival gated by condition and dwelling
+- [x] P3 Housing and reproduction (D15.3): dwellings with sleeping places; conception and infant survival gated by condition and dwelling (S3: hall and shelters are the dwellings (no dwelling building in the catalogue); conception needs both asleep in one building, fed, healthy, rested; infants need food, a roof place and care)
 - [x] P4 Tools and recipes (D15.4, H4-H6): tools multiply labour; cooking; bedding; workstation buildable (S2: workstations buildable (InSettlement area), tools x0.6/x0.7, cooking, bedding a furnishing; owner decisions O1-O6. S2b: crafted tools used for labour and collection on 19/20 seeds, cooked fish 20/20, bedding installed, workstations on 20/20)
 - [ ] P5 Numbers and weapons (D15.5, H11) (minimal combat merged 29 Nov: strike damage, wounds, injury, retreat, heuristic strike/take/retaliate; strikes stop after day 6, cause open; expansion waits for S5): strike damage, injury, retreat, raiding as a heuristic option
 - [ ] P6 Territory and new settlements (D15.6, H15)
