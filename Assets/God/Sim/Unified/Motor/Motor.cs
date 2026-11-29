@@ -31,13 +31,14 @@ namespace God.Sim.Unified
                 return MotorStatus.Invalid;
             }
             var st = Precheck(s, npc, u, in c);
+            Ware taken = Ware.None;
             if (st == MotorStatus.Accepted)
             {
                 switch (c.Control)
                 {
                     case Prim.TurnLeft: case Prim.TurnRight: st = Turn(s, npc, u, in c, origin, apply); break;
                     case Prim.StepForward: case Prim.StepBack: case Prim.StepLeft: case Prim.StepRight: st = Step(s, npc, u, in c, origin, apply); break;
-                    case Prim.Take: st = Take(s, ev, npc, u, in c, origin, apply); break;
+                    case Prim.Take: st = Take(s, ev, npc, u, in c, origin, apply, out taken); break;
                     case Prim.Drop: st = Drop(s, ev, npc, u, in c, origin, apply); break;
                     case Prim.Use: st = Resolver.Start(s, ev, npc, u, in c, origin, apply); break;
                     case Prim.Gesture: st = Gesture(s, ev, npc, u, in c, origin, apply); break;
@@ -52,7 +53,8 @@ namespace God.Sim.Unified
                 ev?.Add(new ControlApplied
                 {
                     Actor = c.Actor, Control = c.Control, Origin = origin, Status = st, TargetKind = c.Target.Kind, TargetId = c.Target.Id,
-                    Ware = (short)WareOfLot(s, npc, c.SourceLot),
+                    // E1: a TAKE names the ware it moved into the hands (the source lot of a take is not in the hands before it)
+                    Ware = (short)(c.Control == Prim.Take ? (int)taken : (int)WareOfLot(s, npc, c.SourceLot)),
                 });
             else ev?.Add(new ControlFailed { Actor = c.Actor, Control = c.Control, Origin = origin, Status = st });
             return st;

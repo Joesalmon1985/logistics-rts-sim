@@ -24,10 +24,12 @@ namespace God.Sim.Unified
             public bool Resisted;
         }
 
-        private static MotorStatus Take(GodState s, EventBuffer ev, Npc npc, UnifiedNpc u, in PrimitiveControl c, ControlOrigin origin, bool apply)
+        private static MotorStatus Take(GodState s, EventBuffer ev, Npc npc, UnifiedNpc u, in PrimitiveControl c, ControlOrigin origin, bool apply, out Ware taken)
         {
+            taken = Ware.None;
             var st = ResolveTake(s, npc, in c, out var t);
             if (st != MotorStatus.Accepted) return st;
+            taken = t.Ware;
             if (t.Resisted)
             {
                 if (apply)
