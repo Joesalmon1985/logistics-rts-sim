@@ -142,6 +142,7 @@ namespace God.Sim.Unified
                 if (i >= 0) { var w = (int)CatalogueMeans.WareOfClass(m.Memory[i].Class); if (w >= 0 && w < m.CollectedOf.Length) m.CollectedOf[w]++; }
             }
             JudgeCombat(st);
+            JudgeFrames(st, tick);
             m.LastControl = Prim.None;
         }
 
@@ -169,11 +170,12 @@ namespace God.Sim.Unified
                 int d = _obs[OEnt + e * ObsSchema.EntityFields + 2];
                 if (d > far) far = d;
                 int i = m.FindMem(kind, p.EntityId[e]);
-                if (i >= 0) { var x = m.Memory[i]; x.Seen = tick; x.Node = p.EntityNode[e]; x.Class = cls; m.Memory[i] = x; }
+                bool empty = kind == TargetKind.Building && d <= Reach.Store && (_obs[OEnt + e * ObsSchema.EntityFields + 3] & Percept.Bits.StoreHolds) == 0;
+                if (i >= 0) { var x = m.Memory[i]; x.Seen = tick; x.Node = p.EntityNode[e]; x.Class = cls; if (kind == TargetKind.Building && d <= Reach.Store) x.Empty = empty; m.Memory[i] = x; }
                 else
                 {
                     if (m.Memory.Count >= HeuristicMind.MemoryCap) Forget();
-                    m.Memory.Add(new HMemory { Kind = kind, Id = p.EntityId[e], Node = p.EntityNode[e], Class = cls, Seen = tick });
+                    m.Memory.Add(new HMemory { Kind = kind, Id = p.EntityId[e], Node = p.EntityNode[e], Class = cls, Seen = tick, Empty = empty });
                 }
                 if (kind == TargetKind.Building || kind == TargetKind.Site) m.Passable[p.EntityNode[e]] = kind == TargetKind.Building ? (byte)2 : m.Passable[p.EntityNode[e]];
             }
@@ -203,8 +205,15 @@ namespace God.Sim.Unified
 
         private void Forget()
         {
-            var m = _m; int at = 0;
-            for (int i = 1; i < m.Memory.Count; i++) if (m.Memory[i].Seen < m.Memory[at].Seen) at = i;
+            // S2: buildings and sites are landmarks (a settlement is known by them): the oldest other place is forgotten first
+            var m = _m; int at = -1;
+            for (int i = 0; i < m.Memory.Count; i++)
+            {
+                var k = m.Memory[i].Kind;
+                if (k == TargetKind.Building || k == TargetKind.Site) continue;
+                if (at < 0 || m.Memory[i].Seen < m.Memory[at].Seen) at = i;
+            }
+            if (at < 0) { at = 0; for (int i = 1; i < m.Memory.Count; i++) if (m.Memory[i].Seen < m.Memory[at].Seen) at = i; }
             m.Memory.RemoveAt(at);
         }
 
@@ -272,13 +281,13 @@ namespace God.Sim.Unified
             if (Need(NeedChannel.Hunger) > 0 || _obs[ONeeds] > 0)
             {
                 int food = 0;
-                foreach (var w in Means.ForageFoods) food += Carried(w);
+                foreach (var w in Means.Foods) food += Carried(w);
                 int want = 1 + P.RiskAversion / 400;
                 if (food < want) _cands.Add(new Cand { Goal = HGoal.StockFood, Score = 120 + P.RiskAversion / 5 + Need(NeedChannel.Hunger) / 4 - opportunity });
             }
             // ---- transport what it carries to a store ----
             foreach (var w in Means.RawWares)
-                if (Carried(w) > 0) _cands.Add(new Cand { Goal = HGoal.Collect, Arg = (int)w, Score = 300 + P.Patience / 10 - opportunity });
+                if (Carried(w) > 0 && !StackNeeds(w)) _cands.Add(new Cand { Goal = HGoal.Collect, Arg = (int)w, Score = 300 + P.Patience / 10 - opportunity });
             // ---- investment: build a known design ----
             foreach (var d in Means.Designs)
             {
@@ -307,11 +316,15 @@ namespace God.Sim.Unified
             _cands.Add(new Cand { Goal = HGoal.Rest, Score = 20 });
             // ---- P5: strike, take from others, retreat (generic utility over the percept; D15.5) ----
             AddCombat(opportunity);
+            // ---- S2: make goods worth making, upgrade buildings (generic over the catalogue's recipes and levels) ----
+            AddMake(opportunity, tick);
             // ---- persistence: the current intention keeps a patience bonus ----
             for (int i = 0; i < _cands.Count; i++)
             {
                 var c = _cands[i];
                 if (c.Goal == m.Goal && c.Arg == m.GoalArg) { c.Score += 40 + P.Patience / 5; _cands[i] = c; }
+                // S2: an interrupted multi-step intention keeps the value of what was already done for it (sunk progress)
+                if (m.Stack.Count > 0 && c.Goal == m.StackGoal && c.Arg == m.StackArg) { c = _cands[i]; c.Score += CommitBonus + P.Patience / 4 + (m.Stack.Count > 1 ? 40 : 0); _cands[i] = c; }
                 // one exploration draw per candidate (always made, so the stream never shifts): small noise
                 c = _cands[i]; c.Score += rng.NextInt(21); _cands[i] = c;
             }
@@ -321,7 +334,9 @@ namespace God.Sim.Unified
             for (int i = 0; i < _cands.Count && i < 8; i++)
             {
                 var c = _cands[i];
+                _stepFrame = -1;
                 if (!PlanGoal(c.Goal, c.Arg, out var step)) continue;
+                m.LastFrame = _stepFrame;
                 if (m.Goal != c.Goal || m.GoalArg != c.Arg) { m.Goal = c.Goal; m.GoalArg = c.Arg; m.GoalSince = tick; }
                 m.GoalScore = c.Score; m.Step = step;
                 if ((int)c.Goal < m.GoalDecisions.Length) m.GoalDecisions[(int)c.Goal]++;
@@ -513,6 +528,7 @@ namespace God.Sim.Unified
                 case HGoal.Explore: step = new HPlanStep { Kind = HStep.Explore, Node = -1, Why = "explore" }; return true;
                 case HGoal.Rest: step = new HPlanStep { Kind = HStep.Wait, Why = "rest" }; return true;
                 case HGoal.Strike: case HGoal.TakeStore: case HGoal.TakeCarry: case HGoal.Retreat: return PlanCombat(goal, arg, out step);
+                case HGoal.Make: case HGoal.Upgrade: return PlanStack(goal, arg, out step);
             }
             return false;
         }
@@ -626,7 +642,7 @@ namespace God.Sim.Unified
             foreach (var pr in Means.Producers(w))
             {
                 if (++_expansions > MaxExpansions) break;
-                if (pr.Effect == EffectKind.RecipeWork) { Finding("Recipe for " + w + " at " + CatId.Code(pr.Cat) + ": not planned in H0-H3 (H4)"); continue; }
+                if (pr.Effect == EffectKind.RecipeWork) continue; // S2: a recipe is a multi-step intention (the goal stack), not a one-step means
                 int unitWeight = CatalogueMeans.Weight(w) * pr.Units;
                 if (pr.Led)
                 {
@@ -669,7 +685,14 @@ namespace God.Sim.Unified
                     if (rawBest >= 0)
                     {
                         int c = rawCost * 7 + pr.Row.Ticks;
-                        if (c < bestCost) { step = UseOf(rawBest, pr.Row, Ware.None, c, depth, "collect " + w); bestCost = c; found = true; }
+                        // S2: a carried tool that shortens this row is used (the axe on wood)
+                        var tr = Means.ToolFor(pr.Kind, pr.Cat, pr.Row.Effects[0].Kind);
+                        if (tr != null && Carried(tr.Tool) > 0 && Room(w) >= pr.Units)
+                        {
+                            c = rawCost * 7 + pr.Row.Ticks * tr.Permille / 1000;
+                            if (c < bestCost) { step = UseOf(rawBest, tr.Row, tr.Tool, c, depth, "collect " + w + " with " + tr.Tool); bestCost = c; found = true; }
+                        }
+                        else if (c < bestCost) { step = UseOf(rawBest, pr.Row, Ware.None, c, depth, "collect " + w); bestCost = c; found = true; }
                     }
                     else if (anchor >= 0 && depth < MaxDepth && Knowledge.KnowsDesign(_b, pr.NeedsBuilding))
                     {
@@ -736,9 +759,9 @@ namespace God.Sim.Unified
             step = default;
             var d = Means.Design(design);
             if (d == null || d.PlaceRow == null || !Knowledge.KnowsDesign(_b, design)) return false;
-            if (d.Rule == PlacementRule.InSettlement || d.Rule == PlacementRule.Settlement || d.Rule == PlacementRule.Road)
+            if (d.Rule == PlacementRule.Settlement || d.Rule == PlacementRule.Road)
             {
-                Finding("Build " + CatId.Code(design) + ": placement rule " + d.Rule + " needs a settlement area (none in this world)");
+                Finding("Build " + CatId.Code(design) + ": placement rule " + d.Rule + " is staged");
                 return false;
             }
             var mem = _m.Memory;
@@ -748,7 +771,7 @@ namespace God.Sim.Unified
             {
                 var x = mem[i];
                 if (x.Kind != TargetKind.Site || x.Class != design || x.AvoidUntil > _p.Tick) continue;
-                if (anchorNode >= 0 && _g.Distance(x.Node, anchorNode) > d.Radius + 1) continue;
+                if (anchorNode >= 0 && _g.Distance(x.Node, anchorNode) > (d.Collects != Ware.None ? d.Radius : SettleRadius) + 1) continue;
                 int c = _g.Distance(_p.Node, x.Node);
                 if (c < sc) { sc = c; site = i; }
             }
@@ -768,12 +791,12 @@ namespace God.Sim.Unified
                     return false;
                 }
                 if (d.LabourRow == null) { Finding("Build " + CatId.Code(design) + ": no empty-hand labour row"); return false; }
-                step = UseOf(site, d.LabourRow, Ware.None, sc * 7 + d.LabourRow.Ticks + d.Labour, depth, "labour " + CatId.Code(design));
+                step = LabourStep(site, d, sc, depth);
                 return true;
             }
             // a placement node from its own terrain memory
             int anchor = anchorNode;
-            int radius = d.Collects != Ware.None ? d.Radius : 3;
+            int radius = d.Collects != Ware.None ? d.Radius : d.Rule == PlacementRule.InSettlement ? SettleRadius : 3;
             int best = -1, bc = int.MaxValue;
             if (anchor < 0 && d.Collects != Ware.None)
             {
@@ -881,6 +904,7 @@ namespace God.Sim.Unified
                 case PlacementRule.Coast:
                     for (int k = 0; k < 6; k++) { int nb = _g.Neighbour(n, k); if (nb < 0 || _m.Terrain[nb] == 0) return true; }
                     return false;
+                case PlacementRule.InSettlement: return InSettlementBelief(n);
                 default: return true;
             }
         }
@@ -909,6 +933,7 @@ namespace God.Sim.Unified
 
         private BrainChoice Execute(in HPlanStep s, in ActMask mask, ref Rng rng)
         {
+            _m.LastRow = s.Row; _m.LastSource = s.Source; _m.LastSourceCount = s.Source != Ware.None ? Carried(s.Source) : 0;
             switch (s.Kind)
             {
                 case HStep.Sleep:
@@ -923,7 +948,7 @@ namespace God.Sim.Unified
                 }
                 case HStep.Drop:
                 {
-                    var c = BrainChoice.Of(Prim.Drop); c.Source = CarrySlotOf(s.Source); c.Quantity = 0;
+                    var c = BrainChoice.Of(Prim.Drop); c.Source = CarrySlotOf(s.Source); c.Quantity = s.Count > 0 && s.Count <= 6 ? s.Count : 0;
                     return Remember(c);
                 }
                 case HStep.UseEntity: return ExecUse(in s, in mask, ref rng);
@@ -932,7 +957,7 @@ namespace God.Sim.Unified
                 case HStep.Retreat: return Navigate(s.Node, 0, 0, in mask, ref rng);
                 default:
                     // S1: a site search walks to the chosen unseen node itself
-                    if (s.Design != 0 && s.Node >= 0) return Navigate(s.Node, 0, 0, in mask, ref rng);
+                    if (s.Design != 0 && s.Node >= 0) return Navigate(s.Node, 0, _m.Passable[s.Node] == 2 ? 1 : 0, in mask, ref rng);
                     return ExecExplore(s.Node, in mask, ref rng);
             }
         }

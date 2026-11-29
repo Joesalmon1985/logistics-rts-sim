@@ -209,7 +209,7 @@ namespace God.Sim.Unified
             int reach = s.TargetKind == TargetKind.Building ? Reach.Store : Reach.Touch;
             if (e >= 0 && dist <= reach && ActMask.Allows(mask.Control, (int)Prim.Take))
             {
-                var c = BrainChoice.Of(Prim.Take); c.Target = e; c.Quantity = 0;
+                var c = BrainChoice.Of(Prim.Take); c.Target = e; c.Quantity = s.Count > 0 && s.Count <= 6 ? s.Count : 0; // S2: bucket index = units up to 6
                 TakesTried++;
                 return Remember(c, s.TargetKind, s.TargetId);
             }

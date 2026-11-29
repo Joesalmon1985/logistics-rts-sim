@@ -1,0 +1,661 @@
+using God.Sim.Population;
+
+namespace God.Sim.Unified
+{
+    /// <summary>
+    /// S2 (D16.2 stage 2, D16.5, D16.6): manufacturing and upgrades as persistent multi-step intentions. Two more intentions are
+    /// scored by the same generic utility as the others: <see cref="HGoal.Make"/> (a ware some catalogue recipe produces, valued by
+    /// what it does: a food by its nutrition, a tool by the labour it saves on rows the person itself works, a furnishing by the
+    /// reliefs of its fixture row) and <see cref="HGoal.Upgrade"/> (a building's next level, valued by the storage and fixture slots
+    /// it adds). Their plans live on a goal stack in the person's mind (<see cref="HFrame"/>: make, obtain, build, upgrade, install):
+    /// each decision expands the top frame by at most a few steps, a frame keeps what was already done for it, and interruptions
+    /// leave the stack in place, so "get a log, go to the bench, lay it out, work it, take the stool, install it" survives many
+    /// decisions and is re-planned from the person's own memory when something fails. The frames read only catalogue rows
+    /// (RecipeDef inputs and outputs, the WorkInput, RecipeWork, Install, PlaceSite, Contribute and Labour rows): a new recipe row is
+    /// reasoned about by being in the catalogue, with no decision function of its own. Integers only (Brain_Budget).
+    /// </summary>
+    public sealed partial class HeuristicPolicy
+    {
+        /// <summary>S2 counters: make/upgrade candidates scored, stack steps executed, frames pushed, completed and failed.</summary>
+        public long MakeCandidates, UpgradeCandidates, StackSteps, FramesPushed, FramesDone, FramesFailed;
+        /// <summary>Bounded planning of the stack: at most this many frames and this many expansions per decision.</summary>
+        public int MaxStack = 6, MaxStackExpansions = 10;
+        /// <summary>Ticks a failed make or upgrade intention is given up for.</summary>
+        public int MakeGiveUpTicks = 1500;
+        /// <summary>Added to a food's value (half its nutrition plus a quarter of hunger).</summary>
+        public int FoodBase = 40;
+        /// <summary>Weight (permille) of making and upgrading against the other investments (building, collecting).</summary>
+        public int MakePermille = 2000;
+        /// <summary>Commitment to a begun multi-step intention: a bonus while its stack holds progress (plus patience / 4).</summary>
+        public int CommitBonus = 100;
+        /// <summary>Decisions an obtain subgoal may spend looking for a source before it fails.</summary>
+        public int ObtainSearchSteps = 150;
+
+        private int _stepFrame = -1;
+        /// <summary>Diagnostics only (runner side): called with one line per stack expansion when set.</summary>
+        public System.Action<int, string> Trace;
+        private HFrame _push;
+
+        private int SettleRadius => State.Tuning.Unification.UN5.SettlementRadius;
+        private int SettleMin => State.Tuning.Unification.UN5.SettlementMinBuildings;
+
+        private static int Max(int a, int b) => a > b ? a : b;
+
+        // ================================================================ beliefs
+
+        /// <summary>The settlement rule as the person can judge it: enough remembered buildings near the node (its own memory, not the world).</summary>
+        private bool InSettlementBelief(int n)
+        {
+            int k = 0, r = SettleRadius;
+            if (r <= 0) return false;
+            foreach (var x in _m.Memory)
+                if (x.Kind == TargetKind.Building && _g.Distance(x.Node, n) <= r && ++k >= SettleMin) return true;
+            return false;
+        }
+
+        /// <summary>The remembered building with the most remembered buildings around it (a settlement it knows), else -1.</summary>
+        private int SettlementAnchor()
+        {
+            int best = -1, bk = 0, bd = int.MaxValue, r = SettleRadius;
+            var mem = _m.Memory;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                if (mem[i].Kind != TargetKind.Building) continue;
+                int k = 0;
+                for (int j = 0; j < mem.Count; j++) if (mem[j].Kind == TargetKind.Building && _g.Distance(mem[i].Node, mem[j].Node) <= r) k++;
+                int d = _g.Distance(_p.Node, mem[i].Node);
+                if (k > bk || k == bk && d < bd) { bk = k; bd = d; best = mem[i].Node; }
+            }
+            return bk >= SettleMin ? best : -1;
+        }
+
+        /// <summary>An unvisited land node within the settlement radius of the anchor (or of any remembered building that has another
+        /// within twice the radius), nearest to the person: standing there shows the ground a settlement site needs. -1 none.</summary>
+        private int SettlementGround(int anchor)
+        {
+            int r = SettleRadius, best = -1, bd = int.MaxValue;
+            var mem = _m.Memory;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                var a = mem[i];
+                if (a.Kind != TargetKind.Building) continue;
+                if (anchor >= 0 ? _g.Distance(a.Node, anchor) > r : !HasNeighbourBuilding(i, 2 * r)) continue;
+                Ring(a.Node, r);
+                foreach (int n in _ring)
+                {
+                    if (_m.Visited[n] > 0 || _m.Terrain[n] == 0 || _m.Passable[n] == 2) continue;
+                    int dd = _g.Distance(_p.Node, n);
+                    if (dd < bd || dd == bd && n < best) { bd = dd; best = n; }
+                }
+            }
+            return best;
+        }
+
+        private bool HasNeighbourBuilding(int i, int within)
+        {
+            var mem = _m.Memory;
+            for (int j = 0; j < mem.Count; j++) if (j != i && mem[j].Kind == TargetKind.Building && _g.Distance(mem[i].Node, mem[j].Node) <= within) return true;
+            return false;
+        }
+
+        /// <summary>A station of the design is remembered, or the person knows the design and (for a settlement design) a settlement to put it in.</summary>
+        private bool StationReachable(ushort design)
+        {
+            if (Known(TargetKind.Building, design) >= 0) return true;
+            if (!Knowledge.KnowsDesign(_b, design)) return false;
+            var d = Means.Design(design);
+            if (d == null) return false;
+            if (d.Levels.Count > 0) foreach (var q in d.Levels[0].Materials) if (!WareKnown(q.Ware, 2)) return false;
+            if (d.Rule != PlacementRule.InSettlement) return true;
+            for (int i = 0; i < _m.Memory.Count; i++) if (_m.Memory[i].Kind == TargetKind.Building && HasNeighbourBuilding(i, 2 * SettleRadius)) return true;
+            return false;
+        }
+
+        /// <summary>Every input of the recipe has a means the person knows of: carried, a store of it, a raw or forage source seen, or a recipe (bounded depth).</summary>
+        private bool InputsKnown(RecipeDef r, int depth)
+        {
+            foreach (var q in r.Inputs) if (!WareKnown(q.Ware, depth)) return false;
+            return true;
+        }
+
+        private bool WareKnown(Ware w, int depth)
+        {
+            if (Carried(w) > 0) return true;
+            int cls = CatalogueMeans.ClassOfWare(w);
+            foreach (var x in _m.Memory)
+            {
+                if ((x.Kind == TargetKind.RawNode || x.Kind == TargetKind.ForagePlace) && x.Class == cls) return true;
+                if (x.Kind == TargetKind.Building && !x.Empty) { var d = Means.Design((ushort)x.Class); if (d != null && d.Collects == w) return true; }
+            }
+            if (depth >= 2) return false;
+            foreach (var pr in Means.Producers(w))
+                if (pr.Effect == EffectKind.RecipeWork && StationReachable(pr.Cat) && InputsKnown(pr.Recipe, depth + 1)) return true;
+            return false;
+        }
+
+        private int LevelOf(int building) => _m.LevelBelief.TryGetValue(building, out int l) ? l : 1;
+
+        private int FixturesAt(int node) { int n = 0; foreach (var x in _m.Memory) if (x.Kind == TargetKind.Fixture && x.Node == node) n++; return n; }
+
+        /// <summary>The nearest remembered building that takes a furnishing and is believed to have a free fixture slot (-1 none).</summary>
+        private int InstallTarget()
+        {
+            int best = -1, bd = int.MaxValue; long tick = _p.Tick;
+            var mem = _m.Memory;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                var x = mem[i];
+                if (x.Kind != TargetKind.Building) continue;
+                var d = Means.Design((ushort)x.Class);
+                if (d == null || !d.Fixtures || d.InstallRow == null || d.Levels.Count == 0) continue;
+                if (_m.NoFixtureRoom.TryGetValue(x.Id, out long until) && until > tick) continue;
+                int lv = LevelOf(x.Id); if (lv > d.Levels.Count) lv = d.Levels.Count;
+                if (d.Levels[lv - 1].FixtureSlots <= FixturesAt(x.Node)) continue;
+                int dd = _g.Distance(_p.Node, x.Node);
+                if (dd < bd) { bd = dd; best = i; }
+            }
+            return best;
+        }
+
+        /// <summary>True when a frame of the stack needs the ware (its output, an input, a material, an item to install).</summary>
+        private bool StackNeeds(Ware w)
+        {
+            foreach (var f in _m.Stack)
+            {
+                if (f.Ware == w) return true;
+                if (f.Kind == HFrameKind.Make && f.Recipe != null)
+                    for (int i = 0; i < f.Recipe.Inputs.Count && i < 4; i++) if (f.Recipe.Inputs[i].Ware == w && f.Fed(i) < f.Recipe.Inputs[i].Count) return true;
+                if (f.Kind == HFrameKind.Build || f.Kind == HFrameKind.Upgrade)
+                {
+                    var lv = LevelRowOf(f);
+                    if (lv != null) for (int i = 0; i < lv.Materials.Count && i < 30; i++) if (lv.Materials[i].Ware == w && (f.Unneeded & (1 << i)) == 0) return true;
+                }
+            }
+            return false;
+        }
+
+        private HPlanStep LabourStep(int site, DesignMeans d, int dist, int depth)
+        {
+            if (d.ToolLabourRow != null && d.LabourTool != Ware.None && Carried(d.LabourTool) > 0)
+                return UseOf(site, d.ToolLabourRow, d.LabourTool, dist * 7 + d.ToolLabourRow.Ticks + d.Labour, depth, "labour " + CatId.Code(d.Design) + " with " + d.LabourTool);
+            return UseOf(site, d.LabourRow, Ware.None, dist * 7 + d.LabourRow.Ticks + d.Labour, depth, "labour " + CatId.Code(d.Design));
+        }
+
+        // ================================================================ utility: what is worth making or upgrading
+
+        /// <summary>Generic value of holding one more unit of a made ware (0: none now). Read from the catalogue rows only.</summary>
+        private int GoodValue(Ware w)
+        {
+            if (Carried(w) > 0) return 0;
+            var m = _m; var P = m.P;
+            int v = 0;
+            var o = InteractionBook.Default.OfWare(w);
+            if (o != null && o.Nutrition > 0 && Means.Foods.Contains(w))
+            {
+                int food = 0;
+                foreach (var f in Means.Foods) food += Carried(f);
+                int want = 1 + P.RiskAversion / 400, hunger = Need(NeedChannel.Hunger);
+                if (food < want || hunger > 250) v = Max(v, o.Nutrition / 2 + hunger / 4 + FoodBase);
+            }
+            foreach (var tr in Means.ToolRows)
+            {
+                if (tr.Tool != w) continue;
+                int uses = m.ToolableUses.TryGetValue((int)w, out int u) ? u : 0;
+                if (uses >= 3) v = Max(v, (1000 - tr.Permille) * (uses >= 20 ? 2 : 1) / 2);
+            }
+            if (Means.Furnishing.TryGetValue((int)w, out var reliefs) && InstallTarget() >= 0)
+            {
+                int f = 100;
+                foreach (var nm in reliefs) if (Need(nm.Channel) > 0 || m.Rate[(int)nm.Channel] > 0) f += nm.Amount;
+                v = Max(v, f);
+            }
+            return v;
+        }
+
+        private void AddMake(int opportunity, long tick)
+        {
+            var m = _m; var P = m.P;
+            foreach (var w in Means.Made)
+            {
+                if (m.MakeGaveUp.TryGetValue((int)w, out long gu) && gu > tick) continue;
+                int v = GoodValue(w);
+                if (v <= 0) continue;
+                bool feasible = false;
+                foreach (var pr in Means.Producers(w))
+                    if (pr.Effect == EffectKind.RecipeWork && StationReachable(pr.Cat) && InputsKnown(pr.Recipe, 0)) { feasible = true; break; }
+                if (!feasible) continue;
+                MakeCandidates++;
+                _cands.Add(new Cand { Goal = HGoal.Make, Arg = (int)w, Score = v * MakePermille / 1000 * (500 + P.Patience) / 1000 - opportunity });
+            }
+            // ---- the next level of one remembered building (the nearest worth it) ----
+            int best = -1, bv = 0;
+            var mem = m.Memory;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                var x = mem[i];
+                if (x.Kind != TargetKind.Building || _g.Distance(_p.Node, x.Node) > 12) continue;
+                if (m.MakeGaveUp.TryGetValue(-x.Id, out long g2) && g2 > tick) continue;
+                var d = Means.Design((ushort)x.Class);
+                if (d == null) continue;
+                int lv = LevelOf(x.Id);
+                if (lv >= d.Levels.Count || lv + 1 >= d.UpgradeRow.Length || d.UpgradeRow[lv + 1] == null) continue;
+                var now = d.Levels[lv - 1]; var next = d.Levels[lv];
+                bool can = true;
+                foreach (var q in next.Materials) if (!WareKnown(q.Ware, 0)) { can = false; break; }
+                if (!can) continue;
+                bool full = x.LastRefusal == (byte)MotorStatus.Full || m.MyStores.Contains(x.Id);
+                int v = (next.Storage - now.Storage) * (full ? 8 : 3) + (next.FixtureSlots - now.FixtureSlots) * 40 - next.Materials.Count * 30 - _g.Distance(_p.Node, x.Node) * 5;
+                if (v > bv) { bv = v; best = i; }
+            }
+            if (best >= 0)
+            {
+                UpgradeCandidates++;
+                _cands.Add(new Cand { Goal = HGoal.Upgrade, Arg = mem[best].Id, Score = bv * MakePermille / 1000 * (500 + P.Patience) / 1000 - opportunity });
+            }
+        }
+
+        // ================================================================ the goal stack
+
+        private enum Ex : byte { Step, Pushed, Done, Failed }
+
+        private bool PlanStack(HGoal goal, int arg, out HPlanStep step)
+        {
+            step = default;
+            var m = _m; long tick = _p.Tick;
+            if (m.StackGoal != goal || m.StackArg != arg || m.Stack.Count == 0)
+            {
+                m.Stack.Clear(); m.StackGoal = goal; m.StackArg = arg;
+                if (goal == HGoal.Make) m.Stack.Add(new HFrame { Kind = HFrameKind.Make, Ware = (Ware)arg, Count = Carried((Ware)arg), Since = tick });
+                else
+                {
+                    int k = m.FindMem(TargetKind.Building, arg);
+                    if (k < 0) return false;
+                    m.Stack.Add(new HFrame { Kind = HFrameKind.Upgrade, Building = arg, Design = (ushort)m.Memory[k].Class, Level = LevelOf(arg) + 1, Since = tick });
+                }
+                FramesPushed++;
+            }
+            for (int it = 0; it < MaxStackExpansions; it++)
+            {
+                int top = m.Stack.Count - 1;
+                var f = m.Stack[top];
+                var r = Expand(ref f, top, out step);
+                m.Stack[top] = f;
+                Trace?.Invoke(_p.Actor, "t" + tick + " " + goal + ":" + arg + " depth " + top + " " + f.Kind + " " + f.Ware + " " + CatId.Code(f.Design) + " b" + f.Building + " fed" + f.Fed0 + "/" + f.Fed1 + (f.Worked ? " worked" : "") + (f.Clear ? " clear" : "") + " -> " + r + (r == Ex.Step ? " " + step.Kind + " " + step.Why : ""));
+                switch (r)
+                {
+                    case Ex.Step: _stepFrame = top; StackSteps++; return true;
+                    case Ex.Pushed:
+                        if (m.Stack.Count >= MaxStack) { Fail(goal, arg, "goal stack too deep"); return false; }
+                        _push.Since = tick; m.Stack.Add(_push); FramesPushed++;
+                        continue;
+                    case Ex.Done:
+                        m.Stack.RemoveAt(top); FramesDone++;
+                        if (m.Stack.Count == 0) return false; // the intention is fulfilled
+                        continue;
+                    default:
+                        Fail(goal, arg, "frame " + f.Kind + " " + (f.Ware != Ware.None ? f.Ware.ToString() : CatId.Code(f.Design)) + " failed");
+                        return false;
+                }
+            }
+            return false;
+        }
+
+        private void Fail(HGoal goal, int arg, string why)
+        {
+            var m = _m;
+            FramesFailed++;
+            Finding("S2 " + goal + ": " + why);
+            m.MakeGaveUp[goal == HGoal.Make ? arg : -arg] = _p.Tick + MakeGiveUpTicks + m.P.Patience;
+            m.Stack.Clear();
+        }
+
+        private Ex Expand(ref HFrame f, int index, out HPlanStep step)
+        {
+            step = default;
+            f.Steps++;
+            switch (f.Kind)
+            {
+                case HFrameKind.Make: return ExpandMake(ref f, index, out step);
+                case HFrameKind.Obtain: return ExpandObtain(ref f, out step);
+                case HFrameKind.Build: return ExpandBuild(ref f, out step);
+                case HFrameKind.Upgrade: return ExpandUpgrade(ref f, out step);
+                case HFrameKind.Install: return ExpandInstall(ref f, out step);
+            }
+            return Ex.Failed;
+        }
+
+        private Ex Push(HFrame child) { _push = child; return Ex.Pushed; }
+
+        // ---- make: recipe -> station (or build it) -> lay out each input (or obtain it) -> work -> take the output ----
+        private Ex ExpandMake(ref HFrame f, int index, out HPlanStep step)
+        {
+            step = default;
+            var w = f.Ware;
+            if (Carried(w) > f.Count)
+            {
+                // made: a furnishing at the root goes on to be installed (its use); anything else is used by the other intentions
+                if (index == 0 && Means.Furnishing.ContainsKey((int)w)) { f = new HFrame { Kind = HFrameKind.Install, Ware = w, Since = f.Since }; return ExpandInstall(ref f, out step); }
+                return Ex.Done;
+            }
+            if (f.Recipe == null)
+            {
+                int bestCost = int.MaxValue;
+                foreach (var pr in Means.Producers(w))
+                {
+                    if (pr.Effect != EffectKind.RecipeWork) continue;
+                    int k = Known(TargetKind.Building, pr.Cat);
+                    int c = k >= 0 ? _g.Distance(_p.Node, _m.Memory[k].Node) : Knowledge.KnowsDesign(_b, pr.Cat) ? 1000 : int.MaxValue;
+                    if (c < bestCost) { bestCost = c; f.Recipe = pr.Recipe; f.Design = pr.Cat; }
+                }
+                if (f.Recipe == null) return Ex.Failed;
+            }
+            // the station: the one it used, else the nearest remembered one, else build one
+            int sm = f.Building != 0 ? _m.FindMem(TargetKind.Building, f.Building) : -1;
+            if (sm < 0)
+            {
+                f.ResetFed(); f.Worked = false;
+                int k = Known(TargetKind.Building, f.Design);
+                if (k < 0)
+                {
+                    if (!Knowledge.KnowsDesign(_b, f.Design)) return Ex.Failed;
+                    return Push(new HFrame { Kind = HFrameKind.Build, Design = f.Design });
+                }
+                f.Building = _m.Memory[k].Id; sm = k;
+            }
+            var dm = Means.Design(f.Design);
+            if (dm == null || dm.WorkInputRow == null || dm.RecipeRow == null) return Ex.Failed;
+            int dist = _g.Distance(_p.Node, _m.Memory[sm].Node);
+            if (f.Clear || f.Worked)
+            {
+                // take back what lies on the bench, or the output that waits
+                int room = Room(f.Worked ? w : f.Recipe != null && f.Recipe.Inputs.Count > 0 ? f.Recipe.Inputs[0].Ware : w);
+                if (room <= 0 && !FreeFor(w, out step)) return Ex.Failed;
+                if (room <= 0) return Ex.Step;
+                step = new HPlanStep { Kind = HStep.Take, TargetKind = TargetKind.Building, TargetId = f.Building, Node = _m.Memory[sm].Node, Mem = sm, Source = w,
+                    Count = f.Worked && f.Steps <= 40 ? room : 1, Cost = dist * 7 + 10, Why = f.Worked ? "take " + w : "clear the bench" };
+                return Ex.Step;
+            }
+            var r = f.Recipe;
+            for (int i = 0; i < r.Inputs.Count && i < 4; i++)
+            {
+                var q = r.Inputs[i];
+                int need = q.Count - f.Fed(i);
+                if (need <= 0) continue;
+                int have = Carried(q.Ware);
+                if (have > need)
+                {
+                    // exactly what the recipe takes is laid out (the inputs decide the product): set the surplus down first
+                    step = new HPlanStep { Kind = HStep.Drop, Source = q.Ware, Count = have - need, Cost = 2, Why = "set down surplus " + q.Ware };
+                    return Ex.Step;
+                }
+                if (have > 0)
+                {
+                    step = UseOf(sm, dm.WorkInputRow, q.Ware, dist * 7 + dm.WorkInputRow.Ticks, index, "lay out " + q.Ware + " for " + w);
+                    return Ex.Step;
+                }
+                return Push(new HFrame { Kind = HFrameKind.Obtain, Ware = q.Ware, Count = need });
+            }
+            step = UseOf(sm, dm.RecipeRow, Ware.None, dist * 7 + r.LabourTicks, index, "make " + w);
+            return Ex.Step;
+        }
+
+        // ---- obtain: carried -> a store of it -> forage or collect -> make it ----
+        private Ex ExpandObtain(ref HFrame f, out HPlanStep step)
+        {
+            step = default;
+            var w = f.Ware;
+            int have = Carried(w), room = Room(w);
+            if (have >= f.Count || have > 0 && room <= 0) return Ex.Done;
+            if (room <= 0)
+            {
+                if (FreeFor(w, out step)) return Ex.Step;
+                if (Trace != null) { var sb = new System.Text.StringBuilder(); for (int k = 0; k < ObsSchema.CarrySlots; k++) if (_carryCount[k] > 0) sb.Append(_carryWare[k]).Append('x').Append(_carryCount[k]).Append(' '); Trace(_p.Actor, "ROOM FAIL " + w + " carry " + sb + " load " + _load + " used " + _used); }
+                return Ex.Failed;
+            }
+            long tick = _p.Tick;
+            int bestCost = int.MaxValue; bool found = false;
+            var mem = _m.Memory;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                var x = mem[i];
+                if (x.Kind != TargetKind.Building || x.Empty) continue; // a store refused as full is exactly one to take from
+                var d = Means.Design((ushort)x.Class);
+                if (d == null || d.Collects != w || d.Storage <= 0) continue;
+                if (_m.TakeMiss.TryGetValue(x.Id * 64 + (int)w, out long miss) && miss > tick) continue;
+                int c = _g.Distance(_p.Node, x.Node) * 7 + 10;
+                if (c < bestCost)
+                {
+                    bestCost = c; found = true;
+                    step = new HPlanStep { Kind = HStep.Take, TargetKind = TargetKind.Building, TargetId = x.Id, Node = x.Node, Mem = i, Source = w,
+                        Count = Min(f.Count - have, room), Cost = c, Why = "take " + w + " from a store" };
+                }
+            }
+            // forage or collect it, or build the collection shelter its source needs (never a step that sets goods down: the stack may need them)
+            if (PlanWare(w, 1, out var s) && s.Kind != HStep.Drop && s.Effect != EffectKind.Deposit && s.Cost < bestCost) { step = s; found = true; }
+            if (found) return Ex.Step;
+            foreach (var pr in Means.Producers(w))
+                if (pr.Effect == EffectKind.RecipeWork && (Known(TargetKind.Building, pr.Cat) >= 0 || Knowledge.KnowsDesign(_b, pr.Cat)))
+                    return Push(new HFrame { Kind = HFrameKind.Make, Ware = w, Count = have });
+            // no known store or collectable source: go where its raw source was seen (its store stands near it), else look around, for a while
+            if (f.Steps < ObtainSearchSteps)
+            {
+                int cls = CatalogueMeans.ClassOfWare(w), src = -1, sd = int.MaxValue;
+                foreach (var x in mem) if (x.Kind == TargetKind.RawNode && x.Class == cls) { int dd = _g.Distance(_p.Node, x.Node); if (dd < sd) { sd = dd; src = x.Node; } }
+                if (src >= 0 && sd > 2) { step = new HPlanStep { Kind = HStep.Explore, Node = src, Design = 1, Cost = sd * 7, Why = "go to where " + w + " is found" }; return Ex.Step; }
+                step = new HPlanStep { Kind = HStep.Explore, Node = src, Cost = 400, Why = "look for " + w };
+                return Ex.Step;
+            }
+            {
+                int stores = 0, empty = 0, missed = 0;
+                foreach (var x in mem)
+                {
+                    if (x.Kind != TargetKind.Building) continue;
+                    var d = Means.Design((ushort)x.Class);
+                    if (d == null || d.Collects != w) continue;
+                    stores++; if (x.Empty) empty++;
+                    if (_m.TakeMiss.TryGetValue(x.Id * 64 + (int)w, out long mm) && mm > tick) missed++;
+                }
+                if (Trace != null) { var sb = new System.Text.StringBuilder(); foreach (var x in mem) if (x.Kind == TargetKind.Building || x.Kind == TargetKind.RawNode) sb.Append(x.Kind == TargetKind.Building ? "B" : "R").Append(x.Class).Append('@').Append(_g.Distance(_p.Node, x.Node)).Append(' '); Trace(_p.Actor, "OBTAIN FAIL " + w + " mem " + mem.Count + ": " + sb); }
+                Finding("S2 obtain " + w + " failed: stores known " + (stores > 3 ? "4+" : stores.ToString()) + ", seen empty " + (empty > 3 ? "4+" : empty.ToString()) + ", take missed " + (missed > 3 ? "4+" : missed.ToString()));
+            }
+            return Ex.Failed;
+        }
+
+        /// <summary>Room for <paramref name="w"/> without giving up anything the stack needs: a carried raw ware goes to a store, anything else is set down.</summary>
+        private bool FreeFor(Ware w, out HPlanStep step)
+        {
+            step = default;
+            for (int k = 0; k < ObsSchema.CarrySlots; k++)
+            {
+                var c = _carryWare[k];
+                if (c == Ware.None || c == w || _carryCount[k] <= 0 || StackNeeds(c)) continue;
+                bool tool = false; foreach (var tr in Means.ToolRows) if (tr.Tool == c) { tool = true; break; }
+                if (tool) continue;
+                if (Means.RawWares.Contains(c) && PlanDeposit(c, out step)) return true;
+                step = new HPlanStep { Kind = HStep.Drop, Source = c, Cost = 2, Why = "set down " + c + " to carry " + w };
+                return true;
+            }
+            // only a tool or a ware needed later is left in the hands: it goes into a store (it stays there for anyone, and can be
+            // taken again), else it is set down
+            for (int k = 0; k < ObsSchema.CarrySlots; k++)
+            {
+                var c = _carryWare[k];
+                if (c == Ware.None || c == w || _carryCount[k] <= 0) continue;
+                if (PlanDeposit(c, out step)) { step.Why = "store the " + c + " to carry " + w; return true; }
+                step = new HPlanStep { Kind = HStep.Drop, Source = c, Cost = 2, Why = "set down " + c + " to carry " + w };
+                return true;
+            }
+            return false;
+        }
+
+        // ---- build a design (a station): a begun site (contribute, labour, obtain a material) -> else place one in a settlement it knows ----
+        private Ex ExpandBuild(ref HFrame f, out HPlanStep step)
+        {
+            step = default;
+            var d = Means.Design(f.Design);
+            if (d == null || d.Levels.Count == 0) return Ex.Failed;
+            int b = Known(TargetKind.Building, f.Design);
+            if (b >= 0 && _g.Distance(_p.Node, _m.Memory[b].Node) <= 20) return Ex.Done;
+            int site = -1, sd = int.MaxValue;
+            var mem = _m.Memory;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                var x = mem[i];
+                if (x.Kind != TargetKind.Site || x.Class != f.Design) continue;
+                int dd = _g.Distance(_p.Node, x.Node);
+                if (dd < sd && dd <= 20) { sd = dd; site = i; }
+            }
+            if (site >= 0) { f.Placed = true; return WorkSite(ref f, d, d.Levels[0], site, sd, out step); }
+            int anchor = d.Rule == PlacementRule.InSettlement ? SettlementAnchor() : -1;
+            bool planned = PlanBuild(f.Design, anchor, 1, out step);
+            if (planned && step.Kind == HStep.Explore && d.Rule == PlacementRule.InSettlement)
+            {
+                // S2: a settlement site is searched for among the buildings it knows: walk the unvisited ground around them
+                int look = SettlementGround(anchor);
+                if (look >= 0) step = new HPlanStep { Kind = HStep.Explore, Node = look, Design = f.Design, Cost = 400, Why = "look for a site in the settlement" };
+            }
+            if (planned) { if (Trace != null) { int nb = 0, md = 99; foreach (var a in _m.Memory) if (a.Kind == TargetKind.Building) { nb++; foreach (var b2 in _m.Memory) if (b2.Kind == TargetKind.Building && b2.Id != a.Id) { int dd = _g.Distance(a.Node, b2.Node); if (dd < md) md = dd; } } step.Why += " anchor " + anchor + " mem " + _m.Memory.Count + " bld " + nb + " mind " + md; } return Ex.Step; }
+            return Ex.Failed;
+        }
+
+        /// <summary>One step on a site (new or upgrade): contribute a carried material still believed needed, labour, or obtain a material.</summary>
+        private Ex WorkSite(ref HFrame f, DesignMeans d, BuildingLevelDef lv, int site, int dist, out HPlanStep step)
+        {
+            step = default;
+            for (int i = 0; i < lv.Materials.Count && i < 30; i++)
+            {
+                var q = lv.Materials[i];
+                if ((f.Unneeded & (1 << i)) != 0 || Carried(q.Ware) <= 0) continue;
+                foreach (var r in d.ContributeRows)
+                    if (r.Source == SourceReq.Ware && r.SourceArg == (int)q.Ware) { step = UseOf(site, r, q.Ware, dist * 7 + r.Ticks, 1, "contribute " + q.Ware); return Ex.Step; }
+                f.Unneeded |= 1 << i; // no row takes it here
+            }
+            if (!f.LabourDone && d.LabourRow != null) { step = LabourStep(site, d, dist, 1); return Ex.Step; }
+            for (int i = 0; i < lv.Materials.Count && i < 30; i++)
+            {
+                var q = lv.Materials[i];
+                if ((f.Unneeded & (1 << i)) != 0) continue;
+                return Push(new HFrame { Kind = HFrameKind.Obtain, Ware = q.Ware, Count = q.Count });
+            }
+            // everything it believed missing is there, yet the site stands: someone else's progress is unknown, so look again
+            f.Unneeded = 0; f.LabourDone = false;
+            step = new HPlanStep { Kind = HStep.Wait, Why = "wait for the site" };
+            return Ex.Step;
+        }
+
+        // ---- upgrade a building to a level: place the upgrade site on it, then work it like any site ----
+        private Ex ExpandUpgrade(ref HFrame f, out HPlanStep step)
+        {
+            step = default;
+            var d = Means.Design(f.Design);
+            if (d == null || f.Level < 2 || f.Level > d.Levels.Count || d.UpgradeRow[f.Level] == null) return Ex.Failed;
+            int bm = _m.FindMem(TargetKind.Building, f.Building);
+            if (bm < 0) return Ex.Failed;
+            int node = _m.Memory[bm].Node;
+            int site = -1;
+            var mem = _m.Memory;
+            for (int i = 0; i < mem.Count; i++) if (mem[i].Kind == TargetKind.Site && mem[i].Class == f.Design && mem[i].Node == node) { site = i; break; }
+            int dist = _g.Distance(_p.Node, node);
+            if (site < 0)
+            {
+                if (f.Placed && dist <= 2)
+                {
+                    // the site it placed is gone while the building stands: the level is reached
+                    _m.LevelBelief[f.Building] = f.Level;
+                    return Ex.Done;
+                }
+                if (f.Placed) { step = new HPlanStep { Kind = HStep.Explore, Node = node, Design = f.Design, Cost = dist * 7, Why = "go to see the upgrade" }; return Ex.Step; }
+                step = UseOf(bm, d.UpgradeRow[f.Level], Ware.None, dist * 7 + d.UpgradeRow[f.Level].Ticks, 1, "begin L" + f.Level + " of " + CatId.Code(f.Design));
+                return Ex.Step;
+            }
+            f.Placed = true;
+            return WorkSite(ref f, d, d.Levels[f.Level - 1], site, dist, out step);
+        }
+
+        // ---- install a carried furnishing where a fixture slot is believed free ----
+        private Ex ExpandInstall(ref HFrame f, out HPlanStep step)
+        {
+            step = default;
+            if (Carried(f.Ware) <= 0) return Ex.Done;
+            int k = InstallTarget();
+            if (k < 0) return Ex.Failed;
+            var d = Means.Design((ushort)_m.Memory[k].Class);
+            step = UseOf(k, d.InstallRow, f.Ware, _g.Distance(_p.Node, _m.Memory[k].Node) * 7 + d.InstallRow.Ticks, 1, "install " + f.Ware);
+            return Ex.Step;
+        }
+
+        // ================================================================ judging the stack's last step (its own proprioception)
+
+        private void JudgeFrames(MotorStatus st, long tick)
+        {
+            var m = _m;
+            // the value of tools: an accepted empty-hand use of a row some tool would shorten
+            if (st == MotorStatus.Accepted && m.LastControl == Prim.Use && m.LastRow != null && m.LastRow.Effects.Count > 0 && m.LastRow.Source != SourceReq.Tool)
+            {
+                var tr = Means.ToolFor(m.LastRow.TargetKind, m.LastRow.TargetCat, m.LastRow.Effects[0].Kind);
+                if (tr != null) m.ToolableUses[(int)tr.Tool] = (m.ToolableUses.TryGetValue((int)tr.Tool, out int u) ? u : 0) + 1;
+            }
+            int fi = m.LastFrame;
+            m.LastFrame = -1;
+            if (fi < 0 || fi >= m.Stack.Count) return;
+            var f = m.Stack[fi];
+            var eff = m.LastRow != null && m.LastRow.Effects.Count > 0 ? m.LastRow.Effects[0].Kind : EffectKind.None;
+            Trace?.Invoke(_p.Actor, "t" + tick + " JUDGE frame " + fi + " " + f.Kind + " " + m.LastControl + " " + eff + " " + st + " src " + m.LastSource + "x" + m.LastSourceCount + " now " + (m.LastSource != Ware.None ? Carried(m.LastSource) : 0));
+            if (m.LastControl == Prim.Use)
+            {
+                switch (eff)
+                {
+                    case EffectKind.WorkInput:
+                        if (st == MotorStatus.Accepted && f.Recipe != null)
+                        { for (int i = 0; i < f.Recipe.Inputs.Count && i < 4; i++) if (f.Recipe.Inputs[i].Ware == m.LastSource) { f.AddFed(i, m.LastSourceCount); break; } }
+                        else if (st == MotorStatus.Full || st == MotorStatus.NoInteraction) f.Clear = true;
+                        else if (st == MotorStatus.Invalid) { f.Building = 0; f.ResetFed(); }
+                        break;
+                    case EffectKind.RecipeWork:
+                        if (st == MotorStatus.Accepted) f.Worked = true;
+                        else if (st == MotorStatus.NotEnough || st == MotorStatus.NoInteraction || st == MotorStatus.Full) { f.Clear = true; f.ResetFed(); }
+                        else if (st == MotorStatus.Busy) { int k = m.FindMem(TargetKind.Building, f.Building); if (k >= 0) { var x = m.Memory[k]; x.AvoidUntil = tick + 120; m.Memory[k] = x; } f.Building = 0; f.ResetFed(); }
+                        break;
+                    case EffectKind.Contribute:
+                        if (st == MotorStatus.Full || st == MotorStatus.NoInteraction)
+                        {
+                            var lv = LevelRowOf(f);
+                            if (lv != null) for (int i = 0; i < lv.Materials.Count && i < 30; i++) if (lv.Materials[i].Ware == m.LastSource) f.Unneeded |= 1 << i;
+                        }
+                        break;
+                    case EffectKind.Labour:
+                        if (st == MotorStatus.Full) f.LabourDone = true;
+                        break;
+                    case EffectKind.PlaceSite:
+                        if (f.Kind == HFrameKind.Upgrade)
+                        {
+                            if (st == MotorStatus.Accepted || st == MotorStatus.Occupied) f.Placed = true;
+                            else if (st == MotorStatus.BadSite) { if (LevelOf(f.Building) < f.Level) m.LevelBelief[f.Building] = f.Level; f.Level = 0; } // already at that level: re-planned next time
+                        }
+                        break;
+                    case EffectKind.Install:
+                        if (st == MotorStatus.Full || st == MotorStatus.NoInteraction || st == MotorStatus.Blocked) m.NoFixtureRoom[m.LastTargetId] = tick + 4000;
+                        break;
+                }
+            }
+            else if (m.LastControl == Prim.Take)
+            {
+                if (f.Kind == HFrameKind.Make)
+                {
+                    if (st == MotorStatus.Accepted || st == MotorStatus.NotEnough) { f.Clear = false; f.Worked = false; f.ResetFed(); }
+                    else if (st == MotorStatus.NoRoom) f.Steps += 20;
+                }
+                else if (f.Kind == HFrameKind.Obtain && (st != MotorStatus.Accepted || Carried(f.Ware) <= m.LastSourceCount))
+                    m.TakeMiss[m.LastTargetId * 64 + (int)f.Ware] = tick + 1500;
+            }
+            m.Stack[fi] = f;
+        }
+
+        private BuildingLevelDef LevelRowOf(in HFrame f)
+        {
+            var d = Means.Design(f.Design);
+            int lv = f.Kind == HFrameKind.Build ? 1 : f.Kind == HFrameKind.Upgrade ? f.Level : 0;
+            return d != null && lv >= 1 && lv <= d.Levels.Count ? d.Levels[lv - 1] : null;
+        }
+    }
+}

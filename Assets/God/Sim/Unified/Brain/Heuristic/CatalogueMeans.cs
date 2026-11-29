@@ -53,6 +53,23 @@ namespace God.Sim.Unified
         public InteractionDef DepositRow;
         /// <summary>The need reliefs of occupying the finished building.</summary>
         public readonly List<NeedMeans> Occupy = new List<NeedMeans>();
+        /// <summary>S2: the rows that lay out a recipe input, work a recipe, install a furnishing; the upgrade row per level (index = level).</summary>
+        public InteractionDef WorkInputRow, RecipeRow, InstallRow;
+        public readonly InteractionDef[] UpgradeRow = new InteractionDef[8];
+        public ReadOnlyArray<BuildingLevelDef> Levels;
+        public InteractionDef ToolLabourRow; public Ware LabourTool;
+        public bool Fixtures;
+    }
+
+    /// <summary>S2: a row a carried tool makes faster (same target and effect as the empty-hand row).</summary>
+    public sealed class ToolRow
+    {
+        public TargetKind Kind;
+        public ushort Cat;
+        public EffectKind Effect;
+        public Ware Tool;
+        public int Permille;
+        public InteractionDef Row;
     }
 
     /// <summary>
@@ -75,6 +92,14 @@ namespace God.Sim.Unified
         public readonly List<Ware> ForageFoods = new List<Ware>();
         /// <summary>The fresh-water catalogue object (the row set USE on any water point resolves to).</summary>
         public readonly ushort WaterCat;
+        /// <summary>S2: every ware eaten for nutrition (forage and manufactured food), in catalogue order.</summary>
+        public readonly List<Ware> Foods = new List<Ware>();
+        /// <summary>S2: furnishings (a Fixture Occupy row with need reliefs): ware -> its reliefs.</summary>
+        public readonly Dictionary<int, List<NeedMeans>> Furnishing = new Dictionary<int, List<NeedMeans>>();
+        /// <summary>S2: rows a carried tool shortens, and per tool ware its multiplier rows.</summary>
+        public readonly List<ToolRow> ToolRows = new List<ToolRow>();
+        /// <summary>S2: wares some recipe produces (catalogue order).</summary>
+        public readonly List<Ware> Made = new List<Ware>();
 
         public CatalogueMeans()
         {
@@ -84,6 +109,18 @@ namespace God.Sim.Unified
             {
                 if (o.Ware == Ware.Water) WaterCat = o.CatId;
                 foreach (var r in o.Interactions) AddRow(r, o.CatId, o);
+                foreach (var r in o.Interactions)
+                {
+                    if (r.Source == SourceReq.Tool) AddToolRow(r, o.CatId);
+                    if (r.Effects.Count > 0 && r.Effects[0].Kind == EffectKind.Eat && o.Nutrition > 0 && !Foods.Contains(o.Ware)) Foods.Add(o.Ware);
+                    if (r.TargetKind == TargetKind.Fixture && r.Effects.Count > 0 && r.Effects[0].Kind == EffectKind.Occupy)
+                    {
+                        var l = new List<NeedMeans>();
+                        foreach (var e in r.Effects)
+                            if (e.Kind == EffectKind.NeedRelief && e.A >= 0 && e.A < NeedChannels.Count) l.Add(new NeedMeans { Channel = (NeedChannel)e.A, Amount = e.B, Periodic = true, Kind = TargetKind.Fixture, Cat = o.CatId, Row = r });
+                        if (l.Count > 0) Furnishing[(int)o.Ware] = l;
+                    }
+                }
             }
             foreach (var b in Catalogue.Buildings)
             {
@@ -108,7 +145,25 @@ namespace God.Sim.Unified
                                 d.Occupy.Add(new NeedMeans { Channel = (NeedChannel)e.A, Amount = e.B, Periodic = true, Kind = TargetKind.Building, Cat = b.CatId, Row = r });
                 }
                 foreach (var rc in b.Recipes)
-                    foreach (var w in rc.Outputs) Add(new WareMeans { Ware = w.Ware, Units = w.Count, Effect = EffectKind.RecipeWork, Kind = TargetKind.Building, Cat = b.CatId, Recipe = rc });
+                    foreach (var w in rc.Outputs)
+                    {
+                        Add(new WareMeans { Ware = w.Ware, Units = w.Count, Effect = EffectKind.RecipeWork, Kind = TargetKind.Building, Cat = b.CatId, Recipe = rc });
+                        if (!Made.Contains(w.Ware)) Made.Add(w.Ware);
+                    }
+                d.Levels = b.Levels;
+                d.Fixtures = (b.Capabilities & Capabilities.Fixtures) != 0;
+                foreach (var r in b.Interactions)
+                {
+                    if (r.Effects.Count == 0) continue;
+                    var e0 = r.Effects[0];
+                    if (r.TargetKind == TargetKind.Building && e0.Kind == EffectKind.WorkInput && d.WorkInputRow == null) d.WorkInputRow = r;
+                    else if (r.TargetKind == TargetKind.Building && e0.Kind == EffectKind.RecipeWork && r.Source == SourceReq.EmptyHand && d.RecipeRow == null) d.RecipeRow = r;
+                    else if (r.TargetKind == TargetKind.Building && e0.Kind == EffectKind.Install && e0.A == 0 && d.InstallRow == null) d.InstallRow = r;
+                    else if (r.TargetKind == TargetKind.Building && e0.Kind == EffectKind.PlaceSite && e0.B >= 2 && e0.B < d.UpgradeRow.Length) d.UpgradeRow[e0.B] = r;
+                    if (r.Source == SourceReq.Tool) AddToolRow(r, b.CatId);
+                    if (r.Source == SourceReq.Tool && r.TargetKind == TargetKind.Site && e0.Kind == EffectKind.Labour && d.ToolLabourRow == null)
+                    { d.ToolLabourRow = r; var to = Catalogue.Object((ushort)r.SourceArg); d.LabourTool = to != null ? to.Ware : Ware.None; }
+                }
                 Designs.Add(d);
             }
         }
@@ -147,6 +202,25 @@ namespace God.Sim.Unified
                     if (!RawWares.Contains((Ware)e0.A)) RawWares.Add((Ware)e0.A);
                     break;
             }
+        }
+
+        private void AddToolRow(InteractionDef r, ushort owner)
+        {
+            if (r.Effects.Count == 0) return;
+            var tool = Catalogue.Object((ushort)r.SourceArg);
+            if (tool == null) return;
+            var k = r.Effects[0].Kind;
+            int pm = 1000;
+            foreach (var m in tool.ToolMultiplier) if (m.Effect == k) { pm = m.Permille; break; }
+            if (pm >= 1000) return; // a strike or other use, not a speed-up
+            ToolRows.Add(new ToolRow { Kind = r.TargetKind, Cat = r.TargetCat != 0 ? r.TargetCat : owner, Effect = k, Tool = tool.Ware, Permille = pm, Row = r });
+        }
+
+        /// <summary>S2: the tool row for an empty-hand row's target and effect (null when no tool shortens it).</summary>
+        public ToolRow ToolFor(TargetKind kind, ushort cat, EffectKind effect)
+        {
+            foreach (var t in ToolRows) if (t.Kind == kind && t.Cat == cat && t.Effect == effect) return t;
+            return null;
         }
 
         private void Add(WareMeans m)

@@ -50,13 +50,15 @@ namespace God.Sim.Unified
         public TargetKind Kind;
         public int Id, Node, Class;
         public long Seen;
+        /// <summary>S2: a store last seen from within reach held goods (the percept's StoreHolds bit; true until seen empty).</summary>
+        public bool Empty;
         /// <summary>Until this tick the person avoids it (a refusal it met: full, blocked, gone, out of stock ...).</summary>
         public long AvoidUntil;
         public byte LastRefusal;
     }
 
     /// <summary>The intention kinds a person can hold (chosen by utility; never a role).</summary>
-    public enum HGoal : byte { None = 0, Relieve = 1, StockFood = 2, Build = 3, Collect = 4, Explore = 5, Rest = 6, Strike = 7, TakeStore = 8, TakeCarry = 9, Retreat = 10 }
+    public enum HGoal : byte { None = 0, Relieve = 1, StockFood = 2, Build = 3, Collect = 4, Explore = 5, Rest = 6, Strike = 7, TakeStore = 8, TakeCarry = 9, Retreat = 10, Make = 11, Upgrade = 12 }
 
     /// <summary>The step kinds the backward planner ends in (each executed through the 12 primitive controls only).</summary>
     public enum HStep : byte { None = 0, UseEntity = 1, UseSelf = 2, Place = 3, Sleep = 4, Explore = 5, Wait = 6, Drop = 7, Take = 8, Retreat = 9 }
@@ -72,11 +74,42 @@ namespace God.Sim.Unified
         public InteractionDef Row;
         /// <summary>The carried ware used as the source (None = empty hand).</summary>
         public God.Sim.Ware Source;
+        /// <summary>S2: units for a TAKE or DROP (0 = the whole lot).</summary>
+        public int Count;
         public ushort Design;
         public EffectKind Effect;
         /// <summary>Estimated ticks (travel + work) and the chain depth that produced it.</summary>
         public int Cost, Depth;
         public string Why;
+    }
+
+    /// <summary>S2: the subgoal kinds of the goal stack.</summary>
+    public enum HFrameKind : byte { None = 0, Make = 1, Obtain = 2, Build = 3, Upgrade = 4, Install = 5 }
+
+    /// <summary>
+    /// S2 (D16.5): one persistent subgoal: make a ware by a recipe at a station, obtain a ware, build a design, upgrade a building to
+    /// a level, install a furnishing. The frame keeps what the person did for it (inputs laid out, labour found complete, materials
+    /// found not needed), so the intention survives interruptions and is re-planned from its own memory, never from the world.
+    /// </summary>
+    public struct HFrame
+    {
+        public HFrameKind Kind;
+        public God.Sim.Ware Ware;
+        public int Count;
+        public ushort Design;
+        public RecipeDef Recipe;
+        /// <summary>The station or the building to upgrade (entity id), 0 none yet; the level an upgrade makes.</summary>
+        public int Building, Level;
+        /// <summary>Make: units laid out per recipe input (index 0-3); Build/Upgrade: material indexes found not needed (bits).</summary>
+        public int Fed0, Fed1, Fed2, Fed3, Unneeded;
+        /// <summary>Make: the recipe ran (its output waits); Build/Upgrade: labour found complete; the site was placed; clear the station first.</summary>
+        public bool Worked, LabourDone, Placed, Clear;
+        public long Since;
+        public int Steps;
+
+        public int Fed(int i) => i == 0 ? Fed0 : i == 1 ? Fed1 : i == 2 ? Fed2 : Fed3;
+        public void AddFed(int i, int n) { if (i == 0) Fed0 += n; else if (i == 1) Fed1 += n; else if (i == 2) Fed2 += n; else Fed3 += n; }
+        public void ResetFed() { Fed0 = Fed1 = Fed2 = Fed3 = 0; }
     }
 
     /// <summary>
@@ -88,7 +121,7 @@ namespace God.Sim.Unified
     /// </summary>
     public sealed class HeuristicMind
     {
-        public const int MemoryCap = 128;
+        public const int MemoryCap = 192; // S2: 128 -> 192 (a growing economic web: stores, stations, sites)
         public int Id;
         public HeuristicPersonality P;
         public readonly List<HMemory> Memory = new List<HMemory>();
@@ -123,7 +156,22 @@ namespace God.Sim.Unified
         public readonly HashSet<int> BadPlacement = new HashSet<int>();
         /// <summary>The raw wares this person ever collected (novelty for curiosity) and counts by intention (activity variation).</summary>
         public readonly int[] CollectedOf = new int[64];
-        public readonly int[] GoalDecisions = new int[12];
+        public readonly int[] GoalDecisions = new int[16];
+        // ---- S2 (D16.5): persistent subgoals: a goal stack that survives decisions and interruptions ----
+        public readonly List<HFrame> Stack = new List<HFrame>();
+        /// <summary>The goal (kind, arg) the stack serves; it is kept while other intentions interrupt it.</summary>
+        public HGoal StackGoal; public int StackArg;
+        /// <summary>The stack frame whose step was submitted last (-1 none), the ware used as its source, and that ware's count then.</summary>
+        public int LastFrame = -1; public God.Sim.Ware LastSource; public int LastSourceCount;
+        public InteractionDef LastRow;
+        /// <summary>Accepted uses of rows a tool would shorten, by the tool's ware (the value of making that tool).</summary>
+        public readonly Dictionary<int, int> ToolableUses = new Dictionary<int, int>();
+        /// <summary>What it believes of buildings: their level (from upgrades it saw placed), and until when one has no fixture room.</summary>
+        public readonly Dictionary<int, int> LevelBelief = new Dictionary<int, int>();
+        public readonly Dictionary<int, long> NoFixtureRoom = new Dictionary<int, long>();
+        /// <summary>Per ware: until when making it is given up (a plan failed); per store id * 64 + ware: until when a take there did not give the ware.</summary>
+        public readonly Dictionary<int, long> MakeGaveUp = new Dictionary<int, long>();
+        public readonly Dictionary<int, long> TakeMiss = new Dictionary<int, long>();
         /// <summary>P5: grudges (person id -> weight 0..1000) from blows this body felt, fading with forgiveness; hostility to outsiders (non-kin) in general.</summary>
         public readonly Dictionary<int, int> Grudge = new Dictionary<int, int>();
         public int OutsiderHostility;
