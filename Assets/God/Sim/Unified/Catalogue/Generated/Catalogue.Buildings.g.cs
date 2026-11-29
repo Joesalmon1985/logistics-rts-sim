@@ -43,7 +43,7 @@ namespace God.Sim.Unified
                 new BuildingDef(2002,
                     new BuildingLevelDef[]
                     {
-                        new BuildingLevelDef(600, new WareQty[] {  }, 10, 4, 0, Ware.Fish, 2),
+                        new BuildingLevelDef(600, new WareQty[] {  }, 10, 4, 1, Ware.Fish, 2),
                         new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 4), new WareQty(Ware.Plank, 6) }, 30, 4, 2, Ware.Fish, 2),
                         new BuildingLevelDef(600, new WareQty[] { new WareQty(Ware.Log, 20), new WareQty(Ware.Stone, 10) }, 60, 6, 4, Ware.Fish, 2),
                     },
@@ -84,7 +84,7 @@ namespace God.Sim.Unified
                 new BuildingDef(2005,
                     new BuildingLevelDef[]
                     {
-                        new BuildingLevelDef(600, new WareQty[] {  }, 10, 4, 0, Ware.Log, 2),
+                        new BuildingLevelDef(600, new WareQty[] {  }, 10, 4, 1, Ware.Log, 2),
                         new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 4), new WareQty(Ware.Plank, 6) }, 30, 4, 2, Ware.Log, 2),
                         new BuildingLevelDef(600, new WareQty[] { new WareQty(Ware.Log, 20), new WareQty(Ware.Stone, 10) }, 60, 6, 4, Ware.Log, 2),
                     },
@@ -125,7 +125,7 @@ namespace God.Sim.Unified
                 new BuildingDef(2006,
                     new BuildingLevelDef[]
                     {
-                        new BuildingLevelDef(600, new WareQty[] {  }, 10, 4, 0, Ware.Stone, 2),
+                        new BuildingLevelDef(600, new WareQty[] {  }, 10, 4, 1, Ware.Stone, 2),
                         new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 4), new WareQty(Ware.Plank, 6) }, 30, 4, 2, Ware.Stone, 2),
                         new BuildingLevelDef(600, new WareQty[] { new WareQty(Ware.Log, 20), new WareQty(Ware.Stone, 10) }, 60, 6, 4, Ware.Stone, 2),
                     },
@@ -188,7 +188,7 @@ namespace God.Sim.Unified
                 new BuildingDef(2051,
                     new BuildingLevelDef[]
                     {
-                        new BuildingLevelDef(600, new WareQty[] {  }, 10, 4, 0, Ware.Clay, 2),
+                        new BuildingLevelDef(600, new WareQty[] {  }, 10, 4, 1, Ware.Clay, 2),
                         new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 4), new WareQty(Ware.Plank, 6) }, 30, 4, 2, Ware.Clay, 2),
                         new BuildingLevelDef(600, new WareQty[] { new WareQty(Ware.Log, 20), new WareQty(Ware.Stone, 10) }, 60, 6, 4, Ware.Clay, 2),
                     },
@@ -229,7 +229,7 @@ namespace God.Sim.Unified
                 new BuildingDef(2052,
                     new BuildingLevelDef[]
                     {
-                        new BuildingLevelDef(600, new WareQty[] {  }, 10, 4, 0, Ware.Sheep, 2),
+                        new BuildingLevelDef(600, new WareQty[] {  }, 10, 4, 1, Ware.Sheep, 2),
                         new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 4), new WareQty(Ware.Plank, 6) }, 30, 4, 2, Ware.Sheep, 2),
                         new BuildingLevelDef(600, new WareQty[] { new WareQty(Ware.Log, 20), new WareQty(Ware.Stone, 10) }, 60, 6, 4, Ware.Sheep, 2),
                     },
@@ -270,7 +270,7 @@ namespace God.Sim.Unified
                 new BuildingDef(2053,
                     new BuildingLevelDef[]
                     {
-                        new BuildingLevelDef(600, new WareQty[] {  }, 10, 4, 0, Ware.Hay, 2),
+                        new BuildingLevelDef(600, new WareQty[] {  }, 10, 4, 1, Ware.Hay, 2),
                         new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 4), new WareQty(Ware.Plank, 6) }, 30, 4, 2, Ware.Hay, 2),
                         new BuildingLevelDef(600, new WareQty[] { new WareQty(Ware.Log, 20), new WareQty(Ware.Stone, 10) }, 60, 6, 4, Ware.Hay, 2),
                     },

@@ -5257,7 +5257,7 @@
             "materials": [],
             "storage": 10,
             "sleepSpots": 4,
-            "fixtureSlots": 0,
+            "fixtureSlots": 1,
             "collectWare": "Fish",
             "collectRadius": 2
           },
@@ -5588,7 +5588,7 @@
             "materials": [],
             "storage": 10,
             "sleepSpots": 4,
-            "fixtureSlots": 0,
+            "fixtureSlots": 1,
             "collectWare": "Log",
             "collectRadius": 2
           },
@@ -5875,7 +5875,7 @@
             "materials": [],
             "storage": 10,
             "sleepSpots": 4,
-            "fixtureSlots": 0,
+            "fixtureSlots": 1,
             "collectWare": "Stone",
             "collectRadius": 2
           },
@@ -7248,7 +7248,7 @@
             "materials": [],
             "storage": 10,
             "sleepSpots": 4,
-            "fixtureSlots": 0,
+            "fixtureSlots": 1,
             "collectWare": "Clay",
             "collectRadius": 2
           },
@@ -7535,7 +7535,7 @@
             "materials": [],
             "storage": 10,
             "sleepSpots": 4,
-            "fixtureSlots": 0,
+            "fixtureSlots": 1,
             "collectWare": "Sheep",
             "collectRadius": 2
           },
@@ -7822,7 +7822,7 @@
             "materials": [],
             "storage": 10,
             "sleepSpots": 4,
-            "fixtureSlots": 0,
+            "fixtureSlots": 1,
             "collectWare": "Hay",
             "collectRadius": 2
           },

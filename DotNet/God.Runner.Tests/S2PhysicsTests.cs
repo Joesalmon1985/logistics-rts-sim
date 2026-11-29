@@ -210,7 +210,7 @@ namespace God.Runner.Tests
             var f = ShelterWorld(out var sh, out var a);
             Assert.AreEqual(1, sh.Level);
             Assert.AreEqual(10, Buildings.Capacity(f.S, sh));
-            Assert.AreEqual(0, Fixtures.Slots(f.S, sh));
+            Assert.AreEqual(1, Fixtures.Slots(f.S, sh)); // S2b / R95 (c): L1 shelters have 1 fixture slot
             Assert.AreEqual(MotorStatus.Accepted, Use(f, a, B(sh), 0, 2));
             var site = T(TargetKind.Site, f.U.Sites.Single().Id);
             for (int i = 0; i < 4; i++) Assert.AreEqual(MotorStatus.Accepted, Use(f, a, site, Give(f, a, Ware.Log, 1)), "log " + i);
