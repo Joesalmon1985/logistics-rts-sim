@@ -9,11 +9,15 @@ namespace God.Sim.Unified
         public long StruckTick;
         /// <summary>Blows this body has landed and taken (statistics; hashed with the rest when any is non-zero).</summary>
         public int StrikesDealt, StrikesTaken;
+        /// <summary>S5: the person this body struck last and when (a visible act: others in view see who struck whom); the person who
+        /// last took from this body's carry while it could not hold on (asleep, downed), and when (the body finds the loss and who was at it).</summary>
+        public int StrikeTarget, GrabbedBy;
+        public long StrikeTick, GrabbedTick;
 
         partial void AddToUN8(ref StateHasher h)
         {
-            if (StruckBy == 0 && StruckTick == 0 && StrikesDealt == 0 && StrikesTaken == 0) return;
-            h.Add(StruckBy); h.Add(StruckTick); h.Add(StrikesDealt); h.Add(StrikesTaken);
+            if (StruckBy != 0 || StruckTick != 0 || StrikesDealt != 0 || StrikesTaken != 0) { h.Add(StruckBy); h.Add(StruckTick); h.Add(StrikesDealt); h.Add(StrikesTaken); }
+            if (StrikeTarget != 0 || GrabbedBy != 0) { h.Add(0x55); h.Add(StrikeTarget); h.Add(StrikeTick); h.Add(GrabbedBy); h.Add(GrabbedTick); }
         }
     }
 }

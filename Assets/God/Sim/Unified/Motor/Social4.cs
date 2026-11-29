@@ -46,7 +46,7 @@ namespace God.Sim.Unified
                 return;
             }
             if (c.Corr == 0 || t.HoldOutTicks <= 0 || c.R1.Kind != ReferentKind.Lot) return;
-            if (c.Gesture != (byte)GestureAct.Offer && c.Gesture != (byte)GestureAct.Accept && c.Gesture != (byte)GestureAct.Promise) return;
+            if (c.Gesture != (byte)GestureAct.Offer && c.Gesture != (byte)GestureAct.Accept && c.Gesture != (byte)GestureAct.Promise && c.Gesture != (byte)GestureAct.Surrender) return; // S5: a yield holds the lot out too
             if (Motor.CarrySlotOf(npc, c.R1.Id) < 0) return;
             var list = w.HoldOuts;
             for (int i = list.Count - 1; i >= 0; i--)

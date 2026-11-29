@@ -81,7 +81,7 @@ namespace God.Sim.Unified
             Divinity.DivinityHooks.Damage(s, ev, t, ref dmg, DamageCause.Violence, actor.Id, 0, ref handled);
             var ua = s.Unification.PersonOf(actor.Id);
             var ut = s.Unification.PersonOf(t.Id);
-            if (ua != null) ua.StrikesDealt++;
+            if (ua != null) { ua.StrikesDealt++; ua.StrikeTarget = t.Id; ua.StrikeTick = s.Tick; } // S5: a visible act
             if (ut != null) { ut.StruckBy = actor.Id; ut.StruckTick = s.Tick; ut.StrikesTaken++; }
             if (!handled && dmg > 0 && Bodies.IsPerson(t))
             {

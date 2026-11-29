@@ -39,6 +39,12 @@ namespace God.Sim.Unified
         public int[] EntityLook;
         /// <summary>S3: visible facts of a person: its stage (1 adult, 2 child, 3 elder), female, an infant (helpless), crying (an infant's hunger or cold), and the observer's own kin belief (kin, its child).</summary>
         public static class Look { public const int StageMask = 3, Female = 4, Infant = 8, Crying = 16, Kin = 32, MyChild = 64; }
+        /// <summary>S5: whom a perceived person was seen to strike lately (a visible act: the struck person's id, 0 none), and how fresh a
+        /// take from this body's own carry by that person is (1000 fading to 0; the body found its loss and who was at it). Struct only:
+        /// Obs v1 is unchanged.</summary>
+        public int[] EntityStruck, EntityTookMine;
+        /// <summary>S5 Part A: the building a perceived person lies or sits in (its occupancy is visible: it went in, it lies there), 0 none. Struct only.</summary>
+        public int[] EntityIn;
         /// <summary>The carried lot in each carry slot of the vector (0 = empty).</summary>
         public int[] CarryLot;
         /// <summary>The body's node and facing when encoded; the sight radius used.</summary>
@@ -62,6 +68,7 @@ namespace God.Sim.Unified
             if (CarryLot == null) CarryLot = new int[ObsSchema.CarrySlots];
             if (EntityShows == null) EntityShows = new Ware[ObsSchema.Entities * StoreShows];
             if (EntityLook == null) EntityLook = new int[ObsSchema.Entities];
+            if (EntityStruck == null) { EntityStruck = new int[ObsSchema.Entities]; EntityTookMine = new int[ObsSchema.Entities]; EntityIn = new int[ObsSchema.Entities]; } // S5
             if (Heard == null) Heard = new HeardMsg[HeardCap]; // S4
             if (_hits == null) _hits = new SpatialHit[ObsSchema.Entities + 1];
         }
@@ -274,6 +281,7 @@ namespace God.Sim.Unified
                 p.EntityKind[e] = hit.Kind; p.EntityId[e] = hit.Id; p.EntityNode[e] = hit.Node;
                 for (int k = 0; k < StoreShows; k++) p.EntityShows[e * StoreShows + k] = Ware.None;
                 p.EntityLook[e] = 0;
+                p.EntityStruck[e] = 0; p.EntityTookMine[e] = 0; p.EntityIn[e] = 0;
                 int o = OEntities + e * ObsSchema.EntityFields;
                 int rel = SectorOf(g, npc.Node, hit.Node);
                 v[o + 1] = (short)(rel == 6 ? 6 : (rel - u.Facing + 6) % 6);
@@ -291,6 +299,7 @@ namespace God.Sim.Unified
                             if (other.Action.Asleep) bits |= Bits.Asleep;
                             p.EntityLook[e] = LookOf(s, npc, other);
                             if (ou != null && ou.Busy) bits |= Bits.Busy;
+                            if (ou != null) p.EntityIn[e] = ou.Occupying; // S5: where it lies (visible)
                             if (other.Carry != null) foreach (var l in other.Carry) if (!l.Empty) { bits |= Bits.Carrying; break; }
                             // S4: what a person near visibly carries (struct only: EntityShows, as a store's wares; Obs v1 is unchanged)
                             if (other.Carry != null && hit.Distance <= 2) { int k = 0; foreach (var l in other.Carry) if (!l.Empty && k < StoreShows) p.EntityShows[e * StoreShows + k++] = l.Ware; }
@@ -306,6 +315,9 @@ namespace God.Sim.Unified
                                     long age = s.Tick - u.StruckTick;
                                     if (age < t8.StruckMemoryTicks) v[o + 7] = (short)(1000 - age * 1000 / t8.StruckMemoryTicks);
                                 }
+                                // S5: a blow seen (whom this person struck lately), and a take from my carry while I could not hold on
+                                if (ou != null && ou.StrikeTarget != 0 && s.Tick - ou.StrikeTick <= t8.SeenStrikeTicks) p.EntityStruck[e] = ou.StrikeTarget;
+                                if (u.GrabbedBy == hit.Id && s.Tick - u.GrabbedTick < t8.StruckMemoryTicks) p.EntityTookMine[e] = (int)(1000 - (s.Tick - u.GrabbedTick) * 1000 / t8.StruckMemoryTicks);
                             }
                         }
                         for (int m = 0; m < BrainState.PeopleSlots; m++) if (u.Brain.People[m].Npc == hit.Id) { v[o + 6] = u.Brain.People[m].Trust; break; }

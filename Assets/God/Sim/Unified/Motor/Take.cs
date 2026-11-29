@@ -47,6 +47,7 @@ namespace God.Sim.Unified
                 var h = s.Unification.PersonOf(t.Holder);
                 if (h != null && h.Equipped == t.Lot && Motor.CarrySlotOf(s.Population.Find(t.Holder), t.Lot) < 0) h.Equipped = 0;
                 if (t.Why == MoveReason.Grab) UnifiedHooks.OnGrabbed(s, ev, npc.Id, t.Holder, r.IntoLot, t.Count, origin);
+                if (t.Why == MoveReason.Grab && h != null) { h.GrabbedBy = npc.Id; h.GrabbedTick = s.Tick; } // S5: the body finds its loss (and who was at it)
             }
             s.Unification.Index.MarkDirty();
             return Start(s, u, Prim.Take, s.Tuning.Unification.UN2.TakeTicks, c.Target, origin, true);

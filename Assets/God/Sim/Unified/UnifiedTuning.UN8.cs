@@ -14,5 +14,7 @@ namespace God.Sim.Unified
         public int StruckMemoryTicks = 2400;
         /// <summary>1: a perceived person of the perceiver's own faction carries kin 1 in the entity slot (tribe recognition by sight).</summary>
         public int PerceiveKin = 1;
+        /// <summary>S5: how long (ticks) others in view see whom a person struck (the act is visible while it is fresh).</summary>
+        public int SeenStrikeTicks = 90;
     }
 }
