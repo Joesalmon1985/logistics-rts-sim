@@ -34,6 +34,8 @@ namespace God.Catalogue
         static InteractionData Collect(string cat, string ware, int ticks, string building) => I("collect", "RawNode", cat, 1, "EmptyHand", null, 1, ticks, E("CollectRaw", ware, 1, building));
         static InteractionData Forage(string cat, string ware, int ticks) => I("forage", "ForagePlace", cat, 1, "EmptyHand", null, 1, ticks, E("Forage", ware, 1));
         static InteractionData Eat(string ware) => I("eat", "Self", null, 1, "Ware", ware, 0, 20, E("Eat", "Hunger"));
+        // S3 (lead default, owner decision): a food used on another person within reach feeds that person (an infant cannot feed itself)
+        static InteractionData Feed(string ware) => I("feed", "Npc", null, 1, "Ware", ware, 1, 20, E("Eat", "Hunger"));
         static InteractionData Uninstall(string cat) => I("uninstall", "Fixture", cat, 2, "EmptyHand", null, 1, 15, E("Install", 1));
 
         static ObjectDefData Seat(string cat, string ware, int weight, int spots, int energy, int comfort)
@@ -63,14 +65,14 @@ namespace God.Catalogue
                 I("drink", "WaterPoint", "OBJ-039", 1, "EmptyHand", null, 1, 20, E("DrinkWash", 0, 400)),
                 I("wash", "WaterPoint", "OBJ-039", 2, "EmptyHand", null, 1, 20, E("DrinkWash", 1, 400)));
             // the seven forages: infinite, time-limited, edible raw; offers are gestures (C)
-            d["OBJ-044"] = O("Mushroom", 1, 120, "forage", Forage("OBJ-044", "Mushroom", 30), Eat("Mushroom"));
-            d["OBJ-045"] = O("Roots", 1, 200, "forage", Forage("OBJ-045", "Roots", 45), Eat("Roots"));
-            d["OBJ-046"] = O("WildEgg", 1, 180, "forage", Forage("OBJ-046", "WildEgg", 40), Eat("WildEgg"));
-            d["OBJ-047"] = O("Rabbit", 2, 350, "forage", Forage("OBJ-047", "Rabbit", 90), Eat("Rabbit"));
-            d["OBJ-048"] = O("WildVeg", 1, 160, "forage", Forage("OBJ-048", "WildVeg", 30), Eat("WildVeg"));
-            d["OBJ-049"] = O("CactusFruit", 1, 100, "forage", Forage("OBJ-049", "CactusFruit", 40), Eat("CactusFruit"));
-            d["OBJ-050"] = O("Seaweed", 1, 90, "forage", Forage("OBJ-050", "Seaweed", 35), Eat("Seaweed"));
-            d["OBJ-054"] = O("CookedFish", 1, 400, "food", Eat("CookedFish"));
+            d["OBJ-044"] = O("Mushroom", 1, 120, "forage", Forage("OBJ-044", "Mushroom", 30), Eat("Mushroom"), Feed("Mushroom"));
+            d["OBJ-045"] = O("Roots", 1, 200, "forage", Forage("OBJ-045", "Roots", 45), Eat("Roots"), Feed("Roots"));
+            d["OBJ-046"] = O("WildEgg", 1, 180, "forage", Forage("OBJ-046", "WildEgg", 40), Eat("WildEgg"), Feed("WildEgg"));
+            d["OBJ-047"] = O("Rabbit", 2, 350, "forage", Forage("OBJ-047", "Rabbit", 90), Eat("Rabbit"), Feed("Rabbit"));
+            d["OBJ-048"] = O("WildVeg", 1, 160, "forage", Forage("OBJ-048", "WildVeg", 30), Eat("WildVeg"), Feed("WildVeg"));
+            d["OBJ-049"] = O("CactusFruit", 1, 100, "forage", Forage("OBJ-049", "CactusFruit", 40), Eat("CactusFruit"), Feed("CactusFruit"));
+            d["OBJ-050"] = O("Seaweed", 1, 90, "forage", Forage("OBJ-050", "Seaweed", 35), Eat("Seaweed"), Feed("Seaweed"));
+            d["OBJ-054"] = O("CookedFish", 1, 400, "food", Eat("CookedFish"), Feed("CookedFish"));
             // herbs: forage-like source (G5); a remedy used on a reachable person or on self; no flag, the person may walk away (D)
             d["OBJ-075"] = O("Herbs", 1, 0, "remedy", Forage("OBJ-075", "Herbs", 30),
                 I("treat", "Npc", null, 3, "Ware", "Herbs", 1, 60, E("Treat", "Pain", 500, 1)),

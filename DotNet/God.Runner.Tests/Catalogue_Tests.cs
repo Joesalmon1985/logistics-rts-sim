@@ -317,7 +317,7 @@ namespace God.Runner.Tests
                 if (row.Source == SourceReq.Tool) { var tool = Cat.Object((ushort)row.SourceArg); Assert.IsNotNull(tool, who); Assert.IsTrue(tool.ToolMultiplier.Count > 0 || tool.StrikeAttack > 0, who); }
                 if (row.TargetCat != 0) Assert.IsTrue(CatId.IsObject(row.TargetCat) || CatId.IsBuilding(row.TargetCat), who);
             }
-            Assert.AreEqual(139, rows); // S2: +2 bedding fixture rows, +6 contribute-plank rows
+            Assert.AreEqual(147, rows); // S2: +2 bedding fixture rows, +6 contribute-plank rows; S3: +8 feed rows (a food used on another person)
             // slots are distinct per (target, source) in the generated tables too
             foreach (var g in all.GroupBy(x => (x.row.TargetKind, x.row.TargetCat)))
             {

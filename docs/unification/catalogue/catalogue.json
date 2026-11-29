@@ -1924,6 +1924,21 @@
                 "a": "Hunger"
               }
             ]
+          },
+          {
+            "name": "feed",
+            "target": "Npc",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Mushroom",
+            "reach": 1,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Hunger"
+              }
+            ]
           }
         ]
       },
@@ -1987,6 +2002,21 @@
             "source": "Ware",
             "sourceArg": "Roots",
             "reach": 0,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Hunger"
+              }
+            ]
+          },
+          {
+            "name": "feed",
+            "target": "Npc",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Roots",
+            "reach": 1,
             "ticks": 20,
             "effects": [
               {
@@ -2064,6 +2094,21 @@
                 "a": "Hunger"
               }
             ]
+          },
+          {
+            "name": "feed",
+            "target": "Npc",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "WildEgg",
+            "reach": 1,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Hunger"
+              }
+            ]
           }
         ]
       },
@@ -2127,6 +2172,21 @@
             "source": "Ware",
             "sourceArg": "Rabbit",
             "reach": 0,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Hunger"
+              }
+            ]
+          },
+          {
+            "name": "feed",
+            "target": "Npc",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Rabbit",
+            "reach": 1,
             "ticks": 20,
             "effects": [
               {
@@ -2204,6 +2264,21 @@
                 "a": "Hunger"
               }
             ]
+          },
+          {
+            "name": "feed",
+            "target": "Npc",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "WildVeg",
+            "reach": 1,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Hunger"
+              }
+            ]
           }
         ]
       },
@@ -2274,6 +2349,21 @@
                 "a": "Hunger"
               }
             ]
+          },
+          {
+            "name": "feed",
+            "target": "Npc",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "CactusFruit",
+            "reach": 1,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Hunger"
+              }
+            ]
           }
         ]
       },
@@ -2337,6 +2427,21 @@
             "source": "Ware",
             "sourceArg": "Seaweed",
             "reach": 0,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Hunger"
+              }
+            ]
+          },
+          {
+            "name": "feed",
+            "target": "Npc",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Seaweed",
+            "reach": 1,
             "ticks": 20,
             "effects": [
               {
@@ -2458,6 +2563,21 @@
             "source": "Ware",
             "sourceArg": "CookedFish",
             "reach": 0,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Hunger"
+              }
+            ]
+          },
+          {
+            "name": "feed",
+            "target": "Npc",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "CookedFish",
+            "reach": 1,
             "ticks": 20,
             "effects": [
               {

@@ -79,6 +79,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.ForagePlace, 1044, 1, SourceReq.EmptyHand, 0, 1, 30,
                             new EffectDef(EffectKind.Forage, (short)Ware.Mushroom, (short)1, (short)0)),
                         new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.Mushroom, 0, 20,
+                            new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Npc, 0, 1, SourceReq.Ware, (int)Ware.Mushroom, 1, 20,
                             new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0))
                     }),
                 // OBJ-045 Roots
@@ -89,6 +91,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.ForagePlace, 1045, 1, SourceReq.EmptyHand, 0, 1, 45,
                             new EffectDef(EffectKind.Forage, (short)Ware.Roots, (short)1, (short)0)),
                         new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.Roots, 0, 20,
+                            new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Npc, 0, 1, SourceReq.Ware, (int)Ware.Roots, 1, 20,
                             new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0))
                     }),
                 // OBJ-046 Wild eggs
@@ -99,6 +103,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.ForagePlace, 1046, 1, SourceReq.EmptyHand, 0, 1, 40,
                             new EffectDef(EffectKind.Forage, (short)Ware.WildEgg, (short)1, (short)0)),
                         new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.WildEgg, 0, 20,
+                            new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Npc, 0, 1, SourceReq.Ware, (int)Ware.WildEgg, 1, 20,
                             new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0))
                     }),
                 // OBJ-047 Rabbit
@@ -109,6 +115,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.ForagePlace, 1047, 1, SourceReq.EmptyHand, 0, 1, 90,
                             new EffectDef(EffectKind.Forage, (short)Ware.Rabbit, (short)1, (short)0)),
                         new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.Rabbit, 0, 20,
+                            new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Npc, 0, 1, SourceReq.Ware, (int)Ware.Rabbit, 1, 20,
                             new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0))
                     }),
                 // OBJ-048 Wild vegetables
@@ -119,6 +127,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.ForagePlace, 1048, 1, SourceReq.EmptyHand, 0, 1, 30,
                             new EffectDef(EffectKind.Forage, (short)Ware.WildVeg, (short)1, (short)0)),
                         new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.WildVeg, 0, 20,
+                            new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Npc, 0, 1, SourceReq.Ware, (int)Ware.WildVeg, 1, 20,
                             new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0))
                     }),
                 // OBJ-049 Cactus fruit
@@ -129,6 +139,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.ForagePlace, 1049, 1, SourceReq.EmptyHand, 0, 1, 40,
                             new EffectDef(EffectKind.Forage, (short)Ware.CactusFruit, (short)1, (short)0)),
                         new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.CactusFruit, 0, 20,
+                            new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Npc, 0, 1, SourceReq.Ware, (int)Ware.CactusFruit, 1, 20,
                             new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0))
                     }),
                 // OBJ-050 Seaweed
@@ -139,6 +151,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.ForagePlace, 1050, 1, SourceReq.EmptyHand, 0, 1, 35,
                             new EffectDef(EffectKind.Forage, (short)Ware.Seaweed, (short)1, (short)0)),
                         new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.Seaweed, 0, 20,
+                            new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Npc, 0, 1, SourceReq.Ware, (int)Ware.Seaweed, 1, 20,
                             new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0))
                     }),
                 // OBJ-054 Cooked fish
@@ -147,6 +161,8 @@ namespace God.Sim.Unified
                     new InteractionDef[]
                     {
                         new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.CookedFish, 0, 20,
+                            new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Npc, 0, 1, SourceReq.Ware, (int)Ware.CookedFish, 1, 20,
                             new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0))
                     }),
                 // OBJ-063 Planks
