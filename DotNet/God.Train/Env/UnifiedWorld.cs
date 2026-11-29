@@ -85,6 +85,8 @@ namespace God.Train.Env
         private readonly Dictionary<(int, int), int> _pending = new Dictionary<(int, int), int>();
 
         /// <summary>A level-1 collection shelter (thresholds file T3: a catalogue building whose level 1 has a non-zero CollectWare).</summary>
+        /// <summary>S2: the heuristic brain's founders also know every design with a level-1 placement row (workshops), as in `god-train heuristic`; neural arms unchanged.</summary>
+        public static bool HasPlaceRow(God.Sim.Unified.BuildingDef d) { foreach (var r in d.Interactions) if (r.TargetKind == God.Sim.Unified.TargetKind.Placement && r.Effects.Count > 0 && r.Effects[0].Kind == God.Sim.Unified.EffectKind.PlaceSite && r.Effects[0].B == 1) return true; return false; }
         public static bool IsL1CollectionShelter(God.Sim.Unified.BuildingDef d) => d != null && d.Levels.Count > 0 && d.Levels[0].CollectWare != Ware.None;
         public int StartNode { get; private set; } = -1;
 
@@ -122,7 +124,7 @@ namespace God.Train.Env
                 _adult[id] = n.Stage == LifeStage.Adult;
                 if (cfg.Designs && n.Stage == LifeStage.Adult)
                     foreach (var d in God.Sim.Unified.Catalogue.Buildings)
-                        if (IsL1CollectionShelter(d)) Knowledge.Learn(s.Unification.PersonOf(id).Brain, KnowledgeKind.Design, CatId.Row(d.CatId));
+                        if (IsL1CollectionShelter(d) || cfg.BrainKind == God.Sim.Unified.BrainKind.Heuristic && HasPlaceRow(d)) Knowledge.Learn(s.Unification.PersonOf(id).Brain, KnowledgeKind.Design, CatId.Row(d.CatId));
                 _visited[id] = new HashSet<int> { n.Node };
             }
         }

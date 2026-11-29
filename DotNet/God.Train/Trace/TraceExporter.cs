@@ -85,6 +85,11 @@ namespace God.Train.Trace
                 if (evCount++ > 0) ev.Append(',');
                 ev.Append('[').Append(curTick).Append(",\"").Append(kind).Append("\",").Append(actorId).Append(',').Append(a).Append(',').Append(b).Append(',').Append(c).Append(']');
             }
+            // recipe work and goods used: [t,"made",npc,ware,count,lot], [t,"used",npc,ware,count,mode(,"effect")] mode 0 eaten 1 built 2 tool (made here) 3 tool (endowment) 4 installed, [t,"upg",actor,building,design,level]
+            var madeWares = new HashSet<int>();
+            foreach (var mw in new CatalogueMeans().Made) madeWares.Add((int)mw);
+            var craftedLots = new HashSet<int>();
+            void EvTail(string tail) { ev.Length -= 1; ev.Append(",\"").Append(Esc(tail)).Append("\"]"); }
             // structures: sites placed and buildings completed (positions static, progress per frame)
             var structs = new SortedDictionary<int, StructRec>();
             var buildings = new SortedDictionary<int, StructRec>();
@@ -102,7 +107,17 @@ namespace God.Train.Trace
                         case SiteCompleted sc:
                             if (structs.TryGetValue(sc.Site, out var sr)) { sr.Building = sc.Building; sr.Done = e.Tick; }
                             buildings[sc.Building] = new StructRec { Id = sc.Building, Design = sc.Design, Level = sc.Level, X = g.X(sc.Node), Z = g.Z(sc.Node), Placed = structs.TryGetValue(sc.Site, out var sr2) ? sr2.Placed : e.Tick, Done = e.Tick, Founder = sc.Founder, Site = sc.Site };
-                            Ev("done", sc.Founder, sc.Building, sc.Design, sc.Level); break;
+                            Ev("done", sc.Founder, sc.Building, sc.Design, sc.Level);
+                            if (sc.Level > 1) Ev("upg", sc.Founder, sc.Building, sc.Design, sc.Level);
+                            break;
+                        case Produced pr when pr.Reason == ProduceReason.Crafted:
+                            craftedLots.Add(pr.Lot); craftedLots.Add(pr.IntoLot);
+                            Ev("made", pr.Npc, (int)pr.Ware, pr.Count, pr.Lot); break;
+                        case Consumed cn when (cn.Reason == ConsumeReason.Eaten || cn.Reason == ConsumeReason.Built) && madeWares.Contains((int)cn.Ware):
+                            Ev("used", cn.Npc, (int)cn.Ware, cn.Count, cn.Reason == ConsumeReason.Eaten ? 0 : 1); break;
+                        case InteractionCompleted ic when ic.Status == MotorStatus.Accepted && ic.Tool != Ware.None:
+                            Ev("used", ic.Actor, (int)ic.Tool, 1, craftedLots.Contains(ic.ToolLot) ? 2 : 3); EvTail(ic.Effect.ToString()); break;
+                        case FixtureInstalled fi: Ev("used", fi.Actor, (int)fi.Ware, 1, 4); break;
                         case RawCollected rc: Ev("collect", rc.Actor, (int)rc.Ware, rc.Units, rc.Node); break;
                         case Deposited dp: Ev("deposit", dp.Actor, dp.Building, (int)dp.Ware, dp.Units); break;
                         case Ate at: Ev("eat", at.Npc, (int)at.Ware, at.Relief); break;

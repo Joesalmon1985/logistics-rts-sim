@@ -21,6 +21,8 @@ namespace God.Train.Heuristic
         public bool Designs = true;
         /// <summary>0 = the default carry strength; otherwise a supplementary variant (an owner decision, never the default result).</summary>
         public int CarryWeight;
+        /// <summary>S2: adults also know every other design with a level-1 placement row (workshops: hearth, carpenter, well).</summary>
+        public bool AllDesigns = true;
         /// <summary>0 = the default calendar life scale (100); a lower value slows ageing (a supplementary variant).</summary>
         public int LifeScale;
     }
@@ -45,6 +47,12 @@ namespace God.Train.Heuristic
         public double Seconds;
         /// <summary>S1 stall diagnostics: one row per day (collected, deposited, stores, stored/capacity, raw stock, refusals, goal decisions).</summary>
         public List<Dictionary<string, object>> Daily = new List<Dictionary<string, object>>();
+        /// <summary>S2: goods manufactured (Crafted) and used (eaten, built in, used as a tool, installed, occupied as a fixture) by ware;
+        /// workshops completed by design, upgrades completed by design and level.</summary>
+        public Dictionary<string, long> Made = new Dictionary<string, long>(), Used = new Dictionary<string, long>();
+        public Dictionary<string, long> UsedHow = new Dictionary<string, long>();
+        public Dictionary<string, int> Workshops = new Dictionary<string, int>(), Upgrades = new Dictionary<string, int>();
+        public Dictionary<string, long> Stack = new Dictionary<string, long>();
     }
 
     /// <summary>
@@ -93,6 +101,8 @@ namespace God.Train.Heuristic
             }
             else heur = rt.Policy as HeuristicPolicy;
             var res = new HRunResult { Seed = spec.Seed, Arm = spec.Arm, Persons = ids.Count };
+            var dbg = Environment.GetEnvironmentVariable("S2DEBUG");
+            if (heur != null && !string.IsNullOrEmpty(dbg)) { int who = int.Parse(dbg); heur.Trace = (id, line) => { if (who < 0 || id == who) Console.Error.WriteLine(id + " " + line); }; }
             var adult = new Dictionary<int, bool>();
             foreach (int id in ids)
             {
@@ -101,7 +111,7 @@ namespace God.Train.Heuristic
                 if (adult[id]) res.Adults++;
                 if (spec.Designs && n.Stage == LifeStage.Adult)
                     foreach (var d in Catalogue.Buildings)
-                        if (d.Levels.Count > 0 && d.Levels[0].CollectWare != Ware.None) Knowledge.Learn(s.Unification.PersonOf(id).Brain, KnowledgeKind.Design, CatId.Row(d.CatId));
+                        if (d.Levels.Count > 0 && (d.Levels[0].CollectWare != Ware.None || spec.AllDesigns && HasPlaceRow(d))) Knowledge.Learn(s.Unification.PersonOf(id).Brain, KnowledgeKind.Design, CatId.Row(d.CatId));
             }
             var per = ids.ToDictionary(i => i, i => new PersonStats());
             var last = new Dictionary<int, (int thirst, int nutrition)>();
@@ -115,7 +125,9 @@ namespace God.Train.Heuristic
             long decisions0 = rt.Decisions;
             var idset = new HashSet<int>(ids);
             long dayCollected = 0, dayDeposited = 0, dayPlaced = 0, dayCompleted = 0; var dayRefused = new SortedDictionary<string, long>(StringComparer.Ordinal);
-            var goalPrev = new long[11];
+            var goalPrev = new long[13];
+            var madeSet = new HashSet<Ware>(new CatalogueMeans().Made);
+            long dayMade = 0, dayUsed = 0; var craftedLots = new HashSet<int>();
             for (long t = 0; t < end; t++)
             {
                 sim.Step(1);
@@ -140,7 +152,10 @@ namespace God.Train.Heuristic
                         case LabourContributed lc when idset.Contains(lc.Actor): res.LabourUnits++; Inc(res.Interactions, "Labour"); per[lc.Actor].Labour++; break;
                         case MaterialContributed mc when idset.Contains(mc.Actor): res.Materials += mc.Units; Inc(res.Interactions, "Contribute"); break;
                         case SiteCompleted sc:
-                            res.SitesCompleted++; dayCompleted++; Inc(res.CompletedByDesign, CatId.Code(sc.Design)); buildingNode[sc.Building] = sc.Node; break;
+                            res.SitesCompleted++; dayCompleted++; Inc(res.CompletedByDesign, CatId.Code(sc.Design) + (sc.Level > 1 ? " L" + sc.Level : "")); buildingNode[sc.Building] = sc.Node;
+                            if (sc.Level > 1) Inc(res.Upgrades, CatId.Code(sc.Design) + " L" + sc.Level);
+                            else if ((Catalogue.Building(sc.Design)?.Capabilities & Capabilities.Workstation) != 0) Inc(res.Workshops, CatId.Code(sc.Design));
+                            break;
                         case OccupancyChanged oc when idset.Contains(oc.Actor) && oc.Entered: res.OccupancyEntered++; Inc(res.Interactions, "Occupy"); per[oc.Actor].Occupied++; break;
                         case RawCollected rc when idset.Contains(rc.Actor):
                             Inc(res.Collected, rc.Ware.ToString(), rc.Units); Inc(res.Interactions, "CollectRaw"); dayCollected += rc.Units;
@@ -158,7 +173,19 @@ namespace God.Train.Heuristic
                             }
                             break;
                         case RawMaterialised rm: Inc(res.Materialised, rm.Ware.ToString(), rm.Units); break;
-                        case InteractionCompleted ic when idset.Contains(ic.Actor) && ic.Status == MotorStatus.Accepted: per[ic.Actor].Uses++; break;
+                        case InteractionCompleted ic when idset.Contains(ic.Actor) && ic.Status == MotorStatus.Accepted:
+                            per[ic.Actor].Uses++;
+                            // a tool counts as used (manufactured goods) only when the lot itself was crafted in this run; endowment tools are listed apart
+                            if (ic.Tool != Ware.None && craftedLots.Contains(ic.ToolLot)) { Inc(res.Used, ic.Tool.ToString()); Inc(res.UsedHow, ic.Tool + " as tool for " + ic.Effect); dayUsed++; }
+                            else if (ic.Tool != Ware.None) Inc(res.UsedHow, "endowment " + ic.Tool + " as tool for " + ic.Effect);
+                            break;
+                        // ---- S2: manufacture and use ----
+                        case Produced pr when pr.Reason == ProduceReason.Crafted: Inc(res.Made, pr.Ware.ToString(), pr.Count); dayMade += pr.Count; craftedLots.Add(pr.Lot); craftedLots.Add(pr.IntoLot); break;
+                        case Consumed cs when madeSet.Contains(cs.Ware) && (cs.Reason == ConsumeReason.Eaten || cs.Reason == ConsumeReason.Built || cs.Reason == ConsumeReason.ProcessInput):
+                            Inc(res.Used, cs.Ware.ToString(), cs.Count); Inc(res.UsedHow, cs.Ware + " " + cs.Reason, cs.Count); dayUsed += cs.Count; break;
+                        case FixtureInstalled fi when madeSet.Contains(fi.Ware): Inc(res.Used, fi.Ware.ToString()); Inc(res.UsedHow, fi.Ware + " installed"); dayUsed++; break;
+                        case OccupancyChanged oc2 when oc2.Entered && oc2.Fixture != 0 && Resolver.LocateLot(s, oc2.Fixture, out _, out var fw):
+                            Inc(res.UsedHow, fw + " occupied"); break;
                     }
                 }
                 if (t % 100 == 99)
@@ -205,7 +232,7 @@ namespace God.Train.Heuristic
                         stores++; stored += st; cap += c; if (st >= c) fullStores++;
                         string k = CatId.Code(b.Cat); storedBy[k] = (storedBy.TryGetValue(k, out long sv) ? sv : 0) + st;
                     }
-                    var goals = new long[11];
+                    var goals = new long[13];
                     if (heur != null) foreach (int id in ids) { var mind = heur.MindOf(id); if (mind == null) continue; for (int g = 0; g < goals.Length && g < mind.GoalDecisions.Length; g++) goals[g] += mind.GoalDecisions[g]; }
                     var gd = new SortedDictionary<string, long>(StringComparer.Ordinal);
                     for (int g = 1; g < goals.Length; g++) { long dlt = goals[g] - goalPrev[g]; if (dlt > 0) gd[((HGoal)g).ToString()] = dlt; goalPrev[g] = goals[g]; }
@@ -214,9 +241,9 @@ namespace God.Train.Heuristic
                         ["day"] = (int)(t / tpd), ["alive"] = ids.Count(i => s.Population.Find(i)?.Alive == true), ["collected"] = dayCollected, ["deposited"] = dayDeposited,
                         ["placed"] = dayPlaced, ["completed"] = dayCompleted, ["stores"] = stores, ["full_stores"] = fullStores, ["stored"] = stored, ["capacity"] = cap,
                         ["know_raw"] = KnowRaw(s, heur, ids), ["memory_mean"] = heur == null ? 0 : Math.Round(ids.Select(i => heur.MindOf(i)).Where(mm => mm != null).DefaultIfEmpty().Average(mm => mm == null ? 0 : mm.Memory.Count), 1),
-                        ["stored_by_design"] = storedBy, ["raw_stock"] = s.Unification.RawNodes.Sum(r => (long)r.Stock), ["refused"] = new SortedDictionary<string, long>(dayRefused, StringComparer.Ordinal), ["goals"] = gd,
+                        ["made"] = dayMade, ["used"] = dayUsed, ["settlement_nodes"] = SettlementNodes(s), ["stored_by_design"] = storedBy, ["raw_stock"] = s.Unification.RawNodes.Sum(r => (long)r.Stock), ["refused"] = new SortedDictionary<string, long>(dayRefused, StringComparer.Ordinal), ["goals"] = gd,
                     });
-                    dayCollected = dayDeposited = dayPlaced = dayCompleted = 0; dayRefused.Clear();
+                    dayCollected = dayDeposited = dayPlaced = dayCompleted = 0; dayMade = dayUsed = 0; dayRefused.Clear();
                 }
                 if (t == 10L * tpd - 1) res.AliveDay10 = ids.Count(i => s.Population.Find(i)?.Alive == true);
             }
@@ -231,6 +258,8 @@ namespace God.Train.Heuristic
             {
                 foreach (var kv in heur.Findings) res.Findings[kv.Key] = kv.Value;
                 for (int k = 0; k < heur.UsesByEffect.Length; k++) if (heur.UsesByEffect[k] > 0) res.Interactions["submitted:" + (EffectKind)k] = heur.UsesByEffect[k];
+                res.Stack["make_candidates"] = heur.MakeCandidates; res.Stack["upgrade_candidates"] = heur.UpgradeCandidates; res.Stack["stack_steps"] = heur.StackSteps;
+                res.Stack["frames_pushed"] = heur.FramesPushed; res.Stack["frames_done"] = heur.FramesDone; res.Stack["frames_failed"] = heur.FramesFailed;
             }
             foreach (int id in ids)
             {
@@ -243,7 +272,7 @@ namespace God.Train.Heuristic
                 };
                 if (mind != null)
                 {
-                    d["goals"] = string.Join(",", Enumerable.Range(1, 6).Select(g => ((HGoal)g) + "=" + mind.GoalDecisions[g]));
+                    d["goals"] = string.Join(",", Enumerable.Range(1, 12).Select(g => ((HGoal)g) + "=" + mind.GoalDecisions[g]));
                     d["curiosity"] = mind.P.Curiosity; d["patience"] = mind.P.Patience; d["risk_aversion"] = mind.P.RiskAversion;
                 }
                 res.People.Add(d);
@@ -270,6 +299,20 @@ namespace God.Train.Heuristic
                 d[grp.Key.ToString()] = k + "/" + grp.Count();
             }
             return d;
+        }
+
+        /// <summary>S2 diagnostics (truth, runner side): nodes where a carpenter (an InSettlement design) could be placed now.</summary>
+        private static int SettlementNodes(GodState s)
+        {
+            int n = 0; var g = s.Territory.Grid;
+            for (int i = 0; i < g.Count; i++) if (Sites.SiteStatus(s, 2055, i) == MotorStatus.Accepted) n++;
+            return n;
+        }
+
+        private static bool HasPlaceRow(God.Sim.Unified.BuildingDef d)
+        {
+            foreach (var r in d.Interactions) if (r.TargetKind == God.Sim.Unified.TargetKind.Placement && r.Effects.Count > 0 && r.Effects[0].Kind == EffectKind.PlaceSite && r.Effects[0].B == 1) return true;
+            return false;
         }
 
         private sealed class PersonStats { public long Collected, Deposited, Labour, Placed, Occupied, Uses, Refused; public int DiedDay = -1; public SortedSet<int> Wares = new SortedSet<int>(); }
@@ -379,9 +422,26 @@ namespace God.Train.Heuristic
             d["persons_by_raw_types"] = Enumerable.Range(0, 7).ToDictionary(k => k.ToString(), k => people.Count(p => Convert.ToInt32(p["raw_types"]) == k));
             d["persons_who_laboured"] = people.Count(p => Convert.ToInt64(p["labour"]) > 0);
             d["persons_who_occupied"] = people.Count(p => Convert.ToInt64(p["occupied"]) > 0);
+            d["made"] = Merge(rs.Select(r => r.Made)); d["used"] = Merge(rs.Select(r => r.Used)); d["used_how"] = Merge(rs.Select(r => r.UsedHow));
+            d["workshops"] = Merge(rs.Select(r => r.Workshops.ToDictionary(k => k.Key, k => (long)k.Value))); d["upgrades"] = Merge(rs.Select(r => r.Upgrades.ToDictionary(k => k.Key, k => (long)k.Value)));
+            d["stack"] = Merge(rs.Select(r => r.Stack));
+            d["s2_gate"] = rs.Select(r => S2Gate(r)).ToList();
+            d["s2_gate_seeds_met"] = rs.Count(r => (bool)S2Gate(r)["met"]);
             d["determinism_hashes"] = rs.Select(r => r.Seed + ":" + r.Hash.ToString("x16")).ToList();
             d["seconds_total"] = Math.Round(rs.Sum(r => r.Seconds), 0);
             return d;
+        }
+
+        /// <summary>S2 gate per seed: at least 3 different manufactured goods made and then used, and collection not stalled before day 30
+        /// (stall: the first day from which three consecutive days each collect fewer than 5 units).</summary>
+        public static Dictionary<string, object> S2Gate(HRunResult r)
+        {
+            var both = r.Made.Keys.Where(k => r.Made[k] > 0 && r.Used.TryGetValue(k, out long u) && u > 0).OrderBy(k => k, StringComparer.Ordinal).ToList();
+            int stall = -1;
+            var col = r.Daily.Select(x => Convert.ToInt64(x["collected"])).ToList();
+            for (int dd = 1; dd + 2 < col.Count; dd++) if (col[dd] < 5 && col[dd + 1] < 5 && col[dd + 2] < 5) { stall = dd; break; }
+            bool met = both.Count >= 3 && (stall < 0 || stall >= 30);
+            return new Dictionary<string, object> { ["seed"] = r.Seed, ["made_and_used"] = both, ["stall_day"] = stall, ["met"] = met };
         }
 
         private static SortedDictionary<string, long> Merge(IEnumerable<Dictionary<string, long>> ds)
