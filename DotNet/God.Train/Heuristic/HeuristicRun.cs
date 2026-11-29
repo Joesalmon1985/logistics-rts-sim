@@ -43,6 +43,8 @@ namespace God.Train.Heuristic
         public long DecisionsHeuristic, DecisionsOther;
         public ulong Hash;
         public double Seconds;
+        /// <summary>S1 stall diagnostics: one row per day (collected, deposited, stores, stored/capacity, raw stock, refusals, goal decisions).</summary>
+        public List<Dictionary<string, object>> Daily = new List<Dictionary<string, object>>();
     }
 
     /// <summary>
@@ -112,6 +114,8 @@ namespace God.Train.Heuristic
             long samples = 0; var needSum = new double[NeedChannels.Count];
             long decisions0 = rt.Decisions;
             var idset = new HashSet<int>(ids);
+            long dayCollected = 0, dayDeposited = 0, dayPlaced = 0, dayCompleted = 0; var dayRefused = new SortedDictionary<string, long>(StringComparer.Ordinal);
+            var goalPrev = new long[11];
             for (long t = 0; t < end; t++)
             {
                 sim.Step(1);
@@ -122,6 +126,7 @@ namespace God.Train.Heuristic
                     {
                         case ControlFailed f when idset.Contains(f.Actor):
                             Inc(res.Refused, f.Control + ":" + f.Status); per[f.Actor].Refused++;
+                            { string rk = f.Control + ":" + f.Status; dayRefused[rk] = (dayRefused.TryGetValue(rk, out long rv) ? rv : 0) + 1; }
                             // P1: refusals while leading a sheep (herding diagnostics)
                             { var fn = s.Population.Find(f.Actor); if (fn != null && fn.Carry.Any(l => !l.Empty && l.Ware == Ware.Sheep)) Inc(res.Refused, "leading sheep " + f.Control + ":" + f.Status); }
                             break;
@@ -131,19 +136,19 @@ namespace God.Train.Heuristic
                             res.Sleeps++;
                             if (s.Unification.PersonOf(sl.Npc)?.Occupying != 0) res.SleepsInShelter++;
                             break;
-                        case SitePlaced sp when idset.Contains(sp.Founder): res.SitesPlaced++; Inc(res.Interactions, "PlaceSite"); per[sp.Founder].Placed++; break;
+                        case SitePlaced sp when idset.Contains(sp.Founder): res.SitesPlaced++; dayPlaced++; Inc(res.Interactions, "PlaceSite"); per[sp.Founder].Placed++; break;
                         case LabourContributed lc when idset.Contains(lc.Actor): res.LabourUnits++; Inc(res.Interactions, "Labour"); per[lc.Actor].Labour++; break;
                         case MaterialContributed mc when idset.Contains(mc.Actor): res.Materials += mc.Units; Inc(res.Interactions, "Contribute"); break;
                         case SiteCompleted sc:
-                            res.SitesCompleted++; Inc(res.CompletedByDesign, CatId.Code(sc.Design)); buildingNode[sc.Building] = sc.Node; break;
+                            res.SitesCompleted++; dayCompleted++; Inc(res.CompletedByDesign, CatId.Code(sc.Design)); buildingNode[sc.Building] = sc.Node; break;
                         case OccupancyChanged oc when idset.Contains(oc.Actor) && oc.Entered: res.OccupancyEntered++; Inc(res.Interactions, "Occupy"); per[oc.Actor].Occupied++; break;
                         case RawCollected rc when idset.Contains(rc.Actor):
-                            Inc(res.Collected, rc.Ware.ToString(), rc.Units); Inc(res.Interactions, "CollectRaw");
+                            Inc(res.Collected, rc.Ware.ToString(), rc.Units); Inc(res.Interactions, "CollectRaw"); dayCollected += rc.Units;
                             per[rc.Actor].Collected += rc.Units; per[rc.Actor].Wares.Add((int)rc.Ware);
                             collectedAt[(rc.Actor, (int)rc.Ware)] = World.RawNodeById(s.Unification, rc.Node)?.Node ?? -1;
                             break;
                         case Deposited dp when idset.Contains(dp.Actor):
-                            Inc(res.Deposited, dp.Ware.ToString(), dp.Units); Inc(res.Interactions, "Deposit"); per[dp.Actor].Deposited += dp.Units;
+                            Inc(res.Deposited, dp.Ware.ToString(), dp.Units); Inc(res.Interactions, "Deposit"); per[dp.Actor].Deposited += dp.Units; dayDeposited += dp.Units;
                             if (collectedAt.TryGetValue((dp.Actor, (int)dp.Ware), out int from) && from >= 0)
                             {
                                 var b = s.Unification.BuildingById(dp.Building);
@@ -188,6 +193,31 @@ namespace God.Train.Heuristic
                         cause[id] = c; per[id].DiedDay = (int)(s.Tick / tpd);
                     }
                 }
+                if (t % tpd == tpd - 1)
+                {
+                    // S1: daily stall diagnostics (runner side; truth reads only for measurement)
+                    int stores = 0; long stored = 0, cap = 0; var storedBy = new SortedDictionary<string, long>(StringComparer.Ordinal); int fullStores = 0;
+                    foreach (var b in s.Unification.Buildings)
+                    {
+                        if (b.Storage == 0 || !Buildings.Operational(s, b)) continue;
+                        int c = Buildings.Capacity(s, b); if (c <= 0) continue;
+                        int st = Buildings.Stored(s, b);
+                        stores++; stored += st; cap += c; if (st >= c) fullStores++;
+                        string k = CatId.Code(b.Cat); storedBy[k] = (storedBy.TryGetValue(k, out long sv) ? sv : 0) + st;
+                    }
+                    var goals = new long[11];
+                    if (heur != null) foreach (int id in ids) { var mind = heur.MindOf(id); if (mind == null) continue; for (int g = 0; g < goals.Length && g < mind.GoalDecisions.Length; g++) goals[g] += mind.GoalDecisions[g]; }
+                    var gd = new SortedDictionary<string, long>(StringComparer.Ordinal);
+                    for (int g = 1; g < goals.Length; g++) { long dlt = goals[g] - goalPrev[g]; if (dlt > 0) gd[((HGoal)g).ToString()] = dlt; goalPrev[g] = goals[g]; }
+                    res.Daily.Add(new Dictionary<string, object>
+                    {
+                        ["day"] = (int)(t / tpd), ["alive"] = ids.Count(i => s.Population.Find(i)?.Alive == true), ["collected"] = dayCollected, ["deposited"] = dayDeposited,
+                        ["placed"] = dayPlaced, ["completed"] = dayCompleted, ["stores"] = stores, ["full_stores"] = fullStores, ["stored"] = stored, ["capacity"] = cap,
+                        ["know_raw"] = KnowRaw(s, heur, ids), ["memory_mean"] = heur == null ? 0 : Math.Round(ids.Select(i => heur.MindOf(i)).Where(mm => mm != null).DefaultIfEmpty().Average(mm => mm == null ? 0 : mm.Memory.Count), 1),
+                        ["stored_by_design"] = storedBy, ["raw_stock"] = s.Unification.RawNodes.Sum(r => (long)r.Stock), ["refused"] = new SortedDictionary<string, long>(dayRefused, StringComparer.Ordinal), ["goals"] = gd,
+                    });
+                    dayCollected = dayDeposited = dayPlaced = dayCompleted = 0; dayRefused.Clear();
+                }
                 if (t == 10L * tpd - 1) res.AliveDay10 = ids.Count(i => s.Population.Find(i)?.Alive == true);
             }
             if (spec.Days < 10) res.AliveDay10 = -1;
@@ -221,6 +251,25 @@ namespace God.Train.Heuristic
             res.Hash = sim.StateHash();
             res.Seconds = Math.Round(sw.Elapsed.TotalSeconds, 1);
             return res;
+        }
+
+        /// <summary>S1 diagnostics: per raw ware, the living persons who remember at least one node of it, and the world's node count ("known/nodes").</summary>
+        private static SortedDictionary<string, string> KnowRaw(GodState s, HeuristicPolicy heur, List<int> ids)
+        {
+            var d = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            foreach (var grp in s.Unification.RawNodes.GroupBy(r => (Ware)r.Ware))
+            {
+                int cls = CatalogueMeans.ClassOfWare(grp.Key), k = 0;
+                if (heur != null)
+                    foreach (int id in ids)
+                    {
+                        var mm = heur.MindOf(id); var n = s.Population.Find(id);
+                        if (mm == null || n == null || !n.Alive) continue;
+                        if (mm.Memory.Any(x => x.Kind == God.Sim.Unified.TargetKind.RawNode && x.Class == cls)) k++;
+                    }
+                d[grp.Key.ToString()] = k + "/" + grp.Count();
+            }
+            return d;
         }
 
         private sealed class PersonStats { public long Collected, Deposited, Labour, Placed, Occupied, Uses, Refused; public int DiedDay = -1; public SortedSet<int> Wares = new SortedSet<int>(); }

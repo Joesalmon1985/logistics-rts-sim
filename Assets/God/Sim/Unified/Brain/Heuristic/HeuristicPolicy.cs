@@ -260,6 +260,10 @@ namespace God.Sim.Unified
                 if (proj < trig) continue;
                 int urg = proj * proj / 1000 * ChannelWeight(ch, P) / 1000;
                 if ((ch == NeedChannel.Thirst || ch == NeedChannel.Hunger) && health < 700) urg = urg * 3 / 2;
+                // S1: a need is worth acting on as far as a known means relieves it per unit of time (generic over the catalogue rows):
+                // sitting on a shelter floor for comfort (30 per 100 ticks) is worth less time than a drink, so it no longer outbids every investment
+                int eff = ReliefEfficacy(ch);
+                if (eff < 1000) urg = urg * eff / 1000;
                 if (urg > maxUrg) maxUrg = urg;
                 _cands.Add(new Cand { Goal = HGoal.Relieve, Arg = c, Score = urg + 50 });
             }
@@ -297,7 +301,9 @@ namespace God.Sim.Unified
             int ex = P.Curiosity / 6;
             if (!KnowsMeans(NeedChannel.Thirst)) ex += 500;
             if (!KnowsMeans(NeedChannel.Hunger)) ex += 350;
-            _cands.Add(new Cand { Goal = HGoal.Explore, Score = ex - (ex >= 350 ? 0 : opportunity) });
+            // S1: the search for an unseen source of a known design is an investment: it always pays the opportunity cost
+            int search = SearchValue();
+            _cands.Add(new Cand { Goal = HGoal.Explore, Score = ex >= 350 ? ex + search : ex + search - opportunity });
             _cands.Add(new Cand { Goal = HGoal.Rest, Score = 20 });
             // ---- P5: strike, take from others, retreat (generic utility over the percept; D15.5) ----
             AddCombat(opportunity);
@@ -327,6 +333,33 @@ namespace God.Sim.Unified
             return Remember(BrainChoice.Of(ActMask.Allows(mask.Control, (int)Prim.Wait) ? Prim.Wait : Prim.TurnRight));
         }
 
+        /// <summary>Relief rate (per 100 ticks of the means' own row) from which a known means counts as fully effective.</summary>
+        public int ReliefRateFull = 100;
+
+        /// <summary>S1: how effective the best known means of a need is, permille (generic over the catalogue rows): relief per 100 ticks
+        /// of the row (a one-shot relief over its row ticks, a periodic relief per period), against <see cref="ReliefRateFull"/>. A body
+        /// control (sleep) or a need with no known means counts in full (searching for a means is the planner's job).</summary>
+        private int ReliefEfficacy(NeedChannel ch)
+        {
+            int best = -1;
+            foreach (var nm in Means.ByNeed[(int)ch])
+            {
+                bool known;
+                if (nm.Kind == TargetKind.None) known = true;
+                else if (nm.Kind == TargetKind.Self)
+                {
+                    known = Carried(nm.Source) > 0;
+                    if (!known) foreach (var pr in Means.Producers(nm.Source)) if (Known(pr.Kind, pr.Cat) >= 0) { known = true; break; }
+                }
+                else known = Known(nm.Kind, nm.Cat) >= 0;
+                if (!known) continue;
+                int ticks = nm.Row != null && nm.Row.Ticks > 0 ? nm.Row.Ticks : 0;
+                int e = ticks == 0 ? 1000 : (int)System.Math.Min(1000L, (long)nm.Amount * 100 * 1000 / ((long)ticks * ReliefRateFull));
+                if (e > best) best = e;
+            }
+            return best < 0 ? 1000 : best;
+        }
+
         /// <summary>Investment value of building a design: the need reliefs its occupancy offers the person, the collection it makes possible, minus what is already known to exist.</summary>
         private int InvestmentValue(DesignMeans d, bool night)
         {
@@ -352,6 +385,24 @@ namespace God.Sim.Unified
             }
             if (d.Materials.Count > 0) v -= 60 * d.Materials.Count;
             return site ? v + 250 : v;
+        }
+
+        /// <summary>
+        /// S1: the value of information (generic over the catalogue): a known design that collects a ware whose source this person has
+        /// never seen is worth part of its investment value as a reason to look around. The best such design counts, scaled by curiosity.
+        /// </summary>
+        private int SearchValue()
+        {
+            int best = 0;
+            foreach (var d in Means.Designs)
+            {
+                if (d.Collects == Ware.None || d.PlaceRow == null || !Knowledge.KnowsDesign(_b, d.Design) || RawKnown(d.Collects)) continue;
+                bool carriable = CatalogueMeans.Weight(d.Collects) <= _cap || Means.LedWares.Contains(d.Collects);
+                if (!carriable) continue;
+                int v = 120 + _m.P.PreferenceOf(d.Collects, Means.RawWares) / 4 + MaterialValue(d.Collects);
+                if (v > best) best = v;
+            }
+            return best * (200 + _m.P.Curiosity) / 2000;
         }
 
         /// <summary>A ware is worth more when a known design asks for it at any level (investment value).</summary>
@@ -719,24 +770,23 @@ namespace God.Sim.Unified
             }
             // a placement node from its own terrain memory
             int anchor = anchorNode;
+            int radius = d.Collects != Ware.None ? d.Radius : 3;
+            int best = -1, bc = int.MaxValue;
             if (anchor < 0 && d.Collects != Ware.None)
             {
+                // S1: every remembered source of the ware is a possible anchor (nearest first), not only the nearest one
                 int cls = CatalogueMeans.ClassOfWare(d.Collects), bd = int.MaxValue;
-                foreach (var x in mem) if (x.Kind == TargetKind.RawNode && x.Class == cls && x.AvoidUntil <= _p.Tick) { int dd = _g.Distance(_p.Node, x.Node); if (dd < bd) { bd = dd; anchor = x.Node; } }
+                _anchors.Clear();
+                foreach (var x in mem) if (x.Kind == TargetKind.RawNode && x.Class == cls && x.AvoidUntil <= _p.Tick) { int dd = _g.Distance(_p.Node, x.Node); _anchors.Add(dd * 100000 + x.Node); if (dd < bd) { bd = dd; anchor = x.Node; } }
                 if (anchor < 0) return false;
+                _anchors.Sort();
+                for (int a = 0; a < _anchors.Count && a < MaxAnchors && best < 0; a++) best = SiteNear(d, _anchors[a] % 100000, radius, ref bc);
             }
-            int radius = d.Collects != Ware.None ? d.Radius : 3;
-            if (anchor < 0) anchor = _p.Node;
-            int best = -1, bc = int.MaxValue;
-            for (int n = 0; n < _g.Count; n++)
+            else
             {
-                if (_m.Terrain[n] <= 0 || _m.Passable[n] != 1 || _m.BadPlacement.Contains(n)) continue;
-                if (_g.Distance(n, anchor) > radius) continue;
-                if (!RuleHolds(d, n)) continue;
-                if (EntityOnOrNext(n)) continue;
-                int c = _g.Distance(_p.Node, n);
-                if (c < bc) { bc = c; best = n; }
-                if (++_expansions > MaxExpansions * 4) break;
+                _anchors.Clear();
+                if (anchor < 0) anchor = _p.Node;
+                best = SiteNear(d, anchor, radius, ref bc);
             }
             if (best < 0)
             {
@@ -749,11 +799,75 @@ namespace God.Sim.Unified
                     Finding("Build " + CatId.Code(design) + ": gave up (no legal site found near any remembered source)");
                     return false;
                 }
-                step = new HPlanStep { Kind = HStep.Explore, Node = anchor, Cost = 400 + d.Labour, Depth = depth, Why = "look for a site" };
+                // S1: look around the sources themselves: walk to where the ground within the design's radius of a source is still unseen
+                int look = UnseenNear(radius);
+                step = new HPlanStep { Kind = HStep.Explore, Node = look >= 0 ? look : anchor, Design = look >= 0 ? design : (ushort)0, Cost = 400 + d.Labour, Depth = depth, Why = "look for a site" };
                 return true;
             }
             step = new HPlanStep { Kind = HStep.Place, Node = best, Design = design, Row = d.PlaceRow, Effect = EffectKind.PlaceSite, Cost = bc * 7 + d.PlaceRow.Ticks + d.Labour, Depth = depth, Why = "place " + CatId.Code(design) };
             return true;
+        }
+
+        /// <summary>S1: the nearest node (to the person) within <paramref name="radius"/> of a listed anchor whose own ground is unseen
+        /// or not known to be water and which has unseen neighbours: standing there shows the ground a site needs (or -1).</summary>
+        private int UnseenNear(int radius)
+        {
+            int best = -1, bd = int.MaxValue;
+            for (int a = 0; a < _anchors.Count && a < MaxAnchors; a++)
+            {
+                int anchor = _anchors[a] % 100000;
+                Ring(anchor, radius);
+                foreach (int n in _ring)
+                {
+                    if (_m.Terrain[n] == 0 || _m.Passable[n] == 2 || _m.Visited[n] > 0) continue;
+                    bool unseen = _m.Terrain[n] < 0;
+                    if (!unseen) for (int k = 0; k < 6 && !unseen; k++) { int nb = _g.Neighbour(n, k); if (nb >= 0 && _m.Terrain[nb] < 0) unseen = true; }
+                    if (!unseen) continue;
+                    int dd = _g.Distance(_p.Node, n);
+                    if (dd < bd || dd == bd && n < best) { bd = dd; best = n; }
+                }
+            }
+            return best;
+        }
+
+        private readonly List<int> _ring = new List<int>();
+
+        /// <summary>The nodes within <paramref name="radius"/> lattice steps of <paramref name="centre"/> (breadth first, into <see cref="_ring"/>).</summary>
+        private void Ring(int centre, int radius)
+        {
+            _ring.Clear(); _ring.Add(centre);
+            int from = 0;
+            for (int r = 0; r < radius; r++)
+            {
+                int to = _ring.Count;
+                for (int i = from; i < to; i++)
+                    for (int k = 0; k < 6; k++)
+                    {
+                        int nb = _g.Neighbour(_ring[i], k);
+                        if (nb >= 0 && !_ring.Contains(nb)) _ring.Add(nb);
+                    }
+                from = to;
+            }
+        }
+
+        private const int MaxAnchors = 6;
+        private readonly List<int> _anchors = new List<int>();
+
+        /// <summary>The nearest remembered node within <paramref name="radius"/> of <paramref name="anchor"/> where the design's rule holds (or -1).</summary>
+        private int SiteNear(DesignMeans d, int anchor, int radius, ref int bc)
+        {
+            int best = -1;
+            for (int n = 0; n < _g.Count; n++)
+            {
+                if (_m.Terrain[n] <= 0 || _m.Passable[n] != 1 || _m.BadPlacement.Contains(n)) continue;
+                if (_g.Distance(n, anchor) > radius) continue;
+                if (!RuleHolds(d, n)) continue;
+                if (EntityOnOrNext(n)) continue;
+                int c = _g.Distance(_p.Node, n);
+                if (c < bc) { bc = c; best = n; }
+                if (++_expansions > MaxExpansions * 4) break;
+            }
+            return best;
         }
 
         private bool RuleHolds(DesignMeans d, int n)
@@ -813,7 +927,10 @@ namespace God.Sim.Unified
                 case HStep.Place: return ExecPlace(in s, in mask, ref rng);
                 case HStep.Take: return ExecTake(in s, in mask, ref rng);
                 case HStep.Retreat: return Navigate(s.Node, 0, 0, in mask, ref rng);
-                default: return ExecExplore(s.Node, in mask, ref rng);
+                default:
+                    // S1: a site search walks to the chosen unseen node itself
+                    if (s.Design != 0 && s.Node >= 0) return Navigate(s.Node, 0, 0, in mask, ref rng);
+                    return ExecExplore(s.Node, in mask, ref rng);
             }
         }
 
