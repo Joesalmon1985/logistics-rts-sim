@@ -16,6 +16,22 @@ namespace God.Sim.Unified
     {
         /// <summary>P5 counters: strike and take submissions, retreats chosen.</summary>
         public long StrikesTried, TakesTried, RetreatsChosen, StrikeCandidates, TakeCandidates, OutsidersSeen;
+        /// <summary>S6 (priority 4): takes from sleepers and stores weigh trust, familiarity and the risk of a blow back (on by default).</summary>
+        public bool TakeCostOn = true;
+        public int TakeTrustWeight = 500, TakeFamiliarCap = 1200, TakeRetaliation = 250, TakeWitness = 120;
+        public long TakesDeclinedByCost;
+
+        private int TakeCost(int id, bool sleeper, int defenders)
+        {
+            var m = _m; var P = m.P;
+            int trust = id != 0 && m.Trust.TryGetValue(id, out int tv) && tv > 0 ? tv : 0;
+            int fam = id != 0 && m.Familiar.TryGetValue(id, out int fv) ? (fv > TakeFamiliarCap ? TakeFamiliarCap : fv) : 0;
+            int c = trust * TakeTrustWeight / 1000 * (500 + P.Reciprocity) / 1000 + fam / 4 * (500 + P.Sociability) / 1000;
+            int back = (sleeper ? TakeRetaliation : 0) + defenders * TakeWitness;
+            c += back * (400 + P.RiskAversion) / 1000;
+            if (id != 0 && m.Grudge.TryGetValue(id, out int gv) && gv > 0) c /= 2; // it took or struck first
+            return c;
+        }
         /// <summary>S5: a retreat is kept for this many ticks (until 4 away from the threat).</summary>
         public int RetreatTicks = 240;
         /// <summary>S5: grudge points one blow dealt in return takes away (plus forgiveness / 2).</summary>
@@ -168,6 +184,14 @@ namespace God.Sim.Unified
                 int odds = Odds(allies, myAttack, defenders);
                 int risk = (1000 - odds) / 2 + injury / 2;
                 int score = value * odds / 1000 * aggr / 1000 - risk * P.RiskAversion / 1000 - opportunity / 2 - EntField(e, FDist) * 20;
+                if (TakeCostOn && score > 0)
+                {
+                    // S6: what a take costs it, by its own beliefs: the trust and familiarity it would spend, and the blow it may get back
+                    // (a sleeper finds who took from it on waking; those standing by see it). A person who took from it first costs less.
+                    int cost = TakeCost(id, sleeperCarry, defenders);
+                    if (score - cost <= 0) TakesDeclinedByCost++;
+                    score -= cost;
+                }
                 if (score > 0) TakeCandidates++;
                 if (score > 0) _cands.Add(new Cand { Goal = sleeperCarry ? HGoal.TakeCarry : HGoal.TakeStore, Arg = id, Score = score });
             }

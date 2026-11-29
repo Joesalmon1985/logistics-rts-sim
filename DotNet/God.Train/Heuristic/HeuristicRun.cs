@@ -29,7 +29,7 @@ namespace God.Train.Heuristic
         public double WoundShareBar = 0.15;
         public int LateStrikeDay = 10;
         /// <summary>S5 variants (supplementary, never the default result): 0 turns the unified conflict physics off (no strikes); housing 0 turns S5 housing pressure off.</summary>
-        public int Conflict = 1, Housing = 1, Found = 1;
+        public int Conflict = 1, Housing = 1, Found = 1, TakeCost = 1;
         /// <summary>0 = the default calendar life scale (100); a lower value slows ageing (a supplementary variant).</summary>
         public int LifeScale;
     }
@@ -137,6 +137,7 @@ namespace God.Train.Heuristic
             else heur = rt.Policy as HeuristicPolicy;
             if (heur != null && spec.Housing == 0) heur.HousingPlaceValue = 0; // S5 variant: no housing pressure
             if (heur != null && spec.Found == 0) heur.FoundOn = false; // S6 variant: no founding
+            if (heur != null && spec.TakeCost == 0) heur.TakeCostOn = false; // S6 variant: takes without their social cost
             var res = new HRunResult { Seed = spec.Seed, Arm = spec.Arm, Persons = ids.Count };
             var dbg = Environment.GetEnvironmentVariable("S2DEBUG");
             if (heur != null && !string.IsNullOrEmpty(dbg)) { int who = int.Parse(dbg); heur.Trace = (id, line) => { if (who < 0 || id == who) Console.Error.WriteLine(id + " " + line); }; }
@@ -394,7 +395,7 @@ namespace God.Train.Heuristic
                 foreach (var (k, v) in c4) res.Social[k] = v;
                 var c5 = new (string, long)[] { ("threats", heur.Threats), ("threats_heard", heur.ThreatsHeard), ("yields", heur.Yields), ("refusals", heur.Refusals5), ("back_offs", heur.BackOffs),
                     ("escalations", heur.Escalations), ("yield_takes", heur.YieldTakes), ("defends_chosen", heur.DefendsChosen), ("kin_defends_chosen", heur.KinDefendsChosen),
-                    ("retaliations_chosen", heur.RetaliationsChosen), ("retreat_episodes", heur.RetreatEpisodes), ("retreat_steps", heur.RetreatsChosen), ("strikes_submitted", heur.StrikesTried), ("takes_submitted", heur.TakesTried) };
+                    ("retaliations_chosen", heur.RetaliationsChosen), ("retreat_episodes", heur.RetreatEpisodes), ("retreat_steps", heur.RetreatsChosen), ("strikes_submitted", heur.StrikesTried), ("takes_submitted", heur.TakesTried), ("takes_declined_by_cost", heur.TakesDeclinedByCost) };
                 foreach (var (k, v) in c5) res.Conflict[k] = v;
             }
             // specialisation: per person and 40-day window with at least 10 work acts, the share of its top activity
@@ -633,16 +634,16 @@ namespace God.Train.Heuristic
             double bar = a.TryGetValue("designs-bar", out var bv) ? double.Parse(bv, System.Globalization.CultureInfo.InvariantCulture) : 0.14;
             string outFile = a.TryGetValue("json", out var jv) ? jv : "heuristic.json";
             var jobs = new List<HRunSpec>();
-            int conflict = a.TryGetValue("conflict", out var cfv) ? int.Parse(cfv) : 1, housing = a.TryGetValue("housing", out var hov) ? int.Parse(hov) : 1, found = a.TryGetValue("found", out var fov) ? int.Parse(fov) : 1;
+            int conflict = a.TryGetValue("conflict", out var cfv) ? int.Parse(cfv) : 1, housing = a.TryGetValue("housing", out var hov) ? int.Parse(hov) : 1, found = a.TryGetValue("found", out var fov) ? int.Parse(fov) : 1, takeCost = a.TryGetValue("takecost", out var tcv) ? int.Parse(tcv) : 1;
             int perTribe = a.TryGetValue("persons", out var pv) ? int.Parse(pv) : 12;
             double woundBar = a.TryGetValue("wound-bar", out var wbv) ? double.Parse(wbv, System.Globalization.CultureInfo.InvariantCulture) : 0.15;
-            foreach (var arm in arms) foreach (var sd in seeds) jobs.Add(new HRunSpec { Seed = sd, Arm = arm, Tribes = tribes, PerTribe = perTribe, Days = days, NeedMask = mask, CarryWeight = carry, LifeScale = life, DesignsBar = bar, Conflict = conflict, Housing = housing, Found = found, WoundShareBar = woundBar });
+            foreach (var arm in arms) foreach (var sd in seeds) jobs.Add(new HRunSpec { Seed = sd, Arm = arm, Tribes = tribes, PerTribe = perTribe, Days = days, NeedMask = mask, CarryWeight = carry, LifeScale = life, DesignsBar = bar, Conflict = conflict, Housing = housing, Found = found, TakeCost = takeCost, WoundShareBar = woundBar });
             var results = new HRunResult[jobs.Count];
             Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = workers }, j => results[j] = Run(jobs[j]));
             var doc = new Dictionary<string, object>
             {
                 ["label"] = "D14 heuristic reference brain: mechanical/reference evidence (scripted reasoning over the catalogue), never learned or emergent",
-                ["tribes"] = tribes, ["per_tribe"] = perTribe, ["conflict"] = conflict, ["housing"] = housing, ["found"] = found, ["days"] = days, ["need_mask"] = "0x" + mask.ToString("x3"), ["carry_weight"] = carry > 0 ? carry : new SimTuning().Unification.UN5.CarryStrength, ["life_scale"] = life > 0 ? life : 100,
+                ["tribes"] = tribes, ["per_tribe"] = perTribe, ["conflict"] = conflict, ["housing"] = housing, ["found"] = found, ["takecost"] = takeCost, ["days"] = days, ["need_mask"] = "0x" + mask.ToString("x3"), ["carry_weight"] = carry > 0 ? carry : new SimTuning().Unification.UN5.CarryStrength, ["life_scale"] = life > 0 ? life : 100,
                 ["designs_known_at_start"] = "adults: the six L1 collection designs (slice-2 start rule)",
                 ["summary"] = arms.ToDictionary(x => x, x => Summary(results.Where(r => r.Arm == x).ToList())),
                 ["runs"] = results,
