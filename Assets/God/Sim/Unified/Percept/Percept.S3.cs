@@ -12,7 +12,7 @@ namespace God.Sim.Unified
         public static int LookOf(GodState s, Npc observer, Npc other)
         {
             int look = other.Stage == LifeStage.Child ? 2 : other.Stage == LifeStage.Elder ? 3 : 1;
-            if (other.Life != null && other.Life.Sex == 0) look |= Look.Female;
+            if (God.Sim.Population.Households.Reproduction.CanCarry(other)) look |= Look.Female; // visible, as the conception rule asks it
             if (UnifiedLife.Helpless(s, other))
             {
                 look |= Look.Infant;

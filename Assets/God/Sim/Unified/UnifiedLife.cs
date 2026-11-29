@@ -58,7 +58,7 @@ namespace God.Sim.Unified
                 else if (u.CarriedBy != 0) u.CarriedBy = 0; // it walks now
                 return;
             }
-            if (npc.Life.Sex == 0 && npc.Life.PregFather == 0 && (s.Tick + npc.Id) % CloseEvery == 0) Tally(s, npc, u);
+            if (Reproduction.CanCarry(npc) && npc.Life.PregFather == 0 && (s.Tick + npc.Id) % CloseEvery == 0) Tally(s, npc, u);
         }
 
         public const int CloseEvery = 10;

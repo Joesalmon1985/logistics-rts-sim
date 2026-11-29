@@ -360,6 +360,10 @@ namespace God.Sim.Population.Households
             });
         }
 
+        /// <summary>S3: whether the body is a woman's (it can carry a child): a visible fact, asked of Reproduction (M4.28) by the unified
+        /// conception tally and the percept's look.</summary>
+        public static bool CanCarry(Npc n) => n?.Life != null && n.Life.Sex == 0;
+
         public static int FertileEnd(LifeTuning lt, int fertility) => lt.FertileEndBaseMilli + lt.FertileEndSpanMilli * fertility / 1000;
 
         /// <summary>

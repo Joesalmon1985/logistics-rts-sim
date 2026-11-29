@@ -36,7 +36,7 @@ namespace God.Sim.Unified
         {
             var m = _m; var p = _p;
             var self = State.Population.Find(p.Actor);
-            _female = self?.Life != null && self.Life.Sex == 0;
+            _female = God.Sim.Population.Households.Reproduction.CanCarry(self);
             bool adult = self != null && self.Stage != LifeStage.Child;
             int bondFam = m.Bond != 0 && m.Familiar.TryGetValue(m.Bond, out int bf) ? bf : 0;
             bool wardSeen = false; int wardRank = -1;

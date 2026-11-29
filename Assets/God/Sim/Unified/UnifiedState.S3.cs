@@ -69,54 +69,46 @@ namespace God.Sim.Unified
     /// </summary>
     public sealed class CatalogueRefConverter : Newtonsoft.Json.JsonConverter
     {
-        private static List<InteractionDef> _rows;
-        private static List<RecipeDef> _recipes;
-        private static Dictionary<object, int> _index;
-
-        private static void Build()
+        /// <summary>The row at fixed index <paramref name="i"/> (objects' rows, then buildings', then the empty-hand strike), or the index of
+        /// <paramref name="find"/> when given (-1 none). No cache: the catalogue is small and this runs only to save, load and hash.</summary>
+        private static int Rows(object find, int i, out InteractionDef at)
         {
-            if (_index != null) return;
-            var rows = new List<InteractionDef>(); var recipes = new List<RecipeDef>();
-            var index = new Dictionary<object, int>(ReferenceComparer.Instance);
-            void Row(InteractionDef r) { if (r != null && !index.ContainsKey(r)) { index[r] = rows.Count; rows.Add(r); } }
-            foreach (var o in Catalogue.Objects) foreach (var r in o.Interactions) Row(r);
-            foreach (var b in Catalogue.Buildings)
-            {
-                foreach (var r in b.Interactions) Row(r);
-                foreach (var rc in b.Recipes) if (!index.ContainsKey(rc)) { index[rc] = recipes.Count; recipes.Add(rc); }
-            }
-            foreach (var rc in Catalogue.Recipes) if (!index.ContainsKey(rc)) { index[rc] = recipes.Count; recipes.Add(rc); }
-            Row(ConflictRows.EmptyHandStrike);
-            _rows = rows; _recipes = recipes; _index = index;
+            at = null; int k = 0;
+            foreach (var o in Catalogue.Objects) foreach (var r in o.Interactions) { if (ReferenceEquals(r, find)) return k; if (k == i) { at = r; return k; } k++; }
+            foreach (var b in Catalogue.Buildings) foreach (var r in b.Interactions) { if (ReferenceEquals(r, find)) return k; if (k == i) { at = r; return k; } k++; }
+            var x = ConflictRows.EmptyHandStrike;
+            if (ReferenceEquals(x, find)) return k;
+            if (k == i) { at = x; return k; }
+            return -1;
+        }
+
+        private static int RecipeIndex(object find)
+        {
+            var t = Catalogue.Recipes;
+            for (int i = 0; i < t.Count; i++) if (ReferenceEquals(t[i], find)) return i;
+            return -1;
         }
 
         public override bool CanConvert(System.Type t) => t == typeof(InteractionDef) || t == typeof(RecipeDef);
 
-        public override void WriteJson(Newtonsoft.Json.JsonWriter w, object value, Newtonsoft.Json.JsonSerializer serializer)
-        {
-            Build();
-            if (value == null || !_index.TryGetValue(value, out int i)) { w.WriteValue(-1); return; }
-            w.WriteValue(i);
-        }
+        public override void WriteJson(Newtonsoft.Json.JsonWriter w, object value, Newtonsoft.Json.JsonSerializer serializer) => w.WriteValue(IndexOf(value));
 
         public override object ReadJson(Newtonsoft.Json.JsonReader r, System.Type t, object existing, Newtonsoft.Json.JsonSerializer serializer)
         {
-            Build();
             if (r.TokenType == Newtonsoft.Json.JsonToken.Null) return null;
             int i = System.Convert.ToInt32(r.Value);
             if (i < 0) return null;
-            if (t == typeof(RecipeDef)) return i < _recipes.Count ? _recipes[i] : null;
-            return i < _rows.Count ? _rows[i] : null;
+            if (t == typeof(RecipeDef)) return i < Catalogue.Recipes.Count ? Catalogue.Recipes[i] : null;
+            Rows(null, i, out var row);
+            return row;
         }
 
-        /// <summary>The fixed index of a row or recipe (-1 none): what the mind hash uses.</summary>
-        public static int IndexOf(object x) { Build(); return x != null && _index.TryGetValue(x, out int i) ? i : -1; }
-
-        private sealed class ReferenceComparer : IEqualityComparer<object>
+        /// <summary>The fixed index of a row or recipe (-1 none): what the save and the mind hash use.</summary>
+        public static int IndexOf(object x)
         {
-            public static readonly ReferenceComparer Instance = new ReferenceComparer();
-            public new bool Equals(object a, object b) => ReferenceEquals(a, b);
-            public int GetHashCode(object o) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(o);
+            if (x == null) return -1;
+            if (x is RecipeDef) return RecipeIndex(x);
+            return Rows(x, -1, out _);
         }
     }
 }
