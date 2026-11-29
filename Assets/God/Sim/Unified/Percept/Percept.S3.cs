@@ -17,6 +17,8 @@ namespace God.Sim.Unified
             {
                 look |= Look.Infant;
                 if (other.DriveOf(Learning.Drive.Hunger) >= CryFrom || other.DriveOf(Learning.Drive.Cold) >= CryFrom) look |= Look.Crying;
+                // S7 (R100): an infant also cries from thirst (its food is its drink, so a carer's feed answers it)
+                else if (Unified.NeedActive(s, NeedChannel.Thirst) && Needs.Pressure(s, other.Id, NeedChannel.Thirst) >= CryFrom) look |= Look.Crying;
             }
             var role = KinData.RoleOf(observer.Mind, other.Id);
             if (role != KinRole.None && role != KinRole.Partner) look |= Look.Kin;
