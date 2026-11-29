@@ -342,7 +342,8 @@ namespace God.Sim.Unified
             {
                 if (Carried(w) > 0) continue;
                 int idx = (int)w;
-                int v = 140 + P.PreferenceOf(w, Means.RawWares) / 4 + (idx < m.CollectedOf.Length && m.CollectedOf[idx] == 0 ? P.Curiosity / 5 : 0) + MaterialValue(w);
+                int v = 140 + P.PreferenceOf(w, Means.RawWares) / 4 + (idx < m.CollectedOf.Length && m.CollectedOf[idx] == 0 ? P.Curiosity / 5 : 0) + MaterialValue(w)
+                    + (idx < m.CollectedOf.Length ? Min(PracticeValueCap, m.CollectedOf[idx] * 2) * (500 + P.Patience) / 1500 : 0); // S4 (H12): what it has done often goes faster (practice), so it is worth more to it
                 if (!CollectableKnown(w)) continue;
                 _cands.Add(new Cand { Goal = HGoal.Collect, Arg = idx, Score = v - opportunity });
             }
@@ -392,6 +393,8 @@ namespace God.Sim.Unified
             return Remember(BrainChoice.Of(ActMask.Allows(mask.Control, (int)Prim.Wait) ? Prim.Wait : Prim.TurnRight));
         }
 
+        /// <summary>S4 (H12): the most a person's own record of collecting a ware adds to the value of collecting it again (its practice makes it faster).</summary>
+        public int PracticeValueCap = 100;
         /// <summary>Relief rate (per 100 ticks of the means' own row) from which a known means counts as fully effective.</summary>
         public int ReliefRateFull = 100;
         /// <summary>Weight (permille) of the value of information for an unseen source of a known design.</summary>

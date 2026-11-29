@@ -30,7 +30,7 @@ namespace God.Sim.Unified
     {
         /// <summary>Lead defaults (owner questions): tell base and cooldown per listener; told beliefs decay; visit base; offer wait and
         /// cooldown; promise deadline; share base; hunger from which a person asks for food.</summary>
-        public int TellBase = 90, TellCooldown = 240, ToldTicks = 6000, VisitBase = 80, DealWait = 40, OfferCooldown = 600, PromiseTicks = 2400, ShareBase = 120, AskFoodFrom = 550;
+        public int TellBase = 140, TellCooldown = 240, ToldTicks = 6000, VisitBase = 80, DealWait = 40, OfferCooldown = 600, PromiseTicks = 2400, ShareBase = 120, AskFoodFrom = 420;
         public long TellsTeach, TellsPlace, HeardPlaces, ToldConfirmed, ToldWrong, ToldUsed, VisitsChosen;
         public long OffersMade, OffersAccepted, OffersPromised, OffersRefused, RefusedForBroken, ExchangesDone, PromisesKept, PromisesBroken, PromisesDropped, Accusations, SharesPlanned, FoodAsked, HandOversTaken;
 
@@ -277,7 +277,7 @@ namespace God.Sim.Unified
             {
                 var d = m.Deals[i];
                 if (d.Role != 2 || d.Stage != 2 || !d.Received || d.Delivered) continue;
-                int v = 100 + P.Reciprocity / 3 + TrustOf(d.Partner) / 10 - opportunity;
+                int v = 160 + P.Reciprocity / 2 + TrustOf(d.Partner) / 10 - opportunity;
                 _cands.Add(new Cand { Goal = HGoal.Fulfil, Arg = (int)(d.Corr & 0x7FFFFFFF), Score = v });
                 break;
             }
@@ -354,7 +354,9 @@ namespace God.Sim.Unified
                 if (!dup) _topics.Add(i);
             }
             if (_topics.Count == 0) return false;
-            int pick = _topics[(m.TellNext & 0x7FFFFFFF) % _topics.Count];
+            int teachable = 0;
+            foreach (int t in _topics) if (t < 0) teachable++;
+            int pick = young && teachable > 0 ? _topics[(m.TellNext & 0x7FFFFFFF) % teachable] : _topics[(m.TellNext & 0x7FFFFFFF) % _topics.Count]; // the teachable topics come first in the list
             Referent r1, r2 = default; GestureAct act;
             if (pick <= -100000) { act = GestureAct.Teach; r1 = new Referent { Kind = ReferentKind.Recipe, Id = -pick - 100000 }; }
             else if (pick < 0) { act = GestureAct.Teach; r1 = new Referent { Kind = ReferentKind.Design, Id = -pick }; }
@@ -366,7 +368,7 @@ namespace God.Sim.Unified
                 var w = x.Kind == TargetKind.Building ? (SeenSlot(in x, x.Show0, tick) > 0 ? x.Show0 : Ware.None) : CatalogueMeans.WareOfClass(x.Class);
                 r2 = new Referent { Kind = ReferentKind.Class, Id = x.Class, Ware = (short)w };
             }
-            int v = TellBase + P.Sociability / 5 + (young || kin ? P.Nurturing / 4 : 0);
+            int v = TellBase + P.Sociability / 5 + (young || kin ? P.Nurturing / 2 : 0);
             score = v - opportunity / 2;
             if (score <= 0) return false;
             step = GestureStep(act, _p.EntityId[best], _p.EntityNode[best], r1, r2, 0, 0, State.Tuning.Unification.UN5.TellRange, act == GestureAct.Teach ? "teach" : "tell a place");
@@ -589,7 +591,10 @@ namespace God.Sim.Unified
                     bool knows = id == m.Bond || (look & Percept.Look.Kin) != 0 || m.Familiar.TryGetValue(id, out int f) && f >= 30;
                     int d = _g.Distance(_p.Node, _p.EntityNode[e]);
                     if (!knows || d > 3 || (EntField(e, FBits) & Percept.Bits.Carrying) == 0) continue;
-                    if (d < bd) { bd = d; best = e; }
+                    bool shows = false;
+                    if (_p.EntityShows != null) for (int k = 0; k < Percept.StoreShows; k++) { var sw = _p.EntityShows[e * Percept.StoreShows + k]; if (sw != Ware.None && Means.Foods.Contains(sw)) shows = true; }
+                    int rank = d - (shows ? 10 : 0);
+                    if (rank < bd) { bd = rank; best = e; }
                 }
                 if (best >= 0)
                 {
