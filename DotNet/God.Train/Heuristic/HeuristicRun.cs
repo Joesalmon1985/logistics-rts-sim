@@ -25,6 +25,11 @@ namespace God.Train.Heuristic
         public bool AllDesigns = true;
         /// <summary>S4 gate: the mean known designs per living person at day 100 must reach this (2 x the S3 baseline measured at HEAD before S4).</summary>
         public double DesignsBar = 0.14;
+        /// <summary>S5: the S5 gate's share of wound deaths in all deaths must stay below this; strikes after this day must occur.</summary>
+        public double WoundShareBar = 0.15;
+        public int LateStrikeDay = 10;
+        /// <summary>S5 variants (supplementary, never the default result): 0 turns the unified conflict physics off (no strikes); housing 0 turns S5 housing pressure off.</summary>
+        public int Conflict = 1, Housing = 1;
         /// <summary>0 = the default calendar life scale (100); a lower value slows ageing (a supplementary variant).</summary>
         public int LifeScale;
     }
@@ -70,6 +75,11 @@ namespace God.Train.Heuristic
         public double PracticeMaxMean;
         public bool S4Met;
         public Dictionary<string, object> S4 = new Dictionary<string, object>();
+        /// <summary>S5: conflict counters (policy and observed), landed strikes per 10-day window, the S5 gate.</summary>
+        public Dictionary<string, long> Conflict = new Dictionary<string, long>();
+        public SortedDictionary<int, int> StrikesByWindow = new SortedDictionary<int, int>();
+        public bool S5Met;
+        public Dictionary<string, object> S5 = new Dictionary<string, object>();
     }
 
     /// <summary>
@@ -87,6 +97,7 @@ namespace God.Train.Heuristic
             tuning.Unification.Enabled = 1;
             tuning.Unification.Needs.ActiveMask = spec.NeedMask;
             if (spec.CarryWeight > 0) { tuning.Population.CarryWeight = spec.CarryWeight; tuning.Unification.UN5.CarryStrength = spec.CarryWeight; }
+            if (spec.Conflict == 0) tuning.Unification.Conflict = 0; // S5 variant: no conflict physics
             switch (spec.Arm)
             {
                 case "v2": tuning.Unification.Brain.Kind = BrainKind.Trained; tuning.Unification.Brain.Artifact = 2; break;
@@ -117,6 +128,7 @@ namespace God.Train.Heuristic
                 rt.Inject(mixed, ControlOrigin.Policy);
             }
             else heur = rt.Policy as HeuristicPolicy;
+            if (heur != null && spec.Housing == 0) heur.HousingPlaceValue = 0; // S5 variant: no housing pressure
             var res = new HRunResult { Seed = spec.Seed, Arm = spec.Arm, Persons = ids.Count };
             var dbg = Environment.GetEnvironmentVariable("S2DEBUG");
             if (heur != null && !string.IsNullOrEmpty(dbg)) { int who = int.Parse(dbg); heur.Trace = (id, line) => { if (who < 0 || id == who) Console.Error.WriteLine(id + " " + line); }; }
@@ -143,7 +155,7 @@ namespace God.Train.Heuristic
             long decisions0 = rt.Decisions;
             var idset = new HashSet<int>(ids);
             long dayCollected = 0, dayDeposited = 0, dayPlaced = 0, dayCompleted = 0; var dayRefused = new SortedDictionary<string, long>(StringComparer.Ordinal);
-            var goalPrev = new long[20];
+            var goalPrev = new long[24];
             var madeSet = new HashSet<Ware>(new CatalogueMeans().Made);
             long dayMade = 0, dayUsed = 0; var craftedLots = new HashSet<int>();
             int birthsPrev = 0, concPrev = 0; var born = new HashSet<int>(); var newborn = new List<int>(); var bornTick = new Dictionary<int, long>(); var gen = new Dictionary<int, int>();
@@ -154,6 +166,8 @@ namespace God.Train.Heuristic
             var handOvers = new List<(int from, int to, long tick)>(); var hoUsed = new HashSet<int>();
             var stockedBy = new Dictionary<int, HashSet<int>>(); // building -> persons who deposited there
             long winTicks = 40L * tpd; var act = new Dictionary<(int person, int win), Dictionary<string, int>>();
+            // ---- S5 observers: landed strikes by the striker's own reason, attackers struck back by several (collective defence) ----
+            var attacks = new List<(int attacker, int victim, long tick)>(); var defenders = new Dictionary<int, HashSet<int>>(); var collective = new HashSet<int>();
             void Act(int person, long tick, string what) { var key = (person, (int)(tick / winTicks)); if (!act.TryGetValue(key, out var dd)) act[key] = dd = new Dictionary<string, int>(); dd[what] = (dd.TryGetValue(what, out int q) ? q : 0) + 1; }
             for (long t = 0; t < end; t++)
             {
@@ -190,6 +204,28 @@ namespace God.Train.Heuristic
                             for (int hi = handOvers.Count - 1; hi >= 0; hi--) { var hv = handOvers[hi]; if (s.Tick - hv.tick > 2L * tpd) break; if (!hoUsed.Contains(hi) && hv.from == im.ToId && hv.to == im.FromId) { back = hi; break; } }
                             if (back >= 0) { hoUsed.Add(back); hoUsed.Add(handOvers.Count); Inc(res.Social, "exchanges_observed"); }
                             handOvers.Add((im.FromId, im.ToId, s.Tick));
+                            break;
+                        }
+                        case Struck sk when idset.Contains(sk.Actor):
+                        {
+                            Inc(res.Conflict, "strikes_landed"); if (sk.Killed) Inc(res.Conflict, "killing_blows"); if (sk.Ware != 0) Inc(res.Conflict, "strikes_with_held_" + ((Ware)sk.Ware).ToString().ToLowerInvariant());
+                            int win = (int)(s.Tick / tpd) / 10 * 10; res.StrikesByWindow[win] = (res.StrikesByWindow.TryGetValue(win, out int swn) ? swn : 0) + 1;
+                            var mk = heur?.MindOf(sk.Actor); int why = mk != null && mk.StrikeWhyTarget == sk.Target ? mk.StrikeWhyCode : 0;
+                            string[] whyName = { "unknown", "retaliation_blow", "retaliation_theft", "retaliation_kin_blow", "kin_defence", "defence_of_another", "escalated_dispute", "gain" };
+                            Inc(res.Conflict, "landed_" + whyName[why < whyName.Length ? why : 0]);
+                            var an = s.Population.Find(sk.Actor); var tn = s.Population.Find(sk.Target);
+                            if (an != null && tn != null) Inc(res.Conflict, an.Faction == tn.Faction ? "strikes_within_tribe" : "strikes_between_tribes");
+                            // collective defence (observer): an attacker who struck a third person is struck by 2+ different others within 300 ticks
+                            for (int ai = attacks.Count - 1; ai >= 0; ai--)
+                            {
+                                var at = attacks[ai]; if (s.Tick - at.tick > 300) break;
+                                if (at.attacker != sk.Target || sk.Actor == at.victim) continue;
+                                if (!defenders.TryGetValue(ai, out var dset)) defenders[ai] = dset = new HashSet<int>();
+                                dset.Add(sk.Actor);
+                                if (dset.Count >= 2 && collective.Add(ai)) Inc(res.Conflict, "collective_defence_events");
+                                break;
+                            }
+                            attacks.Add((sk.Actor, sk.Target, s.Tick));
                             break;
                         }
                         case ControlFailed f when idset.Contains(f.Actor):
@@ -300,7 +336,7 @@ namespace God.Train.Heuristic
                         stores++; stored += st; cap += c; if (st >= c) fullStores++;
                         string k = CatId.Code(b.Cat); storedBy[k] = (storedBy.TryGetValue(k, out long sv) ? sv : 0) + st;
                     }
-                    var goals = new long[20];
+                    var goals = new long[24];
                     if (heur != null) foreach (int id in ids) { var mind = heur.MindOf(id); if (mind == null) continue; for (int g = 0; g < goals.Length && g < mind.GoalDecisions.Length; g++) goals[g] += mind.GoalDecisions[g]; }
                     var gd = new SortedDictionary<string, long>(StringComparer.Ordinal);
                     for (int g = 1; g < goals.Length; g++) { long dlt = goals[g] - goalPrev[g]; if (dlt > 0) gd[((HGoal)g).ToString()] = dlt; goalPrev[g] = goals[g]; }
@@ -309,7 +345,7 @@ namespace God.Train.Heuristic
                         ["day"] = (int)(t / tpd), ["alive"] = ids.Count(i => s.Population.Find(i)?.Alive == true), ["collected"] = dayCollected, ["deposited"] = dayDeposited,
                         ["placed"] = dayPlaced, ["completed"] = dayCompleted, ["stores"] = stores, ["full_stores"] = fullStores, ["stored"] = stored, ["capacity"] = cap,
                         ["know_raw"] = KnowRaw(s, heur, ids), ["memory_mean"] = heur == null ? 0 : Math.Round(ids.Select(i => heur.MindOf(i)).Where(mm => mm != null).DefaultIfEmpty().Average(mm => mm == null ? 0 : mm.Memory.Count), 1),
-                        ["made"] = dayMade, ["used"] = dayUsed, ["births"] = res.Births - birthsPrev, ["conceptions"] = res.Conceptions - concPrev, ["adults_alive"] = ids.Count(i => { var an = s.Population.Find(i); return an != null && an.Alive && an.Stage != LifeStage.Child; }), ["women_fertile_unpregnant"] = FertileWomen(s, ids), ["know_designs_mean"] = KnowDesigns(s, ids), ["settlement_nodes"] = SettlementNodes(s), ["stored_by_design"] = storedBy, ["raw_stock"] = s.Unification.RawNodes.Sum(r => (long)r.Stock), ["refused"] = new SortedDictionary<string, long>(dayRefused, StringComparer.Ordinal), ["goals"] = gd,
+                        ["made"] = dayMade, ["used"] = dayUsed, ["births"] = res.Births - birthsPrev, ["conceptions"] = res.Conceptions - concPrev, ["adults_alive"] = ids.Count(i => { var an = s.Population.Find(i); return an != null && an.Alive && an.Stage != LifeStage.Child; }), ["women_fertile_unpregnant"] = FertileWomen(s, ids), ["conception_blockers"] = Blockers(s, ids), ["know_designs_mean"] = KnowDesigns(s, ids), ["settlement_nodes"] = SettlementNodes(s), ["stored_by_design"] = storedBy, ["raw_stock"] = s.Unification.RawNodes.Sum(r => (long)r.Stock), ["refused"] = new SortedDictionary<string, long>(dayRefused, StringComparer.Ordinal), ["goals"] = gd,
                     });
                     dayCollected = dayDeposited = dayPlaced = dayCompleted = 0; dayMade = dayUsed = 0; dayRefused.Clear(); birthsPrev = res.Births; concPrev = res.Conceptions;
                 }
@@ -334,6 +370,10 @@ namespace God.Train.Heuristic
                     ("offers_refused", heur.OffersRefused), ("refused_for_broken_promise", heur.RefusedForBroken), ("exchanges_completed", heur.ExchangesDone), ("promises_kept", heur.PromisesKept),
                     ("promises_broken", heur.PromisesBroken), ("promises_dropped_by_promiser", heur.PromisesDropped), ("accusations", heur.Accusations), ("food_asked", heur.FoodAsked), ("hand_overs_taken", heur.HandOversTaken) };
                 foreach (var (k, v) in c4) res.Social[k] = v;
+                var c5 = new (string, long)[] { ("threats", heur.Threats), ("threats_heard", heur.ThreatsHeard), ("yields", heur.Yields), ("refusals", heur.Refusals5), ("back_offs", heur.BackOffs),
+                    ("escalations", heur.Escalations), ("yield_takes", heur.YieldTakes), ("defends_chosen", heur.DefendsChosen), ("kin_defends_chosen", heur.KinDefendsChosen),
+                    ("retaliations_chosen", heur.RetaliationsChosen), ("retreat_episodes", heur.RetreatEpisodes), ("retreat_steps", heur.RetreatsChosen), ("strikes_submitted", heur.StrikesTried), ("takes_submitted", heur.TakesTried) };
+                foreach (var (k, v) in c5) res.Conflict[k] = v;
             }
             // specialisation: per person and 40-day window with at least 10 work acts, the share of its top activity
             int wins = (int)((end + winTicks - 1) / winTicks);
@@ -366,6 +406,18 @@ namespace God.Train.Heuristic
             long exch = res.Social.TryGetValue("exchanges_observed", out long eo) ? eo : 0;
             bool g1 = res.S3Met, g2 = exch > 0, g3 = told > 0, g4 = res.DesignsDay100 >= spec.DesignsBar;
             res.S4Met = g1 && g2 && g3 && g4;
+            // ---- S5 gate ----
+            long C(string k) => res.Conflict.TryGetValue(k, out long cv5) ? cv5 : 0;
+            long woundDeaths = cause.Values.Count(c => c == "wound"), allDeaths = cause.Count;
+            long disputesWithout = C("yield_takes") + C("back_offs");
+            long retaliations = C("landed_retaliation_blow") + C("landed_retaliation_theft") + C("landed_retaliation_kin_blow");
+            long late = res.StrikesByWindow.Where(kv => kv.Key >= spec.LateStrikeDay).Sum(kv => (long)kv.Value);
+            double woundShare = allDeaths > 0 ? (double)woundDeaths / allDeaths : 0;
+            bool h1 = res.S3Met, h2 = disputesWithout > 0, h3 = retaliations > 0, h4 = C("landed_kin_defence") > 0, h5 = late > 0, h6 = woundShare < spec.WoundShareBar;
+            res.S5Met = h1 && h2 && h3 && h4 && h5 && h6;
+            res.S5 = new Dictionary<string, object> { ["seed"] = res.Seed, ["s3_alive_born_adults"] = h1, ["disputes_resolved_without_strike"] = disputesWithout, ["retaliations_landed"] = retaliations,
+                ["kin_defences_landed"] = C("landed_kin_defence"), ["collective_defence_events"] = C("collective_defence_events"), ["strikes_after_day_" + spec.LateStrikeDay] = late, ["strikes_landed"] = C("strikes_landed"),
+                ["wound_deaths"] = woundDeaths, ["deaths"] = allDeaths, ["wound_share"] = Math.Round(woundShare, 3), ["alive_day60"] = res.AliveByDay.TryGetValue(60, out int a60) ? a60 : -1, ["alive_day120"] = res.AliveByDay.TryGetValue(120, out int a120) ? a120 : -1, ["met"] = res.S5Met };
             res.S4 = new Dictionary<string, object> { ["seed"] = res.Seed, ["s3_alive_born_adults"] = g1, ["exchanges_observed"] = exch, ["told_knowledge_used"] = told, ["designs_day100"] = res.DesignsDay100, ["designs_bar"] = spec.DesignsBar, ["met"] = res.S4Met };
             foreach (var c in cause.Values) Inc(res.Deaths, c);
             for (int c = 0; c < NeedChannels.Count; c++) res.MeanNeed[c] = samples > 0 ? Math.Round(needSum[c] / samples, 1) : 0;
@@ -377,6 +429,7 @@ namespace God.Train.Heuristic
                 for (int k = 0; k < heur.UsesByEffect.Length; k++) if (heur.UsesByEffect[k] > 0) res.Interactions["submitted:" + (EffectKind)k] = heur.UsesByEffect[k];
                 res.Stack["make_candidates"] = heur.MakeCandidates; res.Stack["upgrade_candidates"] = heur.UpgradeCandidates; res.Stack["stack_steps"] = heur.StackSteps;
                 res.Family["care_feeds_planned"] = heur.CareFeeds; res.Family["company_steps"] = heur.CompanyChosen;
+                res.Family["housing_build_candidates"] = heur.HousingBuildCands; res.Family["nights_slept_outside"] = heur.SleptOutside; res.Family["roof_full_refusals"] = heur.RoofFull; // S5 Part A
                 res.Stack["frames_pushed"] = heur.FramesPushed; res.Stack["frames_done"] = heur.FramesDone; res.Stack["frames_failed"] = heur.FramesFailed;
             }
             foreach (int id in ids)
@@ -390,7 +443,7 @@ namespace God.Train.Heuristic
                 };
                 if (mind != null)
                 {
-                    d["goals"] = string.Join(",", Enumerable.Range(1, 19).Select(g => ((HGoal)g) + "=" + mind.GoalDecisions[g]));
+                    d["goals"] = string.Join(",", Enumerable.Range(1, 22).Select(g => ((HGoal)g) + "=" + mind.GoalDecisions[g]));
                     d["curiosity"] = mind.P.Curiosity; d["patience"] = mind.P.Patience; d["risk_aversion"] = mind.P.RiskAversion;
                 }
                 res.People.Add(d);
@@ -452,6 +505,36 @@ namespace God.Train.Heuristic
             var groups = alive.GroupBy(a => Find(ix[a])).Select(g => g.ToList()).Where(g => g.Count >= 3).OrderByDescending(g => g.Count).ToList();
             int multiTribe = groups.Count(g => g.Select(a => (int)s.Population.Find(a).Faction).Distinct().Count() > 1);
             return new Dictionary<string, object> { ["alive"] = alive.Count, ["mutual_familiar_links"] = links, ["groups_3plus"] = groups.Count, ["sizes"] = groups.Select(g => g.Count).ToList(), ["in_groups_share"] = alive.Count > 0 ? Math.Round((double)groups.Sum(g => g.Count) / alive.Count, 3) : 0, ["groups_spanning_tribes"] = multiTribe };
+        }
+
+        /// <summary>S5 Part A diagnostics (truth, runner side): for each fertile, unpregnant woman at the day's end, the first unmet condition of
+        /// the unified conception rule (UnifiedLife.Conceive): nursing, no mate close long enough, she or he slept outside a building, they slept
+        /// in different buildings, not fed/healthy/rested; "ready" when all hold (the daily chance decides).</summary>
+        private static SortedDictionary<string, int> Blockers(GodState s, List<int> ids)
+        {
+            var d = new SortedDictionary<string, int>(StringComparer.Ordinal); var t = s.Tuning.Unification.UN5; int tpd = s.Setup.TicksPerDay;
+            void Add(string k) => d[k] = (d.TryGetValue(k, out int v) ? v : 0) + 1;
+            bool Fed(Npc n) => n.NutritionPermille >= t.ConceiveNutritionPermille && n.HealthPermille >= t.ConceiveHealthPermille && n.DriveOf(Drive.Fatigue) < t.ConceiveFatigueBelow;
+            foreach (int i in ids)
+            {
+                var n = s.Population.Find(i);
+                if (n?.Life == null || !n.Alive || n.Life.Sex != 0 || n.Stage == LifeStage.Child || n.Life.PregFather != 0) continue;
+                long age = Bodies.AgeMilli(SimCalendar.Of(s), n, s.Tick);
+                if (age > UnifiedLife.FertileEnd(s, s.Tuning.Households.Life, n.Life.Pheno.Fertility) || age < s.Tuning.Households.Life.FertileFromMilli) continue;
+                var u = s.Unification.PersonOf(i); if (u == null) continue;
+                if (UnifiedLife.Nursing(s, n)) { Add("nursing"); continue; }
+                if (u.PrevMate == 0 || u.PrevMateTicks < t.PairCloseTicks) { Add("no_mate_close"); continue; }
+                var f = s.Population.Find(u.PrevMate); var fu = s.Unification.PersonOf(u.PrevMate);
+                if (f == null || !f.Alive || fu == null) { Add("mate_gone"); continue; }
+                bool her = u.NightBuilding != 0 && s.Tick - u.NightTick <= tpd, his = fu.NightBuilding != 0 && s.Tick - fu.NightTick <= tpd;
+                if (!her && !his) { Add("both_slept_outside"); continue; }
+                if (!her) { Add("she_slept_outside"); continue; }
+                if (!his) { Add("he_slept_outside"); continue; }
+                if (fu.NightBuilding != u.NightBuilding) { Add("different_buildings"); continue; }
+                if (!Fed(n) || !Fed(f)) { Add("not_fed_rested"); continue; }
+                Add("ready");
+            }
+            return d;
         }
 
         private static int FertileWomen(GodState s, List<int> ids) { int k = 0; foreach (int i in ids) { var n = s.Population.Find(i); if (n?.Life == null || !n.Alive || n.Life.Sex != 0 || n.Stage == LifeStage.Child || n.Life.PregFather != 0) continue; long age = Bodies.AgeMilli(SimCalendar.Of(s), n, s.Tick); if (age <= UnifiedLife.FertileEnd(s, s.Tuning.Households.Life, n.Life.Pheno.Fertility)) k++; } return k; }
@@ -521,13 +604,16 @@ namespace God.Train.Heuristic
             double bar = a.TryGetValue("designs-bar", out var bv) ? double.Parse(bv, System.Globalization.CultureInfo.InvariantCulture) : 0.14;
             string outFile = a.TryGetValue("json", out var jv) ? jv : "heuristic.json";
             var jobs = new List<HRunSpec>();
-            foreach (var arm in arms) foreach (var sd in seeds) jobs.Add(new HRunSpec { Seed = sd, Arm = arm, Tribes = tribes, Days = days, NeedMask = mask, CarryWeight = carry, LifeScale = life, DesignsBar = bar });
+            int conflict = a.TryGetValue("conflict", out var cfv) ? int.Parse(cfv) : 1, housing = a.TryGetValue("housing", out var hov) ? int.Parse(hov) : 1;
+            int perTribe = a.TryGetValue("persons", out var pv) ? int.Parse(pv) : 12;
+            double woundBar = a.TryGetValue("wound-bar", out var wbv) ? double.Parse(wbv, System.Globalization.CultureInfo.InvariantCulture) : 0.15;
+            foreach (var arm in arms) foreach (var sd in seeds) jobs.Add(new HRunSpec { Seed = sd, Arm = arm, Tribes = tribes, PerTribe = perTribe, Days = days, NeedMask = mask, CarryWeight = carry, LifeScale = life, DesignsBar = bar, Conflict = conflict, Housing = housing, WoundShareBar = woundBar });
             var results = new HRunResult[jobs.Count];
             Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = workers }, j => results[j] = Run(jobs[j]));
             var doc = new Dictionary<string, object>
             {
                 ["label"] = "D14 heuristic reference brain: mechanical/reference evidence (scripted reasoning over the catalogue), never learned or emergent",
-                ["tribes"] = tribes, ["per_tribe"] = 12, ["days"] = days, ["need_mask"] = "0x" + mask.ToString("x3"), ["carry_weight"] = carry > 0 ? carry : new SimTuning().Unification.UN5.CarryStrength, ["life_scale"] = life > 0 ? life : 100,
+                ["tribes"] = tribes, ["per_tribe"] = perTribe, ["conflict"] = conflict, ["housing"] = housing, ["days"] = days, ["need_mask"] = "0x" + mask.ToString("x3"), ["carry_weight"] = carry > 0 ? carry : new SimTuning().Unification.UN5.CarryStrength, ["life_scale"] = life > 0 ? life : 100,
                 ["designs_known_at_start"] = "adults: the six L1 collection designs (slice-2 start rule)",
                 ["summary"] = arms.ToDictionary(x => x, x => Summary(results.Where(r => r.Arm == x).ToList())),
                 ["runs"] = results,
@@ -586,6 +672,11 @@ namespace God.Train.Heuristic
             d["social"] = Merge(rs.Select(r => r.Social));
             d["s4_gate"] = rs.Select(r => r.S4).ToList();
             d["s4_gate_seeds_met"] = rs.Count(r => r.S4Met);
+            d["conflict"] = Merge(rs.Select(r => r.Conflict));
+            d["strikes_by_10day_window"] = rs.SelectMany(r => r.StrikesByWindow).GroupBy(kv => kv.Key).OrderBy(g => g.Key).ToDictionary(g => g.Key.ToString(), g => g.Sum(kv => kv.Value));
+            d["s5_gate"] = rs.Select(r => r.S5).ToList();
+            d["s5_gate_seeds_met"] = rs.Count(r => r.S5Met);
+            d["population_kept_seeds"] = rs.Count(r => r.AliveByDay.TryGetValue(60, out int p60) && r.AliveByDay.TryGetValue(120, out int p120) && p120 * 100 >= p60 * 85); // Part A: day 120 >= 85% of day 60
             d["s4_criteria_seeds"] = new Dictionary<string, int> { ["s3_alive_born_adults"] = rs.Count(r => r.S3Met), ["exchange"] = rs.Count(r => r.Social.TryGetValue("exchanges_observed", out long v) && v > 0), ["told_used"] = rs.Count(r => (r.Social.TryGetValue("told_place_used", out long a) ? a : 0) + (r.Social.TryGetValue("told_design_placed", out long b) ? b : 0) > 0), ["designs_day100"] = rs.Count(r => r.S4.TryGetValue("designs_bar", out var bar) && r.DesignsDay100 >= Convert.ToDouble(bar)) };
             d["designs_day100_mean"] = rs.Count > 0 ? Math.Round(rs.Average(r => r.DesignsDay100), 3) : 0;
             d["specialisation_by_window"] = Enumerable.Range(0, rs.Count > 0 ? rs.Max(r => r.Specialisation.Count) : 0).Select(w => new Dictionary<string, object> { ["window"] = rs.First(r => r.Specialisation.Count > w).Specialisation[w]["window_days"], ["mean_top_share"] = Math.Round(rs.Where(r => r.Specialisation.Count > w && Convert.ToInt32(r.Specialisation[w]["persons"]) > 0).Select(r => Convert.ToDouble(r.Specialisation[w]["mean_top_share"])).DefaultIfEmpty(0).Average(), 3), ["persons"] = rs.Sum(r => r.Specialisation.Count > w ? Convert.ToInt32(r.Specialisation[w]["persons"]) : 0),
