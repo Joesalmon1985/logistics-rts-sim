@@ -23,6 +23,8 @@ namespace God.Train.Trace
         public string BrainLabel = "untrained";
         public bool Designs = false;
         public int NeedMask = 0x033;
+        /// <summary>S7 size caps (0 = off, default output unchanged): Compact 1 drops the high-volume drink, forage and collect events into per-day counts (meta.dropped) and writes dead persons as short rows; MaxMb thins position frames (meta.every grows) until the trace is under the cap.</summary>
+        public int Compact = 0, MaxMb = 0;
         /// <summary>Evaluation right for held-out seeds (seed >= 900000); null for trainer-visible seeds.</summary>
         public EvalAccess Access;
     }
@@ -105,8 +107,18 @@ namespace God.Train.Trace
 
             var ev = new StringBuilder(); int evCount = 0;
             long curTick = 0;
+            // S7 compact: counts per sim day of the dropped high-volume kinds
+            var droppedKinds = new SortedDictionary<string, int[]>(StringComparer.Ordinal);
+            bool Drop(string kind)
+            {
+                if (o.Compact <= 0 || !(kind == "drink" || kind == "forage" || kind == "collect")) return false;
+                if (!droppedKinds.TryGetValue(kind, out var arr)) droppedKinds[kind] = arr = new int[o.Days + 2];
+                int dd = (int)Math.Min(arr.Length - 1, curTick / w.TicksPerDay); arr[dd]++;
+                return true;
+            }
             void Ev(string kind, int actorId, int a = 0, int b = 0, int c = 0)
             {
+                if (Drop(kind)) return;
                 if (evCount++ > 0) ev.Append(',');
                 ev.Append('[').Append(curTick).Append(",\"").Append(kind).Append("\",").Append(actorId).Append(',').Append(a).Append(',').Append(b).Append(',').Append(c).Append(']');
             }
@@ -264,17 +276,30 @@ namespace God.Train.Trace
                 SampleSettle(day + 1);
             }
             var body = new BodyReading();
-            var fr = new StringBuilder(); int frCount = 0;
+            var frames = new List<string>(); var frameSb = new StringBuilder();
+            long frameBytes = 0, mul = 1;
+            // --max-mb: when the frames outgrow the cap, drop every other frame (keeping the last) and double the sampling stride
+            void Thin()
+            {
+                long cap = (long)o.MaxMb * 1024 * 1024 - ev.Length - 400000;
+                while (frameBytes > cap && frames.Count > 2)
+                {
+                    var kept = new List<string>(); frameBytes = 0;
+                    for (int i = 0; i < frames.Count; i++) if (i % 2 == 0 || i == frames.Count - 1) { kept.Add(frames[i]); frameBytes += frames[i].Length + 1; }
+                    frames = kept; mul *= 2;
+                }
+            }
 
             void Frame()
             {
-                if (frCount++ > 0) fr.Append(',');
+                var fr = frameSb; fr.Clear();
                 fr.Append("{\"t\":").Append(w.Tick).Append(",\"p\":[");
                 for (int i = 0; i < ids.Count; i++)
                 {
                     if (i > 0) fr.Append(',');
                     int id = ids[i];
                     var n = s.Population.Find(id); var u = s.Unification.PersonOf(id);
+                    if (o.Compact > 0 && !n.Alive) { fr.Append('[').Append(id).Append(',').Append(((int)n.Faction).ToString(Inv)).Append(',').Append(F(g.X(n.Node))).Append(',').Append(F(g.Z(n.Node))).Append(',').Append(u.Facing).Append(",0]"); continue; }
                     UnifiedWorld.ReadBody(s, id, body);
                     int held = 0;
                     var carry = new StringBuilder("[");
@@ -311,6 +336,9 @@ namespace God.Train.Trace
                     fr.Append(']');
                 }
                 fr.Append("]}");
+                frames.Add(fr.ToString());
+                frameBytes += fr.Length + 1;
+                if (o.MaxMb > 0) Thin();
             }
 
             Frame();
@@ -323,17 +351,28 @@ namespace God.Train.Trace
                     if (wasAlive[i] && !w.Alive(ids[i])) { wasAlive[i] = false; Ev("death", ids[i], 0, 0, 0); DeathCause(ev, w.CauseOf(ids[i])); }
                 if (t % w.TicksPerDay == nightAt) SettleNight(t / w.TicksPerDay);
                 if ((t + 1) % w.TicksPerDay == 0) SampleTribes((t + 1) / w.TicksPerDay);
-                if ((t + 1) % every == 0 || t == ticks - 1) Frame();
+                if ((t + 1) % (every * mul) == 0 || t == ticks - 1) Frame();
             }
             finalHash = w.StateHash();
+            if (mul > 1) every = (int)(every * mul);
+            var frJ = new StringBuilder();
+            for (int i = 0; i < frames.Count; i++) { if (i > 0) frJ.Append(','); frJ.Append(frames[i]); }
 
-            var sb = new StringBuilder(fr.Length + ev.Length + 8192);
+            var sb = new StringBuilder(frJ.Length + ev.Length + 8192);
             sb.Append("{\"v\":1,\"meta\":{\"seed\":").Append(o.Seed).Append(",\"persons\":").Append(o.Persons * o.Tribes).Append(",\"tribes\":").Append(o.Tribes).Append(",\"days\":").Append(o.Days)
               .Append(",\"every\":").Append(every).Append(",\"tpd\":").Append(w.TicksPerDay).Append(",\"ticks\":").Append(ticks)
               .Append(",\"brain\":\"").Append(Esc(o.BrainLabel)).Append("\",\"brainKind\":").Append(o.BrainKind).Append(",\"artifact\":").Append(o.Artifact)
               .Append(",\"combat\":").Append(CombatMeta(s)).Append(",\"tribe_alive\":[").Append(tribeAlive).Append(']').Append(SettlementsMeta(settleObs, settleNodes, g, SettleTribe, SettleRoot)).Append(",\"tribe_settlements\":[").Append(tribeSettle).Append(']')
               .Append(",\"designs\":").Append(o.Designs ? 1 : 0).Append(",\"layout\":\"").Append(Layouts.Name(w.Layout)).Append("\",\"hash\":\"").Append(finalHash.ToString("x16"))
-              .Append("\",\"pf\":[\"id\",\"tribe\",\"x\",\"z\",\"face\",\"alive\",\"held\",\"act\",\"tkind\",\"tid\",\"hunger\",\"thirst\",\"energy\",\"warmth\",\"comfort\",\"pain\",\"health\",\"carry\"]}");
+              .Append("\",\"pf\":[\"id\",\"tribe\",\"x\",\"z\",\"face\",\"alive\",\"held\",\"act\",\"tkind\",\"tid\",\"hunger\",\"thirst\",\"energy\",\"warmth\",\"comfort\",\"pain\",\"health\",\"carry\"]");
+            if (o.Compact > 0 || o.MaxMb > 0)
+            {
+                sb.Append(",\"compact\":").Append(o.Compact).Append(",\"baseEvery\":").Append(o.Every).Append(",\"dropped\":{");
+                bool fd = true;
+                foreach (var kv in droppedKinds) { if (!fd) sb.Append(','); fd = false; sb.Append('"').Append(kv.Key).Append("\":[").Append(string.Join(",", kv.Value)).Append(']'); }
+                sb.Append('}');
+            }
+            sb.Append('}');
             // static
             var topo = g.Topology;
             sb.Append(",\"static\":{\"hexEdge\":").Append(F(BoardTopology.HexEdgeLength)).Append(",\"hexTypes\":[\"\",\"forest\",\"mountain\",\"wetland\",\"pastures\",\"fields\",\"desert\",\"sea\"],\"hexes\":[");
@@ -378,7 +417,7 @@ namespace God.Train.Trace
             foreach (var x in buildings.Values) { if (!first2) sb.Append(','); first2 = false; sb.Append("[").Append(x.Id).Append(',').Append(x.Design).Append(',').Append(x.Level).Append(',').Append(F(x.X)).Append(',').Append(F(x.Z)).Append(',').Append(x.Placed).Append(',').Append(x.Done).Append(',').Append(x.Site).Append(',').Append(x.Founder).Append(']'); }
             sb.Append("]}");
             sb.Append(",\"late\":[").Append(string.Join(",", late)).Append(']');
-            sb.Append(",\"frames\":[").Append(fr).Append("],\"events\":[").Append(ev).Append("]}");
+            sb.Append(",\"frames\":[").Append(frJ).Append("],\"events\":[").Append(ev).Append("]}");
             return sb.ToString();
         }
 

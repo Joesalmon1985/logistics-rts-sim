@@ -49,6 +49,19 @@ namespace God.Runner.Tests
         }
 
         [Test]
+        public void Trace_CompactAndMaxMbKeepHashAndParse()
+        {
+            string full = TraceExporter.Run(Opt("untrained", 31L), out ulong hf);
+            var o = Opt("untrained", 31L); o.Compact = 1; o.MaxMb = 1;
+            string small = TraceExporter.Run(o, out ulong hc);
+            Assert.AreEqual(hf, hc, "compaction must not alter the world hash");
+            Assert.LessOrEqual(small.Length, full.Length);
+            using var doc = System.Text.Json.JsonDocument.Parse(small);
+            Assert.IsTrue(doc.RootElement.GetProperty("meta").TryGetProperty("dropped", out _));
+            Assert.IsTrue(doc.RootElement.GetProperty("frames").GetArrayLength() >= 2);
+        }
+
+        [Test]
         public void Trace_UnknownBrainListsChoices()
         {
             Assert.IsFalse(TraceExporter.ParseBrain("nonesuch", new TraceOptions(), out var err));

@@ -348,6 +348,7 @@ namespace God.Train
         {
             var opt = new Trace.TraceOptions { Seed = Int(a, "seed", 1), Persons = Int(a, "persons", 12), Days = Int(a, "days", 10), Every = Int(a, "every", 20) };
             if (!Trace.TraceExporter.ParseBrain(Opt(a, "brain", "untrained"), opt, out var err)) { e.WriteLine(err); return Usage; }
+            opt.Compact = Int(a, "compact", 0); opt.MaxMb = Int(a, "max-mb", 0);
             if (a.ContainsKey("designs")) opt.Designs = Opt(a, "designs") != "0";
             if (a.ContainsKey("mask")) opt.NeedMask = Convert.ToInt32(Opt(a, "mask"), 16);
             opt.Tribes = Math.Max(1, Math.Min(6, Int(a, "tribes", 1))); // --persons is per tribe
