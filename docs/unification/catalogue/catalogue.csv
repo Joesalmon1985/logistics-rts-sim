@@ -6,7 +6,7 @@ OBJ-004,1004,Blackwood,object,Later,deferred,
 OBJ-005,1005,Bread paddle,object,Later,deferred,F
 OBJ-006,1006,Broad axe,object,Later,deferred,H
 OBJ-007,1007,Bronze axe,object,Later,deferred,H
-OBJ-008,1008,Cloth,object,UB,staged,F
+OBJ-008,1008,Cloth,object,UB,implemented,F
 OBJ-009,1009,Coal,object,Later,deferred,F
 OBJ-010,1010,Felling axe,object,Later,deferred,E
 OBJ-011,1011,Fire tongs,object,Later,deferred,E
@@ -25,7 +25,7 @@ OBJ-023,1023,Kitchen tools,object,Later,deferred,E
 OBJ-024,1024,Wood,object,UA-initial,implemented,
 OBJ-025,1025,Helmet mask,object,Later,deferred,H
 OBJ-026,1026,Meal,object,Later,deferred,C
-OBJ-027,1027,Meat,object,UB,staged,C
+OBJ-027,1027,Meat,object,UB,implemented,C
 OBJ-028,1028,Pick,object,Later,deferred,E
 OBJ-029,1029,Bread,object,Later,deferred,C
 OBJ-030,1030,Ration,object,Later,deferred,C
@@ -51,10 +51,10 @@ OBJ-049,1049,Cactus fruit,object,UA-initial,implemented,C
 OBJ-050,1050,Seaweed,object,UA-initial,implemented,C
 OBJ-051,1051,Charcoal,object,UB,staged,
 OBJ-052,1052,Wheat seed,object,UB,staged,F
-OBJ-053,1053,Raw meat,object,UB,staged,F
+OBJ-053,1053,Raw meat,object,UB,implemented,F
 OBJ-054,1054,Cooked fish,object,UA-initial,implemented,C
-OBJ-055,1055,Hide,object,UB,staged,F
-OBJ-056,1056,Wool,object,UB,staged,F
+OBJ-055,1055,Hide,object,UB,implemented,F
+OBJ-056,1056,Wool,object,UB,implemented,F
 OBJ-057,1057,Copper ore,object,Later,deferred,
 OBJ-058,1058,Copper,object,Later,deferred,
 OBJ-059,1059,Tin ore,object,Later,deferred,
@@ -65,10 +65,10 @@ OBJ-063,1063,Planks,object,UA-initial,implemented,
 OBJ-064,1064,Pottery,object,UB,staged,
 OBJ-065,1065,Brick,object,UB,staged,
 OBJ-066,1066,Building block,object,UB,staged,
-OBJ-067,1067,Leather,object,UB,staged,
+OBJ-067,1067,Leather,object,UB,implemented,
 OBJ-068,1068,Stone hammer,object,UA-initial,implemented,E
 OBJ-069,1069,Stone axe,object,UA-initial,implemented,E
-OBJ-070,1070,Stone pick,object,UB,staged,E
+OBJ-070,1070,Stone pick,object,UB,implemented,E
 OBJ-071,1071,Wood tongs,object,UB,staged,E
 OBJ-072,1072,Cattle,object,Later,deferred,F
 OBJ-073,1073,Ferry,object,Later,deferred,I
@@ -81,7 +81,7 @@ OBJ-079,1079,Sling,object,UB,staged,F
 OBJ-080,1080,Big shield,object,Later,deferred,F
 OBJ-081,1081,Small shield,object,UB,staged,F
 OBJ-082,1082,Breastplate,object,Later,deferred,H
-OBJ-083,1083,Light armour,object,UB,staged,F
+OBJ-083,1083,Light armour,object,UB,implemented,F
 OBJ-084,1084,Bedding,object,UA-initial,implemented,
 OBJ-085,1085,Painting board / easel,object,UB,staged,G
 OBJ-086,1086,Fish basin,object,Later,deferred,
@@ -140,7 +140,7 @@ OBJ-138,1138,Cleaning cloth,object,UB,staged,
 BLD-001,2001,Communal hall,building,UA-initial,implemented,AF
 BLD-002,2002,Fisher's shelter,building,UA-initial,implemented,FG
 BLD-003,2003,Gamekeeper's Hut,building,Later,deferred,E
-BLD-004,2004,Hunter's Hut,building,UB,staged,
+BLD-004,2004,Hunter's Hut,building,UB,implemented,
 BLD-005,2005,Woodcutter's shelter,building,UA-initial,implemented,FG
 BLD-006,2006,Stonecutter's shelter,building,UA-initial,implemented,FG
 BLD-007,2007,Ranger's Hut,building,Later,deferred,E
@@ -174,7 +174,7 @@ BLD-034,2034,Fortress,building,Later,deferred,H
 BLD-035,2035,Helm Smithy,building,Later,deferred,
 BLD-036,2036,Market,building,Later,deferred,C
 BLD-037,2037,Training Camp,building,Later,deferred,EH
-BLD-038,2038,Weaving Mill,building,UB,staged,
+BLD-038,2038,Weaving Mill,building,UB,implemented,
 BLD-039,2039,Citadel,building,Later,deferred,FH
 BLD-040,2040,Coal Mine,building,Later,deferred,
 BLD-041,2041,Gold Mine,building,Later,deferred,
@@ -194,8 +194,8 @@ BLD-054,2054,Primitive hearth,building,UA-initial,implemented,G
 BLD-055,2055,Carpenter,building,UA-initial,implemented,G
 BLD-056,2056,Pottery,building,UB,staged,G
 BLD-057,2057,Stone workshop,building,UB,staged,G
-BLD-058,2058,Sheep pen,building,UB,staged,FG
-BLD-059,2059,Tannery,building,UB,staged,
+BLD-058,2058,Sheep pen,building,UB,implemented,FG
+BLD-059,2059,Tannery,building,UB,implemented,
 BLD-060,2060,Copper Mine,building,Later,deferred,
 BLD-061,2061,Primitive forge,building,Later,deferred,G
 BLD-062,2062,Settlement,building,UB,staged,AF

@@ -80,6 +80,35 @@ namespace God.Sim.Unified
                     new RecipeDef[]
                     {
                     }),
+                // BLD-004 Hunter's Hut
+                new BuildingDef(2004,
+                    new BuildingLevelDef[]
+                    {
+                        new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Stone, 1), new WareQty(Ware.Log, 4) }, 0, 0, 0, Ware.None, 0),
+                    },
+                    PlacementRule.InSettlement, 0,
+                    Capabilities.Workstation,
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Placement, 2004, 1, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.PlaceSite, (short)2004, (short)1, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2004, 1, SourceReq.Ware, (int)Ware.Stone, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Stone, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2004, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2004, 1, SourceReq.EmptyHand, 0, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2004, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2004, 1, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2004, 3, SourceReq.EmptyHand, 0, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
+                    },
+                    new RecipeDef[]
+                    {
+                        new RecipeDef(11053, 2004, new WareQty[] { new WareQty(Ware.Rabbit, 1) }, new WareQty[] { new WareQty(Ware.RawMeat, 1) }, 60, 0), // Raw meat
+                    }),
                 // BLD-005 Woodcutter's shelter
                 new BuildingDef(2005,
                     new BuildingLevelDef[]
@@ -214,6 +243,35 @@ namespace God.Sim.Unified
                     },
                     new RecipeDef[]
                     {
+                    }),
+                // BLD-038 Weaving Mill
+                new BuildingDef(2038,
+                    new BuildingLevelDef[]
+                    {
+                        new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Stone, 2), new WareQty(Ware.Log, 5) }, 0, 0, 0, Ware.None, 0),
+                    },
+                    PlacementRule.InSettlement, 0,
+                    Capabilities.Workstation,
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Placement, 2038, 1, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.PlaceSite, (short)2038, (short)1, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2038, 1, SourceReq.Ware, (int)Ware.Stone, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Stone, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2038, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2038, 1, SourceReq.EmptyHand, 0, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2038, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2038, 1, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2038, 3, SourceReq.EmptyHand, 0, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
+                    },
+                    new RecipeDef[]
+                    {
+                        new RecipeDef(1008, 2038, new WareQty[] { new WareQty(Ware.Wool, 2) }, new WareQty[] { new WareQty(Ware.Cloth, 1) }, 90, 0), // Cloth
                     }),
                 // BLD-051 Clay gatherer's shelter
                 new BuildingDef(2051,
@@ -366,6 +424,7 @@ namespace God.Sim.Unified
                     new RecipeDef[]
                     {
                         new RecipeDef(1054, 2054, new WareQty[] { new WareQty(Ware.Fish, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.CookedFish, 1) }, 60, 0), // Cooked fish
+                        new RecipeDef(1027, 2054, new WareQty[] { new WareQty(Ware.RawMeat, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.Meat, 1) }, 60, 0), // Meat
                     }),
                 // BLD-055 Carpenter
                 new BuildingDef(2055,
@@ -406,6 +465,65 @@ namespace God.Sim.Unified
                         new RecipeDef(1136, 2055, new WareQty[] { new WareQty(Ware.Log, 2), new WareQty(Ware.Clay, 1) }, new WareQty[] { new WareQty(Ware.Latrine, 1) }, 180, 0), // Latrine
                         new RecipeDef(1068, 2055, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Stone, 1) }, new WareQty[] { new WareQty(Ware.StoneHammer, 1) }, 120, 0), // Stone hammer
                         new RecipeDef(1069, 2055, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Stone, 2) }, new WareQty[] { new WareQty(Ware.Axe, 1) }, 120, 0), // Stone axe
+                        new RecipeDef(1070, 2055, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Stone, 1) }, new WareQty[] { new WareQty(Ware.StonePick, 1) }, 120, 0), // Stone pick
+                    }),
+                // BLD-058 Sheep pen
+                new BuildingDef(2058,
+                    new BuildingLevelDef[]
+                    {
+                        new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 2) }, 0, 0, 0, Ware.None, 0),
+                    },
+                    PlacementRule.InSettlement, 0,
+                    Capabilities.Workstation,
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Placement, 2058, 1, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.PlaceSite, (short)2058, (short)1, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2058, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2058, 1, SourceReq.EmptyHand, 0, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2058, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2058, 1, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2058, 3, SourceReq.EmptyHand, 0, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
+                    },
+                    new RecipeDef[]
+                    {
+                        new RecipeDef(1056, 2058, new WareQty[] { new WareQty(Ware.Sheep, 1) }, new WareQty[] { new WareQty(Ware.Wool, 2), new WareQty(Ware.Sheep, 1) }, 90, 0), // Wool
+                        new RecipeDef(1053, 2058, new WareQty[] { new WareQty(Ware.Sheep, 1) }, new WareQty[] { new WareQty(Ware.RawMeat, 2), new WareQty(Ware.Hide, 1) }, 120, 0), // Raw meat
+                    }),
+                // BLD-059 Tannery
+                new BuildingDef(2059,
+                    new BuildingLevelDef[]
+                    {
+                        new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 3), new WareQty(Ware.Stone, 2) }, 0, 0, 0, Ware.None, 0),
+                    },
+                    PlacementRule.InSettlement, 0,
+                    Capabilities.Workstation,
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Placement, 2059, 1, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.PlaceSite, (short)2059, (short)1, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2059, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2059, 1, SourceReq.Ware, (int)Ware.Stone, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Stone, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2059, 1, SourceReq.EmptyHand, 0, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2059, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2059, 1, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2059, 3, SourceReq.EmptyHand, 0, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
+                    },
+                    new RecipeDef[]
+                    {
+                        new RecipeDef(1067, 2059, new WareQty[] { new WareQty(Ware.Hide, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.Leather, 1) }, 90, 0), // Leather
+                        new RecipeDef(1083, 2059, new WareQty[] { new WareQty(Ware.Cloth, 2), new WareQty(Ware.Leather, 1) }, new WareQty[] { new WareQty(Ware.LightArmour, 1) }, 150, 0), // Light armour
                     }),
             };
         }

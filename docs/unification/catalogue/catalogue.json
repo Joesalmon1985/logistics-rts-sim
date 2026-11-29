@@ -107,6 +107,14 @@
     {
       "key": "recipeIds",
       "text": "RecipeDef.Id is the output object's CatId; a second station making the same output uses 10000 x k + CatId (k = station ordinal)"
+    },
+    {
+      "key": "Equip",
+      "text": "E1: A the need channel the worn good protects (number, Warmth 2), B permille of that channel's night rise removed while worn (Equipped); the object's Defence takes as many points off each blow"
+    },
+    {
+      "key": "TreatSteps",
+      "text": "E1: Treat C injury steps of UN8.TreatInjuryStep (100,000 micro) each; B permille lowers the extra pain"
     }
   ],
   "defaults": [
@@ -812,10 +820,25 @@
       "fix": [
         "F"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs wool (outside the UA closure); corrections F to apply before activation",
+      "fixApplied": [
+        "F"
+      ],
+      "corrections": [
+        "F: E1 activation (generic rows; tools only change durations)"
+      ],
+      "status": "implemented",
+      "reason": "E1: weaving mill 2 wool -> 1 (the reed recipe waits for reed); input of garments",
+      "def": {
+        "ware": "Cloth",
+        "weight": 1,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Material",
         "source": "Weaving Mill: 2 wool → 1\nWeaving Mill: 2 reed → 1",
@@ -1051,6 +1074,24 @@
             "targetCat": "OBJ-016",
             "slot": 1,
             "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 90,
+            "effects": [
+              {
+                "kind": "CollectRaw",
+                "a": "Stone",
+                "b": 1,
+                "c": "BLD-006"
+              }
+            ]
+          },
+          {
+            "name": "collect-tool",
+            "target": "RawNode",
+            "targetCat": "OBJ-016",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-070",
             "reach": 1,
             "ticks": 90,
             "effects": [
@@ -1356,10 +1397,56 @@
       "fix": [
         "C"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs raw meat (outside the UA closure); corrections C to apply before activation",
+      "fixApplied": [
+        "C"
+      ],
+      "corrections": [
+        "C: E1 activation (generic rows; tools only change durations)"
+      ],
+      "status": "implemented",
+      "reason": "E1: primitive hearth 1 raw meat + 1 wood -> 1, nutrition 450 (default E1-4)",
+      "def": {
+        "ware": "Meat",
+        "weight": 1,
+        "nutrition": 450,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "food",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "eat",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Meat",
+            "reach": 0,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Hunger"
+              }
+            ]
+          },
+          {
+            "name": "feed",
+            "target": "Npc",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Meat",
+            "reach": 1,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Hunger"
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Food",
         "source": "Primitive hearth: 1 raw meat + 1 wood → 1",
@@ -2515,10 +2602,25 @@
       "fix": [
         "F"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier; corrections F to apply before activation",
+      "fixApplied": [
+        "F"
+      ],
+      "corrections": [
+        "F: E1 activation (generic rows; tools only change durations)"
+      ],
+      "status": "implemented",
+      "reason": "E1: from the sheep pen (1 sheep -> 2 raw meat + 1 hide) and the hunter's hut (1 rabbit -> 1); nutrition 0 until cooked (G2)",
+      "def": {
+        "ware": "RawMeat",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Raw",
         "source": "Hunter's Hut: 1 rabbit → 1\nSheep pen: 1 sheep → 2",
@@ -2607,10 +2709,25 @@
       "fix": [
         "F"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier; corrections F to apply before activation",
+      "fixApplied": [
+        "F"
+      ],
+      "corrections": [
+        "F: E1 activation (generic rows; tools only change durations)"
+      ],
+      "status": "implemented",
+      "reason": "E1: by-product of slaughter at the sheep pen; tanned to leather",
+      "def": {
+        "ware": "Hide",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Material",
         "source": "Sheep pen: 1 sheep → 1",
@@ -2630,10 +2747,25 @@
       "fix": [
         "F"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs live sheep (outside the UA closure); corrections F to apply before activation",
+      "fixApplied": [
+        "F"
+      ],
+      "corrections": [
+        "F: E1 activation (generic rows; tools only change durations)"
+      ],
+      "status": "implemented",
+      "reason": "E1: shorn at the sheep pen (1 sheep -> the sheep + 2 wool; default E1-2); woven to cloth",
+      "def": {
+        "ware": "Wool",
+        "weight": 1,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Material",
         "source": "Sheep pen: Live sheep → 2",
@@ -2874,8 +3006,19 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs hide (outside the UA closure)",
+      "status": "implemented",
+      "reason": "E1: tannery 1 hide + 1 wood -> 1 (default E1-3: wood bark instead of water, which needs a container)",
+      "def": {
+        "ware": "Leather",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Material",
         "source": "Tannery: 1 hide + 1 water → 1",
@@ -3015,10 +3158,47 @@
       "fix": [
         "E"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier; corrections E to apply before activation",
+      "fixApplied": [
+        "E"
+      ],
+      "corrections": [
+        "E: E1 activation (generic rows; tools only change durations)"
+      ],
+      "status": "implemented",
+      "reason": "E1: carpenter 1 wood + 1 stone; stone collection x0.7 (the UN3a default), strike 2",
+      "def": {
+        "ware": "StonePick",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 2,
+        "defence": 0,
+        "role": "tool",
+        "endowmentOnly": false,
+        "toolMultipliers": [
+          {
+            "effect": "CollectRaw",
+            "permille": 700
+          }
+        ],
+        "interactions": [
+          {
+            "name": "strike",
+            "target": "Npc",
+            "slot": 3,
+            "source": "Ware",
+            "sourceArg": "StonePick",
+            "reach": 1,
+            "ticks": 12,
+            "effects": [
+              {
+                "kind": "Strike",
+                "a": 2,
+                "b": 100
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Tool",
         "source": "Carpenter: 1 wood + 1 stone → 1",
@@ -3380,10 +3560,42 @@
       "fix": [
         "F"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs cloth, leather (outside the UA closure); corrections F to apply before activation",
+      "fixApplied": [
+        "F"
+      ],
+      "corrections": [
+        "F: E1 activation (generic rows; tools only change durations)"
+      ],
+      "status": "implemented",
+      "reason": "E1: the first garment: tannery 2 cloth + 1 leather -> 1 (default E1-5: tannery, as the metal workshop is Later); worn it halves night cold in the open and takes 1 off each blow",
+      "def": {
+        "ware": "LightArmour",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 1,
+        "role": "equipment",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "wear",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "LightArmour",
+            "reach": 0,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Equip",
+                "a": 2,
+                "b": 500
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Equipment",
         "source": "Metal Workshop: 2 cloth + 1 leather → 1",
@@ -5658,8 +5870,169 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier",
+      "status": "implemented",
+      "reason": "E1: hunter's hut 1 stone + 4 wood + 300 labour, in a settlement: 1 rabbit -> 1 raw meat",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Workstation"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Stone",
+                "count": 1
+              },
+              {
+                "ware": "Log",
+                "count": 4
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-004",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-004",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-004",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-004",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-004",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-004",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-004",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-004",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 11053,
+            "name": "Raw meat",
+            "inputs": [
+              {
+                "ware": "Rabbit",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "RawMeat",
+                "count": 1
+              }
+            ],
+            "labourTicks": 60,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "1 stone + 4 wood",
         "upgradeFrom": "",
@@ -7212,8 +7585,169 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs reed (outside the UA closure); reed and seed are UB (G7)",
+      "status": "implemented",
+      "reason": "E1: weaving mill 2 stone + 5 wood + 300 labour (default E1-1: the 2 reed of the cost wait for reed): 2 wool -> 1 cloth",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Workstation"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Stone",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 5
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-038",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-038",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-038",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-038",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-038",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-038",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-038",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-038",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 1008,
+            "name": "Cloth",
+            "inputs": [
+              {
+                "ware": "Wool",
+                "count": 2
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Cloth",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "2 stone + 5 wood + 2 reed",
         "upgradeFrom": "",
@@ -8530,6 +9064,28 @@
             ],
             "labourTicks": 60,
             "toolBonus": 0
+          },
+          {
+            "id": 1027,
+            "name": "Meat",
+            "inputs": [
+              {
+                "ware": "RawMeat",
+                "count": 1
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Meat",
+                "count": 1
+              }
+            ],
+            "labourTicks": 60,
+            "toolBonus": 0
           }
         ],
         "endowment": []
@@ -8936,6 +9492,28 @@
             ],
             "labourTicks": 120,
             "toolBonus": 0
+          },
+          {
+            "id": 1070,
+            "name": "Stone pick",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 1
+              },
+              {
+                "ware": "Stone",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "StonePick",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
           }
         ],
         "endowment": []
@@ -9006,10 +9584,182 @@
         "F",
         "G"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier; corrections FG to apply before activation",
+      "fixApplied": [
+        "F",
+        "G"
+      ],
+      "corrections": [
+        "F: E1 activation (a workstation in a settlement; listed products are separate recipes)",
+        "G: E1 activation (a workstation in a settlement; listed products are separate recipes)"
+      ],
+      "status": "implemented",
+      "reason": "E1: sheep pen 2 wood + 300 labour, in a settlement: shearing (1 sheep -> the sheep + 2 wool) and slaughter (1 sheep -> 2 raw meat + 1 hide)",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Workstation"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Log",
+                "count": 2
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-058",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-058",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-058",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-058",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-058",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-058",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-058",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 1056,
+            "name": "Wool",
+            "inputs": [
+              {
+                "ware": "Sheep",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Wool",
+                "count": 2
+              },
+              {
+                "ware": "Sheep",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
+          },
+          {
+            "id": 1053,
+            "name": "Raw meat",
+            "inputs": [
+              {
+                "ware": "Sheep",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "RawMeat",
+                "count": 2
+              },
+              {
+                "ware": "Hide",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "2 wood",
         "upgradeFrom": "",
@@ -9029,8 +9779,195 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier",
+      "status": "implemented",
+      "reason": "E1: tannery 3 wood + 2 stone + 300 labour: leather (1 hide + 1 wood) and light armour (2 cloth + 1 leather)",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Workstation"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Log",
+                "count": 3
+              },
+              {
+                "ware": "Stone",
+                "count": 2
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-059",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-059",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-059",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-059",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-059",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-059",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-059",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-059",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 1067,
+            "name": "Leather",
+            "inputs": [
+              {
+                "ware": "Hide",
+                "count": 1
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Leather",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
+          },
+          {
+            "id": 1083,
+            "name": "Light armour",
+            "inputs": [
+              {
+                "ware": "Cloth",
+                "count": 2
+              },
+              {
+                "ware": "Leather",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "LightArmour",
+                "count": 1
+              }
+            ],
+            "labourTicks": 150,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "3 wood + 2 stone",
         "upgradeFrom": "",

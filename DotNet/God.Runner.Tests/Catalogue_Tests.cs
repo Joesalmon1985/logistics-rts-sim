@@ -174,10 +174,10 @@ namespace God.Runner.Tests
             Assert.IsNotEmpty(Audits.Closure(a));
             var b2 = Store.Clone(d); b2.Buildings.First(b => b.Id == "BLD-010").Def.Levels[0].Materials.Add(new WareQtyData { Ware = "Steel", Count = 1 });
             Assert.IsNotEmpty(Audits.Closure(b2));
-            var c = Store.Clone(d); c.Objects.First(o => o.Id == "OBJ-016").Stage = "Later";
+            var c = Store.Clone(d); c.Objects.First(o => o.Id == "OBJ-016").Stage = "Later"; c.Objects.First(o => o.Id == "OBJ-016").Status = "deferred"; // E1: an implemented row closes whatever its stage
             StringAssert.Contains("OBJ-016", string.Join("\n", Audits.Closure(c)));
             // every material and input of the shipped rows is a UA object
-            var uaWares = d.Objects.Where(o => o.Stage == "UA-initial" || (o.Def != null && o.Def.EndowmentOnly)).Select(o => o.Def.Ware).ToHashSet();
+            var uaWares = d.Objects.Where(o => o.Stage == "UA-initial" || o.Status == "implemented" || (o.Def != null && o.Def.EndowmentOnly)).Select(o => o.Def.Ware).ToHashSet(); // E1: activated rows close too
             foreach (var bld in d.Buildings.Where(x => x.Def != null))
             {
                 foreach (var m in bld.Def.Levels.SelectMany(l => l.Materials)) Assert.Contains(m.Ware, uaWares.ToList(), bld.Id);
@@ -244,7 +244,7 @@ namespace God.Runner.Tests
             var p = P; var d = Doc();
             Assert.IsEmpty(Audits.Wording(d));
             var active = Rows.ActiveObjects(d).Count() + Rows.ActiveBuildings(d).Count();
-            Assert.AreEqual(41, active); // S5: + the dwelling (BLD-008)
+            Assert.AreEqual(53, active); // S5: + the dwelling (BLD-008); E1 tier 1: + 8 objects, 4 buildings
             // every UA row with fix codes has them applied, with a recorded correction each
             foreach (var r in d.Objects.Cast<RowBase>().Concat(d.Buildings).Where(r => r.Stage == "UA-initial"))
             {
@@ -277,7 +277,7 @@ namespace God.Runner.Tests
         {
             var p = P; var d = Doc(); var wares = p.Wares();
             Assert.IsEmpty(Audits.Effects(d, wares));
-            Assert.AreEqual(30, Cat.Objects.Count); Assert.AreEqual(11, Cat.Buildings.Count); Assert.AreEqual(14, Cat.Recipes.Count);
+            Assert.AreEqual(38, Cat.Objects.Count); Assert.AreEqual(15, Cat.Buildings.Count); Assert.AreEqual(22, Cat.Recipes.Count); // E1 tier 1: + 8 objects, 4 stations, 8 recipes
             Assert.IsFalse(Cat.IsEmpty);
             for (int i = 1; i < Cat.Objects.Count; i++) Assert.Less(Cat.Objects[i - 1].CatId, Cat.Objects[i].CatId);
             for (int i = 1; i < Cat.Buildings.Count; i++) Assert.Less(Cat.Buildings[i - 1].CatId, Cat.Buildings[i].CatId);
@@ -317,7 +317,7 @@ namespace God.Runner.Tests
                 if (row.Source == SourceReq.Tool) { var tool = Cat.Object((ushort)row.SourceArg); Assert.IsNotNull(tool, who); Assert.IsTrue(tool.ToolMultiplier.Count > 0 || tool.StrikeAttack > 0, who); }
                 if (row.TargetCat != 0) Assert.IsTrue(CatId.IsObject(row.TargetCat) || CatId.IsBuilding(row.TargetCat), who);
             }
-            Assert.AreEqual(154, rows); // S2: +2 bedding fixture rows, +6 contribute-plank rows; S3: +8 feed rows (a food used on another person); S5: +7 dwelling rows (BLD-008: install, occupy, place, 2 contribute, 2 labour)
+            Assert.AreEqual(186, rows); // E1 tier 1: +5 object rows (meat eat/feed, pick strike, garment wear, stone collect-tool), +27 station rows; S2: +2 bedding fixture rows, +6 contribute-plank rows; S3: +8 feed rows (a food used on another person); S5: +7 dwelling rows (BLD-008: install, occupy, place, 2 contribute, 2 labour)
             // slots are distinct per (target, source) in the generated tables too
             foreach (var g in all.GroupBy(x => (x.row.TargetKind, x.row.TargetCat)))
             {
@@ -376,7 +376,7 @@ namespace God.Runner.Tests
             // the hearth: 1 stone, 120 ticks; cook slot 60 ticks; fish and wood in, cooked fish out; fuel 1 wood per 1,200 ticks; warms within 2 nodes
             var hearth = Cat.Building(2054);
             Assert.AreEqual(120, hearth.Levels[0].Labour); Assert.AreEqual(1, hearth.Levels[0].Materials.Count); Assert.AreEqual(Ware.Stone, hearth.Levels[0].Materials[0].Ware); Assert.AreEqual(1, hearth.Levels[0].Materials[0].Count);
-            Assert.AreEqual(1, hearth.Recipes.Count); var cook = hearth.Recipes[0];
+            Assert.AreEqual(2, hearth.Recipes.Count); var cook = hearth.Recipes[0]; // E1: + meat
             Assert.AreEqual(60, cook.LabourTicks); Assert.AreEqual(Ware.CookedFish, cook.Outputs[0].Ware);
             CollectionAssert.AreEquivalent(new[] { Ware.Fish, Ware.Log }, cook.Inputs.Select(q => q.Ware).ToArray());
             var fuel = hearth.Interactions.First(i => i.Effects.Any(e => e.Kind == EffectKind.Fuel)).Effects[0];
@@ -388,8 +388,8 @@ namespace God.Runner.Tests
             Assert.IsTrue((well.Capabilities & Capabilities.Water) != 0);
             // the carpenter: 3 wood + 1 stone; the twelve UA products are separate recipes
             var carp = Cat.Building(2055);
-            Assert.AreEqual(2, carp.Levels[0].Materials.Count); Assert.AreEqual(12, carp.Recipes.Count);
-            CollectionAssert.AreEquivalent(new[] { 1063, 1084, 1092, 1097, 1127, 1132, 1108, 1107, 1103, 1136, 1068, 1069 }, carp.Recipes.Select(r => (int)r.Id).ToArray());
+            Assert.AreEqual(2, carp.Levels[0].Materials.Count); Assert.AreEqual(13, carp.Recipes.Count); // E1: + stone pick
+            CollectionAssert.AreEquivalent(new[] { 1063, 1084, 1092, 1097, 1127, 1132, 1108, 1107, 1103, 1136, 1068, 1069, 1070 }, carp.Recipes.Select(r => (int)r.Id).ToArray());
             var latrine = carp.Recipes.First(r => r.Id == 1136); Assert.AreEqual(2, latrine.Inputs.First(q => q.Ware == Ware.Log).Count); Assert.AreEqual(1, latrine.Inputs.First(q => q.Ware == Ware.Clay).Count);
             var planks = carp.Recipes.First(r => r.Id == 1063); Assert.AreEqual(1, planks.Inputs[0].Count); Assert.AreEqual(2, planks.Outputs[0].Count);
             var bed = carp.Recipes.First(r => r.Id == 1092); Assert.AreEqual(3, bed.Inputs.First(q => q.Ware == Ware.Log).Count); Assert.AreEqual(1, bed.Inputs.First(q => q.Ware == Ware.Bedding).Count);
@@ -454,8 +454,8 @@ namespace God.Runner.Tests
             // counts equal T2
             StringAssert.Contains("| Controls | 12 | 12 | 0 | 0 | 0 | 12 | 0 | 0 | 0 |", a);
             StringAssert.Contains("| Needs | 12 | 12 | 0 | 0 | 0 | 12 | 0 | 0 | 0 |", a);
-            StringAssert.Contains("| Objects | 138 | 29 | 54 | 55 | 0 | 29 | 54 | 55 | 0 |", a);
-            StringAssert.Contains("| Buildings | 65 | 11 | 13 | 41 | 0 | 11 | 13 | 41 | 0 |", a);
+            StringAssert.Contains("| Objects | 138 | 29 | 54 | 55 | 0 | 37 | 46 | 55 | 0 |", a); // E1: 8 UB rows implemented
+            StringAssert.Contains("| Buildings | 65 | 11 | 13 | 41 | 0 | 15 | 9 | 41 | 0 |", a); // E1: 4 UB rows implemented
             // every row appears with its status
             foreach (var r in d.Objects.Cast<RowBase>().Concat(d.Buildings))
                 StringAssert.Contains("| " + r.Id + " | " + r.CatId + " | " + r.WorkbookRow + " | " + r.Name.Replace("|", "/") + " | " + r.Stage + " | " + r.Status + " |", a, r.Id);

@@ -33,6 +33,11 @@ namespace God.Sim.Unified
                 case Ware.Waste: weight = 1; break;
                 case Ware.StoneHammer: weight = 3; break;
                 case Ware.SleepingMat: weight = 3; break;
+                case Ware.Meat: weight = 1; break;
+                case Ware.RawMeat: weight = 2; break;
+                case Ware.Hide: weight = 2; break;
+                case Ware.Wool: weight = 1; break;
+                case Ware.StonePick: weight = 3; break;
             }
         }
     }

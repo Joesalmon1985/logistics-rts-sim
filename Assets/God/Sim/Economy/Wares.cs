@@ -88,6 +88,12 @@ namespace God.Sim
         Waste = 91,           // OBJ-114
         StoneHammer = 92,     // OBJ-068 (u)
         SleepingMat = 93,     // OBJ-093 (u; founder endowment in UA)
+        // ---- E1 (D17.1): UB rows activated, at the ids R88 assigned (manifest order) ----
+        Meat = 94,            // OBJ-027
+        RawMeat = 98,         // OBJ-053
+        Hide = 99,            // OBJ-055
+        Wool = 100,           // OBJ-056
+        StonePick = 102,      // OBJ-070 (u)
     }
 
     /// <summary>How urgently a consumer wants one input ware. Stop means it asks for none.</summary>
@@ -133,7 +139,7 @@ namespace God.Sim
             switch (w)
             {
                 case Ware.Axe: case Ware.Sheep: case Ware.Bed: case Ware.Stool: case Ware.Bench: case Ware.Toy: case Ware.CarvedOrnament:
-                case Ware.StorageChest: case Ware.Cradle: case Ware.Latrine: case Ware.StoneHammer: case Ware.SleepingMat:
+                case Ware.StorageChest: case Ware.Cradle: case Ware.Latrine: case Ware.StoneHammer: case Ware.SleepingMat: case Ware.StonePick:
                     return true;
                 default: return false;
             }

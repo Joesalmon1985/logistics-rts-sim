@@ -177,7 +177,8 @@ namespace God.Catalogue
             return m;
         }
 
-        static bool IsUaOrEndowment(RowBase r) => r.Stage == "UA-initial" || (r is ObjectRow o && o.Def != null && o.Def.EndowmentOnly);
+        // E1 (D17.1): an activated (implemented) row of a later stage closes the content like a UA row
+        static bool IsUaOrEndowment(RowBase r) => r.Stage == "UA-initial" || r.Status == "implemented" || (r is ObjectRow o && o.Def != null && o.Def.EndowmentOnly);
 
         public static List<string> Closure(CatalogueDoc d)
         {
@@ -233,6 +234,8 @@ namespace God.Catalogue
                 foreach (var i in r.Inputs)
                     foreach (var o in r.Outputs)
                     {
+                        // E1: a ware the recipe hands back (the sheep that is shorn) is a catalyst, not a cycle
+                        if (r.Outputs.Any(x => x.Ware == i.Ware)) continue;
                         if (!edges.TryGetValue(i.Ware, out var s)) edges[i.Ware] = s = new HashSet<string>();
                         s.Add(o.Ware);
                     }
