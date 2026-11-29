@@ -1,0 +1,36 @@
+diff --git a/Assets/God/Sim/Unified/Brain/Heuristic/HeuristicMind.cs b/Assets/God/Sim/Unified/Brain/Heuristic/HeuristicMind.cs
+index 95a4215..5aae945 100644
+--- a/Assets/God/Sim/Unified/Brain/Heuristic/HeuristicMind.cs
++++ b/Assets/God/Sim/Unified/Brain/Heuristic/HeuristicMind.cs
+@@ -30,6 +30,10 @@ namespace God.Sim.Unified
+                 Patience = Mix(T(God.Sim.Population.Trait.Patience)),
+                 Trust = Mix(T(God.Sim.Population.Trait.Trustfulness)),
+             };
++            if (System.Environment.GetEnvironmentVariable("GOD_EXP_MIX") == "1") { int k = draw.NextInt(3); // EXPERIMENT-ONLY: hawk / dove / retaliator archetypes (risk 100/900/500 tags them)
++                if (k == 0) { p.Aggression = 900; p.RiskAversion = 100; p.Forgiveness = 500; p.Reciprocity = 300; }
++                else if (k == 1) { p.Aggression = 100; p.RiskAversion = 900; p.Forgiveness = 900; p.Reciprocity = 700; }
++                else { p.Aggression = 300; p.RiskAversion = 500; p.Forgiveness = 100; p.Reciprocity = 900; } }
+             int n = rawWares.Count;
+             p.Preference = new int[n];
+             int industry = T(God.Sim.Population.Trait.Industry);
+diff --git a/DotNet/God.Train/Heuristic/HeuristicRun.cs b/DotNet/God.Train/Heuristic/HeuristicRun.cs
+index 94a989c..416ee3b 100644
+--- a/DotNet/God.Train/Heuristic/HeuristicRun.cs
++++ b/DotNet/God.Train/Heuristic/HeuristicRun.cs
+@@ -119,6 +119,7 @@ namespace God.Train.Heuristic
+                 case "mixed": tuning.Unification.Brain.Kind = BrainKind.Trained; tuning.Unification.Brain.Artifact = 3; break;
+                 default: tuning.Unification.Brain.Kind = BrainKind.Heuristic; break;
+             }
++            { var fe = Environment.GetEnvironmentVariable("GOD_EXP_FORAGE"); if (!string.IsNullOrEmpty(fe)) tuning.Unification.UN1.ForagePlacesPerHex = int.Parse(fe); } // EXPERIMENT-ONLY
+             int factions = Math.Max(2, spec.Tribes);
+             var setup = new GameSetup((ulong)spec.Seed, GameSetup.NoHuman, factions) { Population = true, StartNpcsPerFaction = spec.PerTribe, Victory = VictorySpec.SandboxOnly() };
+             if (spec.LifeScale > 0) setup.LifeScale = spec.LifeScale;
+@@ -157,6 +158,8 @@ namespace God.Train.Heuristic
+                 if (spec.Designs && n.Stage == LifeStage.Adult)
+                     foreach (var d in Catalogue.Buildings)
+                         if (d.Levels.Count > 0 && (d.Levels[0].CollectWare != Ware.None || spec.AllDesigns && HasPlaceRow(d))) Knowledge.Learn(s.Unification.PersonOf(id).Brain, KnowledgeKind.Design, CatId.Row(d.CatId));
++                if (Environment.GetEnvironmentVariable("GOD_EXP_GEAR") == "1" && id % 6 == 0) { Goods.Produce(s, null, Holder.Carry(id), Ware.Spear, 1, -1, 0, Owner.Npc(id), ProduceReason.Founder, id, 0); Goods.Produce(s, null, Holder.Carry(id), Ware.StoneHammer, 1, -1, s.Tuning.Population.AxeUses, Owner.Npc(id), ProduceReason.Founder, id, 0); } // EXPERIMENT-ONLY
++                if (Environment.GetEnvironmentVariable("GOD_EXP_KNOW") == "1" && id % 3 != 0) { } else // EXPERIMENT-ONLY
+                 if (spec.Designs && n.Stage == LifeStage.Adult) UnifiedLife.KnowAllRecipes(s.Unification.PersonOf(id).Brain); // S3: recipes are knowledge (children learn them by watching)
+             }
+             var per = ids.ToDictionary(i => i, i => new PersonStats());

@@ -11,8 +11,8 @@ reasonable defaults.
 
 Read, in this order, and nothing else up front:
 1. CLAUDE.md (repo rules).
-2. docs/civdiv/OWNER_DECISION_REGISTER.md: D9, D11-D17. D14, D16 and D17
-   control.
+2. docs/civdiv/OWNER_DECISION_REGISTER.md: D9, D11-D18. D14, D16, D17
+   and D18 control (D18: the knowledge -> prosperity -> reproduction chain).
 3. docs/unification/IMPLEMENTATION_CHECKLIST.md: the only plan in force.
    Tick it as you go; never write new planning documents.
 4. The newest records at the end of docs/stage4/DEV_LOG.md (the "E1
@@ -109,6 +109,17 @@ Order for the run:
 4. Make fear rise from seeing a blow nearby, not only from being struck.
 5. Recover S6 to 20/20.
 6. Run the 120-day gate. Refresh ROW_STATUS and write E1B_NUMBERS.
+7. D18 (owner, 29 Nov night; checklist item E1-D18; evidence `docs/unification/experiments/SENSITIVITY_2026-11-29.md`). Do these in this order:
+   - Runner experiment options, porting `SENSITIVITY_HOOKS_2026-11-29.patch`, with defaults byte-identical.
+   - Counters that separate withdrawals from coercion and follow acquired goods.
+   - Finite regenerating forage.
+   - Tool and food-chain payoff.
+   - Storage and geographical interdependence.
+   - The specialisation audit.
+
+   Prove each step with short paired runs on the same seeds, then validate the best configuration over 120-300 days.
+
+   Never implement classes, professions, slavery or fixed strategies. The MVP scope is unchanged.
 
 The slice-2 targets, in full:
 1. Unmask all twelve needs (need mask 0xFFF). Make Social, Fun, Hygiene, Bladder, Room and Safety relievable by catalogue objects and buildings, keeping survival gates.
@@ -116,6 +127,8 @@ The slice-2 targets, in full:
 3. Recover the S6 gate to 20/20.
 4. Continue the row tiers in the E1 "Resume here" order: weapons and armour valued by conflict experience; reed and seed sources; carrying water in containers; pottery, brick, charcoal and stone workshop.
 5. Then E2-E6 in checklist order.
+
+**Sensitivity findings (29 Nov night, D18):** subsistence foragers out-reproduce producers; gear and knowledge give no lasting reproductive advantage; forage does not deplete; trade is rare; mixed personalities raise production by 77% and strikes by about 18 times.
 
 **Known open:**
 - Upgrades are rare (3).

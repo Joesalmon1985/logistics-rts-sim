@@ -1,0 +1,51 @@
+arm      alive births made_units used_made exch handed takes strikes forage  giniMade giniUsedMade giniRecv giniDesc
+base      568    363        434       257    2     11  2707      50  37076  0.94    0.96        0.98    0.40
+scarce    562    360        447       284    6     44  2860      43  35874  0.95    0.96        0.98    0.40
+gear      581    372        446       137    8     26  2875      39  37707  0.94    0.97        0.98    0.41
+mix       430    285        769       508    8     17  6326     898  28764  0.93    0.94        0.98    0.49
+know      575    364        233       247    8     24  1333      49  38041  0.97    0.98        0.97    0.40
+
+gear: per-founder means by group
+  others       n=180 alive=0.98 desc=3.88 made=1.89 used=0.60 strikes=0.16 struck=0.20 recv=0.10 handed=0.09 takes=12.01 collected=12.87
+  endowed      n= 36 alive=1.00 desc=3.31 made=1.83 used=0.33 strikes=0.00 struck=0.03 recv=0.08 handed=0.11 takes=9.89 collected=10.67
+
+base: per-founder means by group
+  others       n=180 alive=0.98 desc=3.82 made=2.02 used=1.09 strikes=0.16 struck=0.11 recv=0.06 handed=0.04 takes=12.23 collected=12.82
+  (id%6) ctrl  n= 36 alive=0.94 desc=3.53 made=1.86 used=0.78 strikes=0.44 struck=0.39 recv=0.00 handed=0.08 takes=9.08 collected=13.75
+
+know: per-founder means by group
+  unskilled    n=144 alive=0.99 desc=3.69 made=0.50 used=0.54 strikes=0.12 struck=0.13 recv=0.10 handed=0.09 takes=2.83 collected=13.28
+  knowers      n= 72 alive=1.00 desc=3.79 made=2.18 used=1.88 strikes=0.29 struck=0.36 recv=0.07 handed=0.11 takes=10.53 collected=11.01
+
+base: per-founder means by group
+  others       n=144 alive=0.99 desc=3.96 made=2.11 used=1.23 strikes=0.15 struck=0.08 recv=0.04 handed=0.03 takes=12.15 collected=13.37
+  (id%3) ctrl  n= 72 alive=0.96 desc=3.40 made=1.76 used=0.65 strikes=0.33 struck=0.31 recv=0.06 handed=0.07 takes=10.82 collected=12.19
+
+mix: per-founder means by group
+  dove         n= 73 alive=0.92 desc=3.11 made=1.74 used=1.19 strikes=1.11 struck=0.92 recv=0.10 handed=0.15 takes=7.47 collected=11.26
+  hawk         n= 73 alive=0.62 desc=2.16 made=4.01 used=2.63 strikes=4.86 struck=5.93 recv=0.10 handed=0.03 takes=10.63 collected=16.81
+  retaliator   n= 70 alive=0.84 desc=3.40 made=4.91 used=2.31 strikes=2.59 struck=1.90 recv=0.01 handed=0.03 takes=16.36 collected=14.53
+
+gear top founders (descendants, made):
+  seed 900003 id 21 tribe 1 desc=14 made=11 used_made=2 strikes=0/0 recv=0 handed=0 exch=0 died=-1 cause= risk=827 gear=False know=True top_made=[('RawMeat', 5), ('Wool', 4), ('Sheep', 2)]
+  seed 900001 id 29 tribe 2 desc=12 made=0 used_made=0 strikes=7/6 recv=2 handed=0 exch=0 died=-1 cause= risk=995 gear=False know=False top_made=[]
+  seed 900003 id 7 tribe 0 desc=12 made=0 used_made=0 strikes=0/0 recv=0 handed=0 exch=0 died=-1 cause= risk=623 gear=False know=False top_made=[]
+  seed 900003 id 31 tribe 2 desc=12 made=0 used_made=0 strikes=0/0 recv=0 handed=0 exch=0 died=-1 cause= risk=807 gear=False know=False top_made=[]
+
+know top founders (descendants, made):
+  seed 900003 id 3 tribe 0 desc=12 made=0 used_made=0 strikes=0/0 recv=0 handed=0 exch=0 died=-1 cause= risk=670 gear=False know=True top_made=[]
+  seed 900003 id 19 tribe 1 desc=12 made=0 used_made=0 strikes=0/0 recv=0 handed=0 exch=0 died=-1 cause= risk=817 gear=False know=False top_made=[]
+  seed 900003 id 33 tribe 2 desc=12 made=0 used_made=0 strikes=0/0 recv=0 handed=0 exch=0 died=-1 cause= risk=640 gear=False know=True top_made=[]
+  seed 900002 id 31 tribe 2 desc=10 made=0 used_made=0 strikes=0/0 recv=0 handed=0 exch=0 died=-1 cause= risk=952 gear=False know=False top_made=[]
+
+mix top founders (descendants, made):
+  seed 900002 id 32 tribe 2 desc=15 made=0 used_made=0 strikes=0/0 recv=0 handed=0 exch=0 died=-1 cause= risk=900 gear=False know=False top_made=[]
+  seed 900003 id 19 tribe 1 desc=11 made=37 used_made=19 strikes=0/0 recv=0 handed=0 exch=0 died=-1 cause= risk=100 gear=False know=False top_made=[('Wool', 22), ('Sheep', 11), ('Cloth', 4)]
+  seed 900003 id 15 tribe 1 desc=10 made=11 used_made=2 strikes=1/0 recv=0 handed=0 exch=0 died=-1 cause= risk=500 gear=False know=True top_made=[('RawMeat', 9), ('Meat', 1), ('StoneHammer', 1)]
+  seed 900001 id 29 tribe 2 desc=10 made=0 used_made=0 strikes=0/0 recv=0 handed=0 exch=0 died=-1 cause= risk=900 gear=False know=False top_made=[]
+
+scarce top founders (descendants, made):
+  seed 900003 id 33 tribe 2 desc=15 made=0 used_made=0 strikes=0/0 recv=0 handed=0 exch=0 died=-1 cause= risk=640 gear=False know=True top_made=[]
+  seed 900001 id 50 tribe 4 desc=13 made=0 used_made=0 strikes=0/0 recv=0 handed=0 exch=0 died=-1 cause= risk=826 gear=False know=False top_made=[]
+  seed 900002 id 2 tribe 0 desc=12 made=0 used_made=0 strikes=0/0 recv=0 handed=0 exch=0 died=-1 cause= risk=668 gear=False know=False top_made=[]
+  seed 900002 id 32 tribe 2 desc=11 made=0 used_made=0 strikes=0/0 recv=0 handed=0 exch=0 died=-1 cause= risk=923 gear=False know=False top_made=[]
