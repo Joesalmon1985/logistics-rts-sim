@@ -1825,5 +1825,1243 @@
                                    "hash":  "5033340648d683ae",
                                    "mb":  23.7,
                                    "frames":  302
-                               }
+                               },
+    "long_300d_900001_900005":  {
+                                    "births":  15590,
+                                    "deaths":  {
+                                                   "childbirth":  102,
+                                                   "disease":  78,
+                                                   "exposure":  416,
+                                                   "oldage":  9869,
+                                                   "starvation":  268,
+                                                   "thirst":  706,
+                                                   "thirst+starvation":  7,
+                                                   "wound":  113
+                                               },
+                                    "deaths_of_born":  {
+                                                           "childbirth":  100,
+                                                           "disease":  78,
+                                                           "exposure":  415,
+                                                           "oldage":  9542,
+                                                           "starvation":  268,
+                                                           "thirst":  686,
+                                                           "thirst+starvation":  5,
+                                                           "wound":  105
+                                                       },
+                                    "thirst_diag":  {
+                                                        "thirst_born_0.3-0.6y":  24,
+                                                        "thirst_born_0.6-1y":  44,
+                                                        "thirst_born_1-2y":  95,
+                                                        "thirst_born_adult":  392,
+                                                        "thirst_born_infant":  136,
+                                                        "thirst_infant_fed_lt_day":  45,
+                                                        "thirst_infant_fed_lt_quarterday":  14,
+                                                        "thirst_infant_fed_never":  27,
+                                                        "thirst_infant_fed_over_day":  50,
+                                                        "thirst_infant_held":  120,
+                                                        "thirst_infant_no_holder":  16,
+                                                        "thirst_walker_drank_1-3d":  359,
+                                                        "thirst_walker_drank_lt_day":  5,
+                                                        "thirst_walker_drank_never":  17,
+                                                        "thirst_walker_drank_over_3d":  174,
+                                                        "thirst_walker_fed_by_other_lt_2d":  9,
+                                                        "thirst_walker_fed_by_other_over_2d":  546
+                                                    },
+                                    "s3":  5,
+                                    "s4":  5,
+                                    "s5":  5,
+                                    "s6":  5,
+                                    "s6_criteria":  {
+                                                        "new_settlement_occupied_end":  5,
+                                                        "new_settlement_founded":  5,
+                                                        "s3":  5,
+                                                        "s4":  5,
+                                                        "s5":  5
+                                                    },
+                                    "kept":  5,
+                                    "exchanges":  933,
+                                    "strikes":  2517,
+                                    "mean_alive_by_day":  {
+                                                              "10":  100.8,
+                                                              "20":  139.8,
+                                                              "30":  190.2,
+                                                              "40":  260.6,
+                                                              "50":  319.2,
+                                                              "60":  363.2,
+                                                              "70":  376.8,
+                                                              "80":  431.6,
+                                                              "90":  474,
+                                                              "100":  524.4,
+                                                              "110":  569.6,
+                                                              "120":  621.6,
+                                                              "130":  663.6,
+                                                              "140":  702.4,
+                                                              "150":  728.8,
+                                                              "160":  772.8,
+                                                              "170":  800.8,
+                                                              "180":  791.8,
+                                                              "190":  784.6,
+                                                              "200":  785.2,
+                                                              "210":  789.2,
+                                                              "220":  792.2,
+                                                              "230":  791.8,
+                                                              "240":  799.4,
+                                                              "250":  816.8,
+                                                              "260":  837,
+                                                              "270":  856,
+                                                              "280":  870,
+                                                              "290":  880,
+                                                              "300":  878.2
+                                                          },
+                                    "per_seed":  [
+                                                     {
+                                                         "seed":  900001,
+                                                         "alive_by_day":  {
+                                                                              "10":  95,
+                                                                              "20":  125,
+                                                                              "30":  165,
+                                                                              "40":  220,
+                                                                              "50":  267,
+                                                                              "60":  311,
+                                                                              "70":  330,
+                                                                              "80":  379,
+                                                                              "90":  433,
+                                                                              "100":  476,
+                                                                              "110":  529,
+                                                                              "120":  581,
+                                                                              "130":  626,
+                                                                              "140":  637,
+                                                                              "150":  666,
+                                                                              "160":  706,
+                                                                              "170":  749,
+                                                                              "180":  771,
+                                                                              "190":  778,
+                                                                              "200":  780,
+                                                                              "210":  771,
+                                                                              "220":  792,
+                                                                              "230":  808,
+                                                                              "240":  843,
+                                                                              "250":  863,
+                                                                              "260":  881,
+                                                                              "270":  916,
+                                                                              "280":  979,
+                                                                              "290":  997,
+                                                                              "300":  1016
+                                                                          },
+                                                         "max_gen":  16,
+                                                         "births":  3110,
+                                                         "deaths":  {
+                                                                        "childbirth":  23,
+                                                                        "thirst":  46,
+                                                                        "wound":  36,
+                                                                        "oldage":  1881,
+                                                                        "exposure":  87,
+                                                                        "starvation":  79,
+                                                                        "disease":  14
+                                                                    },
+                                                         "alive_end":  1016
+                                                     },
+                                                     {
+                                                         "seed":  900002,
+                                                         "alive_by_day":  {
+                                                                              "10":  104,
+                                                                              "20":  143,
+                                                                              "30":  190,
+                                                                              "40":  266,
+                                                                              "50":  317,
+                                                                              "60":  371,
+                                                                              "70":  373,
+                                                                              "80":  414,
+                                                                              "90":  443,
+                                                                              "100":  503,
+                                                                              "110":  546,
+                                                                              "120":  601,
+                                                                              "130":  658,
+                                                                              "140":  698,
+                                                                              "150":  724,
+                                                                              "160":  758,
+                                                                              "170":  804,
+                                                                              "180":  825,
+                                                                              "190":  783,
+                                                                              "200":  789,
+                                                                              "210":  798,
+                                                                              "220":  777,
+                                                                              "230":  779,
+                                                                              "240":  766,
+                                                                              "250":  779,
+                                                                              "260":  787,
+                                                                              "270":  803,
+                                                                              "280":  807,
+                                                                              "290":  814,
+                                                                              "300":  810
+                                                                          },
+                                                         "max_gen":  15,
+                                                         "births":  3027,
+                                                         "deaths":  {
+                                                                        "exposure":  87,
+                                                                        "wound":  19,
+                                                                        "childbirth":  18,
+                                                                        "oldage":  1934,
+                                                                        "thirst":  207,
+                                                                        "starvation":  7,
+                                                                        "thirst+starvation":  3,
+                                                                        "disease":  14
+                                                                    },
+                                                         "alive_end":  810
+                                                     },
+                                                     {
+                                                         "seed":  900003,
+                                                         "alive_by_day":  {
+                                                                              "10":  101,
+                                                                              "20":  144,
+                                                                              "30":  202,
+                                                                              "40":  278,
+                                                                              "50":  345,
+                                                                              "60":  419,
+                                                                              "70":  453,
+                                                                              "80":  529,
+                                                                              "90":  588,
+                                                                              "100":  645,
+                                                                              "110":  708,
+                                                                              "120":  765,
+                                                                              "130":  840,
+                                                                              "140":  908,
+                                                                              "150":  967,
+                                                                              "160":  1037,
+                                                                              "170":  1061,
+                                                                              "180":  952,
+                                                                              "190":  954,
+                                                                              "200":  943,
+                                                                              "210":  962,
+                                                                              "220":  936,
+                                                                              "230":  936,
+                                                                              "240":  954,
+                                                                              "250":  981,
+                                                                              "260":  977,
+                                                                              "270":  993,
+                                                                              "280":  993,
+                                                                              "290":  1014,
+                                                                              "300":  1033
+                                                                          },
+                                                         "max_gen":  15,
+                                                         "births":  3748,
+                                                         "deaths":  {
+                                                                        "thirst":  173,
+                                                                        "childbirth":  20,
+                                                                        "wound":  24,
+                                                                        "oldage":  2442,
+                                                                        "disease":  15,
+                                                                        "starvation":  32,
+                                                                        "exposure":  81
+                                                                    },
+                                                         "alive_end":  1033
+                                                     },
+                                                     {
+                                                         "seed":  900004,
+                                                         "alive_by_day":  {
+                                                                              "10":  101,
+                                                                              "20":  139,
+                                                                              "30":  192,
+                                                                              "40":  257,
+                                                                              "50":  310,
+                                                                              "60":  338,
+                                                                              "70":  355,
+                                                                              "80":  400,
+                                                                              "90":  454,
+                                                                              "100":  491,
+                                                                              "110":  513,
+                                                                              "120":  543,
+                                                                              "130":  550,
+                                                                              "140":  582,
+                                                                              "150":  592,
+                                                                              "160":  627,
+                                                                              "170":  647,
+                                                                              "180":  678,
+                                                                              "190":  695,
+                                                                              "200":  682,
+                                                                              "210":  683,
+                                                                              "220":  713,
+                                                                              "230":  713,
+                                                                              "240":  736,
+                                                                              "250":  748,
+                                                                              "260":  788,
+                                                                              "270":  794,
+                                                                              "280":  790,
+                                                                              "290":  767,
+                                                                              "300":  760
+                                                                          },
+                                                         "max_gen":  15,
+                                                         "births":  2741,
+                                                         "deaths":  {
+                                                                        "childbirth":  22,
+                                                                        "thirst":  45,
+                                                                        "exposure":  86,
+                                                                        "oldage":  1779,
+                                                                        "wound":  13,
+                                                                        "disease":  21,
+                                                                        "starvation":  87
+                                                                    },
+                                                         "alive_end":  760
+                                                     },
+                                                     {
+                                                         "seed":  900005,
+                                                         "alive_by_day":  {
+                                                                              "10":  103,
+                                                                              "20":  148,
+                                                                              "30":  202,
+                                                                              "40":  282,
+                                                                              "50":  357,
+                                                                              "60":  377,
+                                                                              "70":  373,
+                                                                              "80":  436,
+                                                                              "90":  452,
+                                                                              "100":  507,
+                                                                              "110":  552,
+                                                                              "120":  618,
+                                                                              "130":  644,
+                                                                              "140":  687,
+                                                                              "150":  695,
+                                                                              "160":  736,
+                                                                              "170":  743,
+                                                                              "180":  733,
+                                                                              "190":  713,
+                                                                              "200":  732,
+                                                                              "210":  732,
+                                                                              "220":  743,
+                                                                              "230":  723,
+                                                                              "240":  698,
+                                                                              "250":  713,
+                                                                              "260":  752,
+                                                                              "270":  774,
+                                                                              "280":  781,
+                                                                              "290":  808,
+                                                                              "300":  772
+                                                                          },
+                                                         "max_gen":  16,
+                                                         "births":  2964,
+                                                         "deaths":  {
+                                                                        "childbirth":  19,
+                                                                        "wound":  21,
+                                                                        "thirst+starvation":  4,
+                                                                        "thirst":  235,
+                                                                        "oldage":  1833,
+                                                                        "starvation":  63,
+                                                                        "exposure":  75,
+                                                                        "disease":  14
+                                                                    },
+                                                         "alive_end":  772
+                                                     }
+                                                 ],
+                                    "per_seed_settle":  [
+                                                            {
+                                                                "seed":  900001,
+                                                                "founded":  11,
+                                                                "surviving":  3,
+                                                                "thirst":  46,
+                                                                "met":  true,
+                                                                "s5":  true
+                                                            },
+                                                            {
+                                                                "seed":  900002,
+                                                                "founded":  11,
+                                                                "surviving":  2,
+                                                                "thirst":  210,
+                                                                "met":  true,
+                                                                "s5":  true
+                                                            },
+                                                            {
+                                                                "seed":  900003,
+                                                                "founded":  25,
+                                                                "surviving":  7,
+                                                                "thirst":  173,
+                                                                "met":  true,
+                                                                "s5":  true
+                                                            },
+                                                            {
+                                                                "seed":  900004,
+                                                                "founded":  19,
+                                                                "surviving":  8,
+                                                                "thirst":  45,
+                                                                "met":  true,
+                                                                "s5":  true
+                                                            },
+                                                            {
+                                                                "seed":  900005,
+                                                                "founded":  13,
+                                                                "surviving":  4,
+                                                                "thirst":  239,
+                                                                "met":  true,
+                                                                "s5":  true
+                                                            }
+                                                        ],
+                                    "p7":  [
+                                               {
+                                                   "seed":  900001,
+                                                   "max_gen":  16,
+                                                   "tribe":  {
+                                                                 "0":  {
+                                                                           "members_ever":  315,
+                                                                           "living":  62,
+                                                                           "births":  303,
+                                                                           "made_goods_used":  49,
+                                                                           "goods_made":  57,
+                                                                           "buildings_completed":  108,
+                                                                           "settlements_slept_in_now":  1,
+                                                                           "exchanges":  54,
+                                                                           "strikes_given":  94,
+                                                                           "mean_condition_health_permille":  857.4,
+                                                                           "max_generation":  14
+                                                                       },
+                                                                 "1":  {
+                                                                           "members_ever":  732,
+                                                                           "living":  235,
+                                                                           "births":  720,
+                                                                           "made_goods_used":  1010,
+                                                                           "goods_made":  984,
+                                                                           "buildings_completed":  178,
+                                                                           "settlements_slept_in_now":  1,
+                                                                           "exchanges":  187,
+                                                                           "strikes_given":  118,
+                                                                           "mean_condition_health_permille":  849.9,
+                                                                           "max_generation":  15
+                                                                       },
+                                                                 "2":  {
+                                                                           "members_ever":  680,
+                                                                           "living":  174,
+                                                                           "births":  668,
+                                                                           "made_goods_used":  703,
+                                                                           "goods_made":  492,
+                                                                           "buildings_completed":  158,
+                                                                           "settlements_slept_in_now":  4,
+                                                                           "exchanges":  160,
+                                                                           "strikes_given":  244,
+                                                                           "mean_condition_health_permille":  894.1,
+                                                                           "max_generation":  15
+                                                                       },
+                                                                 "3":  {
+                                                                           "members_ever":  587,
+                                                                           "living":  230,
+                                                                           "births":  575,
+                                                                           "made_goods_used":  545,
+                                                                           "goods_made":  538,
+                                                                           "buildings_completed":  127,
+                                                                           "settlements_slept_in_now":  7,
+                                                                           "exchanges":  29,
+                                                                           "strikes_given":  96,
+                                                                           "mean_condition_health_permille":  732.4,
+                                                                           "max_generation":  15
+                                                                       },
+                                                                 "4":  {
+                                                                           "members_ever":  336,
+                                                                           "living":  110,
+                                                                           "births":  324,
+                                                                           "made_goods_used":  243,
+                                                                           "goods_made":  151,
+                                                                           "buildings_completed":  67,
+                                                                           "settlements_slept_in_now":  3,
+                                                                           "exchanges":  66,
+                                                                           "strikes_given":  115,
+                                                                           "mean_condition_health_permille":  835.5,
+                                                                           "max_generation":  16
+                                                                       },
+                                                                 "5":  {
+                                                                           "members_ever":  532,
+                                                                           "living":  205,
+                                                                           "births":  520,
+                                                                           "made_goods_used":  1211,
+                                                                           "goods_made":  1179,
+                                                                           "buildings_completed":  81,
+                                                                           "settlements_slept_in_now":  4,
+                                                                           "exchanges":  90,
+                                                                           "strikes_given":  135,
+                                                                           "mean_condition_health_permille":  769.9,
+                                                                           "max_generation":  15
+                                                                       }
+                                                             },
+                                                   "lines_total":  72,
+                                                   "lines_living":  21,
+                                                   "top_lines":  [
+                                                                     [
+                                                                         "41",
+                                                                         {
+                                                                             "members_ever":  248,
+                                                                             "living":  142,
+                                                                             "births":  247,
+                                                                             "made_goods_used":  79,
+                                                                             "goods_made":  76,
+                                                                             "buildings_completed":  31,
+                                                                             "settlements_slept_in_now":  6,
+                                                                             "exchanges":  11,
+                                                                             "strikes_given":  33,
+                                                                             "mean_condition_health_permille":  748.2,
+                                                                             "max_generation":  15
+                                                                         }
+                                                                     ],
+                                                                     [
+                                                                         "66",
+                                                                         {
+                                                                             "members_ever":  251,
+                                                                             "living":  120,
+                                                                             "births":  250,
+                                                                             "made_goods_used":  534,
+                                                                             "goods_made":  513,
+                                                                             "buildings_completed":  24,
+                                                                             "settlements_slept_in_now":  4,
+                                                                             "exchanges":  59,
+                                                                             "strikes_given":  87,
+                                                                             "mean_condition_health_permille":  788.8,
+                                                                             "max_generation":  14
+                                                                         }
+                                                                     ],
+                                                                     [
+                                                                         "30",
+                                                                         {
+                                                                             "members_ever":  266,
+                                                                             "living":  96,
+                                                                             "births":  265,
+                                                                             "made_goods_used":  392,
+                                                                             "goods_made":  158,
+                                                                             "buildings_completed":  44,
+                                                                             "settlements_slept_in_now":  4,
+                                                                             "exchanges":  52,
+                                                                             "strikes_given":  105,
+                                                                             "mean_condition_health_permille":  924.2,
+                                                                             "max_generation":  15
+                                                                         }
+                                                                     ],
+                                                                     [
+                                                                         "40",
+                                                                         {
+                                                                             "members_ever":  218,
+                                                                             "living":  63,
+                                                                             "births":  217,
+                                                                             "made_goods_used":  352,
+                                                                             "goods_made":  350,
+                                                                             "buildings_completed":  28,
+                                                                             "settlements_slept_in_now":  6,
+                                                                             "exchanges":  12,
+                                                                             "strikes_given":  52,
+                                                                             "mean_condition_health_permille":  736.9,
+                                                                             "max_generation":  15
+                                                                         }
+                                                                     ],
+                                                                     [
+                                                                         "13",
+                                                                         {
+                                                                             "members_ever":  144,
+                                                                             "living":  60,
+                                                                             "births":  143,
+                                                                             "made_goods_used":  33,
+                                                                             "goods_made":  13,
+                                                                             "buildings_completed":  42,
+                                                                             "settlements_slept_in_now":  1,
+                                                                             "exchanges":  42,
+                                                                             "strikes_given":  11,
+                                                                             "mean_condition_health_permille":  906.2,
+                                                                             "max_generation":  14
+                                                                         }
+                                                                     ]
+                                                                 ]
+                                               },
+                                               {
+                                                   "seed":  900002,
+                                                   "max_gen":  15,
+                                                   "tribe":  {
+                                                                 "0":  {
+                                                                           "members_ever":  457,
+                                                                           "living":  93,
+                                                                           "births":  445,
+                                                                           "made_goods_used":  868,
+                                                                           "goods_made":  827,
+                                                                           "buildings_completed":  116,
+                                                                           "settlements_slept_in_now":  2,
+                                                                           "exchanges":  58,
+                                                                           "strikes_given":  57,
+                                                                           "mean_condition_health_permille":  861.6,
+                                                                           "max_generation":  14
+                                                                       },
+                                                                 "1":  {
+                                                                           "members_ever":  265,
+                                                                           "living":  58,
+                                                                           "births":  253,
+                                                                           "made_goods_used":  1417,
+                                                                           "goods_made":  1262,
+                                                                           "buildings_completed":  77,
+                                                                           "settlements_slept_in_now":  3,
+                                                                           "exchanges":  49,
+                                                                           "strikes_given":  140,
+                                                                           "mean_condition_health_permille":  773.8,
+                                                                           "max_generation":  13
+                                                                       },
+                                                                 "2":  {
+                                                                           "members_ever":  276,
+                                                                           "living":  84,
+                                                                           "births":  264,
+                                                                           "made_goods_used":  0,
+                                                                           "goods_made":  1,
+                                                                           "buildings_completed":  50,
+                                                                           "settlements_slept_in_now":  2,
+                                                                           "exchanges":  0,
+                                                                           "strikes_given":  6,
+                                                                           "mean_condition_health_permille":  717.1,
+                                                                           "max_generation":  14
+                                                                       },
+                                                                 "3":  {
+                                                                           "members_ever":  880,
+                                                                           "living":  263,
+                                                                           "births":  868,
+                                                                           "made_goods_used":  33,
+                                                                           "goods_made":  33,
+                                                                           "buildings_completed":  89,
+                                                                           "settlements_slept_in_now":  8,
+                                                                           "exchanges":  28,
+                                                                           "strikes_given":  82,
+                                                                           "mean_condition_health_permille":  775.2,
+                                                                           "max_generation":  15
+                                                                       },
+                                                                 "4":  {
+                                                                           "members_ever":  651,
+                                                                           "living":  168,
+                                                                           "births":  639,
+                                                                           "made_goods_used":  251,
+                                                                           "goods_made":  230,
+                                                                           "buildings_completed":  79,
+                                                                           "settlements_slept_in_now":  2,
+                                                                           "exchanges":  19,
+                                                                           "strikes_given":  82,
+                                                                           "mean_condition_health_permille":  684.7,
+                                                                           "max_generation":  15
+                                                                       },
+                                                                 "5":  {
+                                                                           "members_ever":  570,
+                                                                           "living":  144,
+                                                                           "births":  558,
+                                                                           "made_goods_used":  966,
+                                                                           "goods_made":  970,
+                                                                           "buildings_completed":  82,
+                                                                           "settlements_slept_in_now":  3,
+                                                                           "exchanges":  26,
+                                                                           "strikes_given":  14,
+                                                                           "mean_condition_health_permille":  670.2,
+                                                                           "max_generation":  14
+                                                                       }
+                                                             },
+                                                   "lines_total":  72,
+                                                   "lines_living":  20,
+                                                   "top_lines":  [
+                                                                     [
+                                                                         "52",
+                                                                         {
+                                                                             "members_ever":  256,
+                                                                             "living":  86,
+                                                                             "births":  255,
+                                                                             "made_goods_used":  0,
+                                                                             "goods_made":  0,
+                                                                             "buildings_completed":  8,
+                                                                             "settlements_slept_in_now":  1,
+                                                                             "exchanges":  0,
+                                                                             "strikes_given":  14,
+                                                                             "mean_condition_health_permille":  703.3,
+                                                                             "max_generation":  15
+                                                                         }
+                                                                     ],
+                                                                     [
+                                                                         "42",
+                                                                         {
+                                                                             "members_ever":  262,
+                                                                             "living":  76,
+                                                                             "births":  261,
+                                                                             "made_goods_used":  26,
+                                                                             "goods_made":  24,
+                                                                             "buildings_completed":  13,
+                                                                             "settlements_slept_in_now":  5,
+                                                                             "exchanges":  5,
+                                                                             "strikes_given":  33,
+                                                                             "mean_condition_health_permille":  842.3,
+                                                                             "max_generation":  14
+                                                                         }
+                                                                     ],
+                                                                     [
+                                                                         "46",
+                                                                         {
+                                                                             "members_ever":  186,
+                                                                             "living":  56,
+                                                                             "births":  185,
+                                                                             "made_goods_used":  0,
+                                                                             "goods_made":  0,
+                                                                             "buildings_completed":  4,
+                                                                             "settlements_slept_in_now":  3,
+                                                                             "exchanges":  1,
+                                                                             "strikes_given":  0,
+                                                                             "mean_condition_health_permille":  650.2,
+                                                                             "max_generation":  15
+                                                                         }
+                                                                     ],
+                                                                     [
+                                                                         "61",
+                                                                         {
+                                                                             "members_ever":  150,
+                                                                             "living":  56,
+                                                                             "births":  149,
+                                                                             "made_goods_used":  447,
+                                                                             "goods_made":  466,
+                                                                             "buildings_completed":  9,
+                                                                             "settlements_slept_in_now":  2,
+                                                                             "exchanges":  7,
+                                                                             "strikes_given":  9,
+                                                                             "mean_condition_health_permille":  647.2,
+                                                                             "max_generation":  14
+                                                                         }
+                                                                     ],
+                                                                     [
+                                                                         "37",
+                                                                         {
+                                                                             "members_ever":  114,
+                                                                             "living":  51,
+                                                                             "births":  113,
+                                                                             "made_goods_used":  3,
+                                                                             "goods_made":  4,
+                                                                             "buildings_completed":  7,
+                                                                             "settlements_slept_in_now":  2,
+                                                                             "exchanges":  1,
+                                                                             "strikes_given":  0,
+                                                                             "mean_condition_health_permille":  770.9,
+                                                                             "max_generation":  15
+                                                                         }
+                                                                     ]
+                                                                 ]
+                                               },
+                                               {
+                                                   "seed":  900003,
+                                                   "max_gen":  15,
+                                                   "tribe":  {
+                                                                 "0":  {
+                                                                           "members_ever":  785,
+                                                                           "living":  225,
+                                                                           "births":  773,
+                                                                           "made_goods_used":  562,
+                                                                           "goods_made":  539,
+                                                                           "buildings_completed":  82,
+                                                                           "settlements_slept_in_now":  8,
+                                                                           "exchanges":  38,
+                                                                           "strikes_given":  140,
+                                                                           "mean_condition_health_permille":  878.2,
+                                                                           "max_generation":  15
+                                                                       },
+                                                                 "1":  {
+                                                                           "members_ever":  285,
+                                                                           "living":  32,
+                                                                           "births":  273,
+                                                                           "made_goods_used":  1370,
+                                                                           "goods_made":  1319,
+                                                                           "buildings_completed":  67,
+                                                                           "settlements_slept_in_now":  2,
+                                                                           "exchanges":  22,
+                                                                           "strikes_given":  21,
+                                                                           "mean_condition_health_permille":  893.7,
+                                                                           "max_generation":  12
+                                                                       },
+                                                                 "2":  {
+                                                                           "members_ever":  668,
+                                                                           "living":  168,
+                                                                           "births":  656,
+                                                                           "made_goods_used":  4,
+                                                                           "goods_made":  6,
+                                                                           "buildings_completed":  85,
+                                                                           "settlements_slept_in_now":  5,
+                                                                           "exchanges":  18,
+                                                                           "strikes_given":  80,
+                                                                           "mean_condition_health_permille":  746.7,
+                                                                           "max_generation":  15
+                                                                       },
+                                                                 "3":  {
+                                                                           "members_ever":  828,
+                                                                           "living":  211,
+                                                                           "births":  816,
+                                                                           "made_goods_used":  1,
+                                                                           "goods_made":  4,
+                                                                           "buildings_completed":  148,
+                                                                           "settlements_slept_in_now":  6,
+                                                                           "exchanges":  62,
+                                                                           "strikes_given":  42,
+                                                                           "mean_condition_health_permille":  772.8,
+                                                                           "max_generation":  15
+                                                                       },
+                                                                 "4":  {
+                                                                           "members_ever":  697,
+                                                                           "living":  253,
+                                                                           "births":  685,
+                                                                           "made_goods_used":  5,
+                                                                           "goods_made":  5,
+                                                                           "buildings_completed":  107,
+                                                                           "settlements_slept_in_now":  6,
+                                                                           "exchanges":  6,
+                                                                           "strikes_given":  23,
+                                                                           "mean_condition_health_permille":  819.6,
+                                                                           "max_generation":  15
+                                                                       },
+                                                                 "5":  {
+                                                                           "members_ever":  557,
+                                                                           "living":  144,
+                                                                           "births":  545,
+                                                                           "made_goods_used":  1388,
+                                                                           "goods_made":  1304,
+                                                                           "buildings_completed":  128,
+                                                                           "settlements_slept_in_now":  4,
+                                                                           "exchanges":  112,
+                                                                           "strikes_given":  192,
+                                                                           "mean_condition_health_permille":  786.3,
+                                                                           "max_generation":  14
+                                                                       }
+                                                             },
+                                                   "lines_total":  72,
+                                                   "lines_living":  23,
+                                                   "top_lines":  [
+                                                                     [
+                                                                         "59",
+                                                                         {
+                                                                             "members_ever":  369,
+                                                                             "living":  121,
+                                                                             "births":  368,
+                                                                             "made_goods_used":  5,
+                                                                             "goods_made":  5,
+                                                                             "buildings_completed":  30,
+                                                                             "settlements_slept_in_now":  4,
+                                                                             "exchanges":  0,
+                                                                             "strikes_given":  2,
+                                                                             "mean_condition_health_permille":  811.2,
+                                                                             "max_generation":  15
+                                                                         }
+                                                                     ],
+                                                                     [
+                                                                         "10",
+                                                                         {
+                                                                             "members_ever":  303,
+                                                                             "living":  97,
+                                                                             "births":  302,
+                                                                             "made_goods_used":  71,
+                                                                             "goods_made":  70,
+                                                                             "buildings_completed":  34,
+                                                                             "settlements_slept_in_now":  7,
+                                                                             "exchanges":  20,
+                                                                             "strikes_given":  37,
+                                                                             "mean_condition_health_permille":  888,
+                                                                             "max_generation":  14
+                                                                         }
+                                                                     ],
+                                                                     [
+                                                                         "5",
+                                                                         {
+                                                                             "members_ever":  256,
+                                                                             "living":  95,
+                                                                             "births":  255,
+                                                                             "made_goods_used":  444,
+                                                                             "goods_made":  423,
+                                                                             "buildings_completed":  3,
+                                                                             "settlements_slept_in_now":  4,
+                                                                             "exchanges":  18,
+                                                                             "strikes_given":  76,
+                                                                             "mean_condition_health_permille":  873.9,
+                                                                             "max_generation":  15
+                                                                         }
+                                                                     ],
+                                                                     [
+                                                                         "66",
+                                                                         {
+                                                                             "members_ever":  225,
+                                                                             "living":  82,
+                                                                             "births":  224,
+                                                                             "made_goods_used":  122,
+                                                                             "goods_made":  14,
+                                                                             "buildings_completed":  75,
+                                                                             "settlements_slept_in_now":  3,
+                                                                             "exchanges":  88,
+                                                                             "strikes_given":  98,
+                                                                             "mean_condition_health_permille":  795,
+                                                                             "max_generation":  14
+                                                                         }
+                                                                     ],
+                                                                     [
+                                                                         "58",
+                                                                         {
+                                                                             "members_ever":  150,
+                                                                             "living":  81,
+                                                                             "births":  149,
+                                                                             "made_goods_used":  0,
+                                                                             "goods_made":  0,
+                                                                             "buildings_completed":  27,
+                                                                             "settlements_slept_in_now":  6,
+                                                                             "exchanges":  5,
+                                                                             "strikes_given":  11,
+                                                                             "mean_condition_health_permille":  796.1,
+                                                                             "max_generation":  15
+                                                                         }
+                                                                     ]
+                                                                 ]
+                                               },
+                                               {
+                                                   "seed":  900004,
+                                                   "max_gen":  15,
+                                                   "tribe":  {
+                                                                 "0":  {
+                                                                           "members_ever":  486,
+                                                                           "living":  138,
+                                                                           "births":  474,
+                                                                           "made_goods_used":  1037,
+                                                                           "goods_made":  919,
+                                                                           "buildings_completed":  69,
+                                                                           "settlements_slept_in_now":  3,
+                                                                           "exchanges":  9,
+                                                                           "strikes_given":  130,
+                                                                           "mean_condition_health_permille":  723.4,
+                                                                           "max_generation":  14
+                                                                       },
+                                                                 "1":  {
+                                                                           "members_ever":  775,
+                                                                           "living":  205,
+                                                                           "births":  763,
+                                                                           "made_goods_used":  1898,
+                                                                           "goods_made":  1837,
+                                                                           "buildings_completed":  175,
+                                                                           "settlements_slept_in_now":  3,
+                                                                           "exchanges":  152,
+                                                                           "strikes_given":  178,
+                                                                           "mean_condition_health_permille":  714.4,
+                                                                           "max_generation":  15
+                                                                       },
+                                                                 "2":  {
+                                                                           "members_ever":  358,
+                                                                           "living":  60,
+                                                                           "births":  346,
+                                                                           "made_goods_used":  433,
+                                                                           "goods_made":  368,
+                                                                           "buildings_completed":  88,
+                                                                           "settlements_slept_in_now":  4,
+                                                                           "exchanges":  6,
+                                                                           "strikes_given":  16,
+                                                                           "mean_condition_health_permille":  907.6,
+                                                                           "max_generation":  13
+                                                                       },
+                                                                 "3":  {
+                                                                           "members_ever":  804,
+                                                                           "living":  290,
+                                                                           "births":  792,
+                                                                           "made_goods_used":  427,
+                                                                           "goods_made":  476,
+                                                                           "buildings_completed":  68,
+                                                                           "settlements_slept_in_now":  8,
+                                                                           "exchanges":  9,
+                                                                           "strikes_given":  2,
+                                                                           "mean_condition_health_permille":  768,
+                                                                           "max_generation":  14
+                                                                       },
+                                                                 "4":  {
+                                                                           "members_ever":  75,
+                                                                           "living":  0,
+                                                                           "births":  63,
+                                                                           "made_goods_used":  114,
+                                                                           "goods_made":  68,
+                                                                           "buildings_completed":  34,
+                                                                           "settlements_slept_in_now":  0,
+                                                                           "exchanges":  0,
+                                                                           "strikes_given":  3,
+                                                                           "mean_condition_health_permille":  0,
+                                                                           "max_generation":  7
+                                                                       },
+                                                                 "5":  {
+                                                                           "members_ever":  315,
+                                                                           "living":  67,
+                                                                           "births":  303,
+                                                                           "made_goods_used":  776,
+                                                                           "goods_made":  664,
+                                                                           "buildings_completed":  38,
+                                                                           "settlements_slept_in_now":  2,
+                                                                           "exchanges":  2,
+                                                                           "strikes_given":  0,
+                                                                           "mean_condition_health_permille":  639.6,
+                                                                           "max_generation":  13
+                                                                       }
+                                                             },
+                                                   "lines_total":  72,
+                                                   "lines_living":  17,
+                                                   "top_lines":  [
+                                                                     [
+                                                                         "37",
+                                                                         {
+                                                                             "members_ever":  351,
+                                                                             "living":  159,
+                                                                             "births":  350,
+                                                                             "made_goods_used":  427,
+                                                                             "goods_made":  476,
+                                                                             "buildings_completed":  10,
+                                                                             "settlements_slept_in_now":  6,
+                                                                             "exchanges":  7,
+                                                                             "strikes_given":  2,
+                                                                             "mean_condition_health_permille":  779.8,
+                                                                             "max_generation":  14
+                                                                         }
+                                                                     ],
+                                                                     [
+                                                                         "11",
+                                                                         {
+                                                                             "members_ever":  326,
+                                                                             "living":  88,
+                                                                             "births":  325,
+                                                                             "made_goods_used":  61,
+                                                                             "goods_made":  13,
+                                                                             "buildings_completed":  24,
+                                                                             "settlements_slept_in_now":  1,
+                                                                             "exchanges":  1,
+                                                                             "strikes_given":  21,
+                                                                             "mean_condition_health_permille":  644.2,
+                                                                             "max_generation":  14
+                                                                         }
+                                                                     ],
+                                                                     [
+                                                                         "17",
+                                                                         {
+                                                                             "members_ever":  209,
+                                                                             "living":  83,
+                                                                             "births":  208,
+                                                                             "made_goods_used":  143,
+                                                                             "goods_made":  109,
+                                                                             "buildings_completed":  26,
+                                                                             "settlements_slept_in_now":  2,
+                                                                             "exchanges":  3,
+                                                                             "strikes_given":  0,
+                                                                             "mean_condition_health_permille":  476.4,
+                                                                             "max_generation":  13
+                                                                         }
+                                                                     ],
+                                                                     [
+                                                                         "39",
+                                                                         {
+                                                                             "members_ever":  107,
+                                                                             "living":  52,
+                                                                             "births":  106,
+                                                                             "made_goods_used":  0,
+                                                                             "goods_made":  0,
+                                                                             "buildings_completed":  8,
+                                                                             "settlements_slept_in_now":  6,
+                                                                             "exchanges":  2,
+                                                                             "strikes_given":  0,
+                                                                             "mean_condition_health_permille":  732.4,
+                                                                             "max_generation":  13
+                                                                         }
+                                                                     ],
+                                                                     [
+                                                                         "9",
+                                                                         {
+                                                                             "members_ever":  114,
+                                                                             "living":  50,
+                                                                             "births":  113,
+                                                                             "made_goods_used":  649,
+                                                                             "goods_made":  649,
+                                                                             "buildings_completed":  8,
+                                                                             "settlements_slept_in_now":  2,
+                                                                             "exchanges":  6,
+                                                                             "strikes_given":  48,
+                                                                             "mean_condition_health_permille":  862.8,
+                                                                             "max_generation":  13
+                                                                         }
+                                                                     ]
+                                                                 ]
+                                               },
+                                               {
+                                                   "seed":  900005,
+                                                   "max_gen":  16,
+                                                   "tribe":  {
+                                                                 "0":  {
+                                                                           "members_ever":  673,
+                                                                           "living":  196,
+                                                                           "births":  661,
+                                                                           "made_goods_used":  66,
+                                                                           "goods_made":  14,
+                                                                           "buildings_completed":  168,
+                                                                           "settlements_slept_in_now":  2,
+                                                                           "exchanges":  180,
+                                                                           "strikes_given":  271,
+                                                                           "mean_condition_health_permille":  795.5,
+                                                                           "max_generation":  16
+                                                                       },
+                                                                 "1":  {
+                                                                           "members_ever":  448,
+                                                                           "living":  104,
+                                                                           "births":  436,
+                                                                           "made_goods_used":  1167,
+                                                                           "goods_made":  1118,
+                                                                           "buildings_completed":  121,
+                                                                           "settlements_slept_in_now":  3,
+                                                                           "exchanges":  58,
+                                                                           "strikes_given":  85,
+                                                                           "mean_condition_health_permille":  704.2,
+                                                                           "max_generation":  15
+                                                                       },
+                                                                 "2":  {
+                                                                           "members_ever":  427,
+                                                                           "living":  110,
+                                                                           "births":  415,
+                                                                           "made_goods_used":  534,
+                                                                           "goods_made":  495,
+                                                                           "buildings_completed":  252,
+                                                                           "settlements_slept_in_now":  4,
+                                                                           "exchanges":  372,
+                                                                           "strikes_given":  77,
+                                                                           "mean_condition_health_permille":  922.8,
+                                                                           "max_generation":  15
+                                                                       },
+                                                                 "3":  {
+                                                                           "members_ever":  678,
+                                                                           "living":  170,
+                                                                           "births":  666,
+                                                                           "made_goods_used":  62,
+                                                                           "goods_made":  70,
+                                                                           "buildings_completed":  70,
+                                                                           "settlements_slept_in_now":  4,
+                                                                           "exchanges":  13,
+                                                                           "strikes_given":  61,
+                                                                           "mean_condition_health_permille":  764.2,
+                                                                           "max_generation":  15
+                                                                       },
+                                                                 "4":  {
+                                                                           "members_ever":  318,
+                                                                           "living":  93,
+                                                                           "births":  306,
+                                                                           "made_goods_used":  262,
+                                                                           "goods_made":  53,
+                                                                           "buildings_completed":  73,
+                                                                           "settlements_slept_in_now":  2,
+                                                                           "exchanges":  36,
+                                                                           "strikes_given":  0,
+                                                                           "mean_condition_health_permille":  734.5,
+                                                                           "max_generation":  15
+                                                                       },
+                                                                 "5":  {
+                                                                           "members_ever":  492,
+                                                                           "living":  99,
+                                                                           "births":  480,
+                                                                           "made_goods_used":  2,
+                                                                           "goods_made":  1,
+                                                                           "buildings_completed":  41,
+                                                                           "settlements_slept_in_now":  2,
+                                                                           "exchanges":  5,
+                                                                           "strikes_given":  13,
+                                                                           "mean_condition_health_permille":  748.9,
+                                                                           "max_generation":  15
+                                                                       }
+                                                             },
+                                                   "lines_total":  72,
+                                                   "lines_living":  19,
+                                                   "top_lines":  [
+                                                                     [
+                                                                         "46",
+                                                                         {
+                                                                             "members_ever":  319,
+                                                                             "living":  126,
+                                                                             "births":  318,
+                                                                             "made_goods_used":  0,
+                                                                             "goods_made":  0,
+                                                                             "buildings_completed":  14,
+                                                                             "settlements_slept_in_now":  3,
+                                                                             "exchanges":  0,
+                                                                             "strikes_given":  14,
+                                                                             "mean_condition_health_permille":  727.8,
+                                                                             "max_generation":  15
+                                                                         }
+                                                                     ],
+                                                                     [
+                                                                         "2",
+                                                                         {
+                                                                             "members_ever":  266,
+                                                                             "living":  97,
+                                                                             "births":  265,
+                                                                             "made_goods_used":  9,
+                                                                             "goods_made":  0,
+                                                                             "buildings_completed":  58,
+                                                                             "settlements_slept_in_now":  2,
+                                                                             "exchanges":  84,
+                                                                             "strikes_given":  75,
+                                                                             "mean_condition_health_permille":  805.6,
+                                                                             "max_generation":  16
+                                                                         }
+                                                                     ],
+                                                                     [
+                                                                         "5",
+                                                                         {
+                                                                             "members_ever":  275,
+                                                                             "living":  80,
+                                                                             "births":  274,
+                                                                             "made_goods_used":  0,
+                                                                             "goods_made":  0,
+                                                                             "buildings_completed":  66,
+                                                                             "settlements_slept_in_now":  1,
+                                                                             "exchanges":  43,
+                                                                             "strikes_given":  135,
+                                                                             "mean_condition_health_permille":  771.9,
+                                                                             "max_generation":  15
+                                                                         }
+                                                                     ],
+                                                                     [
+                                                                         "60",
+                                                                         {
+                                                                             "members_ever":  143,
+                                                                             "living":  68,
+                                                                             "births":  142,
+                                                                             "made_goods_used":  0,
+                                                                             "goods_made":  0,
+                                                                             "buildings_completed":  16,
+                                                                             "settlements_slept_in_now":  1,
+                                                                             "exchanges":  0,
+                                                                             "strikes_given":  0,
+                                                                             "mean_condition_health_permille":  698.2,
+                                                                             "max_generation":  14
+                                                                         }
+                                                                     ],
+                                                                     [
+                                                                         "19",
+                                                                         {
+                                                                             "members_ever":  189,
+                                                                             "living":  67,
+                                                                             "births":  188,
+                                                                             "made_goods_used":  249,
+                                                                             "goods_made":  243,
+                                                                             "buildings_completed":  4,
+                                                                             "settlements_slept_in_now":  2,
+                                                                             "exchanges":  6,
+                                                                             "strikes_given":  5,
+                                                                             "mean_condition_health_permille":  607.5,
+                                                                             "max_generation":  14
+                                                                         }
+                                                                     ]
+                                                                 ]
+                                               }
+                                           ],
+                                    "runs":  [
+                                                 {
+                                                     "seed":  900001,
+                                                     "hash":  1758522490849080300,
+                                                     "seconds":  4555.8
+                                                 },
+                                                 {
+                                                     "seed":  900002,
+                                                     "hash":  586779133320898400,
+                                                     "seconds":  4030.4
+                                                 },
+                                                 {
+                                                     "seed":  900003,
+                                                     "hash":  4808380508417565000,
+                                                     "seconds":  4841.7
+                                                 },
+                                                 {
+                                                     "seed":  900004,
+                                                     "hash":  7570771794891471000,
+                                                     "seconds":  3323.9
+                                                 },
+                                                 {
+                                                     "seed":  900005,
+                                                     "hash":  625569937543596900,
+                                                     "seconds":  4266.7
+                                                 }
+                                             ]
+                                }
 }
