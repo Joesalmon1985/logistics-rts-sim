@@ -75,6 +75,7 @@ namespace God.Sim.Unified
             PerceivePeople(p.Tick); // S3
             PerceiveHousing(p.Tick); // S5
             PerceiveConflict(p.Tick); // S5
+            if (FoundOn) PerceiveCrowding(p.Tick); // S6
             var choice = InfantBody(in m) ? InfantChoice(in m, p.Tick) : Choose(in m, ref rng); // S3: an infant's body only waits, sleeps or cries
             LastChoice = choice;
             var ctl = Body != null ? Body.Decode(State, in p, in choice) : new PrimitiveControl { Control = (Prim)choice.Control, Actor = p.Actor };
@@ -365,6 +366,8 @@ namespace God.Sim.Unified
             AddMake(opportunity, tick);
             // ---- S5: housing pressure makes new sleeping places worth building ----
             AddHousing(opportunity, tick);
+            // ---- S6: crowding makes a new place worth moving to ----
+            if (FoundOn) AddFound(opportunity, tick);
             // ---- S3: company and care (sociability, nurturing, kinship) ----
             AddFamily(opportunity, tick);
             // ---- S4: telling, told places, exchange, promises, sharing ----
@@ -582,6 +585,7 @@ namespace God.Sim.Unified
                 case HGoal.Rest: step = new HPlanStep { Kind = HStep.Wait, Why = "rest" }; return true;
                 case HGoal.Strike: case HGoal.TakeStore: case HGoal.TakeCarry: case HGoal.Retreat: return PlanCombat(goal, arg, out step);
                 case HGoal.Make: case HGoal.Upgrade: case HGoal.House: return PlanStack(goal, arg, out step);
+                case HGoal.Found: return PlanFound(arg, out step);
                 case HGoal.Accompany: case HGoal.Care: return PlanFamily(goal, arg, out step);
                 case HGoal.Tell: case HGoal.Visit: case HGoal.Trade: case HGoal.Fulfil: case HGoal.Share: return PlanSocial(goal, arg, out step);
                 case HGoal.Dispute: case HGoal.Defend: return PlanConflict(goal, arg, out step);
@@ -673,7 +677,7 @@ namespace God.Sim.Unified
                 if (x.Kind != TargetKind.Building || x.AvoidUntil > _p.Tick) continue;
                 var row = OccupyRow((ushort)x.Class);
                 if (row == null || !Relieves(row, ch)) continue;
-                int d = _g.Distance(_p.Node, x.Node);
+                int d = _g.Distance(_p.Node, x.Node) - (ch == NeedChannel.Energy ? HomeBias(x.Node) : 0); // S6: a roof where it lives is nearer
                 if (d < bd) { bd = d; best = i; }
             }
             return best;

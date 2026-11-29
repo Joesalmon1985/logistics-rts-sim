@@ -293,7 +293,7 @@ namespace God.Sim.Unified
                 m.Stack.Clear(); m.StackGoal = goal; m.StackArg = arg;
                 if (goal == HGoal.Make && Carried((Ware)arg) > 0 && Means.Furnishing.ContainsKey(arg)) m.Stack.Add(new HFrame { Kind = HFrameKind.Install, Ware = (Ware)arg, Since = tick }); // S2b: one in hand: install it
                 else if (goal == HGoal.Make) m.Stack.Add(new HFrame { Kind = HFrameKind.Make, Ware = (Ware)arg, Count = Carried((Ware)arg), Since = tick });
-                else if (goal == HGoal.House) m.Stack.Add(new HFrame { Kind = HFrameKind.Build, Design = (ushort)arg, Count = 1, Since = tick }); // S5: a new one, even where one stands
+                else if (goal == HGoal.House || goal == HGoal.Found) m.Stack.Add(new HFrame { Kind = HFrameKind.Build, Design = (ushort)arg, Count = 1, Since = tick }); // S5: a new one, even where one stands
                 else
                 {
                     int k = m.FindMem(TargetKind.Building, arg);
@@ -333,7 +333,7 @@ namespace God.Sim.Unified
             var m = _m;
             FramesFailed++;
             Finding("S2 " + goal + ": " + why);
-            m.MakeGaveUp[goal == HGoal.Make ? arg : goal == HGoal.House ? HouseKey(arg) : -arg] = _p.Tick + MakeGiveUpTicks + m.P.Patience;
+            m.MakeGaveUp[goal == HGoal.Make ? arg : goal == HGoal.House || goal == HGoal.Found ? HouseKey(arg) : -arg] = _p.Tick + MakeGiveUpTicks + m.P.Patience;
             m.Stack.Clear();
         }
 
@@ -537,18 +537,21 @@ namespace God.Sim.Unified
             int b = Known(TargetKind.Building, f.Design);
             if (f.Count == 0 && b >= 0 && _g.Distance(_p.Node, _m.Memory[b].Node) <= 20) return Ex.Done; // S5: a House frame (Count 1) wants a new one
             int site = -1, sd = int.MaxValue;
+            int fa = FoundAnchor(d); // S6
             var mem = _m.Memory;
             for (int i = 0; i < mem.Count; i++)
             {
                 var x = mem[i];
                 if (x.Kind != TargetKind.Site || x.Class != f.Design) continue;
                 int dd = _g.Distance(_p.Node, x.Node);
+                if (fa >= 0 && _g.Distance(x.Node, _m.Frontier) > SettleRadius) continue; // S6: a founding works a site at the new place only
                 if (dd < sd && dd <= 20) { sd = dd; site = i; }
             }
             if (site >= 0) { f.Placed = true; return WorkSite(ref f, d, d.Levels[0], site, sd, out step); }
             if (f.Count != 0 && f.Placed) return Ex.Done; // S5: the site it worked is gone: the new building stands (or the site was lost)
-            int anchor = d.Rule == PlacementRule.InSettlement ? SettlementAnchor() : -1;
+            int anchor = d.Rule == PlacementRule.InSettlement ? SettlementAnchor() : fa;
             bool planned = PlanBuild(f.Design, anchor, 1, out step);
+            if (planned && fa >= 0 && step.Kind == HStep.Place) FoundBuilt++;
             if (planned && step.Kind == HStep.Explore && d.Rule == PlacementRule.InSettlement)
             {
                 // S2: a settlement site is searched for among the buildings it knows: walk the unvisited ground around them

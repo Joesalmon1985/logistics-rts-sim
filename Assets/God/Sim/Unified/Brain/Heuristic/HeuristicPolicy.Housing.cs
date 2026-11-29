@@ -37,7 +37,7 @@ namespace God.Sim.Unified
         private void JudgeHousing(MotorStatus st, long tick)
         {
             var m = _m;
-            if (m.LastControl == Prim.Use && m.LastEffect == EffectKind.Occupy && (st == MotorStatus.Full || st == MotorStatus.Occupied || st == MotorStatus.NoRoom)) { m.CrowdedAt = tick; RoofFull++; }
+            if (m.LastControl == Prim.Use && m.LastEffect == EffectKind.Occupy && (st == MotorStatus.Full || st == MotorStatus.Occupied || st == MotorStatus.NoRoom)) { m.CrowdedAt = tick; RoofFull++; if (FoundOn) { m.Crowd += CrowdFullRoof; if (m.Crowd > 1000) m.Crowd = 1000; } }
         }
 
         /// <summary>Execute: going to sleep without a place under a roof is a night in the open.</summary>

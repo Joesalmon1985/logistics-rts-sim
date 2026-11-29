@@ -91,7 +91,9 @@ namespace God.Sim.Unified
         /// <summary>S4: tell or teach a person near; go and see a told place; offer, answer or complete an exchange; keep a promise; share food.</summary>
         Tell = 15, Visit = 16, Trade = 17, Fulfil = 18, Share = 19,
         /// <summary>S5: build a new place to sleep (housing pressure); defend a person attacked near; settle a dispute over a contested good.</summary>
-        House = 20, Defend = 21, Dispute = 22 }
+        House = 20, Defend = 21, Dispute = 22,
+        /// <summary>S6: move away from crowding and build a roof at a new place.</summary>
+        Found = 23 }
 
     /// <summary>The step kinds the backward planner ends in (each executed through the 12 primitive controls only).</summary>
     public enum HStep : byte { None = 0, UseEntity = 1, UseSelf = 2, Place = 3, Sleep = 4, Explore = 5, Wait = 6, Drop = 7, Take = 8, Retreat = 9, Follow = 10, Gesture = 11 }
@@ -285,6 +287,12 @@ namespace God.Sim.Unified
         public int StrikeWhyTarget, StrikeWhyCode, RetreatFrom;
         public long RetreatUntil;
 
+        // ---- S6: crowding and new places (its own percept: others near where it drinks, eats and sleeps) ----
+        /// <summary>Crowding belief 0-1000; where it last lay under a roof at night; a chosen new place (water point node, -1 none), since
+        /// when, the design it would build there, one it gave up; where it lives after founding (-1: where it was born or started).</summary>
+        public int Crowd, SleptNode = -1, Frontier = -1, FoundDesign, FrontierAvoid = -1, Home = -1;
+        public long FrontierSince;
+
         /// <summary>D16.8: the mind's hash (personality, memory, intention, plan, goal stack and the learned tables, sorted keys).</summary>
         public void AddTo(ref StateHasher h)
         {
@@ -341,6 +349,8 @@ namespace God.Sim.Unified
             h.Add(ThreatBy); h.Add(ThreatNode); h.Add((int)ThreatWare); h.Add(ThreatAt); h.Add((int)ThreatCorr); h.Add(ThreatAnswered ? 1 : 0);
             h.Add(DispWith); h.Add(DispStage); h.Add(DispHad); h.Add((int)DispWare); h.Add(DispSince); h.Add((int)DispCorr);
             AddMap(ref h, ThreatenedAt); h.Add(StrikeWhyTarget); h.Add(StrikeWhyCode); h.Add(RetreatFrom); h.Add(RetreatUntil);
+            // S6
+            h.Add(Crowd); h.Add(SleptNode); h.Add(Frontier); h.Add(FoundDesign); h.Add(FrontierAvoid); h.Add(Home); h.Add(FrontierSince);
         }
 
         private static void AddStep(ref StateHasher h, in HPlanStep s)
