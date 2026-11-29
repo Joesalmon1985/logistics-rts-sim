@@ -8,6 +8,8 @@ using God.Sim.Population;
 using God.Sim.Population.Households;
 using God.Sim.Unified;
 using God.Train.Env;
+using God.Train.Heuristic;
+using System.Linq;
 using God.Train.Honesty;
 
 namespace God.Train.Trace
@@ -65,6 +67,28 @@ namespace God.Train.Trace
         {
             var layout = o.Access != null ? Layouts.ForEvalSeed(o.Seed) : Layout.Train;
             return new UnifiedWorld(new UnifiedConfig { Persons = o.Persons, NeedMask = o.NeedMask, PainBand = 800, BrainKind = o.BrainKind, Artifact = o.Artifact, Designs = o.Designs, Tribes = o.Tribes }, o.Seed, layout, o.Access);
+        }
+
+        // S6: meta.settlements = [{id, day (founded, 1-based), home (tribe or -1), tribe (majority at founding / home), last (last occupied day, 1-based, -1 never), merged (id or -1), nodes [[x,z]...]}]
+        private static string SettlementsMeta(SettlementObserver obs, Dictionary<int, SortedSet<int>> nodes, NodeGrid g, Func<SettlementObserver.Settle, int> tribeOf, Func<int, int> root)
+        {
+            var sb = new StringBuilder(",\"settlements\":[");
+            // buildings are keyed by the id current when seen; fold merged ids into their root
+            var folded = new SortedDictionary<int, SortedSet<int>>();
+            foreach (var kv in nodes) { int r = root(kv.Key); if (!folded.TryGetValue(r, out var ss)) folded[r] = ss = new SortedSet<int>(); foreach (int nd in kv.Value) ss.Add(nd); }
+            bool first = true;
+            foreach (var x in obs.All)
+            {
+                if (!first) sb.Append(','); first = false;
+                int r = root(x.Id);
+                sb.Append("{\"id\":").Append(x.Id).Append(",\"day\":").Append(x.FoundedDay < 0 ? -1 : x.FoundedDay + (x.Home >= 0 ? 0 : 1)).Append(",\"home\":").Append(x.Home).Append(",\"kind\":").Append(x.Kind).Append(",\"tribe\":").Append(tribeOf(x))
+                  .Append(",\"last\":").Append(obs.All[r].LastOccupiedDay < 0 ? -1 : obs.All[r].LastOccupiedDay + 1).Append(",\"merged\":").Append(x.MergedInto).Append(",\"nodes\":[");
+                bool f2 = true;
+                if (x.MergedInto < 0 && folded.TryGetValue(x.Id, out var ns))
+                    foreach (int nd in ns) { if (!f2) sb.Append(','); f2 = false; sb.Append('[').Append(F(g.X(nd))).Append(',').Append(F(g.Z(nd))).Append(']'); }
+                sb.Append("]}");
+            }
+            return sb.Append(']').ToString();
         }
 
         /// <summary>Runs the episode and returns the trace JSON; <paramref name="finalHash"/> is the world's state hash at the end.</summary>
@@ -187,6 +211,58 @@ namespace God.Train.Trace
                 tribeAlive.Append(']');
             }
             SampleTribes(0);
+            // S6: new settlements seen by the read-only observer once a night (same cadence as HeuristicRun); per-day counts of occupied settlements per tribe
+            var settleObs = new SettlementObserver(); settleObs.Init(s);
+            long nightAt = w.TicksPerDay * 9L / 10; int knownSettle = settleObs.All.Count;
+            var bNode = new Dictionary<int, int>(); // building id -> node, last seen
+            var settleNodes = new Dictionary<int, SortedSet<int>>(); // settlement id (as assigned) -> building nodes
+            var tribeSettle = new StringBuilder(); int tribeSettleN = 0;
+            int SettleRoot(int id) { while (settleObs.All[id].MergedInto >= 0) id = settleObs.All[id].MergedInto; return id; }
+            int SettleTribe(SettlementObserver.Settle x)
+            {
+                if (x.Home >= 0) return x.Home;
+                int best = -1, bv = -1;
+                foreach (var kv in x.TribesAtFounding) if (kv.Value > bv) { bv = kv.Value; best = kv.Key; }
+                return best;
+            }
+            void SampleSettle(long day)
+            {
+                var cnt = new int[Math.Max(1, o.Tribes)];
+                foreach (var x in settleObs.All)
+                {
+                    if (x.MergedInto >= 0 || x.LastOccupants < 3) continue;
+                    int f = SettleTribe(x); if (f >= 0 && f < cnt.Length) cnt[f]++;
+                }
+                if (tribeSettleN++ > 0) tribeSettle.Append(',');
+                tribeSettle.Append('[').Append(day);
+                foreach (int c in cnt) tribeSettle.Append(',').Append(c);
+                tribeSettle.Append(']');
+            }
+            SampleSettle(0);
+            void SettleNight(long day)
+            {
+                settleObs.Night(s, (int)day);
+                foreach (var b in s.Unification.Buildings) bNode[b.Id] = b.Node;
+                if (settleObs.BuildingSettlement is IReadOnlyDictionary<int, int> of)
+                    foreach (var kv in of)
+                        if (bNode.TryGetValue(kv.Key, out int nd0))
+                        {
+                            if (!settleNodes.TryGetValue(kv.Value, out var ns)) settleNodes[kv.Value] = ns = new SortedSet<int>();
+                            ns.Add(nd0);
+                        }
+                for (int k = knownSettle; k < settleObs.All.Count; k++)
+                {
+                    var x = settleObs.All[k];
+                    double cx = 0, cz = 0; int cn = 0;
+                    if (settleNodes.TryGetValue(k, out var ns2)) foreach (int nd in ns2) { cx += g.X(nd); cz += g.Z(nd); cn++; }
+                    curTick = w.Tick;
+                    if (evCount++ > 0) ev.Append(',');
+                    ev.Append('[').Append(curTick).Append(",\"settlement_founded\",").Append(k).Append(',').Append(SettleTribe(x)).Append(',')
+                      .Append(cn > 0 ? F(cx / cn) : "0").Append(',').Append(cn > 0 ? F(cz / cn) : "0").Append(',').Append(day + 1).Append(',').Append(cn).Append(']');
+                }
+                knownSettle = settleObs.All.Count;
+                SampleSettle(day + 1);
+            }
             var body = new BodyReading();
             var fr = new StringBuilder(); int frCount = 0;
 
@@ -245,6 +321,7 @@ namespace God.Train.Trace
                 while (wasAlive.Count < ids.Count) wasAlive.Add(true); // people born this step were appended to w.People
                 for (int i = 0; i < ids.Count; i++)
                     if (wasAlive[i] && !w.Alive(ids[i])) { wasAlive[i] = false; Ev("death", ids[i], 0, 0, 0); DeathCause(ev, w.CauseOf(ids[i])); }
+                if (t % w.TicksPerDay == nightAt) SettleNight(t / w.TicksPerDay);
                 if ((t + 1) % w.TicksPerDay == 0) SampleTribes((t + 1) / w.TicksPerDay);
                 if ((t + 1) % every == 0 || t == ticks - 1) Frame();
             }
@@ -254,7 +331,7 @@ namespace God.Train.Trace
             sb.Append("{\"v\":1,\"meta\":{\"seed\":").Append(o.Seed).Append(",\"persons\":").Append(o.Persons * o.Tribes).Append(",\"tribes\":").Append(o.Tribes).Append(",\"days\":").Append(o.Days)
               .Append(",\"every\":").Append(every).Append(",\"tpd\":").Append(w.TicksPerDay).Append(",\"ticks\":").Append(ticks)
               .Append(",\"brain\":\"").Append(Esc(o.BrainLabel)).Append("\",\"brainKind\":").Append(o.BrainKind).Append(",\"artifact\":").Append(o.Artifact)
-              .Append(",\"combat\":").Append(CombatMeta(s)).Append(",\"tribe_alive\":[").Append(tribeAlive).Append(']')
+              .Append(",\"combat\":").Append(CombatMeta(s)).Append(",\"tribe_alive\":[").Append(tribeAlive).Append(']').Append(SettlementsMeta(settleObs, settleNodes, g, SettleTribe, SettleRoot)).Append(",\"tribe_settlements\":[").Append(tribeSettle).Append(']')
               .Append(",\"designs\":").Append(o.Designs ? 1 : 0).Append(",\"layout\":\"").Append(Layouts.Name(w.Layout)).Append("\",\"hash\":\"").Append(finalHash.ToString("x16"))
               .Append("\",\"pf\":[\"id\",\"tribe\",\"x\",\"z\",\"face\",\"alive\",\"held\",\"act\",\"tkind\",\"tid\",\"hunger\",\"thirst\",\"energy\",\"warmth\",\"comfort\",\"pain\",\"health\",\"carry\"]}");
             // static

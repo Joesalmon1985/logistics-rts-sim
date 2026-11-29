@@ -50,6 +50,7 @@ a.p{color:var(--acc);cursor:pointer;text-decoration:none}
     <section><h3>Counters</h3><div class="kv" id="counters"></div></section>
     <section><h3>Tribes <span style="text-transform:none;letter-spacing:0">(observer tally, not a rule)</span></h3><div id="tribes" style="font-size:12px"></div></section>
     <section id="popsec"><h3>Tribe population per day</h3><div id="popchart" style="font-size:12px;color:var(--dim)"></div></section>
+    <section id="settlesec"><h3>Settlements per tribe (new, S6) and founded</h3><div id="settlechart" style="font-size:12px;color:var(--dim)"></div></section>
     <section><h3>Made / used goods</h3><div id="goods" style="font-size:12px;color:var(--dim)">none yet</div></section>
     <section id="sel"><h3>Person</h3><div id="selbody" style="color:var(--dim)">Click a person.</div></section>
     <section style="flex:1;display:flex;flex-direction:column;min-height:160px"><h3>Event log <label style="float:right;text-transform:none;letter-spacing:0"><input type="checkbox" id="onlysel"> selected only</label></h3><div id="log"></div></section>
@@ -110,7 +111,7 @@ $("file").addEventListener("change", function(e){
   box.appendChild(document.createTextNode("Samples: "));
   list.forEach(function(t,i){
     var b = document.createElement("button"), m = t.meta;
-    b.textContent = ({"f67ec19277578cf2":"S5: ","284d63f43f740e37":"S5: ","7be4baaa048501e2":"S4: ","f378c76c3545177d":"S3: ","ec36b22478cb217c":"S2b: ","47ee175765c47094":"S2: ","10ae005060801cb4":"S1: ","2943b948ad951bbe":"DEMO A: ","fe993c13a4428ae0":"DEMO B: ","fcda9004be23530e":"DEMO C: "}[m.hash]||"")+(m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"+((t.events||[]).some(function(e){return e[1]==="strike";})?" combat":"");
+    b.textContent = ({"f67ec19277578cf2":"S5: ","284d63f43f740e37":"S5: ","7be4baaa048501e2":"S4: ","f378c76c3545177d":"S3: ","ec36b22478cb217c":"S2b: ","47ee175765c47094":"S2: ","10ae005060801cb4":"S1: ","2943b948ad951bbe":"DEMO A: ","fe993c13a4428ae0":"DEMO B: ","fcda9004be23530e":"DEMO C: "}[m.hash]||(m.settlements?"S6: ":""))+(m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"+((t.events||[]).some(function(e){return e[1]==="strike";})?" combat":"");
     b.onclick = function(){ loadTrace(t, b.textContent); };
     box.appendChild(b); box.appendChild(document.createTextNode(" "));
   });
@@ -200,6 +201,22 @@ function popChart(tick){
   var xn = 4+(W-8)*(dnow-ta[0][0])/span; svg += "<line x1='"+xn.toFixed(1)+"' x2='"+xn.toFixed(1)+"' y1='0' y2='"+H+"' stroke='#888' stroke-dasharray='2 2'/></svg>";
   return svg+"<div>max "+mx+" per tribe, "+span+" days</div>";
 }
+function settleChart(tick){
+  var ts = T.meta && T.meta.tribe_settlements; if(!ts || !ts.length) return "none (older traces lack tribe_settlements)";
+  var W = 300, H = 90, nt = ts[0].length-1, mx = 1, last = ts.length-1, dnow = Math.floor(tick/T.meta.tpd);
+  ts.forEach(function(r){ for(var k=1;k<r.length;k++) if(r[k]>mx) mx=r[k]; });
+  var span = Math.max(1, ts[last][0]-ts[0][0]), svg = "<svg viewBox='0 0 "+W+" "+(H+4)+"' width='100%' style='background:#0001'>";
+  for(var k=1;k<=nt;k++){ var pts = ts.map(function(r){ return (4+(W-8)*(r[0]-ts[0][0])/span).toFixed(1)+","+(H-(H-6)*r[k]/mx).toFixed(1); }).join(" ");
+    svg += "<polyline fill='none' stroke='"+TRIBE[(k-1)%TRIBE.length]+"' stroke-width='1.5' points='"+pts+"'/>"; }
+  var xn = 4+(W-8)*(dnow-ts[0][0])/span; svg += "<line x1='"+xn.toFixed(1)+"' x2='"+xn.toFixed(1)+"' y1='0' y2='"+H+"' stroke='#888' stroke-dasharray='2 2'/></svg>";
+  return svg+"<div>max "+mx+" occupied settlements per tribe (3+ asleep), "+span+" days</div>";
+}
+function settleList(tick){
+  var S = T.meta && T.meta.settlements; if(!S) return "none (older traces lack settlements)";
+  var dnow = Math.floor(tick/T.meta.tpd)+1, rows = S.filter(function(x){ return x.home<0 && x.day<=dnow; });
+  if(!rows.length) return "no new settlement founded yet";
+  return rows.map(function(x){ return "<div><span class=tag style='background:"+(x.tribe>=0?TRIBE[x.tribe%TRIBE.length]:"#888")+"'></span>#"+x.id+(x.kind===2?" later cluster (no mover), day ":" founded day ")+x.day+(x.tribe>=0?" ("+TRIBENAME[x.tribe%TRIBENAME.length]+")":"")+", "+x.nodes.length+" buildings, "+(x.merged>=0?"merged into #"+x.merged:(x.last>=0?"last occupied day "+x.last:"never occupied"))+"</div>"; }).join("");
+}
 function describe(p){
   var a = p[7], k = p[8];
   if(!p[5]) return "dead";
@@ -232,6 +249,11 @@ function draw(){
   // sites under construction (progress bar) and finished buildings
   f.s.forEach(function(r){ var q = idx.sites[r[0]]; if(!q) return; var x=sx(q[3]),y=sy(q[4]), w=Math.max(10,s*14); ctx.setLineDash([3,2]); ctx.strokeStyle="#ffe27a"; ctx.lineWidth=1.5; ctx.strokeRect(x-w/2,y-w/2,w,w); ctx.setLineDash([]); var pr = r[2]>0?r[1]/r[2]:0; ctx.fillStyle="rgba(255,226,122,.55)"; ctx.fillRect(x-w/2,y+w/2-w*pr,w,w*pr); ctx.fillStyle="#fff"; ctx.font="10px system-ui"; ctx.fillText(Math.round(pr*100)+"%",x-w/2,y-w/2-3); });
   f.b.forEach(function(r){ var q = idx.bld[r[0]]; if(!q) return; var x=sx(q[3]),y=sy(q[4]), w=Math.max(10,s*14), tb=tribeOf(q[8]); ctx.fillStyle="#a9805a"; ctx.fillRect(x-w/2,y-w/2,w,w); ctx.strokeStyle=tb>=0?TRIBE[tb%TRIBE.length]:"#3a2a1a"; ctx.lineWidth=3; ctx.strokeRect(x-w/2,y-w/2,w,w); var oc=r.length-2; ctx.fillStyle="#fff"; ctx.font="bold 10px system-ui"; ctx.fillText((s>1.6?bName(q[1]):shortName(q[1]))+(oc?" ("+oc+" in)":""),x-w/2,y-w/2-3); });
+  if(T.meta.settlements){ var dn = Math.floor(tick/T.meta.tpd)+1; T.meta.settlements.forEach(function(q){
+    if(q.home>=0 || q.day>dn || !q.nodes.length) return; var cx=0, cz=0, mxd=0; q.nodes.forEach(function(n){ cx+=n[0]; cz+=n[1]; }); cx/=q.nodes.length; cz/=q.nodes.length;
+    q.nodes.forEach(function(n){ mxd=Math.max(mxd,Math.hypot(n[0]-cx,n[1]-cz)); }); var rr = (mxd+2)*s+12, x=sx(cx), y=sy(cz), live = q.merged<0 && q.last>=dn-1;
+    ctx.save(); ctx.setLineDash(live?[]:[5,4]); ctx.strokeStyle=q.tribe>=0?TRIBE[q.tribe%TRIBE.length]:"#fff"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(x,y,rr,0,6.3); ctx.stroke(); ctx.restore();
+    ctx.font="bold 11px system-ui"; ctx.fillStyle="#fff"; ctx.fillText((q.kind===2?"cluster #":"settlement #")+q.id+" (day "+q.day+")",x-rr,y-rr-4); }); }
   curPeople().forEach(function(p){
     var x=sx(p.x), y=sy(p.z), col = TRIBE[p.tribe%TRIBE.length], r = Math.max(3.5,Math.min(9,s*3.2));
     if(!p.alive){ ctx.strokeStyle="#c8c8c8"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x-r,y-r); ctx.lineTo(x+r,y+r); ctx.moveTo(x+r,y-r); ctx.lineTo(x-r,y+r); ctx.stroke(); return; }
@@ -251,6 +273,7 @@ function evText(e){
   var k=e[1], a="<a class=p data-p='"+e[2]+"'>#"+e[2]+"</a>";
   switch(k){
     case "born": return a+" was born to <a class=p data-p='"+e[3]+"'>#"+e[3]+"</a> ("+TRIBENAME[e[4]%TRIBENAME.length]+" tribe)";
+    case "settlement_founded": return "<b>new settlement #"+e[2]+"</b> founded on day "+e[6]+" ("+(e[3]>=0?TRIBENAME[e[3]%TRIBENAME.length]+" majority":"no majority")+", "+e[7]+" buildings)";
     case "death": return a+" died ("+(e[6]||"?")+")";
     case "place": return a+" placed a "+bName(e[4])+" site (L"+e[5]+")";
     case "done": return a+" completed a "+bName(e[4])+" (L"+e[5]+")";
@@ -288,6 +311,7 @@ function refreshUI(){
   var cs = Object.keys(causes).map(function(k){return k+" "+causes[k];}).join(", ")||"none";
   $("counters").innerHTML = "<span>alive</span><span>"+alive+" / "+f.p.length+"</span><span>births</span><span>"+c.born+"</span><span>deaths</span><span>"+c.death+" ("+cs+")</span><span>sites placed</span><span>"+c.place+"</span><span>buildings done</span><span>"+c.done+"</span><span>collections</span><span>"+c.collect+"</span><span>deposits</span><span>"+c.deposit+"</span><span>drinks</span><span>"+c.drink+"</span><span>forages / eats</span><span>"+c.forage+" / "+c.eat+"</span><span>strikes / kills</span><span>"+c.strike+" / "+c.kill+"</span><span>takes</span><span>"+c.take+"</span><span>wound deaths</span><span>"+(causes.wound||0)+"</span><span>threats / yields / refusals</span><span>"+c.threat+" / "+c.yield+" / "+c.refuse+"</span><span>defences</span><span>"+c.defence+"</span><span>retaliations / disputes</span><span>"+c.retal+" / "+c.dispute+"</span>";
   $("popchart").innerHTML = popChart(tick);
+  if($("settlechart")) $("settlechart").innerHTML = settleChart(tick)+"<div style='margin-top:4px'>"+settleList(tick)+"</div>";
   var tt = tribeTally(f, n), th = "<table style='width:100%;border-collapse:collapse'><tr style='color:var(--dim)'><td>tribe</td><td title='alive now / alive at start (births raise, deaths lower)'>pop now/start</td><td>built</td><td>stored</td><td title='goods handed over'>hand-overs</td><td title='tells and teaches (gestures)'>tells</td><td title='accusations'>accusations</td><td title='buildings + stored goods / 10'>score</td></tr>";
   Object.keys(tt).sort(function(a,b){ var A=tt[a],B=tt[b]; return (B.built+Math.floor(B.dep/10))-(A.built+Math.floor(A.dep/10)); }).forEach(function(k){ var r = tt[k];
     th += "<tr><td><span class=tag style='background:"+TRIBE[k%TRIBE.length]+"'></span>"+(TRIBENAME[k%TRIBENAME.length])+"</td><td>"+(r.start+r.born-r.deaths)+"/"+r.start+(r.born?" <span style='color:#7be3d4'>+"+r.born+"</span>":"")+"</td><td>"+r.built+"</td><td>"+r.dep+"</td><td>"+(r.hand||0)+"</td><td>"+(r.told||0)+"</td><td>"+(r.acc||0)+"</td><td><b>"+(r.built+Math.floor(r.dep/10))+"</b></td></tr>"; });
@@ -341,7 +365,7 @@ draw();
   var list = window.REPLAY_TRACES||[], box = document.getElementById("samples"); box.innerHTML = ""; box.style.color = "";
   if(!list.length){ box.textContent = "(no sample scripts found next to the page: use the file picker)"; box.style.color="var(--dim)"; return; }
   box.appendChild(document.createTextNode("Samples: "));
-  list.forEach(function(t){ var b = document.createElement("button"), m = t.meta; b.textContent = ({"f67ec19277578cf2":"S5: ","284d63f43f740e37":"S5: ","7be4baaa048501e2":"S4: ","f378c76c3545177d":"S3: ","ec36b22478cb217c":"S2b: ","47ee175765c47094":"S2: ","10ae005060801cb4":"S1: ","2943b948ad951bbe":"DEMO A: ","fe993c13a4428ae0":"DEMO B: ","fcda9004be23530e":"DEMO C: "}[m.hash]||"")+(m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"+((t.events||[]).some(function(e){return e[1]==="strike";})?" combat":""); b.onclick = function(){ loadTrace(t,b.textContent); }; box.appendChild(b); box.appendChild(document.createTextNode(" ")); });
+  list.forEach(function(t){ var b = document.createElement("button"), m = t.meta; b.textContent = ({"f67ec19277578cf2":"S5: ","284d63f43f740e37":"S5: ","7be4baaa048501e2":"S4: ","f378c76c3545177d":"S3: ","ec36b22478cb217c":"S2b: ","47ee175765c47094":"S2: ","10ae005060801cb4":"S1: ","2943b948ad951bbe":"DEMO A: ","fe993c13a4428ae0":"DEMO B: ","fcda9004be23530e":"DEMO C: "}[m.hash]||(m.settlements?"S6: ":""))+(m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"+((t.events||[]).some(function(e){return e[1]==="strike";})?" combat":""); b.onclick = function(){ loadTrace(t,b.textContent); }; box.appendChild(b); box.appendChild(document.createTextNode(" ")); });
   loadTrace(list[list.length-1], "sample");
 })();
 </script>
