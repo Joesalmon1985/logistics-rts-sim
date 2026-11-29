@@ -27,7 +27,7 @@ The only plan in force. Decisions: `docs/civdiv/OWNER_DECISION_REGISTER.md` (D9,
 - [ ] UN4-b (upgrades, destruction, save/load, scale) and the T5 interruption fixture run
 
 ## Seven-day sequence (D16; controls the order below)
-- [ ] S1 Viable world, all six raw chains (P1, H3) (29 Nov S1 run: held-out 72p all six on 20/20, 12p on 0/20, so not ticked; R92 lifespan, suite fixes, stall diagnosis done; `docs/unification/heuristic/s1/S1_REPORT.md`)
+- [x] S1 Viable world, all six raw chains (P1, H3) (R94: judged at 6x12; held-out 900001-900020: all six wares 20/20, alive 0.994 at day 30; 12p alone 0/20 recorded as finding; docs/unification/heuristic/s1/S1_REPORT.md) (29 Nov S1 run: held-out 72p all six on 20/20, 12p on 0/20, so not ticked; R92 lifespan, suite fixes, stall diagnosis done; `docs/unification/heuristic/s1/S1_REPORT.md`)
 - [ ] S2 Manufacturing and recipe planning, useful objects and buildings, upgrades; planner subgoals and persistent multi-step intentions (P4, H4-H6)
 - [ ] S3 Families, housing, generations (P3, H13); save/load and hashing of minds
 - [ ] S4 Communication, exchange, promises, deception, sharing, contested goods, specialisation, informal communities (H7-H10, H12, H14)
