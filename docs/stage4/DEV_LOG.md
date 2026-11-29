@@ -1840,3 +1840,50 @@ Report `docs/unification/heuristic/s2/S2_REPORT.md`, numbers `S2_NUMBERS.json`, 
 ### Resume here (S2)
 - Owner: O1-O6 defaults; carry or tool weight; a fixture slot on L1; heavy furniture built in place.
 - Then: a store-content belief from seen deposits; place knowledge shared through gestures (S4); rerun the S2 gate (`god-train heuristic --seeds 900001-900020 --tribes 6 --days 40`). `S2DEBUG=-1` prints stack traces.
+
+## S2b record (unity/poc, R91 sequential; from 71993fd)
+
+Report: the S2b section of `docs/unification/heuristic/s2/S2_REPORT.md`. Numbers: `"s2b"` in `S2_NUMBERS.json`. Suite output: `FULL_TEST_OUTPUT_S2B.txt`. Unified only; legacy untouched. Mechanical/reference evidence.
+
+- **Physics** (2e71ec8):
+  - R95 (a): carry strength 12 (`UN5.CarryStrength`, `Unified.CarryStrength`; legacy `Population.CarryWeight` stays 6).
+  - R95 (b): a ware heavier than the strength is dragged like a led animal (one, empty hands); each step takes 2.5x (`UN5.DragStepPermille` 2500).
+  - TAKE from a building takes the first lot that fits; TAKE slot k (1-3) takes the k-th ware seen there.
+  - The percept struct lists up to 3 wares seen in a store within reach (`EntityShows`). It is not in the Obs v1 vector.
+- **Catalogue** (bfdc899): R95 (c), the L1 collection shelters have 1 fixture slot. CatalogueHash -> `ebd2719c319efc923566352881a715a43ac30de0e4ae9dc0c19639b9b84ea484`. The workbook SHA is unchanged, so V1-V3 load.
+- **Brain** (26e9c9b):
+  - R95 (d): own-sight store memory (`HMemory.Show0-2`, decays after 3,600 ticks, never shared); obtain and make use it.
+  - Quantity bucket for counts over 6.
+  - Free the hands after a take refused NoRoom.
+  - A furnishing is valued by how much its needs press (starvation 42 -> 1).
+  - A carried furnishing is installed.
+  - Make stays feasible while its output waits.
+  - A full bench it laid nothing on is left to its maker for a while.
+- **Gate** (held-out 900001-900020, 6 x 12, 40 d): **16/20, met.** Not met: 900003, 900007, 900011, 900018. No stall on any seed.
+  - Cooked fish: 3,037 made, 3,004 eaten.
+  - Hammers: 121 made, 448 labour uses (17 seeds).
+  - Axes: 56 made, 357 uses (16 seeds).
+  - Planks: 34 made, 18 built in.
+  - Furniture installed: 6 bedding and 2 beds, on 6 seeds.
+  - Upgrades: 4, on 3 seeds.
+  - Workshops: 85 hearths, 152 carpenters.
+  - Collection per day by decade: 35.0, 27.5, 19.7, 19.0.
+  - Alive 0.994. Deaths: wound 6, exposure 2, starvation 1.
+- **Scale** 900003 6 x 100 x 40 d (not committed, hash ec36b22478cb217c):
+  - Alive: 600 -> 593 (d10) -> 581 (d20) -> 576 (d30) -> 570 (d40).
+  - Deaths: wound 18, exposure 11, thirst 1.
+  - 4 goods made and used: cooked fish 268/268, hammer 1 made and used 20 times, bedding 2 made and 1 installed, bed 1 made and installed.
+  - 10 hearths, 5 carpenters, no upgrades.
+  - Collection 22-69 a day on days 30-39.
+- Checklist: S2 and P4 ticked; H5 (4 upgrades on 3 seeds) and H6 (furniture installed on 6/20) not ticked.
+- Tests: check-game-compile 0 errors. Full `dotnet test DotNet -c Release`, run once (`FULL_TEST_OUTPUT_S2B.txt`): God.Sim.Tests 675/675; God.Runner.Tests 416 passed, 1 skipped, 3 failed (LabAll and Motor_Scale passed). The 3 failures (UN3bCollectionTests Collect_RefusedWithout, EP01_TakeFromAnyContainer, Building_Invariants_UC6) were expectations of strength 6 and an L1 slot of 0. They were updated and rerun alone: 3/3 passed. The full suite was not rerun.
+
+### Resume here (S2b)
+- S2 is met. Next is S3 (children and the elder stage; R92, R94).
+- Owner:
+  - H6: is furniture installed on 6/20 seeds enough?
+  - H5: upgrades are rare.
+  - Is TAKE slot = the k-th ware seen the right reading of the slot head?
+  - Should a led animal also slow its leader?
+- Remaining S2 misses: persons who never saw a store of fish ("stores known 0", 515 findings) need place knowledge shared through gestures (S4).
+- Debugging: `S2DEBUG=-1` prints every stack expansion; `S2DEBUG=<id>` prints one person's.

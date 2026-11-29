@@ -124,3 +124,102 @@ At 600 persons the economy reaches only one manufactured good that is made and u
   - God.Runner.Tests: **411 passed, 1 skipped, 0 failed**. LabAll and Motor_Scale passed.
 - New tests: `S2PhysicsTests` (16), covering the settlement area, input-selected recipes, the TAKE order, upgrades and the tool on `InteractionCompleted`.
 - Updated tests: `Catalogue_Tests` (row count 139; L2 materials) and `UN4ConstructionTests` (L2 = 4 logs + 6 planks).
+
+## S2b: R95 blocker fixes (29 Nov, unity/poc, one agent)
+
+From `71993fd`. Commits `2e71ec8` (physics), `bfdc899` (catalogue), `26e9c9b` (heuristic). Unified mode only; legacy carry weight 6 and every legacy path unchanged. Numbers are under `"s2b"` in `S2_NUMBERS.json`; the suite output is `FULL_TEST_OUTPUT_S2B.txt`.
+
+### Verdict
+
+**The S2 gate is met: 16 of 20 held-out seeds (900001-900020), 6 tribes of 12, 40 days**, with at least 3 manufactured goods made and then used, and no collection stall on any seed. Founders' axes are not counted (2,078 endowment uses listed apart).
+
+| Seed | Met | Made and used | Stall | Deaths | Alive d40 |
+|---|---|---|---|---|---|
+| 900001 | yes | Axe, Bed, Bedding, CookedFish, Plank, StoneHammer | none | none | 72/72 |
+| 900002 | yes | Axe, CookedFish, StoneHammer | none | none | 72/72 |
+| 900003 | no | CookedFish, StoneHammer | none | none | 72/72 |
+| 900004 | yes | Axe, CookedFish, StoneHammer | none | none | 72/72 |
+| 900005 | yes | Axe, CookedFish, StoneHammer | none | none | 72/72 |
+| 900006 | yes | Axe, Bedding, CookedFish, StoneHammer | none | none | 72/72 |
+| 900007 | no | Axe, CookedFish | none | wound 2 | 70/72 |
+| 900008 | yes | Axe, Bedding, StoneHammer | none | wound 1 | 71/72 |
+| 900009 | yes | Axe, CookedFish, Plank, StoneHammer | none | exposure 1, wound 1, starvation 1 | 69/72 |
+| 900010 | yes | Axe, CookedFish, StoneHammer | none | exposure 1 | 71/72 |
+| 900011 | no | CookedFish | none | none | 72/72 |
+| 900012 | yes | Axe, CookedFish, Plank, StoneHammer | none | wound 1 | 71/72 |
+| 900013 | yes | Axe, CookedFish, StoneHammer | none | none | 72/72 |
+| 900014 | yes | Axe, Bed, Bedding, CookedFish, StoneHammer | none | wound 1 | 71/72 |
+| 900015 | yes | Axe, CookedFish, StoneHammer | none | none | 72/72 |
+| 900016 | yes | Axe, CookedFish, StoneHammer | none | none | 72/72 |
+| 900017 | yes | Bedding, CookedFish, StoneHammer | none | none | 72/72 |
+| 900018 | no | Axe, CookedFish | none | none | 72/72 |
+| 900019 | yes | Axe, CookedFish, StoneHammer | none | none | 72/72 |
+| 900020 | yes | Bedding, CookedFish, StoneHammer | none | none | 72/72 |
+
+- Deaths over 40 days: wound 6, exposure 2, starvation 1. Alive at day 40: 0.994 (1,431 of 1,440).
+- Made (used): cooked fish 3,037 (3,004 eaten, 20/20 seeds), stone hammer 121 (448 labour uses, 17 seeds), axe 56 (357 collection uses, 16 seeds), planks 34 (18 built in, 3 seeds), bedding 15 (6 installed, 2 laid into a bed), bed 2 (2 installed), stool 6, bench 1.
+- Furniture installed on 6 seeds (900001, 006, 008, 014, 017, 020). Upgrades: 4 (BLD-005 L2 x3, one L3) on 3 seeds. Workshops: 85 hearths, 152 carpenters.
+- Mean collection per day by decade: 35.0, 27.5, 19.7, 19.0 (S2: 31.6, 22.3, 12.6, 10.7). It still declines, but it stays above S2 in every decade.
+- The 4 seeds not met (900003, 007, 011, 018) used 1-2 goods. On 900007, 011 and 018 crafted hammers were made but never used for labour; 900003 made planks that were never built in.
+
+### What changed
+
+R95 fixes (physics and data):
+1. **(a) Carry strength 12** (`UN5.CarryStrength`, read through `Unified.CarryStrength`). Legacy still reads `Population.CarryWeight` 6. The trainer's `--carry` option sets both.
+2. **(b) Dragging.** An object heavier than the strength is hauled like a led animal: one, with empty hands. Each step then takes `UN5.DragStepPermille` (2500) of the step ticks. `UnifiedGoods.Hauled` = led or dragged; no per-object code. At strength 12 the bench (10) and bed (12) are lifted; the latrine (15) is dragged.
+3. **(c) L1 shelters have 1 fixture slot** (catalogue data). CatalogueHash `0154b41f...` -> **`ebd2719c319efc923566352881a715a43ac30de0e4ae9dc0c19639b9b84ea484`**. The workbook SHA is unchanged, so V1-V3 still load; no historical mark needed.
+4. **(d) Store-content memory.** Standing within store reach, a person sees up to 3 distinct wares lying in a building (`Percept.EntityShows`; workstation output, storage, then laid-out inputs). This is in the percept struct, not the Obs v1 vector, so the schema hash and the neural inputs are unchanged. Each person remembers what it last saw there (`HMemory.Show0-2`, `ShowSeen`): its own sight only, nothing shared. The belief is trusted for 3,600 ticks and then decays. The planner takes inputs from a store where it saw them and skips a store it saw lately without them.
+
+Further measured blockers, fixed generically:
+5. **TAKE from a building takes the first lot the taker can hold.** Before, a bench in the output was refused to everyone with something in hand and blocked the carpenter. **TAKE slot k (1-3)** reaches for the k-th ware seen there; slot 0 is any ware. The slot head already existed; it named nothing for TAKE before.
+6. **Quantity bucket.** With strength 12, a take of 7-12 units mapped to quantity 0 (the whole lot) and was refused NoRoom 194,731 times in one run. The heuristic now uses the largest bucket not above the count.
+7. **Furnishing value follows its needs.** Once L1 had a fixture slot, beds and benches outbid eating. Each relief was counted at its full amount whenever the need was above 0, and comfort is always about 850. Starvation rose to 42-54 deaths on 20 seeds. A relief is now worth its amount times how much its need presses (as a food follows hunger): starvation 1.
+8. **Furniture gets installed.** A carried furnishing kept no value (`Carried > 0` gave 0), so the stack was dropped before Install: 12 bedding made, 0 install attempts. It now keeps its value while a free slot is believed known, and a new stack with one in hand starts at Install.
+9. **Made goods get fetched.** Make stays feasible while its output waits at the station or was seen in a store, even when the inputs are no longer known. A root Make first fetches one it saw lying in a store.
+10. **One bench, several makers.** Persons undid each other's work at one carpenter (lay out, find it full, clear the bench, repeat). A person who finds a bench full when it laid nothing there now goes to another station for a while (once per 3,000 ticks; the next time it clears it). Gate 10/20 -> 16/20.
+
+Tests: `S2bPhysicsTests` (8 new: strength, 3 logs, pass over a bench that does not fit, a bench leaves the carpenter, drag with empty hands only, a dragged step takes 2.5x, take slot, L1 slot); `UN2MotorTests.Take_AllSources` and `S2PhysicsTests.Upgrade_Completes_RaisesLevel_NoNewBuilding` and three `UN3bCollectionTests` expectations adjusted.
+
+### 600 persons (6 x 100, 40 days, seed 900003; local trace, not committed)
+
+This trace is 13.3 MB and is not committed. Its final hash is `ec36b22478cb217c`; the viewer labels it "S2b: ".
+
+- **Alive by day:** 600 (d0), 595 (d5), 593 (d10), 590 (d15), 581 (d20), 578 (d25), 576 (d30), 573 (d35), **570 (d40)**.
+- **Deaths:** wound 18, exposure 11, thirst 1; no starvation and no old age (S2: wound 28, exposure 6).
+- **Made and used:** 4 goods (S2: 1).
+  - cooked fish: 268 made, 268 eaten;
+  - stone hammer: 1 made, 20 labour uses;
+  - bedding: 2 made, 1 installed;
+  - bed: 1 made, 1 installed.
+
+  Founders' axes were used 115 times; they are endowment, so not counted.
+- **Workshops:** 10 primitive hearths and 5 carpenters completed; no upgrades.
+- **Collection sites completed:** 052 22, 053 19, 002 18, 005 15, 006 15, 051 5.
+- **Collection per day:**
+  - days 0-9: 64-152;
+  - days 10-19: 58-89;
+  - days 20-29: 44-68;
+  - days 30-39: 22-69.
+
+  S2 was 27-46 a day on days 30-39.
+
+### Tests
+
+check-game-compile 0 errors. Full `dotnet test DotNet -c Release`, run once (`FULL_TEST_OUTPUT_S2B.txt`): God.Sim.Tests 675/675; God.Runner.Tests 416 passed, 1 skipped, 3 failed (LabAll and Motor_Scale passed). The 3 failures (UN3bCollectionTests Collect_RefusedWithout, EP01_TakeFromAnyContainer, Building_Invariants_UC6) were expectations of strength 6 and an L1 slot of 0. They were updated and rerun alone: 3/3 passed. The full suite was not rerun. New: S2bPhysicsTests (8).
+
+### Checklist
+
+S2 and P4 are ticked. H5 is not: workshops stand on 20/20 seeds, but only 4 upgrades on 3 seeds. H6 is not: tools are made and used on 19/20 seeds, but furniture is installed on only 6/20.
+
+### Owner questions
+
+1. Is H6 met with furniture installed on 6/20 seeds, or should furniture be broader first (S3 comfort, beds for children)?
+2. H5: upgrades are still rare (4 on 3 seeds). Should L2 cost less, or should storage pressure be stronger before S3?
+3. Is TAKE slot k (the k-th ware seen in a store) the right reading of the slot head for TAKE? Neural artifacts load unchanged, but a trained brain would now pick wares with it.
+4. Should dragging also slow a led animal? (Now only dragged objects are slow; sheep keep the normal step.)
+
+### Resume here (S2b)
+
+- S2 is met. Next is S3 (children, the elder stage, R92/R94).
+- The remaining S2 misses: "obtain fish: stores known 0" (515 findings): persons far from a fish shelter never see one, so they need place knowledge shared through gestures (S4).
+- Debug with `S2DEBUG=-1` (all persons) or `S2DEBUG=<id>`.
