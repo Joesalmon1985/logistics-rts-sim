@@ -335,6 +335,8 @@ namespace God.Sim.Unified
 
         /// <summary>Relief rate (per 100 ticks of the means' own row) from which a known means counts as fully effective.</summary>
         public int ReliefRateFull = 100;
+        /// <summary>Weight (permille) of the value of information for an unseen source of a known design.</summary>
+        public int SearchPermille = 0;
 
         /// <summary>S1: how effective the best known means of a need is, permille (generic over the catalogue rows): relief per 100 ticks
         /// of the row (a one-shot relief over its row ticks, a periodic relief per period), against <see cref="ReliefRateFull"/>. A body
@@ -402,7 +404,7 @@ namespace God.Sim.Unified
                 int v = 120 + _m.P.PreferenceOf(d.Collects, Means.RawWares) / 4 + MaterialValue(d.Collects);
                 if (v > best) best = v;
             }
-            return best * (200 + _m.P.Curiosity) / 2000;
+            return best * SearchPermille * (200 + _m.P.Curiosity) / 2000000;
         }
 
         /// <summary>A ware is worth more when a known design asks for it at any level (investment value).</summary>
