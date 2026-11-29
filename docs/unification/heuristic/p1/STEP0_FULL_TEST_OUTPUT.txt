@@ -1,0 +1,559 @@
+﻿  Determining projects to restore...
+  All projects are up-to-date for restore.
+  God.Sim -> C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Sim\bin\Release\netstandard2.1\God.Sim.dll
+  God.Recording -> C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Recording\bin\Release\netstandard2.1\God.Recording.dll
+  God.Train -> C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Train\bin\Release\net10.0\god-train.dll
+  God.Catalogue -> C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Catalogue\bin\Release\net8.0\God.Catalogue.dll
+  God.Sim.Tests -> C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Sim.Tests\bin\Release\net10.0\God.Sim.Tests.dll
+Test run for C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Sim.Tests\bin\Release\net10.0\God.Sim.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+  God.Runner -> C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Runner\bin\Release\net10.0\God.Runner.dll
+  Skipped BalanceReport_Seeds1To12 [< 1 ms]
+  Skipped Dump_Seed [< 1 ms]
+  Skipped Influences_NotUniversally [< 1 ms]
+  Failed StaticAudit_NoMutableStatics [46 ms]
+  Error Message:
+     mutable statics in God.Sim:
+EffectRegistry.Table: readonly but its contents can change (CollectRawHandler.Lead is not readonly; in EffectTable._h)
+UnifiedGoods._led: mutable static field (Boolean[])
+  Expected: <empty>
+  But was:  < "EffectRegistry.Table: readonly but its contents can change (CollectRawHandler.Lead is not readonly; in EffectTable._h)", "UnifiedGoods._led: mutable static field (Boolean[])" >
+
+  Stack Trace:
+     at God.Sim.Tests.StaticAuditTests.StaticAudit_NoMutableStatics() in C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\Assets\God\Tests\EditMode\StaticAuditTests.cs:line 50
+
+1)    at God.Sim.Tests.StaticAuditTests.StaticAudit_NoMutableStatics() in C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\Assets\God\Tests\EditMode\StaticAuditTests.cs:line 50
+
+
+
+Failed!  - Failed:     1, Passed:   674, Skipped:     0, Total:   675, Duration: 1 m 10 s - God.Sim.Tests.dll (net10.0)
+  God.Runner.Tests -> C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Runner.Tests\bin\Release\net10.0\God.Runner.Tests.dll
+Test run for C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Runner.Tests\bin\Release\net10.0\God.Runner.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+  Skipped Report_OwnersUseOutput_20Seeds [< 1 ms]
+  Skipped Diagnose_SharedStore [< 1 ms]
+  Skipped Scenario4_IndependentInstitution [12 s]
+  Skipped ConceptionMode1_RaisesCompletedFertility_F2_T3 [< 1 ms]
+  Failed StaticAudit_NoMutableStatics [22 ms]
+  Error Message:
+     mutable statics in God.Sim:
+EffectRegistry.Table: readonly but its contents can change (CollectRawHandler.Lead is not readonly; in EffectTable._h)
+UnifiedGoods._led: mutable static field (Boolean[])
+  Expected: <empty>
+  But was:  < "EffectRegistry.Table: readonly but its contents can change (CollectRawHandler.Lead is not readonly; in EffectTable._h)", "UnifiedGoods._led: mutable static field (Boolean[])" >
+
+  Stack Trace:
+     at God.Sim.Tests.StaticAuditTests.StaticAudit_NoMutableStatics() in C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\Assets\God\Tests\EditMode\StaticAuditTests.cs:line 50
+   at God.Runner.Tests.DeterminismTests.StaticAudit_NoMutableStatics() in C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Runner.Tests\DeterminismTests.cs:line 203
+
+1)    at God.Sim.Tests.StaticAuditTests.StaticAudit_NoMutableStatics() in C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\Assets\God\Tests\EditMode\StaticAuditTests.cs:line 50
+   at God.Runner.Tests.DeterminismTests.StaticAudit_NoMutableStatics() in C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Runner.Tests\DeterminismTests.cs:line 203
+
+
+  Skipped IBS5_MutualExchange_BothBelievedGainsPositive [< 1 ms]
+  Skipped L2b_SatedEatingAfterRepeatedHungerRelief [< 1 ms]
+  Skipped L5_ForgettingOfALearnedPlace [< 1 ms]
+  Skipped LS3_Hut20Points [< 1 ms]
+  Skipped LS4_Axe20Points [< 1 ms]
+  Skipped LS4_Conjunction80 [< 1 ms]
+  Skipped L13_FirstFishChoice [< 1 ms]
+  Skipped L2_LongerNaturalRun [< 1 ms]
+  Skipped L2_PerSeedDistribution [< 1 ms]
+  Skipped L2_SatedEatingInTheProbeRun [< 1 ms]
+  Skipped L3_FillerChoiceAndValues [< 1 ms]
+  Skipped L5_L6_Controls [< 1 ms]
+  Skipped L5_PlaceValueByDay40 [< 1 ms]
+  Skipped L8_PerPairDistribution [< 1 ms]
+  Skipped LS1_MissedProbes [< 1 ms]
+  Skipped LS1_PerSeedDistribution [< 1 ms]
+  Skipped LS1_WithoutExplorationNoise [< 1 ms]
+  Skipped Band6x20_30Days_Diagnostics [< 1 ms]
+  Skipped Band6x20_30Days_Invariants [< 1 ms]
+  Skipped Fertility_Diagnostics [< 1 ms]
+  Skipped SharedChildcare_ExploitedArrangementEndedByTheOther_M4_29 [< 1 ms]
+  Skipped Default_6xN_Generations_15Years_M4_27 [< 1 ms]
+  Skipped DemographicSweep_Sampled_M4_33 [< 1 ms]
+  Skipped M5_11_L16_Communication_LearnsToAskAFriendWhoAnswers [< 1 ms]
+  Skipped M5_6_L14_AvoidanceAfterBeingCheated_AndRecovery [< 1 ms]
+  Skipped M5_6_L14_SocialTermOn [< 1 ms]
+  Skipped M5_6_L14_SocialTermOff [< 1 ms]
+  Skipped M5_15_CounterOffersOccur [< 1 ms]
+  Failed Percept_LocalOnly [11 ms]
+  Error Message:
+     Faction
+  Expected: not String containing "Faction"
+  But was:  "using God.Sim.Learning;
+using God.Sim.Population;
+
+namespace God.Sim.Unified
+{
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    public partial struct Percept
+    {
+        
+        public static class Bits
+        {
+            public const int Asleep = 16, Busy = 32, Carrying = 64, ResistedMe = 128, HeldOutToMe = 256, InReach = 512, StoreHolds = 1024;
+        }
+
+        public const int ClassPerson = 1, ClassFreshWater = 2, ClassSaltWater = 3, ClassWareBase = 3000;
+
+        
+        public short[] V;
+        
+        public int EntityCount;
+        public SpatialKind[] EntityKind;
+        public int[] EntityId, EntityNode;
+        
+        public int[] CarryLot;
+        
+        public int Node, Sight;
+        public byte Facing;
+        private SpatialHit[] _hits;
+
+        private static readonly int OFacing = ObsSchema.OffsetOf(""), OControl = ObsSchema.OffsetOf(""), OProgress = ObsSchema.OffsetOf(""),
+            OLast = ObsSchema.OffsetOf(""), OAsleep = ObsSchema.OffsetOf(""), OOccupying = ObsSchema.OffsetOf(""),
+            OEquipped = ObsSchema.OffsetOf(""), ONeeds = ObsSchema.OffsetOf(""), OHealth = ObsSchema.OffsetOf(""),
+            OInjury = ObsSchema.OffsetOf(""), OAge = ObsSchema.OffsetOf(""), OTraits = ObsSchema.OffsetOf(""),
+            OCarry = ObsSchema.OffsetOf(""), OCells = ObsSchema.OffsetOf(""), OEntities = ObsSchema.OffsetOf(""),
+            OGestures = ObsSchema.OffsetOf(""), OPlaces = ObsSchema.OffsetOf(""), OPeople = ObsSchema.OffsetOf(""),
+            OClaims = ObsSchema.OffsetOf(""), ODesigns = ObsSchema.OffsetOf(""), ORecipes = ObsSchema.OffsetOf(""),
+            OInteractions = ObsSchema.OffsetOf(""), ODivine = ObsSchema.OffsetOf("");
+
+        private void EnsureBuffers()
+        {
+            if (V == null || V.Length != ObsSchema.Length) V = new short[ObsSchema.Length];
+            if (EntityKind == null) { EntityKind = new SpatialKind[ObsSchema.Entities]; EntityId = new int[ObsSchema.Entities]; EntityNode = new int[ObsSchema.Entities]; }
+            if (CarryLot == null) CarryLot = new int[ObsSchema.CarrySlots];
+            if (_hits == null) _hits = new SpatialHit[ObsSchema.Entities + 1];
+        }
+
+        
+        public static int KindCode(SpatialKind k)
+        {
+            int c = 1; int v = (int)k;
+            while (v > 1) { v >>= 1; c++; }
+            return k == SpatialKind.None ? 0 : c;
+        }
+
+        
+        public static TargetKind TargetKindOf(SpatialKind k)
+        {
+            switch (k)
+            {
+                case SpatialKind.Npc: return TargetKind.Npc;
+                case SpatialKind.Lot: return TargetKind.Lot;
+                case SpatialKind.Building: return TargetKind.Building;
+                case SpatialKind.Site: return TargetKind.Site;
+                case SpatialKind.RawNode: return TargetKind.RawNode;
+                case SpatialKind.ForagePlace: return TargetKind.ForagePlace;
+                case SpatialKind.WaterPoint: return TargetKind.WaterPoint;
+                case SpatialKind.Fixture: return TargetKind.Fixture;
+                default: return TargetKind.None;
+            }
+        }
+
+        
+        public static TargetRef TargetOf(in Percept p, int option)
+        {
+            if (option >= 0 && option < p.EntityCount) return new TargetRef(TargetKindOf(p.EntityKind[option]), p.EntityId[option]);
+            if (option == ObsSchema.Entities) return TargetRef.Self;
+            if (option == ObsSchema.Entities + 1) return new TargetRef(TargetKind.Facing, 0);
+            return TargetRef.None;
+        }
+
+        
+        public static int SourceOf(in Percept p, int option) => option >= 0 && option < ObsSchema.CarrySlots && p.CarryLot != null ? p.CarryLot[option] : 0;
+
+        
+        public static readonly ReadOnlyArray<short> QuantityBuckets = new ReadOnlyArray<short>(0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30, 50, 100, 999);
+
+        
+        public static Referent ReferentOf(GodState s, in Percept p, int option)
+        {
+            var r = default(Referent);
+            if (option >= 0 && option < p.EntityCount)
+            {
+                switch (p.EntityKind[option])
+                {
+                    case SpatialKind.Npc: r.Kind = ReferentKind.Person; r.Id = p.EntityId[option]; break;
+                    case SpatialKind.Lot: r.Kind = ReferentKind.Lot; r.Id = p.EntityId[option]; r.Ware = (short)GroundWare(s.Population, p.EntityId[option]); break;
+                    default: r.Kind = ReferentKind.Place; r.Id = p.EntityNode[option]; break;
+                }
+            }
+            else if (option >= ObsSchema.Entities && option < ObsSchema.Entities + ObsSchema.CarrySlots)
+            {
+                int lot = SourceOf(in p, option - ObsSchema.Entities);
+                if (lot != 0)
+                {
+                    r.Kind = ReferentKind.Lot; r.Id = lot;
+                    var n = s.Population.Find(p.Actor);
+                    r.Ware = (short)(n != null ? Motor.WareOfLot(s, n, lot) : 0);
+                }
+            }
+            else if (option == ObsSchema.Entities + ObsSchema.CarrySlots) { r.Kind = ReferentKind.Person; r.Id = p.Actor; }
+            return r;
+        }
+
+        
+        public static ushort DesignOf(BrainState b, int option)
+        {
+            if (b == null || option < 0 || option >= 32) return 0;
+            int i = 0;
+            for (int row = 0; row < BrainState.DesignBits; row++)
+                if (Knowledge.Knows(b, KnowledgeKind.Design, row)) { if (i == option) return CatId.Building(row); i++; }
+            return 0;
+        }
+
+        
+        
+        
+        
+        
+        public static PrimitiveControl ControlOf(GodState s, in Percept p, int control, int target, int source, int slot, int design, int gesture,
+            int referent1, int referent2, int quantity)
+        {
+            var c = new PrimitiveControl { Control = (Prim)(control < 0 || control > (int)Prim.Wait ? 0 : control), Actor = p.Actor };
+            c.Target = TargetOf(in p, target);
+            c.SourceLot = SourceOf(in p, source);
+            c.Slot = (byte)(slot < 0 || slot > 3 ? 0 : slot);
+            c.Design = DesignOf(s.Unification?.PersonOf(p.Actor)?.Brain, design);
+            if (c.Design != 0 && c.Control == Prim.Use && c.Target.Kind == TargetKind.Facing)
+            {
+                int node = s.Territory.Grid.Neighbour(p.Node, p.Facing);
+                c.Target = new TargetRef(TargetKind.Placement, node);
+            }
+            if (c.Control == Prim.Gesture)
+            {
+                c.Gesture = (byte)(gesture < 0 || gesture > 31 ? 0 : gesture);
+                c.R1 = ReferentOf(s, in p, referent1); c.R2 = ReferentOf(s, in p, referent2);
+                c.Quantity = quantity >= 0 && quantity < QuantityBuckets.Count ? QuantityBuckets[quantity] : (short)0;
+            }
+            else if (c.Control == Prim.Take || c.Control == Prim.Drop)
+                c.Quantity = quantity > 0 && quantity < QuantityBuckets.Count ? QuantityBuckets[quantity] : (short)0;
+            return c;
+        }
+
+        
+        public static int ClassOfWare(InteractionBook book, Ware w)
+        {
+            if (w == Ware.None) return 0;
+            var o = book.OfWare(w);
+            return o != null ? o.CatId : ClassWareBase + (int)w;
+        }
+
+        
+        public static int SectorOf(NodeGrid g, int a, int b)
+        {
+            int di = g.I(b) - g.I(a), dj = g.J(b) - g.J(a);
+            if (di == 0 && dj == 0) return 6;
+            
+            int x = di, y = -di - dj, z = dj;
+            int best = 0; long bestDot = long.MinValue;
+            for (int d = 0; d < 6; d++)
+            {
+                int ex = NodeGrid.DI[d], ez = NodeGrid.DJ[d], ey = -ex - ez;
+                long dot = (long)x * ex + (long)y * ey + (long)z * ez;
+                if (dot > bestDot) { bestDot = dot; best = d; }
+            }
+            return best;
+        }
+
+        private static short S(int v) => (short)(v < short.MinValue ? short.MinValue : v > short.MaxValue ? short.MaxValue : v);
+
+        
+        public static void Encode(GodState s, int actor, ref Percept p)
+        {
+            p.EnsureBuffers();
+            var v = p.V;
+            for (int i = 0; i < v.Length; i++) v[i] = 0;
+            for (int i = 0; i < p.CarryLot.Length; i++) p.CarryLot[i] = 0;
+            p.EntityCount = 0;
+            p.Actor = actor; p.Tick = s.Tick;
+            var npc = s.Population?.Find(actor);
+            var u = s.Unification?.PersonOf(actor);
+            if (npc == null || u == null) return;
+            var g = s.Territory.Grid;
+            var w = s.Unification;
+            var book = w.Book;
+            var ix = w.Index;
+            p.Node = npc.Node; p.Facing = u.Facing;
+            
+            if (u.Facing < 6) v[OFacing + u.Facing] = ObsSchema.Scale;
+            v[OControl] = (short)u.ActionKind;
+            v[OProgress] = S(u.ActionTotal > 0 ? (int)((long)(u.ActionTotal - u.ActionTicksLeft) * ObsSchema.Scale / u.ActionTotal) : 0);
+            v[OLast] = (short)u.LastResult;
+            v[OAsleep] = (short)(npc.Action.Asleep ? ObsSchema.Scale : 0);
+            v[OOccupying] = (short)(u.Occupying != 0 ? ObsSchema.Scale : 0);
+            v[OEquipped] = S(u.Equipped != 0 ? ClassOfWare(book, (Ware)Motor.WareOfLot(s, npc, u.Equipped)) : 0);
+            
+            
+            for (int d = 0; d < Drive.Count && d < NeedChannels.FirstExtension; d++)
+                if (Unified.NeedActive(s, (NeedChannel)d)) v[ONeeds + d] = S(System.Math.Min(1000, npc.DriveOf(d)));
+            for (int i = 0; i < NeedChannels.Extensions; i++)
+                if (Unified.NeedActive(s, (NeedChannel)(NeedChannels.FirstExtension + i))) v[ONeeds + NeedChannels.FirstExtension + i] = u.Needs[i];
+            v[OHealth] = S(npc.HealthPermille);
+            v[OInjury] = S(npc.Injury / 1000);
+            v[OAge] = (short)npc.Stage;
+            for (int i = 0; i < Trait.Count && i < 12; i++) v[OTraits + i] = S(npc.Traits[i]);
+            
+            if (npc.Carry != null)
+                for (int i = 0, k = 0; i < npc.Carry.Length && k < ObsSchema.CarrySlots; i++)
+                {
+                    var l = npc.Carry[i];
+                    if (l.Empty) continue;
+                    p.CarryLot[k] = l.Id;
+                    int o = OCarry + k * ObsSchema.CarryFields;
+                    v[o] = S(ClassOfWare(book, l.Ware)); v[o + 1] = S(l.Count); v[o + 2] = S(l.Uses);
+                    k++;
+                }
+            
+            for (int k = 0; k < ObsSchema.Cells; k++)
+            {
+                int n = g.Neighbour(npc.Node, (u.Facing + k) % 6);
+                int o = OCells + k * ObsSchema.CellFields;
+                if (n < 0) continue;
+                v[o] = (short)(Motor.Passable(s, n) ? ObsSchema.Scale : 0);
+                int hex = g.HexOf(n);
+                v[o + 1] = (short)(hex >= 0 ? (int)s.Board.TerrainAt(hex) + 1 : 0);
+                int m = ix.At(s, n, SpatialKind.WaterPoint | SpatialKind.ForagePlace, p._hits);
+                for (int i = 0; i < m; i++)
+                {
+                    if (p._hits[i].Kind == SpatialKind.WaterPoint && v[o + 2] == 0) v[o + 2] = (short)(WaterOf(w, p._hits[i].Id) ? ClassFreshWater : ClassSaltWater);
+                    if (p._hits[i].Kind == SpatialKind.ForagePlace && v[o + 3] == 0) v[o + 3] = S(ClassOfWare(book, ForageWare(w, p._hits[i].Id)));
+                }
+            }
+            
+            int sight = s.Tuning.Unification.UN2.SightNodes;
+            if (sight <= 0) sight = CommsSight(s);
+            p.Sight = sight;
+            int h = ix.Nearest(s, npc.Node, sight, SpatialKind.All, p._hits);
+            for (int i = 0; i < h && p.EntityCount < ObsSchema.Entities; i++)
+            {
+                var hit = p._hits[i];
+                if (hit.Kind == SpatialKind.Npc && hit.Id == actor) continue;
+                int e = p.EntityCount++;
+                p.EntityKind[e] = hit.Kind; p.EntityId[e] = hit.Id; p.EntityNode[e] = hit.Node;
+                int o = OEntities + e * ObsSchema.EntityFields;
+                int rel = SectorOf(g, npc.Node, hit.Node);
+                v[o + 1] = (short)(rel == 6 ? 6 : (rel - u.Facing + 6) % 6);
+                v[o + 2] = S(hit.Distance);
+                int bits = KindCode(hit.Kind) | (hit.Distance <= Reach.Touch ? Bits.InReach : 0);
+                switch (hit.Kind)
+                {
+                    case SpatialKind.Npc:
+                    {
+                        v[o] = ClassPerson;
+                        var other = s.Population.Find(hit.Id);
+                        var ou = w.PersonOf(hit.Id);
+                        if (other != null)
+                        {
+                            if (other.Action.Asleep) bits |= Bits.Asleep;
+                            if (ou != null && ou.Busy) bits |= Bits.Busy;
+                            if (other.Carry != null) foreach (var l in other.Carry) if (!l.Empty) { bits |= Bits.Carrying; break; }
+                            if (u.ResistedBy == hit.Id && s.Tick - u.ResistedTick <= s.Tuning.Unification.UN2.ResistedMemoryTicks) bits |= Bits.ResistedMe;
+                            foreach (var x in w.HoldOuts) if (x.Npc == hit.Id && (x.To == 0 || x.To == actor) && x.Expires >= s.Tick) { bits |= Bits.HeldOutToMe; break; }
+                            if (Unified.ConflictOn(s))
+                            {
+                                
+                                var t8 = s.Tuning.Unification.UN8;
+                                if (t8.PerceiveKin != 0 && other.Faction == npc.Faction) v[o + 4] = 1;
+                                if (u.StruckBy == hit.Id && u.StruckTick > 0 && t8.StruckMemoryTicks > 0)
+                                {
+                                    long age = s.Tick - u.StruckTick;
+                                    if (age < t8.StruckMemoryTicks) v[o + 7] = (short)(1000 - age * 1000 / t8.StruckMemoryTicks);
+                                }
+                            }
+                        }
+                        for (int m = 0; m < BrainState.PeopleSlots; m++) if (u.Brain.People[m].Npc == hit.Id) { v[o + 6] = u.Brain.People[m].Trust; break; }
+                        break;
+                    }
+                    case SpatialKind.Lot: v[o] = S(ClassOfWare(book, GroundWare(s.Population, hit.Id))); break;
+                    case SpatialKind.Building:
+                    {
+                        var b = w.BuildingById(hit.Id);
+                        if (b != null)
+                        {
+                            v[o] = (short)b.Cat;
+                            if (hit.Distance <= Reach.Store && (BinHolds(s, b.Storage) || BinHolds(s, b.WorkOut))) bits |= Bits.StoreHolds;
+                        }
+                        break;
+                    }
+                    case SpatialKind.Site: { var x = w.SiteById(hit.Id); if (x != null) v[o] = (short)x.Design; break; }
+                    case SpatialKind.RawNode: foreach (var x in w.RawNodes) if (x.Id == hit.Id) { v[o] = S(ClassOfWare(book, (Ware)x.Ware)); break; } break;
+                    case SpatialKind.ForagePlace: v[o] = S(ClassOfWare(book, ForageWare(w, hit.Id))); break;
+                    case SpatialKind.WaterPoint: v[o] = (short)(WaterOf(w, hit.Id) ? ClassFreshWater : ClassSaltWater); break;
+                    case SpatialKind.Fixture: v[o] = S(ClassOfWare(book, FixtureWare(s, hit.Id))); break;
+                }
+                v[o + 3] = S(bits);
+            }
+            
+            var sm = npc.Mind?.Social;
+            if (sm != null && sm.Inbox != null)
+            {
+                int last = int.MaxValue, lastTick = int.MaxValue;
+                for (int k = 0; k < ObsSchema.Gestures; k++)
+                {
+                    int bi = -1;
+                    for (int i = 0; i < sm.InboxCount && i < sm.Inbox.Length; i++)
+                    {
+                        var m = sm.Inbox[i].Msg;
+                        bool older = m.Tick < lastTick || m.Tick == lastTick && m.MessageId < last;
+                        if (!older) continue;
+                        if (bi < 0 || m.Tick > sm.Inbox[bi].Msg.Tick || m.Tick == sm.Inbox[bi].Msg.Tick && m.MessageId > sm.Inbox[bi].Msg.MessageId) bi = i;
+                    }
+                    if (bi < 0) break;
+                    var msg = sm.Inbox[bi].Msg;
+                    last = msg.MessageId; lastTick = msg.Tick;
+                    int o = OGestures + k * ObsSchema.GestureFields;
+                    int slot = 0;
+                    for (int e = 0; e < p.EntityCount; e++) if (p.EntityKind[e] == SpatialKind.Npc && p.EntityId[e] == msg.Speaker) { slot = e + 1; break; }
+                    v[o] = (short)slot; v[o + 1] = (short)msg.Act;
+                    if (Motor.ExtOf(w, msg.MessageId, out var ext)) { v[o + 2] = S(ClassOfReferent(book, in ext.R1)); v[o + 3] = ext.Quantity; }
+                    else v[o + 3] = msg.Quantity;
+                }
+            }
+            
+            var br = u.Brain;
+            for (int k = 0; k < BrainState.PlaceSlots && k < ObsSchema.Places; k++)
+            {
+                var mp = br.Places[k];
+                if (mp.Tick == 0 && mp.Node == 0 && mp.Class == 0) continue;
+                int o = OPlaces + k * ObsSchema.PlaceFields;
+                v[o] = (short)mp.Class;
+                int rel = g.IsValid(mp.Node) ? SectorOf(g, npc.Node, mp.Node) : 0;
+                v[o + 1] = (short)(rel == 6 ? 6 : (rel - u.Facing + 6) % 6);
+                v[o + 2] = S(g.IsValid(mp.Node) ? g.Distance(npc.Node, mp.Node) : 0);
+            }
+            for (int k = 0; k < BrainState.PeopleSlots && k < ObsSchema.People; k++)
+            {
+                var mpp = br.People[k];
+                if (mpp.Npc == 0) continue;
+                int o = OPeople + k * ObsSchema.PeopleFields;
+                for (int e = 0; e < p.EntityCount; e++)
+                    if (p.EntityKind[e] == SpatialKind.Npc && p.EntityId[e] == mpp.Npc)
+                    {
+                        
+                        v[o] = (short)(e + 1); v[o + 1] = v[OEntities + e * ObsSchema.EntityFields + 1]; v[o + 2] = v[OEntities + e * ObsSchema.EntityFields + 2];
+                        break;
+                    }
+                v[o + 3] = mpp.Trust;
+            }
+            int own = 0, seen = 0, told = 0, all = 0;
+            foreach (var c in br.Claims)
+            {
+                if (c.Claimant == 0 && c.Tick == 0) continue;
+                all++;
+                if (c.Source == ClaimSource.Own) own++; else if (c.Source == ClaimSource.Observed) seen++; else told++;
+            }
+            v[OClaims] = (short)all; v[OClaims + 1] = (short)own; v[OClaims + 2] = (short)seen; v[OClaims + 3] = (short)told;
+            
+            Words(br.Designs, v, ODesigns, 5);
+            Words(br.Recipes, v, ORecipes, 4);
+            Words(br.Interactions, v, OInteractions, 8);
+            
+            if (s.Divinity != null) v[ODivine] = (short)God.Sim.Divinity.Control.Of(s, actor);
+        }
+
+        private static void Words(ulong[] bits, short[] v, int at, int n)
+        {
+            for (int k = 0; k < n; k++)
+            {
+                int word = k >> 2, part = k & 3;
+                ulong x = word < bits.Length ? bits[word] : 0UL;
+                v[at + k] = unchecked((short)(ushort)((x >> (part * 16)) & 0xFFFF));
+            }
+        }
+
+        
+        public static void ToVector(in Percept p, short[] obs)
+        {
+            if (obs == null || obs.Length != ObsSchema.Length) throw new System.ArgumentException("", nameof(obs));
+            if (p.V == null) { for (int i = 0; i < obs.Length; i++) obs[i] = 0; return; }
+            System.Array.Copy(p.V, obs, obs.Length);
+        }
+
+        private static int CommsSight(GodState s)
+        {
+            bool night = PopulationSystem.TimeOf(SimCalendar.Of(s), s.Tick) == TimeOfDay.Night;
+            return God.Sim.Comms.CommsRange.Gesture(s.Tuning.Population, night);
+        }
+
+        private static int ClassOfReferent(InteractionBook book, in Referent r)
+        {
+            switch (r.Kind)
+            {
+                case ReferentKind.Ware: case ReferentKind.Lot: return ClassOfWare(book, (Ware)r.Ware);
+                case ReferentKind.Person: return ClassPerson;
+                case ReferentKind.Place: return 4;
+                default: return 0;
+            }
+        }
+
+        private static bool WaterOf(UnifiedState w, int id) { foreach (var x in w.WaterPoints) if (x.Id == id) return x.Fresh; return false; }
+        private static Ware ForageWare(UnifiedState w, int id) { foreach (var x in w.ForagePlaces) if (x.Id == id) return (Ware)x.Ware; return Ware.None; }
+
+        private static Ware GroundWare(PopulationState p, int lot)
+        {
+            var a = p.Lots;
+            int lo = 0, hi = a.Count - 1;
+            while (lo <= hi) { int mid = (lo + hi) >> 1; int x = a[mid].Lot.Id; if (x == lot) return a[mid].Lot.Ware; if (x < lot) lo = mid + 1; else hi = mid - 1; }
+            return Ware.None;
+        }
+
+        private static Ware FixtureWare(GodState s, int lot) => Resolver.LocateLot(s, lot, out _, out var w) ? w : Ware.None;
+
+        private static bool BinHolds(GodState s, int bin)
+        {
+            if (bin == 0) return false;
+            var b = Goods.BinById(s.Population, bin);
+            if (b == null) return false;
+            foreach (var l in b.Lots) if (!l.Empty) return true;
+            return false;
+        }
+    }
+}
+"
+
+  Stack Trace:
+     at God.Runner.Tests.UN2InterfaceTests.Percept_LocalOnly() in C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Runner.Tests\UN2InterfaceTests.cs:line 219
+
+1)    at God.Runner.Tests.UN2InterfaceTests.Percept_LocalOnly() in C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Runner.Tests\UN2InterfaceTests.cs:line 219
+
+
+  Failed Building_Invariants_UC6 [15 ms]
+  Error Message:
+     three sleepers on two spots
+  Expected: True
+  But was:  False
+
+  Stack Trace:
+     at God.Runner.Tests.UN3bCollectionTests.Building_Invariants_UC6() in C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Runner.Tests\UN3bCollectionTests.cs:line 372
+
+1)    at God.Runner.Tests.UN3bCollectionTests.Building_Invariants_UC6() in C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Runner.Tests\UN3bCollectionTests.cs:line 372
+
+
+  Failed Occupy_FirstComeFirstServed [312 ms]
+  Error Message:
+     Expected: 2
+  But was:  3
+
+  Stack Trace:
+     at God.Runner.Tests.UN3bFurnishingTests.Occupy_FirstComeFirstServed() in C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Runner.Tests\UN3bFurnishingTests.cs:line 143
+
+1)    at God.Runner.Tests.UN3bFurnishingTests.Occupy_FirstComeFirstServed() in C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Runner.Tests\UN3bFurnishingTests.cs:line 143
+
+
+
+Failed!  - Failed:     4, Passed:   390, Skipped:     1, Total:   395, Duration: 26 m 13 s - God.Runner.Tests.dll (net10.0)

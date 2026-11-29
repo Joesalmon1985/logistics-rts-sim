@@ -1,0 +1,1869 @@
+{
+ "label": "S1 heuristic reference brain: mechanical/reference evidence (scripted reasoning), never learned",
+ "commit_brain": "3f0164a",
+ "need_mask": "0x437",
+ "days": 30,
+ "h3_heldout_12p_1x12": {
+  "seeds_all_six": 0,
+  "runs": 20,
+  "alive_end_share": 0.962,
+  "deaths": {
+   "exposure": 2,
+   "starvation": 7
+  },
+  "buildings_by_design": {
+   "BLD-002": 43,
+   "BLD-005": 26,
+   "BLD-006": 24,
+   "BLD-051": 4,
+   "BLD-052": 29,
+   "BLD-053": 41
+  },
+  "deposited_by_ware": {
+   "Clay": 37,
+   "Fish": 898,
+   "Hay": 236,
+   "Log": 190,
+   "Sheep": 81,
+   "Stone": 196
+  },
+  "collected_by_ware": {
+   "Clay": 37,
+   "Fish": 903,
+   "Hay": 236,
+   "Log": 190,
+   "Sheep": 82,
+   "Stone": 196
+  },
+  "per_seed": [
+   {
+    "seed": 900001,
+    "all_six": false,
+    "wares_deposited": 4,
+    "deposited": {
+     "Log": 8,
+     "Stone": 35,
+     "Hay": 25,
+     "Fish": 12,
+     "Clay": 0,
+     "Sheep": 0
+    },
+    "alive_end": 12,
+    "persons": 12,
+    "deaths": {},
+    "buildings": {
+     "BLD-053": 3,
+     "BLD-006": 3,
+     "BLD-002": 3,
+     "BLD-005": 1
+    },
+    "hash": "2b70bb7208702b12"
+   },
+   {
+    "seed": 900002,
+    "all_six": false,
+    "wares_deposited": 4,
+    "deposited": {
+     "Log": 4,
+     "Stone": 14,
+     "Hay": 20,
+     "Fish": 88,
+     "Clay": 0,
+     "Sheep": 0
+    },
+    "alive_end": 12,
+    "persons": 12,
+    "deaths": {},
+    "buildings": {
+     "BLD-002": 1,
+     "BLD-006": 2,
+     "BLD-053": 2,
+     "BLD-005": 1
+    },
+    "hash": "690684383eb89ac3"
+   },
+   {
+    "seed": 900003,
+    "all_six": false,
+    "wares_deposited": 3,
+    "deposited": {
+     "Log": 0,
+     "Stone": 20,
+     "Hay": 15,
+     "Fish": 59,
+     "Clay": 0,
+     "Sheep": 0
+    },
+    "alive_end": 12,
+    "persons": 12,
+    "deaths": {},
+    "buildings": {
+     "BLD-006": 2,
+     "BLD-053": 2,
+     "BLD-052": 1,
+     "BLD-002": 3
+    },
+    "hash": "5b3951268d029e91"
+   },
+   {
+    "seed": 900004,
+    "all_six": false,
+    "wares_deposited": 5,
+    "deposited": {
+     "Log": 11,
+     "Stone": 0,
+     "Hay": 11,
+     "Fish": 19,
+     "Clay": 10,
+     "Sheep": 1
+    },
+    "alive_end": 12,
+    "persons": 12,
+    "deaths": {},
+    "buildings": {
+     "BLD-002": 2,
+     "BLD-052": 3,
+     "BLD-053": 2,
+     "BLD-005": 2,
+     "BLD-051": 1
+    },
+    "hash": "51d1641be732f07c"
+   },
+   {
+    "seed": 900005,
+    "all_six": false,
+    "wares_deposited": 4,
+    "deposited": {
+     "Log": 10,
+     "Stone": 9,
+     "Hay": 7,
+     "Fish": 109,
+     "Clay": 0,
+     "Sheep": 0
+    },
+    "alive_end": 12,
+    "persons": 12,
+    "deaths": {},
+    "buildings": {
+     "BLD-053": 3,
+     "BLD-005": 1,
+     "BLD-052": 2,
+     "BLD-002": 1,
+     "BLD-006": 2
+    },
+    "hash": "67988db72500a23d"
+   },
+   {
+    "seed": 900006,
+    "all_six": false,
+    "wares_deposited": 4,
+    "deposited": {
+     "Log": 10,
+     "Stone": 27,
+     "Hay": 0,
+     "Fish": 27,
+     "Clay": 0,
+     "Sheep": 15
+    },
+    "alive_end": 12,
+    "persons": 12,
+    "deaths": {},
+    "buildings": {
+     "BLD-052": 3,
+     "BLD-006": 3,
+     "BLD-002": 2,
+     "BLD-005": 1
+    },
+    "hash": "228199eb4d7ec95a"
+   },
+   {
+    "seed": 900007,
+    "all_six": false,
+    "wares_deposited": 3,
+    "deposited": {
+     "Log": 24,
+     "Stone": 0,
+     "Hay": 0,
+     "Fish": 63,
+     "Clay": 10,
+     "Sheep": 0
+    },
+    "alive_end": 11,
+    "persons": 12,
+    "deaths": {
+     "starvation": 1
+    },
+    "buildings": {
+     "BLD-005": 3,
+     "BLD-002": 1,
+     "BLD-051": 1,
+     "BLD-053": 2,
+     "BLD-052": 2
+    },
+    "hash": "6646dfc086172bfe"
+   },
+   {
+    "seed": 900008,
+    "all_six": false,
+    "wares_deposited": 3,
+    "deposited": {
+     "Log": 11,
+     "Stone": 1,
+     "Hay": 0,
+     "Fish": 7,
+     "Clay": 0,
+     "Sheep": 0
+    },
+    "alive_end": 10,
+    "persons": 12,
+    "deaths": {
+     "exposure": 1,
+     "starvation": 1
+    },
+    "buildings": {
+     "BLD-052": 1,
+     "BLD-005": 2,
+     "BLD-002": 3,
+     "BLD-006": 1
+    },
+    "hash": "f7a6ec8ce5235aef"
+   },
+   {
+    "seed": 900009,
+    "all_six": false,
+    "wares_deposited": 3,
+    "deposited": {
+     "Log": 0,
+     "Stone": 14,
+     "Hay": 16,
+     "Fish": 43,
+     "Clay": 0,
+     "Sheep": 0
+    },
+    "alive_end": 12,
+    "persons": 12,
+    "deaths": {},
+    "buildings": {
+     "BLD-052": 3,
+     "BLD-053": 4,
+     "BLD-002": 3,
+     "BLD-006": 1
+    },
+    "hash": "698d0f96beaec95e"
+   },
+   {
+    "seed": 900010,
+    "all_six": false,
+    "wares_deposited": 2,
+    "deposited": {
+     "Log": 31,
+     "Stone": 0,
+     "Hay": 0,
+     "Fish": 35,
+     "Clay": 0,
+     "Sheep": 0
+    },
+    "alive_end": 11,
+    "persons": 12,
+    "deaths": {
+     "starvation": 1
+    },
+    "buildings": {
+     "BLD-005": 4,
+     "BLD-052": 1,
+     "BLD-053": 1,
+     "BLD-002": 4
+    },
+    "hash": "a492844baa1af1d8"
+   },
+   {
+    "seed": 900011,
+    "all_six": false,
+    "wares_deposited": 4,
+    "deposited": {
+     "Log": 0,
+     "Stone": 2,
+     "Hay": 0,
+     "Fish": 31,
+     "Clay": 7,
+     "Sheep": 10
+    },
+    "alive_end": 11,
+    "persons": 12,
+    "deaths": {
+     "starvation": 1
+    },
+    "buildings": {
+     "BLD-052": 1,
+     "BLD-053": 2,
+     "BLD-051": 1,
+     "BLD-002": 2,
+     "BLD-006": 1
+    },
+    "hash": "12353f3e8d5d7d87"
+   },
+   {
+    "seed": 900012,
+    "all_six": false,
+    "wares_deposited": 5,
+    "deposited": {
+     "Log": 10,
+     "Stone": 1,
+     "Hay": 21,
+     "Fish": 101,
+     "Clay": 0,
+     "Sheep": 8
+    },
+    "alive_end": 12,
+    "persons": 12,
+    "deaths": {},
+    "buildings": {
+     "BLD-053": 2,
+     "BLD-052": 1,
+     "BLD-002": 2,
+     "BLD-005": 1,
+     "BLD-006": 1
+    },
+    "hash": "bce441db408bdd32"
+   },
+   {
+    "seed": 900013,
+    "all_six": false,
+    "wares_deposited": 2,
+    "deposited": {
+     "Log": 0,
+     "Stone": 0,
+     "Hay": 10,
+     "Fish": 3,
+     "Clay": 0,
+     "Sheep": 0
+    },
+    "alive_end": 11,
+    "persons": 12,
+    "deaths": {
+     "starvation": 1
+    },
+    "buildings": {
+     "BLD-053": 1,
+     "BLD-052": 1,
+     "BLD-002": 2
+    },
+    "hash": "e5e66b1898d69cd6"
+   },
+   {
+    "seed": 900014,
+    "all_six": false,
+    "wares_deposited": 4,
+    "deposited": {
+     "Log": 22,
+     "Stone": 20,
+     "Hay": 0,
+     "Fish": 57,
+     "Clay": 0,
+     "Sheep": 10
+    },
+    "alive_end": 11,
+    "persons": 12,
+    "deaths": {
+     "starvation": 1
+    },
+    "buildings": {
+     "BLD-052": 3,
+     "BLD-005": 2,
+     "BLD-006": 3,
+     "BLD-002": 3
+    },
+    "hash": "96e72bc37a0e6212"
+   },
+   {
+    "seed": 900015,
+    "all_six": false,
+    "wares_deposited": 4,
+    "deposited": {
+     "Log": 20,
+     "Stone": 11,
+     "Hay": 31,
+     "Fish": 34,
+     "Clay": 0,
+     "Sheep": 0
+    },
+    "alive_end": 12,
+    "persons": 12,
+    "deaths": {},
+    "buildings": {
+     "BLD-005": 3,
+     "BLD-053": 4,
+     "BLD-006": 1,
+     "BLD-002": 2
+    },
+    "hash": "eed5b3d28c9d0f30"
+   },
+   {
+    "seed": 900016,
+    "all_six": false,
+    "wares_deposited": 3,
+    "deposited": {
+     "Log": 0,
+     "Stone": 0,
+     "Hay": 31,
+     "Fish": 80,
+     "Clay": 0,
+     "Sheep": 10
+    },
+    "alive_end": 12,
+    "persons": 12,
+    "deaths": {},
+    "buildings": {
+     "BLD-053": 4,
+     "BLD-052": 1,
+     "BLD-002": 2
+    },
+    "hash": "6a7e92d908f9894b"
+   },
+   {
+    "seed": 900017,
+    "all_six": false,
+    "wares_deposited": 3,
+    "deposited": {
+     "Log": 0,
+     "Stone": 0,
+     "Hay": 2,
+     "Fish": 7,
+     "Clay": 0,
+     "Sheep": 18
+    },
+    "alive_end": 12,
+    "persons": 12,
+    "deaths": {},
+    "buildings": {
+     "BLD-052": 2,
+     "BLD-053": 2,
+     "BLD-002": 2
+    },
+    "hash": "43ffcb40e39d9aa9"
+   },
+   {
+    "seed": 900018,
+    "all_six": false,
+    "wares_deposited": 5,
+    "deposited": {
+     "Log": 4,
+     "Stone": 12,
+     "Hay": 17,
+     "Fish": 22,
+     "Clay": 0,
+     "Sheep": 9
+    },
+    "alive_end": 12,
+    "persons": 12,
+    "deaths": {},
+    "buildings": {
+     "BLD-053": 2,
+     "BLD-002": 2,
+     "BLD-052": 3,
+     "BLD-006": 1,
+     "BLD-005": 1
+    },
+    "hash": "84b73d0155c67deb"
+   },
+   {
+    "seed": 900019,
+    "all_six": false,
+    "wares_deposited": 4,
+    "deposited": {
+     "Log": 22,
+     "Stone": 10,
+     "Hay": 10,
+     "Fish": 76,
+     "Clay": 0,
+     "Sheep": 0
+    },
+    "alive_end": 11,
+    "persons": 12,
+    "deaths": {
+     "exposure": 1
+    },
+    "buildings": {
+     "BLD-002": 1,
+     "BLD-005": 3,
+     "BLD-053": 2,
+     "BLD-006": 1
+    },
+    "hash": "0aaa5e91b1764369"
+   },
+   {
+    "seed": 900020,
+    "all_six": false,
+    "wares_deposited": 5,
+    "deposited": {
+     "Log": 3,
+     "Stone": 20,
+     "Hay": 20,
+     "Fish": 25,
+     "Clay": 10,
+     "Sheep": 0
+    },
+    "alive_end": 11,
+    "persons": 12,
+    "deaths": {
+     "starvation": 1
+    },
+    "buildings": {
+     "BLD-006": 2,
+     "BLD-053": 3,
+     "BLD-051": 1,
+     "BLD-005": 1,
+     "BLD-002": 2,
+     "BLD-052": 1
+    },
+    "hash": "aca384180b9c0b59"
+   }
+  ]
+ },
+ "h3_heldout_72p_6x12": {
+  "seeds_all_six": 20,
+  "runs": 20,
+  "alive_end_share": 0.994,
+  "deaths": {
+   "disease": 1,
+   "exposure": 1,
+   "wound": 6
+  },
+  "buildings_by_design": {
+   "BLD-002": 216,
+   "BLD-005": 178,
+   "BLD-006": 156,
+   "BLD-051": 61,
+   "BLD-052": 171,
+   "BLD-053": 188
+  },
+  "deposited_by_ware": {
+   "Clay": 393,
+   "Fish": 4913,
+   "Hay": 1184,
+   "Log": 1518,
+   "Sheep": 502,
+   "Stone": 1415
+  },
+  "collected_by_ware": {
+   "Clay": 393,
+   "Fish": 4936,
+   "Hay": 1184,
+   "Log": 1521,
+   "Sheep": 504,
+   "Stone": 1416
+  },
+  "per_seed": [
+   {
+    "seed": 900001,
+    "all_six": true,
+    "wares_deposited": 6,
+    "deposited": {
+     "Log": 66,
+     "Stone": 53,
+     "Hay": 37,
+     "Fish": 220,
+     "Clay": 22,
+     "Sheep": 33
+    },
+    "alive_end": 72,
+    "persons": 72,
+    "deaths": {},
+    "buildings": {
+     "BLD-006": 6,
+     "BLD-053": 9,
+     "BLD-005": 6,
+     "BLD-052": 8,
+     "BLD-051": 4,
+     "BLD-002": 10
+    },
+    "hash": "372055ab0abf7fd6"
+   },
+   {
+    "seed": 900002,
+    "all_six": true,
+    "wares_deposited": 6,
+    "deposited": {
+     "Log": 75,
+     "Stone": 67,
+     "Hay": 79,
+     "Fish": 127,
+     "Clay": 21,
+     "Sheep": 15
+    },
+    "alive_end": 72,
+    "persons": 72,
+    "deaths": {},
+    "buildings": {
+     "BLD-006": 7,
+     "BLD-053": 11,
+     "BLD-005": 8,
+     "BLD-052": 9,
+     "BLD-051": 4,
+     "BLD-002": 10
+    },
+    "hash": "6c267e5cfb6efbad"
+   },
+   {
+    "seed": 900003,
+    "all_six": true,
+    "wares_deposited": 6,
+    "deposited": {
+     "Log": 70,
+     "Stone": 74,
+     "Hay": 74,
+     "Fish": 219,
+     "Clay": 23,
+     "Sheep": 55
+    },
+    "alive_end": 72,
+    "persons": 72,
+    "deaths": {},
+    "buildings": {
+     "BLD-006": 8,
+     "BLD-005": 8,
+     "BLD-052": 14,
+     "BLD-053": 12,
+     "BLD-002": 16,
+     "BLD-051": 4
+    },
+    "hash": "5a9a9837274e1536"
+   },
+   {
+    "seed": 900004,
+    "all_six": true,
+    "wares_deposited": 6,
+    "deposited": {
+     "Log": 89,
+     "Stone": 74,
+     "Hay": 97,
+     "Fish": 101,
+     "Clay": 23,
+     "Sheep": 20
+    },
+    "alive_end": 70,
+    "persons": 72,
+    "deaths": {
+     "disease": 1,
+     "exposure": 1
+    },
+    "buildings": {
+     "BLD-006": 7,
+     "BLD-052": 7,
+     "BLD-051": 3,
+     "BLD-053": 12,
+     "BLD-005": 10,
+     "BLD-002": 9
+    },
+    "hash": "8114c1b2bbc12377"
+   },
+   {
+    "seed": 900005,
+    "all_six": true,
+    "wares_deposited": 6,
+    "deposited": {
+     "Log": 60,
+     "Stone": 83,
+     "Hay": 61,
+     "Fish": 233,
+     "Clay": 23,
+     "Sheep": 20
+    },
+    "alive_end": 72,
+    "persons": 72,
+    "deaths": {},
+    "buildings": {
+     "BLD-006": 8,
+     "BLD-005": 6,
+     "BLD-053": 11,
+     "BLD-051": 4,
+     "BLD-052": 9,
+     "BLD-002": 10
+    },
+    "hash": "2dd034c5ce759e42"
+   },
+   {
+    "seed": 900006,
+    "all_six": true,
+    "wares_deposited": 6,
+    "deposited": {
+     "Log": 95,
+     "Stone": 70,
+     "Hay": 72,
+     "Fish": 206,
+     "Clay": 3,
+     "Sheep": 22
+    },
+    "alive_end": 70,
+    "persons": 72,
+    "deaths": {
+     "wound": 2
+    },
+    "buildings": {
+     "BLD-005": 11,
+     "BLD-053": 12,
+     "BLD-006": 7,
+     "BLD-052": 6,
+     "BLD-002": 7,
+     "BLD-051": 2
+    },
+    "hash": "13d4a346493e6816"
+   },
+   {
+    "seed": 900007,
+    "all_six": true,
+    "wares_deposited": 6,
+    "deposited": {
+     "Log": 70,
+     "Stone": 50,
+     "Hay": 101,
+     "Fish": 437,
+     "Clay": 31,
+     "Sheep": 42
+    },
+    "alive_end": 71,
+    "persons": 72,
+    "deaths": {
+     "wound": 1
+    },
+    "buildings": {
+     "BLD-005": 7,
+     "BLD-052": 9,
+     "BLD-053": 11,
+     "BLD-006": 6,
+     "BLD-002": 10,
+     "BLD-051": 4
+    },
+    "hash": "22238684c4ebebc4"
+   },
+   {
+    "seed": 900008,
+    "all_six": true,
+    "wares_deposited": 6,
+    "deposited": {
+     "Log": 81,
+     "Stone": 71,
+     "Hay": 60,
+     "Fish": 135,
+     "Clay": 29,
+     "Sheep": 13
+    },
+    "alive_end": 72,
+    "persons": 72,
+    "deaths": {},
+    "buildings": {
+     "BLD-006": 8,
+     "BLD-005": 9,
+     "BLD-053": 9,
+     "BLD-052": 7,
+     "BLD-051": 4,
+     "BLD-002": 9
+    },
+    "hash": "b09d2b2383c079db"
+   },
+   {
+    "seed": 900009,
+    "all_six": true,
+    "wares_deposited": 6,
+    "deposited": {
+     "Log": 80,
+     "Stone": 55,
+     "Hay": 29,
+     "Fish": 151,
+     "Clay": 19,
+     "Sheep": 28
+    },
+    "alive_end": 72,
+    "persons": 72,
+    "deaths": {},
+    "buildings": {
+     "BLD-005": 8,
+     "BLD-053": 10,
+     "BLD-052": 8,
+     "BLD-006": 6,
+     "BLD-051": 3,
+     "BLD-002": 11
+    },
+    "hash": "0bec1f8a359a0c60"
+   },
+   {
+    "seed": 900010,
+    "all_six": true,
+    "wares_deposited": 6,
+    "deposited": {
+     "Log": 72,
+     "Stone": 107,
+     "Hay": 51,
+     "Fish": 267,
+     "Clay": 11,
+     "Sheep": 52
+    },
+    "alive_end": 72,
+    "persons": 72,
+    "deaths": {},
+    "buildings": {
+     "BLD-052": 11,
+     "BLD-006": 10,
+     "BLD-005": 10,
+     "BLD-053": 6,
+     "BLD-002": 14,
+     "BLD-051": 2
+    },
+    "hash": "7896cf00a2a9b5ce"
+   },
+   {
+    "seed": 900011,
+    "all_six": true,
+    "wares_deposited": 6,
+    "deposited": {
+     "Log": 81,
+     "Stone": 79,
+     "Hay": 27,
+     "Fish": 550,
+     "Clay": 32,
+     "Sheep": 12
+    },
+    "alive_end": 71,
+    "persons": 72,
+    "deaths": {
+     "wound": 1
+    },
+    "buildings": {
+     "BLD-052": 8,
+     "BLD-006": 7,
+     "BLD-005": 11,
+     "BLD-002": 12,
+     "BLD-051": 5,
+     "BLD-053": 9
+    },
+    "hash": "aa099241bc5f0380"
+   },
+   {
+    "seed": 900012,
+    "all_six": true,
+    "wares_deposited": 6,
+    "deposited": {
+     "Log": 88,
+     "Stone": 55,
+     "Hay": 60,
+     "Fish": 354,
+     "Clay": 20,
+     "Sheep": 20
+    },
+    "alive_end": 72,
+    "persons": 72,
+    "deaths": {},
+    "buildings": {
+     "BLD-053": 8,
+     "BLD-051": 2,
+     "BLD-006": 7,
+     "BLD-005": 11,
+     "BLD-052": 9,
+     "BLD-002": 16
+    },
+    "hash": "24f897e750934e39"
+   },
+   {
+    "seed": 900013,
+    "all_six": true,
+    "wares_deposited": 6,
+    "deposited": {
+     "Log": 92,
+     "Stone": 72,
+     "Hay": 36,
+     "Fish": 138,
+     "Clay": 10,
+     "Sheep": 2
+    },
+    "alive_end": 72,
+    "persons": 72,
+    "deaths": {},
+    "buildings": {
+     "BLD-052": 4,
+     "BLD-005": 11,
+     "BLD-006": 7,
+     "BLD-053": 6,
+     "BLD-002": 12,
+     "BLD-051": 1
+    },
+    "hash": "05d34c76f90d64e6"
+   },
+   {
+    "seed": 900014,
+    "all_six": true,
+    "wares_deposited": 6,
+    "deposited": {
+     "Log": 76,
+     "Stone": 67,
+     "Hay": 56,
+     "Fish": 199,
+     "Clay": 4,
+     "Sheep": 50
+    },
+    "alive_end": 71,
+    "persons": 72,
+    "deaths": {
+     "wound": 1
+    },
+    "buildings": {
+     "BLD-052": 10,
+     "BLD-053": 10,
+     "BLD-006": 8,
+     "BLD-005": 11,
+     "BLD-002": 9,
+     "BLD-051": 1
+    },
+    "hash": "b1cd41284424d5f5"
+   },
+   {
+    "seed": 900015,
+    "all_six": true,
+    "wares_deposited": 6,
+    "deposited": {
+     "Log": 78,
+     "Stone": 71,
+     "Hay": 67,
+     "Fish": 305,
+     "Clay": 20,
+     "Sheep": 2
+    },
+    "alive_end": 72,
+    "persons": 72,
+    "deaths": {},
+    "buildings": {
+     "BLD-053": 10,
+     "BLD-051": 2,
+     "BLD-006": 11,
+     "BLD-052": 8,
+     "BLD-005": 8,
+     "BLD-002": 10
+    },
+    "hash": "e26ba21fa418104b"
+   },
+   {
+    "seed": 900016,
+    "all_six": true,
+    "wares_deposited": 6,
+    "deposited": {
+     "Log": 77,
+     "Stone": 77,
+     "Hay": 56,
+     "Fish": 101,
+     "Clay": 23,
+     "Sheep": 41
+    },
+    "alive_end": 72,
+    "persons": 72,
+    "deaths": {},
+    "buildings": {
+     "BLD-005": 8,
+     "BLD-053": 10,
+     "BLD-052": 12,
+     "BLD-006": 9,
+     "BLD-051": 5,
+     "BLD-002": 11
+    },
+    "hash": "f0a4d4eb4d937390"
+   },
+   {
+    "seed": 900017,
+    "all_six": true,
+    "wares_deposited": 6,
+    "deposited": {
+     "Log": 53,
+     "Stone": 61,
+     "Hay": 81,
+     "Fish": 571,
+     "Clay": 12,
+     "Sheep": 10
+    },
+    "alive_end": 71,
+    "persons": 72,
+    "deaths": {
+     "wound": 1
+    },
+    "buildings": {
+     "BLD-053": 10,
+     "BLD-052": 6,
+     "BLD-006": 8,
+     "BLD-051": 3,
+     "BLD-005": 7,
+     "BLD-002": 12
+    },
+    "hash": "db8cf2057989c770"
+   },
+   {
+    "seed": 900018,
+    "all_six": true,
+    "wares_deposited": 6,
+    "deposited": {
+     "Log": 65,
+     "Stone": 73,
+     "Hay": 52,
+     "Fish": 359,
+     "Clay": 21,
+     "Sheep": 44
+    },
+    "alive_end": 72,
+    "persons": 72,
+    "deaths": {},
+    "buildings": {
+     "BLD-005": 10,
+     "BLD-052": 10,
+     "BLD-053": 7,
+     "BLD-006": 7,
+     "BLD-002": 9,
+     "BLD-051": 3
+    },
+    "hash": "ad94bb32b1693262"
+   },
+   {
+    "seed": 900019,
+    "all_six": true,
+    "wares_deposited": 6,
+    "deposited": {
+     "Log": 64,
+     "Stone": 61,
+     "Hay": 51,
+     "Fish": 59,
+     "Clay": 16,
+     "Sheep": 12
+    },
+    "alive_end": 72,
+    "persons": 72,
+    "deaths": {},
+    "buildings": {
+     "BLD-005": 8,
+     "BLD-006": 8,
+     "BLD-052": 8,
+     "BLD-053": 7,
+     "BLD-051": 2,
+     "BLD-002": 9
+    },
+    "hash": "bce0c82164901696"
+   },
+   {
+    "seed": 900020,
+    "all_six": true,
+    "wares_deposited": 6,
+    "deposited": {
+     "Log": 86,
+     "Stone": 95,
+     "Hay": 37,
+     "Fish": 181,
+     "Clay": 30,
+     "Sheep": 9
+    },
+    "alive_end": 72,
+    "persons": 72,
+    "deaths": {},
+    "buildings": {
+     "BLD-005": 10,
+     "BLD-006": 11,
+     "BLD-052": 8,
+     "BLD-053": 8,
+     "BLD-051": 3,
+     "BLD-002": 10
+    },
+    "hash": "897139e6da0c2755"
+   }
+  ]
+ },
+ "validation_500001_500020_12p": {
+  "note": "after all S1 changes (commit 3f0164a)",
+  "collected": {
+   "Clay": 56,
+   "Fish": 677,
+   "Hay": 229,
+   "Log": 267,
+   "Sheep": 151,
+   "Stone": 170
+  },
+  "alive_end_share": 0.992,
+  "deaths": {
+   "starvation": 2
+  },
+  "seeds_all_six": 2
+ },
+ "stall_diagnosis_before_S1_brain_changes": {
+  "seeds": "500001-500008, 12p, 30 days, at commit 1dba8d6 + diagnostics",
+  "daily_first_two_seeds": {
+   "500001": [
+    {
+     "day": 0,
+     "collected": 5,
+     "deposited": 4,
+     "stores": 4,
+     "full_stores": 0,
+     "stored": 4,
+     "capacity": 40
+    },
+    {
+     "day": 1,
+     "collected": 7,
+     "deposited": 7,
+     "stores": 4,
+     "full_stores": 0,
+     "stored": 11,
+     "capacity": 40
+    },
+    {
+     "day": 2,
+     "collected": 6,
+     "deposited": 6,
+     "stores": 4,
+     "full_stores": 0,
+     "stored": 17,
+     "capacity": 40
+    },
+    {
+     "day": 3,
+     "collected": 11,
+     "deposited": 11,
+     "stores": 4,
+     "full_stores": 0,
+     "stored": 28,
+     "capacity": 40
+    },
+    {
+     "day": 4,
+     "collected": 5,
+     "deposited": 6,
+     "stores": 4,
+     "full_stores": 2,
+     "stored": 34,
+     "capacity": 40
+    },
+    {
+     "day": 5,
+     "collected": 4,
+     "deposited": 3,
+     "stores": 4,
+     "full_stores": 3,
+     "stored": 37,
+     "capacity": 40
+    },
+    {
+     "day": 6,
+     "collected": 1,
+     "deposited": 2,
+     "stores": 4,
+     "full_stores": 3,
+     "stored": 39,
+     "capacity": 40
+    },
+    {
+     "day": 7,
+     "collected": 1,
+     "deposited": 1,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 8,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 9,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 10,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 11,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 12,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 13,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 14,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 15,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 16,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 17,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 18,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 19,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 20,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 21,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 22,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 23,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 24,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 25,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 26,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 27,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 28,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    },
+    {
+     "day": 29,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 4,
+     "full_stores": 4,
+     "stored": 40,
+     "capacity": 40
+    }
+   ],
+   "500002": [
+    {
+     "day": 0,
+     "collected": 5,
+     "deposited": 5,
+     "stores": 5,
+     "full_stores": 0,
+     "stored": 5,
+     "capacity": 50
+    },
+    {
+     "day": 1,
+     "collected": 8,
+     "deposited": 7,
+     "stores": 5,
+     "full_stores": 0,
+     "stored": 12,
+     "capacity": 50
+    },
+    {
+     "day": 2,
+     "collected": 3,
+     "deposited": 4,
+     "stores": 5,
+     "full_stores": 1,
+     "stored": 16,
+     "capacity": 50
+    },
+    {
+     "day": 3,
+     "collected": 3,
+     "deposited": 3,
+     "stores": 5,
+     "full_stores": 1,
+     "stored": 19,
+     "capacity": 50
+    },
+    {
+     "day": 4,
+     "collected": 2,
+     "deposited": 2,
+     "stores": 5,
+     "full_stores": 1,
+     "stored": 21,
+     "capacity": 50
+    },
+    {
+     "day": 5,
+     "collected": 3,
+     "deposited": 3,
+     "stores": 5,
+     "full_stores": 1,
+     "stored": 24,
+     "capacity": 50
+    },
+    {
+     "day": 6,
+     "collected": 4,
+     "deposited": 3,
+     "stores": 5,
+     "full_stores": 1,
+     "stored": 27,
+     "capacity": 50
+    },
+    {
+     "day": 7,
+     "collected": 2,
+     "deposited": 3,
+     "stores": 5,
+     "full_stores": 1,
+     "stored": 30,
+     "capacity": 50
+    },
+    {
+     "day": 8,
+     "collected": 1,
+     "deposited": 0,
+     "stores": 5,
+     "full_stores": 1,
+     "stored": 30,
+     "capacity": 50
+    },
+    {
+     "day": 9,
+     "collected": 0,
+     "deposited": 1,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    },
+    {
+     "day": 10,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    },
+    {
+     "day": 11,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    },
+    {
+     "day": 12,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    },
+    {
+     "day": 13,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    },
+    {
+     "day": 14,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    },
+    {
+     "day": 15,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    },
+    {
+     "day": 16,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    },
+    {
+     "day": 17,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    },
+    {
+     "day": 18,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    },
+    {
+     "day": 19,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    },
+    {
+     "day": 20,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    },
+    {
+     "day": 21,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    },
+    {
+     "day": 22,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    },
+    {
+     "day": 23,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    },
+    {
+     "day": 24,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    },
+    {
+     "day": 25,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    },
+    {
+     "day": 26,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    },
+    {
+     "day": 27,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    },
+    {
+     "day": 28,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    },
+    {
+     "day": 29,
+     "collected": 0,
+     "deposited": 0,
+     "stores": 6,
+     "full_stores": 1,
+     "stored": 31,
+     "capacity": 60
+    }
+   ]
+  }
+ },
+ "scale_trace_900003_6x100_40d": {
+  "command": "god-train trace --seed 900003 --tribes 6 --persons 100 --days 40 --brain kind:3 --mask 0x437 --designs --every 240 --js (file not committed, 13.5 MB)",
+  "hash": "10ae005060801cb4",
+  "alive_by_day": {
+   "0": 600,
+   "1": 598,
+   "2": 594,
+   "3": 593,
+   "4": 593,
+   "5": 588,
+   "6": 587,
+   "7": 585,
+   "8": 585,
+   "9": 585,
+   "10": 584,
+   "11": 584,
+   "12": 583,
+   "13": 582,
+   "14": 578,
+   "15": 575,
+   "16": 573,
+   "17": 572,
+   "18": 571,
+   "19": 570,
+   "20": 569,
+   "21": 567,
+   "22": 567,
+   "23": 565,
+   "24": 565,
+   "25": 564,
+   "26": 564,
+   "27": 564,
+   "28": 564,
+   "29": 564,
+   "30": 563,
+   "31": 562,
+   "32": 561,
+   "33": 559,
+   "34": 558,
+   "35": 558,
+   "36": 558,
+   "37": 557,
+   "38": 555,
+   "39": 555,
+   "40": 554,
+   "end": 554
+  },
+  "deaths": {
+   "wound": 36,
+   "exposure": 9,
+   "disease": 1
+  },
+  "tribes": {
+   "0": {
+    "alive_end": 81,
+    "strike": 69,
+    "take": 37,
+    "place": 15,
+    "done": 13,
+    "collect": 131,
+    "deposit": 124,
+    "deaths": {
+     "wound": 18,
+     "disease": 1
+    }
+   },
+   "1": {
+    "alive_end": 97,
+    "strike": 62,
+    "take": 36,
+    "place": 15,
+    "done": 13,
+    "collect": 212,
+    "deposit": 200,
+    "deaths": {
+     "wound": 3
+    }
+   },
+   "2": {
+    "alive_end": 95,
+    "strike": 135,
+    "take": 30,
+    "place": 14,
+    "done": 12,
+    "collect": 256,
+    "deposit": 249,
+    "deaths": {
+     "wound": 2,
+     "exposure": 3
+    }
+   },
+   "3": {
+    "alive_end": 87,
+    "strike": 44,
+    "take": 45,
+    "place": 20,
+    "done": 20,
+    "collect": 296,
+    "deposit": 292,
+    "deaths": {
+     "wound": 8,
+     "exposure": 5
+    }
+   },
+   "4": {
+    "alive_end": 96,
+    "strike": 14,
+    "take": 39,
+    "place": 20,
+    "done": 18,
+    "collect": 551,
+    "deposit": 545,
+    "deaths": {
+     "wound": 3,
+     "exposure": 1
+    }
+   },
+   "5": {
+    "alive_end": 98,
+    "strike": 98,
+    "take": 92,
+    "place": 19,
+    "done": 17,
+    "collect": 554,
+    "deposit": 552,
+    "deaths": {
+     "wound": 2
+    }
+   }
+  },
+  "deposited_by_ware": {
+   "Stone": 150,
+   "Sheep": 132,
+   "Fish": 1300,
+   "Log": 158,
+   "Hay": 178,
+   "Clay": 44
+  },
+  "buildings_done_by_design": {
+   "2052": 21,
+   "2053": 21,
+   "2006": 14,
+   "2005": 14,
+   "2002": 18,
+   "2051": 5
+  },
+  "collect_events_by_day": {
+   "0": 80,
+   "1": 115,
+   "2": 128,
+   "3": 137,
+   "4": 116,
+   "5": 85,
+   "6": 100,
+   "7": 56,
+   "8": 106,
+   "9": 81,
+   "10": 64,
+   "11": 48,
+   "12": 55,
+   "13": 56,
+   "14": 51,
+   "15": 58,
+   "16": 44,
+   "17": 63,
+   "18": 40,
+   "19": 57,
+   "20": 32,
+   "21": 43,
+   "22": 17,
+   "23": 26,
+   "24": 27,
+   "25": 30,
+   "26": 26,
+   "27": 20,
+   "28": 25,
+   "29": 19,
+   "30": 22,
+   "31": 26,
+   "32": 12,
+   "33": 18,
+   "34": 18,
+   "35": 19,
+   "36": 24,
+   "37": 15,
+   "38": 25,
+   "39": 16
+  },
+  "strikes_by_day": {
+   "0": 55,
+   "1": 33,
+   "2": 51,
+   "3": 30,
+   "4": 14,
+   "5": 12,
+   "6": 15,
+   "7": 5,
+   "8": 1,
+   "9": 1,
+   "10": 5,
+   "11": 5,
+   "12": 25,
+   "13": 14,
+   "14": 19,
+   "15": 7,
+   "16": 9,
+   "17": 7,
+   "18": 11,
+   "19": 9,
+   "20": 10,
+   "21": 11,
+   "22": 14,
+   "23": 10,
+   "25": 17,
+   "26": 1,
+   "28": 10,
+   "29": 4,
+   "30": 2,
+   "31": 1,
+   "32": 5,
+   "33": 1,
+   "37": 8
+  },
+  "combat_meta": {
+   "strikesTried": 719,
+   "takesTried": 1148,
+   "retreats": 12280,
+   "strikeCands": 112571,
+   "takeCands": 108246,
+   "outsidersSeen": 1956800
+  }
+ }
+}

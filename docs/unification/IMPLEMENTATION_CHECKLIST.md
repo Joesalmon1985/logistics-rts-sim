@@ -27,7 +27,7 @@ The only plan in force. Decisions: `docs/civdiv/OWNER_DECISION_REGISTER.md` (D9,
 - [ ] UN4-b (upgrades, destruction, save/load, scale) and the T5 interruption fixture run
 
 ## Seven-day sequence (D16; controls the order below)
-- [ ] S1 Viable world, all six raw chains (P1, H3)
+- [ ] S1 Viable world, all six raw chains (P1, H3) (29 Nov S1 run: held-out 72p all six on 20/20, 12p on 0/20, so not ticked; R92 lifespan, suite fixes, stall diagnosis done; `docs/unification/heuristic/s1/S1_REPORT.md`)
 - [ ] S2 Manufacturing and recipe planning, useful objects and buildings, upgrades; planner subgoals and persistent multi-step intentions (P4, H4-H6)
 - [ ] S3 Families, housing, generations (P3, H13); save/load and hashing of minds
 - [ ] S4 Communication, exchange, promises, deception, sharing, contested goods, specialisation, informal communities (H7-H10, H12, H14)
@@ -40,7 +40,7 @@ Same percept, 12 controls and physics as the neural brains (`Brain.Kind` heurist
 - [x] H0 brain seam, knowledge/memory/intention state, personality parameters; generic catalogue planner (outcome -> object -> recipe/building -> materials/facility -> interactions) (branch `unity/h1`: `Brain.Kind` 3 `HeuristicPolicy`, `CatalogueMeans`, `MixedPolicy`; `docs/unification/heuristic/HEURISTIC_H0_H3_REPORT.md`)
 - [x] H1 survive independently (12 persons, held-out seeds; beside V2/V3) (no need-caused death in 12p or 72p x 30 days x 20 held-out seeds; deaths are old age, a world finding)
 - [x] H2 construct collection shelters (placed, completed and occupied on every seed, 12p and 72p)
-- [ ] H3 collect and transport all six raw resources (3 of 6 by default: Log, Stone, Hay; Sheep never attempted even at carry 10 (planner cause open); Fish and Clay blocked: no legal shelter site within any raw node's radius, measured; see the report's findings and Resume here)
+- [ ] H3 collect and transport all six raw resources (S1, held-out 900001-900020 x 30 days: **72p (6 x 12) all six deposited on 20/20 seeds: met; 12p (1 x 12) on 0/20: not met** (2-5 wares per seed; Clay missing on 16, Sheep on 12); `docs/unification/heuristic/s1/S1_REPORT.md`)
 - [ ] H4 combine and manufacture goods
 - [ ] H5 construct workshops and improved buildings
 - [ ] H6 manufacture and use tools and furniture
@@ -54,7 +54,7 @@ Same percept, 12 controls and physics as the neural brains (`Brain.Kind` heurist
 - [ ] H14 form informal communities
 - [ ] H15 establish new settlements
 - [ ] Milestone: 72 heuristic NPCs, multiple generations, productive economy, own communities; world-balance findings logged (e.g. sheep 10 > carry 6)
-- [ ] P1 World-balance fixes per R90: b-e done and merged 29 Nov (night cold, 4 places, shelter sites, sheep herding; 12p seeds 500001-500005 30 days: alive 0.033 -> 0.817, all six wares deposited); a partial (10/60 founders still die of old age); World_Scale_NoAllPairs per-tick budget over (0.51-0.54 ms vs 0.5); held-out H3 proof open
+- [x] P1 World-balance fixes per R90: b-e done and merged 29 Nov (night cold, 4 places, shelter sites, sheep herding; 12p seeds 500001-500005 30 days: alive 0.033 -> 0.817, all six wares deposited); a done by R92 in S1 (unified maximum age base 6500, founders live about 60 days); World_Scale_NoAllPairs measured 0.27-0.34 ms/tick (pre-P1 0.36; the 0.51-0.54 was load); held-out H3: see H3
 - [ ] P2 Scarcity and storage (D15.2): finite regrowing forage, lean season, spoilage; stores and cooking matter
 - [ ] P3 Housing and reproduction (D15.3): dwellings with sleeping places; conception and infant survival gated by condition and dwelling
 - [ ] P4 Tools and recipes (D15.4, H4-H6): tools multiply labour; cooking; bedding; workstation buildable

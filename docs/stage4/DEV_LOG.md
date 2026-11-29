@@ -1809,3 +1809,19 @@ D9 physics only, D14 heuristic brain, D15.5 (no raids, no assigned strategies). 
 - **Open findings.** (1) Every strike happens in days 1-6 (a 6-day trace gives the same 221); later strike candidates exist (75,666 over 25 days) but none is submitted: not explained yet. (2) 6 wound deaths have no `Struck` event flagged Killed (death cause is authoritative; check event drain order). (3) Others' arms are not in Obs v1. (4) Treat/Equip remain unregistered (Disabled), so pain relief by herbs is refused. (5) Retreat chosen 7,079 times: check it is not oscillating.
 - Tests: `P5CombatTests` (4: strike damage and pain, death by wound + TAKE from the dead not resisted, injury slows/stops work, determinism); targeted UN0, S1World, S2World, HeuristicBrain, TraceExporter, F1Neutrality, M5Neutrality + P5 35/35 passed; `check-game-compile.ps1` 0 errors. Full suite not run (lead runs it).
 - **Resume here:** explain finding (1) (log per-day Strike goal decisions and refusals: `Refused["Use:..."]`), then (2); then tune `DamagePerAttack`/aggression scale against the owner's target and decide whether held arms become visible in the percept.
+
+## S1 record (unity/poc, R91 sequential; from f1ac8c7)
+
+Report `docs/unification/heuristic/s1/S1_REPORT.md`, numbers `S1_NUMBERS.json`, suite output `FULL_TEST_OUTPUT.txt` (same folder). Unified only; legacy pins unchanged. Mechanical/reference evidence.
+
+- **Suite fixes** (a372ba5): led-ware table `static readonly ReadOnlyArray<bool>` from the frozen catalogue, `CollectRawHandler.Lead` readonly (hashes 500001-500003 x 10 d identical); R93 allow-list for the single kin read in `Percept_LocalOnly`; UC6 and Occupy_FirstComeFirstServed use `Occupancy.TotalSpots` (4 under R90.5).
+- **R92** (1dba8d6): `UN5.MaxAgeBaseMilli` 6500 in unified worlds; adult founders age out on days 57.6-63.2 (500001). No old-age deaths in 30-day runs. Elder stage still at 3000 (owner question).
+- **World_Scale_NoAllPairs**: 0.27-0.34 ms/tick idle, pre-P1 3cf627f 0.36: no regression (P1's 0.51-0.54 was load). No code change.
+- **Stall** (f2c2551, 3f0164a): full L1 stores (10) and no second store (a known building of the design zeroes its value), plus utility: chronic comfort (no real relief before furniture) outbid Collect from about day 3. Fixes: relief efficacy (urgency x best known means' relief per 100 row ticks), multi-anchor site search with a walk to unseen ground near sources; a value-of-information term measured harmful and left off (`SearchPermille` 0). Validation 12p: collected 556 -> 1,550, alive 0.992. "Goods need a use" (S2) remains: collection declines without consumers.
+- **H3 held-out 900001-900020, 30 d**: 72p all six on **20/20** (alive 0.994; wound 6, exposure 1, disease 1); 12p on **0/20** (2-5 wares; alive 0.962; starvation 7, exposure 2). S1 not ticked; P1 ticked.
+- **Scale** 900003 6 x 100 x 40 d (not committed, hash 10ae005060801cb4): alive 600 -> 584 (d10) -> 569 (d20) -> 563 (d30) -> 554 (d40); deaths wound 36, exposure 9, disease 1; strikes over days 0-37 (422), takes 279; 93 buildings; deposits Fish 1,300, Hay 178, Log 158, Stone 150, Sheep 132, Clay 44.
+- Tests: check-game-compile 0 errors; targeted suites as listed in the report; full suite: God.Sim.Tests 675/675; God.Runner.Tests 394 passed, 1 skipped, 1 failed (Brain_Budget: `System.Math.Min` in the new ReliefEfficacy), fixed with integer code (hashes unchanged), UN6Brain + HeuristicBrain rerun 19/19; LabAll and Motor_Scale passed; the full suite was not rerun.
+
+### Resume here (S1)
+- Owner: is H3 judged at 72p (met) or also 12p? For 12p: lead with one hand (herding while carrying a food reserve), more clay-pit ground near clay.
+- Then S2 (manufacturing, furniture as the use of comfort and stores).
