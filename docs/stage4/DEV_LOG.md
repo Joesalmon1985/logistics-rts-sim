@@ -1994,3 +1994,20 @@ Report: `docs/unification/heuristic/s6/S6_REPORT.md`. Numbers: `S6_NUMBERS.json`
 - Thirst deaths are children's (infant feeding/care), not crowded water. Equip/Treat, concealment (H10), raids, P2 scarcity still not built.
 - Owner: S6-1..S6-6 in the report (observer definition, crowding and founding weights, take cost, gate reading, kin-defence criterion where conflict is rare).
 - Debugging: summary keys `s6_gate`, `s6_criteria_seeds`, `settlements` (per seed list), `mean_places_per_person_by_day`, `mean_roofed_share_by_day`, `family.found_*`, `conflict.takes_declined_by_cost`; `--found 0`, `--takecost 0`.
+
+## S7 record (unity/poc, R91 sequential; from 1a221f9)
+
+Report: `docs/unification/heuristic/s7/S7_REPORT.md`. Numbers: `S7_NUMBERS.json`. Suite output: `FULL_TEST_OUTPUT.txt`. Unified only; legacy untouched; no catalogue change. Mechanical/reference evidence.
+
+- **Diagnosis** (468496d, runner): S6 thirst deaths of run-born = 255 infants (236 held, 203 fed within a day), 175 aged 0.3-2 y, 136 born adults. Crying came only from hunger or cold, so carers did not see an infant's thirst.
+- **Fix** (952b87e): an infant also cries from thirst (percept look; carers' feed is its drink). S7Tests (2).
+- **Held-out 900001-900020, 6 x 12, 120 d:** S3/S4/S5/S6 gates 20/20/20/20 (S6: 20/20/18/18); R98 kept 20/20 (16); mean alive d60/d120 358/581 (244/240), still rising; births 17,214 (8,624); infant thirst deaths 156 (255); thirst deaths overall 837 (592), now mostly walking children and born adults; starvation 225 (26).
+- **Runner** (468496d): P7 scorecard per maternal founder line and birth tribe; `--lives 1` (observed lives); `--saveday N` (save, load a second sim, compare hashes every 30 days). **Trace/viewer** (f64e14a, a14d984, helper): `--compact 1`, `--max-mb N`; frames, not events, were 93% of S6 traces.
+- Traces (local, `s7_*` excluded): 900003 6 x 100 x 40 d with the fix, 23.7 MB, `5033340648d683ae`; 500004 6 x 12 x 300 d: on disk is the helper's pre-fix recording (24.8 MB, `6f45c6f3525a1250`); the re-recording with the fix was still running at the close.
+- **Not finished in the budget:** the 300-day run on 900001-900005, the day-150 save/load continuation, the P7 numbers and the life histories (launched; code in).
+
+### Resume here (S7)
+- Next by D17: checklist **E1** (full catalogue). Before or with it, the lead may want the S7 300-day run finished: `god-train heuristic --tribes 6 --days 300 --seeds 900001-900005 --lives 1` and `--seeds 900001 --saveday 150` (summary keys `p7_scorecard`, `save_load`, `lives`); slow because the population is 2.4x S6's.
+- Open: thirst of walking children and born adults (no care for walkers; crowded water), growth without a plateau (S7-2), starvation up.
+- Owner: S7-1..S7-5 in the report.
+- Debugging: summary `family.thirst_*` keys (age band, holder, last feed/drink).
