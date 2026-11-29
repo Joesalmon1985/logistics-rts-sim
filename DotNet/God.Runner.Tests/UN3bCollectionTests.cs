@@ -84,10 +84,10 @@ namespace God.Runner.Tests
             Assert.AreEqual(MotorStatus.Full, f6.Submit(f6.C(Prim.Use, a6, RawT(l6.Raw))), "9 stored + 1 reserved = 10");
             Assert.AreEqual(h6, f6.HashIgnoringLastResult());
             report.Add("store full counting a reservation (9 + 1) -> Full");
-            // a full carry (a stone weighs 4 of 6, a log 4)
+            // a full carry (S2b: three stones weigh 12 of 12; a log does not fit)
             var f7 = Setup(out var a7, out _, out var l7);
-            Give(f7, a7, Ware.Stone, 1);
-            Refused("carry full (stone 4 of 6, a log weighs 4)", f7, a7, l7.Raw, MotorStatus.NoRoom);
+            Give(f7, a7, Ware.Stone, 3);
+            Refused("carry full (stones 12 of 12)", f7, a7, l7.Raw, MotorStatus.NoRoom);
             // no stock
             var f8 = Setup(out var a8, out _, out var l8);
             int left = l8.Raw.Stock;
@@ -260,7 +260,7 @@ namespace God.Runner.Tests
             Assert.AreEqual(MotorStatus.Accepted, Use(f, a, B(hall), CarryLot(a, Ware.Stone), 1));
             var c = f.Person(2); f.Place(c, far);
             Assert.AreEqual(MotorStatus.OutOfReach, f.Submit(f.C(Prim.Take, c, B(hall))), "out of reach");
-            f.Place(c, a.Node); Give(f, c, Ware.Stone, 1); // a stone (4 of 6): another stone does not fit
+            f.Place(c, a.Node); Give(f, c, Ware.Stone, 3); // S2b: three stones (12 of 12): another stone does not fit
             var stoneLot = Goods.BinById(f.S.Population, hall.Storage).Lots[0].Id;
             var st = f.Submit(f.C(Prim.Take, c, T(TargetKind.Lot, stoneLot)));
             Assert.AreEqual(MotorStatus.NoRoom, st, "no carry room");
@@ -374,7 +374,8 @@ namespace God.Runner.Tests
             Assert.IsTrue(Bad(f).Any(x => x.StartsWith("Unif-6")), "more sleepers than spots");
             foreach (var n in f.People().Take(spots + 1)) Occupancy.Leave(f.S, null, n.Id, ControlOrigin.Fixture);
             Assert.IsEmpty(Bad(f));
-            // a fixture beyond the slots (the level-1 shelter has none)
+            // a fixture beyond the slots (S2b / R95 c: the level-1 shelter has one)
+            GiveBin(f, sh.Fixtures, Ware.Stool, 1);
             GiveBin(f, sh.Fixtures, Ware.Stool, 1);
             Assert.IsTrue(Bad(f).Any(x => x.StartsWith("Building_NoOverCapacity")), "a fixture in a level with no slots");
             TestContext.WriteLine("T15: over-fill, over-book, expired-open, three sleepers on two spots and a fixture beyond its slots were each caught (Unif-5, U-C6, Unif-6, Building_NoOverCapacity)");
