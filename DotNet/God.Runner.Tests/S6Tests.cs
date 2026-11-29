@@ -16,30 +16,32 @@ namespace God.Runner.Tests
         const ushort Shelter = 2005;
 
         [Test]
-        public void Observer_FoundsANewSettlement_OnlyWhenTwoBuildingsAreSleptInByThree()
+        public void Observer_FoundsANewSettlement_WhenPeopleMoveToTwoBuildingsBeyondTheirHome()
         {
             var f = Make(71, 3);
             var people = f.People().ToList();
             Assert.GreaterOrEqual(people.Count, 3);
-            int v = FarFrom(f, people[0].Node);
-            var obs = new SettlementObserver(); obs.Init(f.S);
-            int homes = obs.All.Count;
-            var a = Build(f, Shelter, v);
+            int home = people[0].Node, v = FarFrom(f, home);
+            var obs = new SettlementObserver { HomeDays = 2 }; obs.Init(f.S);
+            // records set directly below: an observer test, not behaviour
+            var h1 = Build(f, Shelter, At(f, home, 1)); var h2 = Build(f, Shelter, At(f, home, 3));
+            h1.Occupants.Add(people[0].Id); h1.Occupants.Add(people[1].Id); h2.Occupants.Add(people[2].Id);
             obs.Night(f.S, 1);
+            Assert.AreEqual(0, obs.FoundedCount, "a cluster of the first days is a home settlement");
+            h1.Occupants.Clear(); h2.Occupants.Clear();
+            var a = Build(f, Shelter, v);
+            a.Occupants.Add(people[0].Id); a.Occupants.Add(people[1].Id); a.Occupants.Add(people[2].Id);
+            obs.Night(f.S, 3);
             Assert.AreEqual(0, obs.FoundedCount, "one building is no settlement");
             var b = Build(f, Shelter, At(f, v, 2));
-            a.Occupants.Add(people[0].Id); a.Occupants.Add(people[1].Id); // records set directly: an observer test, not behaviour
-            obs.Night(f.S, 2);
-            Assert.AreEqual(0, obs.FoundedCount, "two asleep are not enough");
-            b.Occupants.Add(people[2].Id);
-            obs.Night(f.S, 3);
-            if (homes > 0 && obs.All.Take(homes).Any(h => h.LastBuildings > 0)) Assert.Inconclusive("the far node is within a start hall's radius in this fixture");
-            Assert.AreEqual(1, obs.FoundedCount);
-            Assert.AreEqual(1, obs.Surviving(3));
-            a.Occupants.Clear(); b.Occupants.Clear();
+            a.Occupants.Remove(people[2].Id); b.Occupants.Add(people[2].Id);
             obs.Night(f.S, 4);
+            Assert.AreEqual(1, obs.FoundedCount, "2 buildings beyond the home, 3 asleep who slept at home before");
+            Assert.AreEqual(1, obs.Surviving(4));
+            a.Occupants.Clear(); b.Occupants.Clear();
+            obs.Night(f.S, 5);
             Assert.AreEqual(1, obs.FoundedCount, "founded once");
-            Assert.AreEqual(0, obs.Surviving(4), "empty on the last night: not surviving");
+            Assert.AreEqual(0, obs.Surviving(5), "empty on the last night: not surviving");
         }
 
         [Test]
