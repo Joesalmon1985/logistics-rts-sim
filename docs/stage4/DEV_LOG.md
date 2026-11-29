@@ -1926,3 +1926,32 @@ Report: `docs/unification/heuristic/s3/S3_REPORT.md`. Numbers: `S3_NUMBERS.json`
 - Next is S4. Teaching by gesture and telling places should carry designs across generations.
 - Owner: a dwelling building, and should housing pressure drive shelter building? Also S3-1..S3-9 in the report.
 - Debugging: the daily rows of `god-train heuristic` carry births, conceptions, adults, fertile women and mean known designs.
+
+## S4 record (unity/poc, R91 sequential; from 4c1a6e3)
+
+Report: `docs/unification/heuristic/s4/S4_REPORT.md`. Numbers: `S4_NUMBERS.json` (final, first run, S3 baseline re-measured). Suite output: `FULL_TEST_OUTPUT.txt`. Unified only; legacy untouched. Mechanical/reference evidence.
+
+- **Sim** (d4bac4b, c5854ea):
+  - TEACH of a known design or recipe to an addressee within 2 is learned by chance (350 x curiosity; `KnowledgeSource.Told`); NotKnown when the speaker does not know it.
+  - OFFER/ACCEPT/PROMISE with a correlation id and a carried lot holds the lot out 90 ticks (`HoldOut`); the addressee's TAKE is the hand-over.
+  - Practice (`Interactions/Practice.cs`): completed collection, forage, recipe and labour uses make the same activity up to 40% faster.
+  - Percept struct: heard gestures with referents (`Percept.S4.cs`); what a person within 2 carries; HeldOutToMe only while still carried.
+  - ReferentKind Design, Recipe, Class (append); MsgExt capped at 4,096.
+  - Bug fix with test: a hand-over of a unified ware crashed `Valuation.PriceOf` (index past the legacy table).
+- **Heuristic** (56fb72b, 7c8f5a9): `HeuristicPolicy.Social.cs`: Tell, Visit (told places), Trade (offer/accept/promise/refuse/take), Fulfil (keep a promise), Share (ask for food, feed a known asker). Told places are decaying beliefs with a source; trust from own dealings; broken promise -500 trust, accused, offers refused. Practised collection valued up to +100.
+- **Runner** (11606af, 6d4b38f): S4 counters, observed exchanges (reciprocal hand-overs), told knowledge used, specialisation (all and productive), practice, communities (observer metric), store takes by stocker, S4 gate (`--designs-bar`, default 0.14).
+- **Trace and viewer** (036c612, helper): gesture, handover and learned events; per-tribe counts; "S4: " label.
+- **Gate** (held-out 900001-900020, 6 x 12, 120 d): **20/20, met** on all four criteria.
+  - S3 kept 20/20; exchanges 222 (2-22 per seed); told places used 62,079 and told designs placed 174; known designs per person at d100 2.97 (2.24-3.79) vs S3 baseline 0.07 (bar 0.14).
+  - Alive (mean): d60 205, d120 109 (S3: 202, 101). Births 5,786 (S3 5,548).
+  - Offers 3,749: 231 accepted, 27 promised, 2,114 refused; promises kept 5, broken 11, dropped 23; accusations 4; food asked 40, shared 6.
+  - Specialisation (productive work) 0.65 -> 0.62 -> 0.59 by 40-day window: not rising. Communities at d120: 7-16 groups of 3+ per seed, 92% in groups.
+- Checklist: S4, H7, H8, H9, H14 ticked; H10 (no concealment) and H12 (not rising) not ticked.
+- Trace: 500004 6 x 12 x 120 d, `7be4baaa048501e2` (local, not committed), label "S4: ".
+- Tests: check-game-compile 0 errors. Full `dotnet test DotNet -c Release` on 6d4b38f (`FULL_TEST_OUTPUT.txt`): Sim 675/675, Runner 430 passed, 1 skipped, 0 failed. Also full suite on 036c612 (before tuning): same counts. New: S4Tests (4), trace parse test.
+
+### Resume here (S4)
+- S4 gate met. The population still falls after day 60: births per adult halve after day 40 because places under a roof stop growing (no dwelling building; housing pressure does not drive shelter building) while founders age out. This is the next lever (S6 / owner dwelling question), not more S4 behaviour.
+- Open: concealment (H10), specialisation that rises (H12: practice exists; the productive index falls; exchange is still rare relative to work), promises rarely kept (Fulfil loses to needs or the partner is lost), told places never refuted in crowded settlements.
+- Owner: S4-1..S4-8 in the report (teaching chance, hold-out, practice, visible carry, direct referents vs Act v1 heads, weights).
+- Debugging: `god-train heuristic` summary keys `social`, `s4_gate`, `specialisation_by_window`, `communities_day60/end`.

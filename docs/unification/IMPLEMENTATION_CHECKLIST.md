@@ -30,7 +30,7 @@ The only plan in force. Decisions: `docs/civdiv/OWNER_DECISION_REGISTER.md` (D9,
 - [x] S1 Viable world, all six raw chains (P1, H3) (R94: judged at 6x12; held-out 900001-900020: all six wares 20/20, alive 0.994 at day 30; 12p alone 0/20 recorded as finding; docs/unification/heuristic/s1/S1_REPORT.md) (29 Nov S1 run: held-out 72p all six on 20/20, 12p on 0/20, so not ticked; R92 lifespan, suite fixes, stall diagnosis done; `docs/unification/heuristic/s1/S1_REPORT.md`)
 - [x] S2 Manufacturing and recipe planning, useful objects and buildings, upgrades; planner subgoals and persistent multi-step intentions (P4, H4-H6) (29 Nov S2 run: goal stack + recipe planning, gate not met 4/20. **S2b (R95): gate met, 16/20** held-out seeds 6x12x40 d with 3+ made-and-used goods, no stall; carry 12, dragging, L1 fixture slot, store-content memory, TAKE of what fits or of a seen ware; `docs/unification/heuristic/s2/S2_REPORT.md` S2b)
 - [x] S3 Families, housing, generations (P3, H13); save/load and hashing of minds (29 Nov S3 run: **gate met 20/20** held-out 6x12x120 d, population above zero with adults born in the run; 5,548 births, all founders dead by d120, up to generation 7; population falls after d60 (mean d60 202 -> d120 101); heuristic minds saved/loaded/hashed, continuation hashes equal; `docs/unification/heuristic/s3/S3_REPORT.md`)
-- [ ] S4 Communication, exchange, promises, deception, sharing, contested goods, specialisation, informal communities (H7-H10, H12, H14)
+- [x] S4 Communication, exchange, promises, deception, sharing, contested goods, specialisation, informal communities (H7-H10, H12, H14) (29 Nov S4 run: **gate met 20/20** held-out 6x12x120 d: S3 kept, an observed exchange, told knowledge used, known designs/person at d100 2.97 vs S3 baseline 0.07; H7-H9, H14 shown; H10 concealment and H12 rising specialisation not shown; population still falls after d60 (205 -> 109); `docs/unification/heuristic/s4/S4_REPORT.md`)
 - [ ] S5 Competition, disputes, combat, retaliation, kin protection, collective defence (P5, H11; minimal combat on `unity/p5`)
 - [ ] S6 Communities, new settlements, scale 600-1,200 (P6, H15); scarcity (P2) wherever it is needed earlier
 - [ ] S7 Integration, long runs, behavioural analysis, life histories, demonstration recording (P7)
@@ -44,14 +44,14 @@ Same percept, 12 controls and physics as the neural brains (`Brain.Kind` heurist
 - [x] H4 combine and manufacture goods (S2: cooked fish, stone hammer, axe, planks, stool by generic recipe planning; cooked fish made and eaten on 20/20 held-out seeds)
 - [ ] H5 construct workshops and improved buildings (S2: 62 hearths + 59 carpenters, 2 upgrades. S2b: 85 hearths + 152 carpenters on 20/20 seeds; only 4 upgrades on 3 seeds: improved buildings not shown broadly)
 - [ ] H6 manufacture and use tools and furniture (S2b: crafted tools used on 19/20 seeds (hammer 448 labour uses, axe 357 collection uses); furniture installed on 6/20 seeds (6 bedding, 2 beds): owner question whether that is broad enough)
-- [ ] H7 communicate offers and promises
-- [ ] H8 exchange goods voluntarily
-- [ ] H9 break promises and respond to deception
-- [ ] H10 share, conceal and take stored goods
+- [x] H7 communicate offers and promises (S4: 3,749 offers, 231 accepts, 27 promises, 2,114 refusals over 20 held-out seeds; TEACH/REPORT telling 417,743 gestures)
+- [x] H8 exchange goods voluntarily (S4: 222 observed exchanges (reciprocal hand-overs) on 20/20 seeds, 2-22 per seed; each side values goods by its own needs)
+- [x] H9 break promises and respond to deception (S4: 11 promises broken (goods taken, promise not kept), 23 dropped by promisers; responses: -500 trust, 4 accusations, offers from a promise-breaker refused (37 on the first run, 0 on the final); modest numbers)
+- [ ] H10 share, conceal and take stored goods (S4: food asked 40, shared 6; store takes from own stock 14,782, from others' 10,959; concealment not built: not ticked)
 - [ ] H11 initiate violence, retaliate and retreat
-- [ ] H12 develop productive specialisations
+- [ ] H12 develop productive specialisations (S4: practice (generic skill from experience, up to 40% faster) built and measured; productive specialisation index 0.65 -> 0.62 -> 0.59 by 40-day window: does not rise, not ticked)
 - [x] H13 care for children and reproduce (S3: care and company intentions; 63,759 feed uses; 4,612 children raised to adulthood on 20/20 seeds; long-run persistence not yet shown)
-- [ ] H14 form informal communities
+- [x] H14 form informal communities (S4 observer metric: mutual familiarity or shared sleeping building; 7-16 groups of 3+ per seed at d120, 92% of people in groups, groups spanning birth tribes on 20/20 seeds)
 - [ ] H15 establish new settlements
 - [ ] Milestone: 72 heuristic NPCs, multiple generations, productive economy, own communities; world-balance findings logged (e.g. sheep 10 > carry 6)
 - [x] P1 World-balance fixes per R90: b-e done and merged 29 Nov (night cold, 4 places, shelter sites, sheep herding; 12p seeds 500001-500005 30 days: alive 0.033 -> 0.817, all six wares deposited); a done by R92 in S1 (unified maximum age base 6500, founders live about 60 days); World_Scale_NoAllPairs measured 0.27-0.34 ms/tick (pre-P1 0.36; the 0.51-0.54 was load); held-out H3: see H3
