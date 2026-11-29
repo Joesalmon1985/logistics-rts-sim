@@ -218,6 +218,11 @@ namespace God.Sim
                 case Ware.Waste: return "waste";
                 case Ware.StoneHammer: return "stone hammer";
                 case Ware.SleepingMat: return "sleeping mat";
+                case Ware.Meat: return "meat";
+                case Ware.RawMeat: return "raw meat";
+                case Ware.Hide: return "hide";
+                case Ware.Wool: return "wool";
+                case Ware.StonePick: return "stone pick";
                 default: return "none";
             }
         }
