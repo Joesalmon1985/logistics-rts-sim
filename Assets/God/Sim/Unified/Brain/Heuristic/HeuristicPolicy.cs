@@ -356,7 +356,8 @@ namespace God.Sim.Unified
                 else known = Known(nm.Kind, nm.Cat) >= 0;
                 if (!known) continue;
                 int ticks = nm.Row != null && nm.Row.Ticks > 0 ? nm.Row.Ticks : 0;
-                int e = ticks == 0 ? 1000 : (int)System.Math.Min(1000L, (long)nm.Amount * 100 * 1000 / ((long)ticks * ReliefRateFull));
+                long el = ticks == 0 ? 1000 : (long)nm.Amount * 100 * 1000 / ((long)ticks * ReliefRateFull);
+                int e = el > 1000 ? 1000 : (int)el;
                 if (e > best) best = e;
             }
             return best < 0 ? 1000 : best;
