@@ -32,6 +32,8 @@ namespace God.Train.Heuristic
         public int Conflict = 1, Housing = 1, Found = 1, TakeCost = 1;
         /// <summary>0 = the default calendar life scale (100); a lower value slows ageing (a supplementary variant).</summary>
         public int LifeScale;
+        /// <summary>S7: write every person's observed life (life histories); save at the end of this day, load as a second sim and compare hashes (0 = off).</summary>
+        public bool Lives; public int SaveDay;
     }
 
     public sealed class HRunResult
@@ -87,6 +89,9 @@ namespace God.Train.Heuristic
         public int NewSettlements, NewSettlementsAlive;
         public bool S6Met;
         public Dictionary<string, object> S6 = new Dictionary<string, object>();
+        /// <summary>S7: P7 scorecard per founder line (maternal) and per birth tribe; observed lives (with --lives); the save/load continuation check.</summary>
+        public Dictionary<string, object> ScoreLine, ScoreTribe, SaveLoad;
+        public List<Dictionary<string, object>> Lives;
     }
 
     /// <summary>
@@ -169,6 +174,12 @@ namespace God.Train.Heuristic
             long dayMade = 0, dayUsed = 0; var craftedLots = new HashSet<int>();
             int birthsPrev = 0, concPrev = 0; var born = new HashSet<int>(); var newborn = new List<int>(); var bornTick = new Dictionary<int, long>(); var gen = new Dictionary<int, int>();
             int infantMilli = s.Tuning.Unification.UN5.InfantMilli;
+            var lastFed = new Dictionary<int, long>(); var lastDrink = new Dictionary<int, long>(); // S7: infant thirst diagnosis
+            // ---- S7: observed lives (P7 scorecard, life histories) and the save/load continuation ----
+            var lives = new Dictionary<int, LifeRec>();
+            foreach (int id in ids) { var n0 = s.Population.Find(id); lives[id] = new LifeRec { Id = id, Tribe = (int)n0.Faction, Line = id }; }
+            LifeRec L(int id) => lives.TryGetValue(id, out var lr) ? lr : null;
+            GodSim saved = null; var savedAt = new List<(long tick, ulong hash)>(); long saveTick = spec.SaveDay > 0 ? (long)spec.SaveDay * tpd - 1 : -1;
             var foods = new HashSet<Ware>(new CatalogueMeans().Foods); bool madeOrFood(Ware w) => foods.Contains(w);
             // ---- S4 observers ----
             var toldKnow = new HashSet<(int, int, int)>(); // (person, what, index) learned by being told
@@ -188,11 +199,15 @@ namespace God.Train.Heuristic
                     switch (e)
                     {
                         // ---- S3: demography ----
-                        case God.Sim.Population.Households.NpcBorn nb when idset.Contains(nb.Mother): newborn.Add(nb.Npc); res.Births++; bornTick[nb.Npc] = s.Tick; gen[nb.Npc] = nb.Generation; if (nb.Generation > res.MaxGeneration) res.MaxGeneration = nb.Generation; break;
+                        case God.Sim.Population.Households.NpcBorn nb when idset.Contains(nb.Mother): newborn.Add(nb.Npc); res.Births++; bornTick[nb.Npc] = s.Tick; gen[nb.Npc] = nb.Generation; if (nb.Generation > res.MaxGeneration) res.MaxGeneration = nb.Generation;
+                            { var ml = L(nb.Mother); lives[nb.Npc] = new LifeRec { Id = nb.Npc, Tribe = (int)nb.Faction, Mother = nb.Mother, Father = nb.BioFather, Line = ml != null ? ml.Line : nb.Mother, Generation = nb.Generation, BornDay = (int)(s.Tick / tpd) };
+                              ml?.Children.Add(nb.Npc); L(nb.BioFather)?.Children.Add(nb.Npc); }
+                            break;
                         case God.Sim.Population.Households.PregnancyStarted ps when idset.Contains(ps.Mother): res.Conceptions++; break;
                         case God.Sim.Population.Households.NpcMatured nm when born.Contains(nm.Npc) && nm.From == LifeStage.Child: res.ReachedAdult++; break;
                         case ControlApplied ca when ca.Control == Prim.Use && ca.TargetKind == God.Sim.Unified.TargetKind.Npc && idset.Contains(ca.Actor) && madeOrFood((Ware)ca.Ware):
                             Inc(res.Family, "feed_uses");
+                            if (ca.Status == MotorStatus.Accepted) lastFed[ca.TargetId] = s.Tick;
                             { var tn = s.Population.Find(ca.TargetId); if (tn != null && !UnifiedLife.Helpless(s, tn) && ca.Status == MotorStatus.Accepted) Inc(res.Social, "food_shared_with_non_infant"); }
                             break;
                         // ---- S4: knowledge told, hand-overs, practice of activities ----
@@ -212,7 +227,8 @@ namespace God.Train.Heuristic
                             Inc(res.Social, "hand_overs");
                             int back = -1;
                             for (int hi = handOvers.Count - 1; hi >= 0; hi--) { var hv = handOvers[hi]; if (s.Tick - hv.tick > 2L * tpd) break; if (!hoUsed.Contains(hi) && hv.from == im.ToId && hv.to == im.FromId) { back = hi; break; } }
-                            if (back >= 0) { hoUsed.Add(back); hoUsed.Add(handOvers.Count); Inc(res.Social, "exchanges_observed"); }
+                            if (back >= 0) { hoUsed.Add(back); hoUsed.Add(handOvers.Count); Inc(res.Social, "exchanges_observed"); { var la = L(im.FromId); var lb = L(im.ToId); if (la != null) { la.Exchanges++; la.TradedWith.Add(im.ToId); } if (lb != null) { lb.Exchanges++; lb.TradedWith.Add(im.FromId); } } }
+                            { var la = L(im.FromId); if (la != null) la.GivenTo++; var lb = L(im.ToId); if (lb != null) lb.GotFrom++; }
                             handOvers.Add((im.FromId, im.ToId, s.Tick));
                             break;
                         }
@@ -236,6 +252,7 @@ namespace God.Train.Heuristic
                                 break;
                             }
                             attacks.Add((sk.Actor, sk.Target, s.Tick));
+                            { var la = L(sk.Actor); if (la != null) { la.StrikesGiven++; la.StruckWho.Add(sk.Target); } var lb = L(sk.Target); if (lb != null) { lb.StrikesTaken++; lb.StruckBy.Add(sk.Actor); } }
                             break;
                         }
                         case ControlFailed f when idset.Contains(f.Actor):
@@ -244,7 +261,7 @@ namespace God.Train.Heuristic
                             // P1: refusals while leading a sheep (herding diagnostics)
                             { var fn = s.Population.Find(f.Actor); if (fn != null && fn.Carry.Any(l => !l.Empty && l.Ware == Ware.Sheep)) Inc(res.Refused, "leading sheep " + f.Control + ":" + f.Status); }
                             break;
-                        case WaterUsed w when idset.Contains(w.Actor): res.Drinks++; Inc(res.Interactions, "DrinkWash"); break;
+                        case WaterUsed w when idset.Contains(w.Actor): res.Drinks++; Inc(res.Interactions, "DrinkWash"); lastDrink[w.Actor] = s.Tick; break;
                         case ForageCollected fc when idset.Contains(fc.Actor): Act(fc.Actor, s.Tick, "forage"); res.Forages++; Inc(res.Interactions, "Forage"); break;
                         case Slept sl when idset.Contains(sl.Npc) && !sl.Woke:
                             res.Sleeps++;
@@ -256,6 +273,7 @@ namespace God.Train.Heuristic
                         case MaterialContributed mc when idset.Contains(mc.Actor): res.Materials += mc.Units; Inc(res.Interactions, "Contribute"); break;
                         case SiteCompleted sc:
                             res.SitesCompleted++; dayCompleted++; Inc(res.CompletedByDesign, CatId.Code(sc.Design) + (sc.Level > 1 ? " L" + sc.Level : "")); buildingNode[sc.Building] = sc.Node;
+                            { var lf = L(sc.Founder); if (lf != null) { lf.Buildings++; string bk = CatId.Code(sc.Design) + (sc.Level > 1 ? " L" + sc.Level : ""); lf.BuildingsBy[bk] = (lf.BuildingsBy.TryGetValue(bk, out int bq) ? bq : 0) + 1; } }
                             if (sc.Level > 1) Inc(res.Upgrades, CatId.Code(sc.Design) + " L" + sc.Level);
                             else if ((Catalogue.Building(sc.Design)?.Capabilities & Capabilities.Workstation) != 0) Inc(res.Workshops, CatId.Code(sc.Design));
                             break;
@@ -281,12 +299,16 @@ namespace God.Train.Heuristic
                             per[ic.Actor].Uses++;
                             if (ic.Effect == EffectKind.RecipeWork) Act(ic.Actor, s.Tick, "craft");
                             // a tool counts as used (manufactured goods) only when the lot itself was crafted in this run; endowment tools are listed apart
+                            if (ic.Tool != Ware.None && craftedLots.Contains(ic.ToolLot) && L(ic.Actor) != null) L(ic.Actor).UsedMade++;
                             if (ic.Tool != Ware.None && craftedLots.Contains(ic.ToolLot)) { Inc(res.Used, ic.Tool.ToString()); Inc(res.UsedHow, ic.Tool + " as tool for " + ic.Effect); dayUsed++; }
                             else if (ic.Tool != Ware.None) Inc(res.UsedHow, "endowment " + ic.Tool + " as tool for " + ic.Effect);
                             break;
                         // ---- S2: manufacture and use ----
-                        case Produced pr when pr.Reason == ProduceReason.Crafted: Inc(res.Made, pr.Ware.ToString(), pr.Count); dayMade += pr.Count; craftedLots.Add(pr.Lot); craftedLots.Add(pr.IntoLot); break;
+                        case Produced pr when pr.Reason == ProduceReason.Crafted:
+                            { var lp = L(pr.Npc); if (lp != null) { string mk2 = pr.Ware.ToString(); lp.Made[mk2] = (lp.Made.TryGetValue(mk2, out int mq) ? mq : 0) + pr.Count; } }
+                            Inc(res.Made, pr.Ware.ToString(), pr.Count); dayMade += pr.Count; craftedLots.Add(pr.Lot); craftedLots.Add(pr.IntoLot); break;
                         case Consumed cs when madeSet.Contains(cs.Ware) && (cs.Reason == ConsumeReason.Eaten || cs.Reason == ConsumeReason.Built || cs.Reason == ConsumeReason.ProcessInput):
+                            { var lc2 = L(cs.Npc); if (lc2 != null) lc2.UsedMade += cs.Count; }
                             Inc(res.Used, cs.Ware.ToString(), cs.Count); Inc(res.UsedHow, cs.Ware + " " + cs.Reason, cs.Count); dayUsed += cs.Count; break;
                         case FixtureInstalled fi when madeSet.Contains(fi.Ware): Inc(res.Used, fi.Ware.ToString()); Inc(res.UsedHow, fi.Ware + " installed"); dayUsed++; break;
                         case OccupancyChanged oc2 when oc2.Entered && oc2.Fixture != 0 && Resolver.LocateLot(s, oc2.Fixture, out _, out var fw):
@@ -331,6 +353,7 @@ namespace God.Train.Heuristic
                             long ageTicks = s.Tick - bornTick[id];
                             if (ageTicks < s.Setup.Calendar.TicksForAgeMilli(infantMilli)) res.InfantDeaths++;
                             else if (n.Stage == LifeStage.Child) res.ChildDeaths++;
+                            if (c == "thirst" || c == "thirst+starvation") ThirstOfBorn(s, res, n, ageTicks, infantMilli, lastFed, lastDrink, tpd);
                         }
                     }
                 }
@@ -362,6 +385,16 @@ namespace God.Train.Heuristic
                 if (t % tpd == nightAt)
                 {
                     int day6 = (int)(t / tpd); settleObs.Night(s, day6); lastNight = day6;
+                    foreach (int id in ids)
+                    {
+                        var n7 = s.Population.Find(id); var l7 = L(id); if (n7 == null || !n7.Alive || l7 == null) continue;
+                        int occ = s.Unification.PersonOf(id)?.Occupying ?? 0;
+                        if (occ != 0 && settleObs.BuildingSettlement.TryGetValue(occ, out int st7))
+                        {
+                            l7.NightsIn[st7] = (l7.NightsIn.TryGetValue(st7, out int nq) ? nq : 0) + 1; l7.LastSettle = st7; l7.LastSettleDay = day6; if (l7.FirstSettle < 0) l7.FirstSettle = st7;
+                        }
+                        else l7.NightsOut++;
+                    }
                     if (day6 % 10 == 9)
                     {
                         int alive6 = 0, roofed = 0; long places = 0;
@@ -373,6 +406,8 @@ namespace God.Train.Heuristic
                     }
                 }
                 if (t % (10L * tpd) == 10L * tpd - 1) res.AliveByDay[(int)((t + 1) / tpd)] = ids.Count(i => s.Population.Find(i)?.Alive == true);
+                if (t == saveTick) saved = SimBuilder.FromSave(SaveFile.FromJson(SaveFile.From(sim).ToJson())).Sim; // S7: the save (minds included), loaded as a second sim
+                if (saved != null && t > saveTick && ((t + 1) % (30L * tpd) == 0 || t == end - 1)) savedAt.Add((s.Tick, sim.StateHash()));
                 if (t == 60L * tpd - 1 && heur != null) res.CommunitiesDay60 = Communities(s, heur, ids);
                 if (t == 100L * tpd - 1) res.DesignsDay100 = KnowDesigns(s, ids);
                 if (t == 10L * tpd - 1) res.AliveDay10 = ids.Count(i => s.Population.Find(i)?.Alive == true);
@@ -479,6 +514,30 @@ namespace God.Train.Heuristic
                 res.People.Add(d);
             }
             res.Hash = sim.StateHash();
+            // ---- S7: P7 scorecard, lives, save/load continuation ----
+            res.ScoreLine = Scorecard(s, lives, r => r.Line, settleObs.BuildingSettlement, lastNight);
+            res.ScoreTribe = Scorecard(s, lives, r => r.Tribe, settleObs.BuildingSettlement, lastNight);
+            if (spec.Lives)
+            {
+                res.Lives = new List<Dictionary<string, object>>();
+                foreach (var r in lives.Values.OrderBy(x => x.Id))
+                    res.Lives.Add(new Dictionary<string, object> { ["id"] = r.Id, ["tribe"] = r.Tribe, ["mother"] = r.Mother, ["father"] = r.Father, ["line"] = r.Line, ["generation"] = r.Generation, ["born_day"] = r.BornDay,
+                        ["female"] = s.Population.Find(r.Id) is Npc rn && God.Sim.Population.Households.Reproduction.CanCarry(rn), ["died_day"] = per.TryGetValue(r.Id, out var pr7) ? pr7.DiedDay : -1, ["cause"] = cause.TryGetValue(r.Id, out var cz) ? cz : "",
+                        ["children"] = r.Children, ["made"] = r.Made, ["used_made"] = r.UsedMade, ["buildings"] = r.BuildingsBy, ["handed_to_others"] = r.GivenTo, ["received"] = r.GotFrom, ["exchanges"] = r.Exchanges, ["traded_with"] = r.TradedWith,
+                        ["strikes_given"] = r.StrikesGiven, ["struck"] = r.StruckWho, ["strikes_taken"] = r.StrikesTaken, ["struck_by"] = r.StruckBy, ["nights_in_settlement"] = r.NightsIn, ["nights_out"] = r.NightsOut, ["first_settlement"] = r.FirstSettle, ["last_settlement"] = r.LastSettle,
+                        ["collected"] = per.TryGetValue(r.Id, out var pq7) ? pq7.Collected : 0, ["labour"] = pq7 != null ? pq7.Labour : 0 });
+            }
+            if (saved != null)
+            {
+                var drop = new List<SimEvent>(); var rows = new List<Dictionary<string, object>>(); bool same = true;
+                foreach (var (tk, h) in savedAt)
+                {
+                    while (saved.State.Tick < tk) { saved.Step(1); drop.Clear(); saved.DrainInto(drop); }
+                    ulong hb = saved.StateHash(); same &= hb == h;
+                    rows.Add(new Dictionary<string, object> { ["day"] = tk / tpd, ["uninterrupted"] = h.ToString("x16"), ["loaded"] = hb.ToString("x16"), ["equal"] = hb == h });
+                }
+                res.SaveLoad = new Dictionary<string, object> { ["saved_end_of_day"] = spec.SaveDay, ["checkpoints"] = rows, ["all_equal"] = same && rows.Count > 0 };
+            }
             res.Seconds = Math.Round(sw.Elapsed.TotalSeconds, 1);
             return res;
         }
@@ -578,6 +637,39 @@ namespace God.Train.Heuristic
 
         private sealed class PersonStats { public long Collected, Deposited, Labour, Placed, Occupied, Uses, Refused; public int DiedDay = -1; public SortedSet<int> Wares = new SortedSet<int>(); }
 
+        /// <summary>S7 (P7, life histories): one person's life as the runner observed it (events and night samples; observer only).</summary>
+        private sealed class LifeRec
+        {
+            public int Id, Tribe, Mother, Father, Line, Generation, BornDay = -1, Buildings, GivenTo, GotFrom, Exchanges, StrikesGiven, StrikesTaken, UsedMade;
+            public SortedDictionary<string, int> Made = new SortedDictionary<string, int>(StringComparer.Ordinal), BuildingsBy = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            public SortedSet<int> TradedWith = new SortedSet<int>(), StruckWho = new SortedSet<int>(), StruckBy = new SortedSet<int>();
+            public List<int> Children = new List<int>();
+            public SortedDictionary<int, int> NightsIn = new SortedDictionary<int, int>(); // settlement id -> nights asleep in it
+            public int NightsOut, FirstSettle = -1, LastSettle = -1, LastSettleDay = -1;
+        }
+
+        /// <summary>P7 prosperity scorecard (observer only): per group key, living members, births into the group, made goods used, buildings
+        /// completed, settlements lived in on the last night, and the mean condition (health permille) of the living.</summary>
+        private static Dictionary<string, object> Scorecard(GodState s, Dictionary<int, LifeRec> lives, Func<LifeRec, int> key, IReadOnlyDictionary<int, int> bSettle, int lastNight)
+        {
+            var o = new SortedDictionary<int, Dictionary<string, object>>();
+            foreach (var g in lives.Values.GroupBy(key).OrderBy(g => g.Key))
+            {
+                var living = g.Where(r => s.Population.Find(r.Id)?.Alive == true).ToList();
+                var settles = new SortedSet<int>();
+                foreach (var r in living) if (r.LastSettleDay == lastNight && r.LastSettle >= 0) settles.Add(r.LastSettle);
+                o[g.Key] = new Dictionary<string, object>
+                {
+                    ["members_ever"] = g.Count(), ["living"] = living.Count, ["births"] = g.Count(r => r.BornDay >= 0), ["made_goods_used"] = g.Sum(r => r.UsedMade),
+                    ["goods_made"] = g.Sum(r => r.Made.Values.Sum()), ["buildings_completed"] = g.Sum(r => r.Buildings), ["settlements_slept_in_now"] = settles.Count,
+                    ["exchanges"] = g.Sum(r => r.Exchanges), ["strikes_given"] = g.Sum(r => r.StrikesGiven),
+                    ["mean_condition_health_permille"] = living.Count > 0 ? Math.Round(living.Average(r => (double)s.Population.Find(r.Id).HealthPermille), 1) : 0,
+                    ["max_generation"] = g.Max(r => r.Generation),
+                };
+            }
+            return o.ToDictionary(k => k.Key.ToString(), k => (object)k.Value);
+        }
+
         private static readonly int[] Drives = { Drive.Hunger, Drive.Fatigue, Drive.Cold, Drive.Fear, Drive.Pain };
 
         /// <summary>A need reading of the body (UN1): the five drives, then the extension pressures (0 when inactive, except Warmth: the legacy cold drive always runs).</summary>
@@ -589,6 +681,30 @@ namespace God.Train.Heuristic
 
         private static void Inc(Dictionary<string, long> d, string k, long by = 1) => d[k] = (d.TryGetValue(k, out long v) ? v : 0) + by;
         private static void Inc(Dictionary<string, int> d, string k) => d[k] = (d.TryGetValue(k, out int v) ? v : 0) + 1;
+
+        /// <summary>S7 (R100) diagnosis of a thirst death of a person born in the run: age band, and for an infant who held it and when it
+        /// was last fed, for a walker when it last drank and how far the nearest water point was (observer side, truth reads).</summary>
+        private static void ThirstOfBorn(GodState s, HRunResult res, Npc n, long ageTicks, int infantMilli, Dictionary<int, long> lastFed, Dictionary<int, long> lastDrink, int tpd)
+        {
+            long year = s.Setup.Calendar.TicksForAgeMilli(1000); long milli = year > 0 ? ageTicks * 1000 / year : 0;
+            string band = milli < infantMilli ? "infant" : milli < 600 ? "0.3-0.6y" : milli < 1000 ? "0.6-1y" : milli < 2000 ? "1-2y" : n.Stage == LifeStage.Child ? "2y+child" : "adult";
+            Inc(res.Family, "thirst_born_" + band);
+            var u = s.Unification.PersonOf(n.Id);
+            if (milli < infantMilli)
+            {
+                var h = u != null && u.CarriedBy != 0 ? s.Population.Find(u.CarriedBy) : null;
+                Inc(res.Family, "thirst_infant_" + (h == null ? "no_holder" : !h.Alive ? "holder_dead" : "held"));
+                long since = lastFed.TryGetValue(n.Id, out long lf) ? (s.Tick - lf) / (tpd / 4) : -1;
+                Inc(res.Family, "thirst_infant_fed_" + (since < 0 ? "never" : since < 1 ? "lt_quarterday" : since < 4 ? "lt_day" : "over_day"));
+            }
+            else
+            {
+                long since = lastDrink.TryGetValue(n.Id, out long ld) ? (s.Tick - ld) / tpd : -1;
+                Inc(res.Family, "thirst_walker_drank_" + (since < 0 ? "never" : since < 1 ? "lt_day" : since < 3 ? "1-3d" : "over_3d"));
+                long fed = lastFed.TryGetValue(n.Id, out long lf) ? (s.Tick - lf) / tpd : -1;
+                Inc(res.Family, "thirst_walker_fed_by_other_" + (fed < 0 ? "never" : fed < 2 ? "lt_2d" : "over_2d"));
+            }
+        }
 
         /// <summary>World-balance probe (truth, runner side only): per raw ware, its nodes' terrain codes as the percept shows them and how many land nodes within each collector's radius satisfy its placement rule.</summary>
         public static void Probe(long seed, System.IO.TextWriter o)
@@ -637,7 +753,7 @@ namespace God.Train.Heuristic
             int conflict = a.TryGetValue("conflict", out var cfv) ? int.Parse(cfv) : 1, housing = a.TryGetValue("housing", out var hov) ? int.Parse(hov) : 1, found = a.TryGetValue("found", out var fov) ? int.Parse(fov) : 1, takeCost = a.TryGetValue("takecost", out var tcv) ? int.Parse(tcv) : 1;
             int perTribe = a.TryGetValue("persons", out var pv) ? int.Parse(pv) : 12;
             double woundBar = a.TryGetValue("wound-bar", out var wbv) ? double.Parse(wbv, System.Globalization.CultureInfo.InvariantCulture) : 0.15;
-            foreach (var arm in arms) foreach (var sd in seeds) jobs.Add(new HRunSpec { Seed = sd, Arm = arm, Tribes = tribes, PerTribe = perTribe, Days = days, NeedMask = mask, CarryWeight = carry, LifeScale = life, DesignsBar = bar, Conflict = conflict, Housing = housing, Found = found, TakeCost = takeCost, WoundShareBar = woundBar });
+            foreach (var arm in arms) foreach (var sd in seeds) jobs.Add(new HRunSpec { Lives = a.ContainsKey("lives") && a["lives"] != "0", SaveDay = a.TryGetValue("saveday", out var sdv) ? int.Parse(sdv) : 0, Seed = sd, Arm = arm, Tribes = tribes, PerTribe = perTribe, Days = days, NeedMask = mask, CarryWeight = carry, LifeScale = life, DesignsBar = bar, Conflict = conflict, Housing = housing, Found = found, TakeCost = takeCost, WoundShareBar = woundBar });
             var results = new HRunResult[jobs.Count];
             Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = workers }, j => results[j] = Run(jobs[j]));
             var doc = new Dictionary<string, object>
@@ -707,6 +823,10 @@ namespace God.Train.Heuristic
             d["s5_gate"] = rs.Select(r => r.S5).ToList();
             d["s5_gate_seeds_met"] = rs.Count(r => r.S5Met);
             d["s6_gate"] = rs.Select(r => r.S6).ToList();
+            // ---- S7: P7 scorecard per founder line and birth tribe, save/load continuation, lives (with --lives) ----
+            d["p7_scorecard"] = rs.Select(r => new Dictionary<string, object> { ["seed"] = r.Seed, ["max_generation"] = r.MaxGeneration, ["by_birth_tribe"] = r.ScoreTribe, ["by_founder_line"] = r.ScoreLine }).ToList();
+            if (rs.Any(r => r.SaveLoad != null)) d["save_load"] = rs.Where(r => r.SaveLoad != null).Select(r => new Dictionary<string, object> { ["seed"] = r.Seed, ["result"] = r.SaveLoad }).ToList();
+            if (rs.Any(r => r.Lives != null)) d["lives"] = rs.Where(r => r.Lives != null).Select(r => new Dictionary<string, object> { ["seed"] = r.Seed, ["people"] = r.Lives }).ToList();
             d["s6_gate_seeds_met"] = rs.Count(r => r.S6Met);
             d["s6_criteria_seeds"] = new Dictionary<string, int> { ["new_settlement_occupied_end"] = rs.Count(r => r.NewSettlementsAlive > 0), ["new_settlement_founded"] = rs.Count(r => r.NewSettlements > 0), ["s3"] = rs.Count(r => r.S3Met), ["s4"] = rs.Count(r => r.S4Met), ["s5"] = rs.Count(r => r.S5Met) };
             d["new_settlements_founded"] = rs.Sum(r => r.NewSettlements); d["new_settlements_occupied_end"] = rs.Sum(r => r.NewSettlementsAlive);
