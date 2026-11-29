@@ -12,7 +12,7 @@ namespace God.Catalogue
         public static readonly string[] EffectKinds =
         {
             null, "Forage", "DrinkWash", "Eat", "NeedRelief", "CollectRaw", "Deposit", "Install", "Occupy", "WorkInput", "RecipeWork", "Fuel", "PlaceSite",
-            "Contribute", "Labour", "HoldOut", "Strike", "Equip", "Treat", "Relieve", "Play",
+            "Contribute", "Labour", "HoldOut", "Strike", "Equip", "Treat", "Relieve", "Play", "Herd",
         };
 
         public static readonly string[] TargetKinds = { "None", "Self", "Npc", "Lot", "Node", "Facing", "Building", "Site", "Fixture", "ForagePlace", "RawNode", "WaterPoint", "Placement" };
@@ -42,6 +42,7 @@ namespace God.Catalogue
             ["Treat"] = new[] { ArgType.Channel, ArgType.Permille, ArgType.Int },
             ["Relieve"] = new[] { ArgType.Channel, ArgType.Permille, ArgType.Int },
             ["Play"] = new[] { ArgType.Permille, ArgType.Permille, ArgType.Unused },
+            ["Herd"] = new[] { ArgType.Ware, ArgType.Int, ArgType.Cat },
         };
 
         public static ArgType[] ArgTypes(string kind) => Args.TryGetValue(kind, out var a) ? a : null;

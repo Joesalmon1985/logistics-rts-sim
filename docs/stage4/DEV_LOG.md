@@ -1764,3 +1764,48 @@ From unity/poc `6937a66` (D14). Report `docs/unification/heuristic/HEURISTIC_H0_
 - Viewer sample `tools/replay-viewer/samples/trace_heuristic_900002.json` (kind:3, 12p, 10d): all alive, 7 sites placed, 6 buildings done, 18 deposits.
 - R90 records the lead defaults for the heuristic world-balance findings; the owner may override.
 - Next run: `docs/unification/NEXT_RUN_PROMPT.md` (State at hand-over).
+
+## P1 record (branch unity/p1, R90 world-balance defaults)
+
+From unity/poc `3cf627f`. Unified mode only; legacy worlds take none of the new numbers (no unification state, no catalogue). Summaries after each sub-step: `docs/unification/heuristic/p1/P1_BEFORE_AFTER.json`. Heuristic 12p (1 tribe), validation seeds 500001-500005, 30 days, mask 0x437 (`god-train heuristic --seeds 500001-500005 --days 30`). Mechanical/reference evidence, nothing learned.
+
+- **(a) Younger founders** (`b748b4d`): `UN5.YoungFounders` 1, adult founders 1000-1050 milli-years, no elders (`FounderElderPermille` 0); child share and calendar unchanged (life speed unchanged). Limit: base maximum age 3500 +- lifespan with 10-day years means even the youngest adults reach old age near day 25-35, so some founders still die of old age in 30 days (10 of 60).
+- **(b) Night cold** (`8ba30ab`): `UN1.NightColdOpenPerDay` 3600 (legacy 1600, peak ~400 < band 800; now ~900) and `UN1.ExposureLossPerDay` 400 (legacy 40). A person occupying a shelter place or bedding (`Person.Occupying`) is covered: cold falls as in a hut, no exposure damage. The hearth keeps its catalogue relief. No reward change.
+- **(c) L1 places 4** (`b270798`): the six L1 collection shelters 2 -> 4 sleeping places (catalogue.json + UaContent, regenerated). CatalogueHash `23b9f4c3...bedb70` -> `09c9bb58...1c2690`.
+- **(d) Shelter sites** (`a8716f3`): `UN1.GuaranteeShelterSites` 1. After raw nodes are placed, each raw cluster gets a free node its collector's rule accepts within the collection radius; if every candidate holds a water point, the nearest one's point is removed (salt first, ties to lowest node, no draws). `Sites.SiteStatus` = actor-free part of `Sites.Legal`.
+- **(e) Sheep herded** (`61080bf`): new effect kind `Herd` 21 (catalogue convention; Spec/Audits allow 1-21). OBJ-042's row `collect` (CollectRaw) became `herd` (Herd Sheep 1 BLD-052, 120 ticks, EmptyHand). Physics: `UnifiedGoods.Led(w)` (a ware whose object has a Herd row) fits the carry when the hands are empty, one animal at a time; weight 10 unchanged and still fills the carry (both hands on the lead); it moves with the person and is deposited by the normal Deposit row. Heuristic: `WareMeans.Led`, `FreeHands` (deposit or set down to take a lead), collect goal accepts Herd/free-hands steps. CatalogueHash -> `7e053aae52adbcfdfc0579301007a5fc88e49a07cd4877e8662aab9944c4f21b`. Found: the earlier "no sheep even at carry 10" cause was the collect goal accepting only `CollectRaw` steps (it also rejects make-room steps).
+- V1-V3: artifacts check `Catalogue.WorkbookSha` (unchanged), so they still load; `BrainInput` maps Herd rows like CollectRaw so their inputs are unchanged. Nothing marked historical, nothing retrained.
+
+| 12p x 5 seeds x 30 days | before | a | b | c | d | e |
+|---|---|---|---|---|---|---|
+| alive at end | 0.033 | 0.833 | 0.767 | 0.783 | 0.800 | 0.817 |
+| deaths | oldage 58 | oldage 10 | oldage 10, starv 3, exposure 1 | oldage 10, starv 3 | oldage 10, starv 2 | oldage 10, starv 1 |
+| shelters completed | 25 | 25 | 19 | 19 | 23 | 30 |
+| fisher's / clay / shepherd's | 0/0/2 | 0/0/2 | 0/0/2 | 0/0/2 | 2/1/3 | 2/1/9 |
+| collected Log/Stone/Hay | 55/50/36 | 55/50/36 | 50/31/33 | 45/41/39 | 42/40/40 | 47/35/37 |
+| collected Fish/Clay/Sheep | 0/0/0 | 0/0/0 | 0/0/0 | 0/0/0 | 5/5/0 | 8/10/10 |
+| sheep attempts (Herd submitted) | 0 (88 "impossible") | 0 | 0 | 0 | 0 | 11 |
+| Occupied refusals | 1,037 | 1,484 | 1,477 | 308 | 307 | 344 |
+| peak Warmth | 398 | 398 | 898 | 898 | 898 | 898 |
+| sleeps in shelter | 1,104 | 1,265 | 1,309 | 2,253 | 2,920 | 3,482 |
+
+All six raw wares are now collected and deposited (H3 shown on these seeds; deposited equals collected for every ware in e).
+
+Tests (after the fix-up commit): `check-game-compile.ps1` 0 errors; God.Runner.Tests targeted (UN0/UN1/S1World/S2World/HeuristicBrain/Neutral/P1WorldBalance/Catalogue_/DemogConception) 69/69 before the fix-up, P1/HeuristicBrain/Catalogue_ 27/27 after it; God.Sim.Tests UN0+UN1 44/45: **`World_Scale_NoAllPairs` fails its per-tick budget (0.51-0.54 ms against < 0.5 ms for 1,200 persons)**, not compared against the 3cf627f baseline (no time). The fix-up commit also bounds the shelter-site search to the radius (world generation had failed its 200 ms budget: 961 ms), uses `RawNodeById`, and updates three UN0/UN1 assertions (kind 21 is no longer reserved; wetland/coast nodes may be cleared of water for a shelter site). The full suite was not run.
+
+### Resume here (P1)
+- First: `World_Scale_NoAllPairs` per-tick budget. Measure at 3cf627f on the same machine; if P1b's cover lookup (`PersonOf` per person per tick in `PopulationSystem.Body`, now only at night or in the pain band) is the cost, cache `Occupying` on the Npc or skip the lookup by day.
+- Lead: run the full suite (`dotnet test DotNet -c Release`) and the held-out 900001-900020 heuristic run once; merge unity/p1.
+- (a) remains partial for full 30-day survival: owner/lead choice between founders as near-adult youths (e.g. 900-1000) or a longer `MaxAgeBaseMilli` in unified mode (life speed itself unchanged).
+- Tune collection share and store capacity (R90.7) and the unified motor's catalogue weights (R90.6): not done here.
+- Then P2 (scarcity and storage).
+## P5 minimal combat record (branch unity/p5, from unity/poc 33430a4)
+
+D9 physics only, D14 heuristic brain, D15.5 (no raids, no assigned strategies). Salvaged ideas, not code, from unity/un8a 41d8d14 (no merge).
+
+- **Physics (unified only, integers, no Rng).** `StrikeHandler` (EffectKind.Strike, `Interactions/EffectHandlers.UN8a.cs`): USE of a strike row on another living person within reach (stone hammer/axe attack 2 from the catalogue; a new empty-hand row `ConflictRows.EmptyHandStrike`, attack `EmptyHandStrikeAttack` 1, 12 ticks, reach 1, added to `InteractionBook.Default`). At completion the target must still be in reach (else OutOfReach). Damage = attack x `UN8.DamagePerAttack` (90,000 micro), the same added to injury, so pain = max(injury, extra) rises; health 0 = `PopulationModule.Kill(..., DeathCause.Wound)`. Pain >= `UN8.PainBreaksOff` (400) interrupts the struck body's action. Injury > 200 permille slows work rows x1 to x3; >= 800 refuses them (NotEnough); strike/eat/drink/treat/occupy exempt. `UnifiedNpc.StruckBy/StruckTick/StrikesDealt/StrikesTaken` (hashed only when non-zero). Event `Struck` (1300). Percept entity fields now used: kin (o+4, same faction, `UN8.PerceiveKin`) and aggression seen (o+7, this person struck me, fading over `UN8.StruckMemoryTicks` 2400). TAKE from sleepers/downed/dead and from stores was already physical (Take.cs).
+- **Heuristic brain** (`Brain/Heuristic/HeuristicPolicy.Combat.cs`): intentions Strike, TakeStore, TakeCarry (a sleeping outsider), Retreat (own pain >= band with a threat within 2). Score = gain (target seen carrying / store seen holding, valued by hunger and thirst) x odds (own best strike + kin allies vs perceived non-kin defenders, others' arms unseen = empty hand) + retaliation (grudge per attacker x reciprocity, fading by forgiveness; outsider hostility) - injury risk x risk aversion, scaled by 600 + 2 x aggression; gain-driven strikes pay half the opportunity cost, retaliation none. Stores it deposited into are its own; a store with no outsider near is skipped.
+- **Trace** seed 900003, 6 x 100, 25 days, kind:3, mask 0x437 (file not committed, 6.8 MB, hash 372dc15eec0e92a8): **261/600 alive** (baseline 272); deaths **old age 319, wound 18, starvation 2** (baseline all 328 old age); **221 strikes landed** (380 submitted), all inter-tribe, 12 flagged killing blows; **127 takes** (125 from persons, 2 from buildings); 61 buildings (baseline 64). Per tribe alive / strikes / takes: T0 43/46/15, T1 49/39/26, T2 42/57/40, T3 45/37/14, T4 37/2/12, T5 45/40/20. Exporter emits `strike` and `take` events and a `meta.combat` block of brain counters; viewer logs and counts them and shows "wound" in deaths by cause.
+- **Open findings.** (1) Every strike happens in days 1-6 (a 6-day trace gives the same 221); later strike candidates exist (75,666 over 25 days) but none is submitted: not explained yet. (2) 6 wound deaths have no `Struck` event flagged Killed (death cause is authoritative; check event drain order). (3) Others' arms are not in Obs v1. (4) Treat/Equip remain unregistered (Disabled), so pain relief by herbs is refused. (5) Retreat chosen 7,079 times: check it is not oscillating.
+- Tests: `P5CombatTests` (4: strike damage and pain, death by wound + TAKE from the dead not resisted, injury slows/stops work, determinism); targeted UN0, S1World, S2World, HeuristicBrain, TraceExporter, F1Neutrality, M5Neutrality + P5 35/35 passed; `check-game-compile.ps1` 0 errors. Full suite not run (lead runs it).
+- **Resume here:** explain finding (1) (log per-day Strike goal decisions and refusals: `Refused["Use:..."]`), then (2); then tune `DamagePerAttack`/aggression scale against the owner's target and decide whether held arms become visible in the percept.

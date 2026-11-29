@@ -120,6 +120,33 @@ namespace God.Sim.Unified
             return -1;
         }
 
+        /// <summary>P5: rows an injured body still performs at full speed (strike, eat, drink, treat, occupy: the body's own care).</summary>
+        private static bool Exempt(InteractionDef row)
+        {
+            if (row.Effects.Count == 0) return true;
+            switch (row.Effects[0].Kind)
+            {
+                case EffectKind.Strike: case EffectKind.Eat: case EffectKind.DrinkWash: case EffectKind.Treat: case EffectKind.Occupy: case EffectKind.Relieve: return true;
+                default: return false;
+            }
+        }
+
+        /// <summary>P5 (D9 physics): injury at or above <c>UN8.InjuryStopsWork</c> refuses work rows.</summary>
+        public static bool TooInjured(GodState s, Npc npc, InteractionDef row) =>
+            Unified.ConflictOn(s) && npc.Injury / 1000 >= s.Tuning.Unification.UN8.InjuryStopsWork && !Exempt(row);
+
+        /// <summary>P5: work takes proportionally longer between <c>InjurySlowsWork</c> and <c>InjuryStopsWork</c> (x1 to x3).</summary>
+        public static int InjuredDuration(GodState s, Npc npc, InteractionDef row, int ticks)
+        {
+            if (!Unified.ConflictOn(s) || npc.Injury == 0 || Exempt(row)) return ticks;
+            var tu = s.Tuning.Unification.UN8;
+            int inj = npc.Injury / 1000;
+            if (inj <= tu.InjurySlowsWork) return ticks;
+            int span = System.Math.Max(1, tu.InjuryStopsWork - tu.InjurySlowsWork);
+            long t = (long)ticks * (1000 + 2000L * System.Math.Min(span, inj - tu.InjurySlowsWork) / span) / 1000;
+            return (int)System.Math.Min(int.MaxValue, t);
+        }
+
         /// <summary>The row's duration for this source: ticks x the tool's permille for the first effect, at least 1.</summary>
         public static int Duration(InteractionBook book, InteractionDef row, Ware sourceWare, int sourceLot)
         {
@@ -158,6 +185,7 @@ namespace God.Sim.Unified
             if (row < 0) return MotorStatus.NoInteraction;
             var def = book.Row(row);
             if (s.Territory.Grid.Distance(npc.Node, r.Node) > def.Reach) return MotorStatus.OutOfReach;
+            if (TooInjured(s, npc, def)) return MotorStatus.NotEnough; // P5: a badly injured body cannot work (it can still strike, eat and drink)
             var table = s.Unification.Effects;
             for (int e = 0; e < def.Effects.Count; e++)
             {
@@ -168,6 +196,7 @@ namespace God.Sim.Unified
             if (!apply) return MotorStatus.Accepted;
             int ticks = Duration(book, def, ware, c.SourceLot);
             ticks = Workstations.Duration(s, def, in c, ticks); // UN3b hunk (flagged): a RecipeWork row with Ticks 0 runs its recipe's LabourTicks (R88)
+            ticks = InjuredDuration(s, npc, def, ticks);
             Motor.Start(s, u, Prim.Use, ticks, c.Target, origin, true, c.SourceLot, c.Slot);
             u.ActionDesign = c.Design; u.ActionCat = r.Cat; u.ActionRow = row;
             var first = CallOf(npc.Id, in c, origin, def, 0, 0);
@@ -210,7 +239,7 @@ namespace God.Sim.Unified
     /// </summary>
     public sealed class InteractionBook
     {
-        public static readonly InteractionBook Default = new InteractionBook(Catalogue.Objects, Catalogue.Buildings);
+        public static readonly InteractionBook Default = new InteractionBook(Catalogue.Objects, Catalogue.Buildings, ConflictRows.EmptyHandStrike); // P5: the empty hand strikes (manifest fix E)
 
         private readonly ReadOnlyArray<ObjectDef> _objects;   // by CatId
         private readonly ReadOnlyArray<ObjectDef> _byWare;    // by ware (first CatId of a ware wins)

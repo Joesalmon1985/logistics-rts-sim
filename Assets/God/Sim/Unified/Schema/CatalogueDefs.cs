@@ -27,6 +27,8 @@ namespace God.Sim.Unified
         None = 0, Forage = 1, DrinkWash = 2, Eat = 3, NeedRelief = 4, CollectRaw = 5, Deposit = 6, Install = 7, Occupy = 8,
         WorkInput = 9, RecipeWork = 10, Fuel = 11, PlaceSite = 12, Contribute = 13, Labour = 14, HoldOut = 15, Strike = 16,
         Equip = 17, Treat = 18, Relieve = 19, Play = 20,
+        /// <summary>P1 / R90.1: a live raw animal follows the person on a lead (A ware, B units, C collection building).</summary>
+        Herd = 21,
     }
 
     /// <summary>UN0 (contracts 23.7): what the actor must hold to use an interaction row.</summary>

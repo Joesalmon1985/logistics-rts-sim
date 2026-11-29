@@ -220,7 +220,7 @@ namespace God.Sim.Unified
             {
                 case EffectKind.Forage: case EffectKind.Eat: return 0;
                 case EffectKind.DrinkWash: case EffectKind.NeedRelief: case EffectKind.Relieve: return 1;
-                case EffectKind.CollectRaw: case EffectKind.Deposit: return 2;
+                case EffectKind.CollectRaw: case EffectKind.Herd: case EffectKind.Deposit: return 2;
                 case EffectKind.PlaceSite: case EffectKind.Contribute: case EffectKind.Labour: case EffectKind.Install: return 3;
                 case EffectKind.WorkInput: case EffectKind.RecipeWork: case EffectKind.Fuel: return 4;
                 case EffectKind.Strike: case EffectKind.Equip: return 5;

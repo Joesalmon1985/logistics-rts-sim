@@ -56,10 +56,10 @@ namespace God.Sim.Unified
     }
 
     /// <summary>The intention kinds a person can hold (chosen by utility; never a role).</summary>
-    public enum HGoal : byte { None = 0, Relieve = 1, StockFood = 2, Build = 3, Collect = 4, Explore = 5, Rest = 6 }
+    public enum HGoal : byte { None = 0, Relieve = 1, StockFood = 2, Build = 3, Collect = 4, Explore = 5, Rest = 6, Strike = 7, TakeStore = 8, TakeCarry = 9, Retreat = 10 }
 
     /// <summary>The step kinds the backward planner ends in (each executed through the 12 primitive controls only).</summary>
-    public enum HStep : byte { None = 0, UseEntity = 1, UseSelf = 2, Place = 3, Sleep = 4, Explore = 5, Wait = 6, Drop = 7 }
+    public enum HStep : byte { None = 0, UseEntity = 1, UseSelf = 2, Place = 3, Sleep = 4, Explore = 5, Wait = 6, Drop = 7, Take = 8, Retreat = 9 }
 
     /// <summary>One concrete next step: what to do, on which remembered entity or node, with which hand and row.</summary>
     public struct HPlanStep
@@ -123,7 +123,12 @@ namespace God.Sim.Unified
         public readonly HashSet<int> BadPlacement = new HashSet<int>();
         /// <summary>The raw wares this person ever collected (novelty for curiosity) and counts by intention (activity variation).</summary>
         public readonly int[] CollectedOf = new int[64];
-        public readonly int[] GoalDecisions = new int[8];
+        public readonly int[] GoalDecisions = new int[12];
+        /// <summary>P5: grudges (person id -> weight 0..1000) from blows this body felt, fading with forgiveness; hostility to outsiders (non-kin) in general.</summary>
+        public readonly Dictionary<int, int> Grudge = new Dictionary<int, int>();
+        public int OutsiderHostility;
+        /// <summary>P5: buildings this person deposited into (its own stores, as it knows them).</summary>
+        public readonly HashSet<int> MyStores = new HashSet<int>();
         public int Refusals;
         /// <summary>Per design: decisions spent searching for a site without finding one, and until when it gave the design up (not worthwhile now).</summary>
         public readonly Dictionary<int, int> SiteSearch = new Dictionary<int, int>();

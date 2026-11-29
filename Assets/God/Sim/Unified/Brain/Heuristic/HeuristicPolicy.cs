@@ -19,7 +19,7 @@ namespace God.Sim.Unified
     /// building -> design or recipe -> materials and facility -> interaction row) to a next step, and turn that step into one
     /// primitive control. Reference / mechanical evidence: never "learned" or "emergent".</para>
     /// </summary>
-    public sealed class HeuristicPolicy : BrainPolicy
+    public sealed partial class HeuristicPolicy : BrainPolicy
     {
         public const string KindLabel = "HEURISTIC";
         public override int Kind => BrainKind.Heuristic;
@@ -129,18 +129,19 @@ namespace God.Sim.Unified
                             if (st == MotorStatus.Invalid) m.Memory.RemoveAt(i); else m.Memory[i] = e;
                         }
                     }
-                    if (st == MotorStatus.NoRoom && m.LastEffect == EffectKind.CollectRaw) Finding("CollectRaw refused NoRoom (the unit does not fit the carry)");
+                    if (st == MotorStatus.NoRoom && (m.LastEffect == EffectKind.CollectRaw || m.LastEffect == EffectKind.Herd)) Finding("CollectRaw refused NoRoom (the unit does not fit the carry)");
                 }
                 else if (m.LastControl >= Prim.StepForward && m.LastControl <= Prim.StepRight && st == MotorStatus.Blocked && m.LastStepNode >= 0)
                 {
                     m.Passable[m.LastStepNode] = 2; m.Path.Clear();
                 }
             }
-            else if (m.LastControl == Prim.Use && m.LastEffect == EffectKind.CollectRaw)
+            else if (m.LastControl == Prim.Use && (m.LastEffect == EffectKind.CollectRaw || m.LastEffect == EffectKind.Herd))
             {
                 int i = m.FindMem(m.LastTargetKind, m.LastTargetId);
                 if (i >= 0) { var w = (int)CatalogueMeans.WareOfClass(m.Memory[i].Class); if (w >= 0 && w < m.CollectedOf.Length) m.CollectedOf[w]++; }
             }
+            JudgeCombat(st);
             m.LastControl = Prim.None;
         }
 
@@ -298,6 +299,8 @@ namespace God.Sim.Unified
             if (!KnowsMeans(NeedChannel.Hunger)) ex += 350;
             _cands.Add(new Cand { Goal = HGoal.Explore, Score = ex - (ex >= 350 ? 0 : opportunity) });
             _cands.Add(new Cand { Goal = HGoal.Rest, Score = 20 });
+            // ---- P5: strike, take from others, retreat (generic utility over the percept; D15.5) ----
+            AddCombat(opportunity);
             // ---- persistence: the current intention keeps a patience bonus ----
             for (int i = 0; i < _cands.Count; i++)
             {
@@ -341,7 +344,7 @@ namespace God.Sim.Unified
             foreach (var o in d.Occupy) if (_obs[ONeeds + (int)o.Channel] > 0 || m.Rate[(int)o.Channel] > 0) v += o.Amount;
             if (d.Collects != Ware.None)
             {
-                bool carriable = CatalogueMeans.Weight(d.Collects) <= _cap;
+                bool carriable = CatalogueMeans.Weight(d.Collects) <= _cap || Means.LedWares.Contains(d.Collects); // P1: a led animal walks
                 if (!carriable) Finding("Build " + CatId.Code(d.Design) + ": its collected ware " + d.Collects + " weighs " + CatalogueMeans.Weight(d.Collects) + ", more than a person carries (" + _cap + "): collection impossible, shelter value only");
                 else v += 120 + m.P.PreferenceOf(d.Collects, Means.RawWares) / 4 + MaterialValue(d.Collects);
                 // a raw node of its ware must be known to place it next to
@@ -448,10 +451,14 @@ namespace God.Sim.Unified
                 {
                     var w = (Ware)arg;
                     if (Carried(w) > 0) return PlanDeposit(w, out step);
-                    return PlanWare(w, 0, out step) && step.Effect == EffectKind.CollectRaw;
+                    if (!PlanWare(w, 0, out step)) return false;
+                    if (step.Effect == EffectKind.CollectRaw || step.Effect == EffectKind.Herd) return true;
+                    // P1 / R90.1: a led animal first needs empty hands (set down, or deposit a carried raw ware)
+                    return Means.LedWares.Contains(w) && (step.Kind == HStep.Drop || step.Effect == EffectKind.Deposit);
                 }
                 case HGoal.Explore: step = new HPlanStep { Kind = HStep.Explore, Node = -1, Why = "explore" }; return true;
                 case HGoal.Rest: step = new HPlanStep { Kind = HStep.Wait, Why = "rest" }; return true;
+                case HGoal.Strike: case HGoal.TakeStore: case HGoal.TakeCarry: case HGoal.Retreat: return PlanCombat(goal, arg, out step);
             }
             return false;
         }
@@ -567,8 +574,17 @@ namespace God.Sim.Unified
                 if (++_expansions > MaxExpansions) break;
                 if (pr.Effect == EffectKind.RecipeWork) { Finding("Recipe for " + w + " at " + CatId.Code(pr.Cat) + ": not planned in H0-H3 (H4)"); continue; }
                 int unitWeight = CatalogueMeans.Weight(w) * pr.Units;
-                if (unitWeight > _cap) { Finding(pr.Effect + " " + w + ": one unit weighs " + unitWeight + ", a person carries " + _cap + " (impossible by carrying)"); continue; }
-                if (Room(w) < pr.Units)
+                if (pr.Led)
+                {
+                    // P1 / R90.1: a led animal needs empty hands, not strength: free them first (deposit a raw ware, else set it down)
+                    if (_used > 0)
+                    {
+                        if (depth < MaxDepth && FreeHands(out var fh) && fh.Cost < bestCost) { step = fh; bestCost = fh.Cost; found = true; }
+                        continue;
+                    }
+                }
+                else if (unitWeight > _cap) { Finding(pr.Effect + " " + w + ": one unit weighs " + unitWeight + ", a person carries " + _cap + " (impossible by carrying)"); continue; }
+                else if (Room(w) < pr.Units)
                 {
                     // make room: a carried raw ware goes to a store first (or is set down)
                     if (depth < MaxDepth && MakeRoom(w, out var mk) && mk.Cost < bestCost) { step = mk; bestCost = mk.Cost; found = true; }
@@ -608,6 +624,21 @@ namespace God.Sim.Unified
                 }
             }
             return found;
+        }
+
+        /// <summary>P1 / R90.1: empties the hands for a lead: a carried raw ware goes to a store (or is set down), anything else is set down.</summary>
+        private bool FreeHands(out HPlanStep step)
+        {
+            step = default;
+            for (int k = 0; k < ObsSchema.CarrySlots; k++)
+            {
+                var w = _carryWare[k];
+                if (w == Ware.None || _carryCount[k] <= 0) continue;
+                if (Means.RawWares.Contains(w) && PlanDeposit(w, out step)) return true;
+                step = new HPlanStep { Kind = HStep.Drop, Source = w, Cost = 2, Why = "set down " + w + " to lead an animal" };
+                return true;
+            }
+            return false;
         }
 
         private bool MakeRoom(Ware wanted, out HPlanStep step)
@@ -780,6 +811,8 @@ namespace God.Sim.Unified
                 }
                 case HStep.UseEntity: return ExecUse(in s, in mask, ref rng);
                 case HStep.Place: return ExecPlace(in s, in mask, ref rng);
+                case HStep.Take: return ExecTake(in s, in mask, ref rng);
+                case HStep.Retreat: return Navigate(s.Node, 0, 0, in mask, ref rng);
                 default: return ExecExplore(s.Node, in mask, ref rng);
             }
         }
@@ -795,6 +828,7 @@ namespace God.Sim.Unified
             {
                 var c = BrainChoice.Of(Prim.Use);
                 c.Target = slot; c.Source = s.Source == Ware.None ? Motor.SourceEmpty : CarrySlotOf(s.Source); c.Slot = s.Row != null ? s.Row.Slot : 0; c.Design = Motor.DesignNone;
+                if (s.Effect == EffectKind.Strike) StrikesTried++;
                 return Remember(c, s.TargetKind, s.TargetId, s.Effect);
             }
             if (dist <= reach)

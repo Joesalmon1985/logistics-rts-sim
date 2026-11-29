@@ -56,7 +56,7 @@ namespace God.Catalogue
             d["OBJ-024"] = O("Log", 3, 0, "raw", Collect("OBJ-024", "Log", 60, "BLD-005"),
                 I("collect-tool", "RawNode", "OBJ-024", 1, "Tool", "OBJ-069", 1, 60, E("CollectRaw", "Log", 1, "BLD-005")));
             d["OBJ-041"] = O("Clay", 3, 0, "raw", Collect("OBJ-041", "Clay", 60, "BLD-051"));
-            d["OBJ-042"] = O("Sheep", 10, 0, "raw", Collect("OBJ-042", "Sheep", 120, "BLD-052"));
+            d["OBJ-042"] = O("Sheep", 10, 0, "raw", I("herd", "RawNode", "OBJ-042", 1, "EmptyHand", null, 1, 120, E("Herd", "Sheep", 1, "BLD-052"))); // P1 / R90.1: herded, not carried
             d["OBJ-043"] = O("Hay", 1, 0, "raw", Collect("OBJ-043", "Hay", 60, "BLD-053"));
             // water: a fresh-water point (natural or well); drink and wash are separate slots (E, G3)
             d["OBJ-039"] = O("Water", 1, 0, "water",
@@ -135,8 +135,8 @@ namespace God.Catalogue
         {
             var b = new BuildingDefData { Placement = rule, PlacementArg = ruleArg };
             b.Capabilities.AddRange(new[] { "Storage", "Sleep", "Fixtures", "Collect", "Shelter" });
-            // D9.4 b: L1 labour only 600 ticks, storage 10, 2 sleeping spots; L2 10 wood + 300 ticks, 30, 4; L3 20 wood + 10 stone + 600 ticks, 60, 6
-            b.Levels.Add(L(1, 600, 10, 2, 0, ware, 2));
+            // D9.4 b: L1 labour only 600 ticks, storage 10, 4 sleeping spots (P1 / R90.5; was 2); L2 10 wood + 300 ticks, 30, 4; L3 20 wood + 10 stone + 600 ticks, 60, 6
+            b.Levels.Add(L(1, 600, 10, 4, 0, ware, 2));
             b.Levels.Add(L(2, 300, 30, 4, 2, ware, 2, Q("Log", 10)));
             b.Levels.Add(L(3, 600, 60, 6, 4, ware, 2, Q("Log", 20), Q("Stone", 10)));
             b.Interactions.Add(I("deposit", "Building", cat, 1, "Any", null, 1, 10, E("Deposit", 0, 0)));

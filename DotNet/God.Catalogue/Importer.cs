@@ -163,6 +163,7 @@ namespace God.Catalogue
             N(c, "Eat", "A channel (Hunger); the amount is ObjectDef.Nutrition of the eaten lot (permille of the Hunger range)");
             N(c, "NeedRelief", "A channel, B relief permille; in a row with Occupy it applies every Ticks of occupancy, otherwise once at completion");
             N(c, "CollectRaw", "A ware, B units, C the CatId of the collection building that must stand within its radius of the node; a Tool source only shortens Ticks by ToolMultiplier");
+            N(c, "Herd", "P1 / R90.1: A live ware, B units, C the collection building as CollectRaw; the animal follows the person on a lead (held, not carried: its weight does not count against the carry strength); hands must be empty");
             N(c, "Deposit", "A ware (0 any), B capacity override of the target container (0 = the building's storage bin)");
             N(c, "Install", "A 0 install into the Fixtures bin, 1 uninstall");
             N(c, "Occupy", "A sleeping or seating places offered (0 = the building's SleepSpots)");

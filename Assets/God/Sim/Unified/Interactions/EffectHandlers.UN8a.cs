@@ -1,0 +1,103 @@
+using System;
+using God.Sim.Learning;
+using God.Sim.Policy;
+using God.Sim.Population;
+
+namespace God.Sim.Unified
+{
+    /// <summary>
+    /// P5 minimal combat (UN8a subset; D9 physics only, D15.5): the <see cref="EffectKind.Strike"/> handler. <c>USE</c> of a held lot
+    /// whose row strikes (stone hammer, axe: attack 2), or of the empty hand (<see cref="Catalogue.EmptyHandStrikeAttack"/>), on another
+    /// living person within the row's reach. Validated when the swing starts; at completion the target must still be in reach (it may
+    /// have stepped away: <see cref="MotorStatus.OutOfReach"/>). The blow removes attack x <c>UN8.DamagePerAttack</c> micro health and
+    /// adds as much injury (pain = max(injury, extra), the legacy body); health 0 is death with cause <see cref="DeathCause.Wound"/>.
+    /// The struck body remembers who struck it and when; pain above <c>UN8.PainBreaksOff</c> breaks off its action (the body). Equip
+    /// and Treat stay unregistered (Disabled). Deterministic integers; no Rng.
+    /// </summary>
+    public static partial class EffectRegistry
+    {
+        static partial void RegisterUN8a(EffectRegistrar r)
+        {
+            r.Register(EffectKind.Strike, new StrikeHandler());
+        }
+    }
+
+    /// <summary>The empty-hand strike row (the catalogue carries only held-object strike rows): Npc, any id, slot 3, reach 1, 12 ticks.</summary>
+    public static class ConflictRows
+    {
+        public static readonly InteractionDef EmptyHandStrike = new InteractionDef(TargetKind.Npc, 0, 3, SourceReq.EmptyHand, 0, 1, 12,
+            new EffectDef(EffectKind.Strike, (short)0, (short)0, (short)0));
+    }
+
+    public sealed class StrikeHandler : IEffectHandler
+    {
+        /// <summary>The attack of the blow: the effect's A, else the held lot's <c>StrikeAttack</c>, else the empty hand's.</summary>
+        public static int AttackOf(GodState s, Npc npc, in EffectCall c)
+        {
+            if (c.Effect.A > 0) return c.Effect.A;
+            if (c.SourceLot == 0) return Catalogue.EmptyHandStrikeAttack;
+            int slot = Motor.CarrySlotOf(npc, c.SourceLot);
+            if (slot < 0) return 0;
+            return s.Unification.Book.OfWare(npc.Carry[slot].Ware)?.StrikeAttack ?? 0;
+        }
+
+        public MotorStatus Validate(GodState s, in EffectCall c)
+        {
+            var npc = s.Population.Find(c.Actor);
+            if (npc == null || !npc.Alive) return MotorStatus.Dead;
+            if (c.Target.Kind != TargetKind.Npc || c.Target.Id == c.Actor) return MotorStatus.Invalid;
+            var t = s.Population.Find(c.Target.Id);
+            if (t == null || !Bodies.IsPerson(t)) return MotorStatus.Invalid;
+            if (!t.Alive) return MotorStatus.Dead;
+            if (AttackOf(s, npc, in c) <= 0) return MotorStatus.NoInteraction;
+            return MotorStatus.Accepted;
+        }
+
+        public MotorStatus Apply(GodState s, EventBuffer ev, in EffectCall c)
+        {
+            var st = Validate(s, in c);
+            if (st != MotorStatus.Accepted) return st;
+            var npc = s.Population.Find(c.Actor);
+            var t = s.Population.Find(c.Target.Id);
+            int reach = c.Row != null ? c.Row.Reach : 1;
+            if (s.Territory.Grid.Distance(npc.Node, t.Node) > reach) return MotorStatus.OutOfReach;
+            int attack = AttackOf(s, npc, in c);
+            Hit(s, ev, npc, t, attack, WareOf(npc, c.SourceLot), c.Origin);
+            return MotorStatus.Accepted;
+        }
+
+        private static short WareOf(Npc npc, int lot)
+        {
+            int slot = Motor.CarrySlotOf(npc, lot);
+            return slot < 0 ? (short)0 : (short)npc.Carry[slot].Ware;
+        }
+
+        /// <summary>The physical blow (also the test seam): damage, injury, memory, break-off, death by wound.</summary>
+        public static void Hit(GodState s, EventBuffer ev, Npc actor, Npc t, int attack, short ware, ControlOrigin origin)
+        {
+            var tu = s.Tuning.Unification.UN8;
+            int dmg = (int)Math.Min(1000000L, (long)attack * tu.DamagePerAttack);
+            bool handled = false;
+            Divinity.DivinityHooks.Damage(s, ev, t, ref dmg, DamageCause.Violence, actor.Id, 0, ref handled);
+            var ua = s.Unification.PersonOf(actor.Id);
+            var ut = s.Unification.PersonOf(t.Id);
+            if (ua != null) ua.StrikesDealt++;
+            if (ut != null) { ut.StruckBy = actor.Id; ut.StruckTick = s.Tick; ut.StrikesTaken++; }
+            if (!handled && dmg > 0 && Bodies.IsPerson(t))
+            {
+                t.Injury = Math.Min(1000000, t.Injury + dmg);
+                t.Health = Math.Max(0, t.Health - dmg);
+                t.Drives[Drive.Pain] = Math.Max(t.Injury, t.PainExtra);
+            }
+            bool killed = t.Health <= 0 && t.Alive;
+            ev?.Add(new Struck { Actor = actor.Id, Target = t.Id, Ware = ware, Attack = (short)attack, Damage = handled ? 0 : dmg, HealthAfter = t.Health, Killed = killed, Origin = origin });
+            if (killed)
+            {
+                Motor.Interrupt(s, ev, t.Id, InterruptReason.Death);
+                PopulationModule.Kill(s, ev, t, DeathCause.Wound);
+            }
+            else if (t.DriveOf(Drive.Pain) >= tu.PainBreaksOff) Motor.Interrupt(s, ev, t.Id, InterruptReason.Strike);
+            s.Unification.Index.MarkDirty();
+        }
+    }
+}
