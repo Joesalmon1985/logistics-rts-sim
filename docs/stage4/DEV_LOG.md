@@ -1975,3 +1975,22 @@ Report: `docs/unification/heuristic/s5/S5_REPORT.md`. Numbers: `S5_NUMBERS.json`
 - Open: Equip and Treat unregistered (herbs cannot treat pain; "equipped" = held); thefts from sleepers/stores very common (P5 take intentions unchanged) and the second source of retaliation; no raids or group plans; concealment (H10).
 - Owner: S5-1..S5-7 in the report (dwelling row and cost, housing weights, visible occupancy and blows, SURRENDER hold-out, dispute-first rule and weights, gate refinement).
 - Debugging: `god-train heuristic` daily `conception_blockers`; summary keys `conflict`, `strikes_by_10day_window`, `s5_gate`, `population_kept_seeds`.
+
+## S6 record (unity/poc, R91 sequential; from 83a5d81)
+
+Report: `docs/unification/heuristic/s6/S6_REPORT.md`. Numbers: `S6_NUMBERS.json` (S5 brain re-measured with `--found 0`, founding only, final; 6 x 100 x 40 d and 6 x 200 x 25 d scale on 900003). Suite output: `FULL_TEST_OUTPUT.txt`. Unified only; legacy untouched; no catalogue change (CatalogueHash `57fd70b4...`). Mechanical/reference evidence.
+
+- **Heuristic** (93d0f05): crowding belief from the person's own percept (others within 2 at water, food, a roof at night; a full roof); a crowded person picks a remembered or told water point beyond every building it knows, with a labour-only sleeping collection shelter's source near, walks there and builds (House frame anchored there), then lives there (roof at home 6 nearer). Goal `Found` (23); minds hash the S6 state.
+- **Heuristic** (a7d9945): takes from sleepers and stores subtract trust, familiarity and blow-back risk (halved for one who took or struck first).
+- **Runner** (f2c6349, 4fd9d49): new-settlement observer (cluster on day >= 10, 2+ buildings, 3+ asleep, a mover from another settlement; survival 3+ asleep on the last night, not merged into a home), housing ratio (places per person, roofed share), S6 gate, `--found`, `--takecost`. S6Tests (2). **Trace/viewer** (c724bf3, helper): `settlement_founded`, `meta.settlements`, `meta.tribe_settlements`, rings, chart, "S6: " label.
+- **S6 gate** (held-out 900001-900020, 6 x 12, 120 d): surviving founded settlement 20/20; S3 20/20, S4 20/20, S5 18/20 (2 seeds without a kin defence: conflict is rarer); per-seed conjunction 18/20.
+- **R98 met:** d120 >= 85% of d60 on 16/20 (mean 244 -> 240; S5 224 -> 207); births 8,624 (7,900); thirst deaths 592 (673), 566 of them children born in the run; strikes 5,635 -> 2,290, wound deaths 396 -> 177, theft retaliation 1,316 -> 0.
+- **Honest caveat:** the S5 brain already founds under this metric (202 founded, 18/20 seeds); founding only (no take cost) gave 224/47 but R98 11/20: the population gain came with the take cost.
+- Scale (900003, 1 thread, loaded machine): 6 x 100 x 40 d 1,297 alive, 874 births, 4 founded / 1 surviving, 84 ticks/s; 6 x 200 x 25 d 1,792 alive, 828 births, 1 founded / 0 surviving, 44 ticks/s. Homes grow into each other at that density; places per person 1.0-1.5.
+- Traces (local, `s6_*` excluded): 500004 6 x 12 x 120 d `16a12097ebd516f7`; 900003 6 x 100 x 40 d `906d7eaea35dc43b`.
+
+### Resume here (S6)
+- S6 met. Open: P6 territory (not built); group moves (single persons move, company follows by existing rules); 82% of chosen places given up within 4 days (needs pull walkers back; no site belief); at 600+ persons the day-10 home rule and merges make foundings rare in 40 d.
+- Thirst deaths are children's (infant feeding/care), not crowded water. Equip/Treat, concealment (H10), raids, P2 scarcity still not built.
+- Owner: S6-1..S6-6 in the report (observer definition, crowding and founding weights, take cost, gate reading, kin-defence criterion where conflict is rare).
+- Debugging: summary keys `s6_gate`, `s6_criteria_seeds`, `settlements` (per seed list), `mean_places_per_person_by_day`, `mean_roofed_share_by_day`, `family.found_*`, `conflict.takes_declined_by_cost`; `--found 0`, `--takecost 0`.
