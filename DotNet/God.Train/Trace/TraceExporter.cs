@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Text;
 using God.Sim;
 using God.Sim.Population;
+using God.Sim.Population.Households;
 using God.Sim.Unified;
 using God.Train.Env;
 using God.Train.Honesty;
@@ -91,6 +92,7 @@ namespace God.Train.Trace
             var craftedLots = new HashSet<int>();
             void EvTail(string tail) { ev.Length -= 1; ev.Append(",\"").Append(Esc(tail)).Append("\"]"); }
             // structures: sites placed and buildings completed (positions static, progress per frame)
+            var late = new List<string>(); // late persons (born during the run): [id,tribe,bornTick,mother,generation]
             var structs = new SortedDictionary<int, StructRec>();
             var buildings = new SortedDictionary<int, StructRec>();
             w.EventSink = list =>
@@ -124,6 +126,10 @@ namespace God.Train.Trace
                         case WaterUsed wu: if (wu.Slot == 0) Ev("drink", wu.Actor, wu.Point, wu.Fresh ? 1 : 0); break;
                         case ForageCollected fc: Ev("forage", fc.Actor, (int)fc.Ware, fc.Place); break;
                         // P5: a landed blow [tick,"strike",actor,target,damage permille,killed]; a TAKE from a building or a person [tick,"take",actor,kind,target,ware]
+                        // S3: a birth [tick,"born",child,mother,tribe,node]; the child joins w.People and appears in frames from the next sample
+                        case NpcBorn nb:
+                            Ev("born", nb.Npc, nb.Mother, (int)nb.Faction, nb.Node);
+                            late.Add("[" + nb.Npc + "," + (int)nb.Faction + "," + e.Tick + "," + nb.Mother + "," + nb.Generation + "]"); break;
                         case Struck st: Ev("strike", st.Actor, st.Target, st.Damage / 1000, st.Killed ? 1 : 0); break;
                         case ControlApplied ca:
                             if (ca.Control == Prim.Take && (ca.TargetKind == God.Sim.Unified.TargetKind.Building || ca.TargetKind == God.Sim.Unified.TargetKind.Npc))
@@ -134,8 +140,8 @@ namespace God.Train.Trace
             };
 
             var ids = w.People;
-            var wasAlive = new bool[ids.Count];
-            for (int i = 0; i < wasAlive.Length; i++) wasAlive[i] = true;
+            var wasAlive = new List<bool>();
+            for (int i = 0; i < ids.Count; i++) wasAlive.Add(true);
             var body = new BodyReading();
             var fr = new StringBuilder(); int frCount = 0;
 
@@ -191,6 +197,7 @@ namespace God.Train.Trace
             {
                 w.Step();
                 curTick = w.Tick;
+                while (wasAlive.Count < ids.Count) wasAlive.Add(true); // people born this step were appended to w.People
                 for (int i = 0; i < ids.Count; i++)
                     if (wasAlive[i] && !w.Alive(ids[i])) { wasAlive[i] = false; Ev("death", ids[i], 0, 0, 0); DeathCause(ev, w.CauseOf(ids[i])); }
                 if ((t + 1) % every == 0 || t == ticks - 1) Frame();
@@ -247,6 +254,7 @@ namespace God.Train.Trace
             first2 = true;
             foreach (var x in buildings.Values) { if (!first2) sb.Append(','); first2 = false; sb.Append("[").Append(x.Id).Append(',').Append(x.Design).Append(',').Append(x.Level).Append(',').Append(F(x.X)).Append(',').Append(F(x.Z)).Append(',').Append(x.Placed).Append(',').Append(x.Done).Append(',').Append(x.Site).Append(',').Append(x.Founder).Append(']'); }
             sb.Append("]}");
+            sb.Append(",\"late\":[").Append(string.Join(",", late)).Append(']');
             sb.Append(",\"frames\":[").Append(fr).Append("],\"events\":[").Append(ev).Append("]}");
             return sb.ToString();
         }

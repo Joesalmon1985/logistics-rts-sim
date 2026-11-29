@@ -53,6 +53,12 @@ namespace God.Train.Heuristic
         public Dictionary<string, long> UsedHow = new Dictionary<string, long>();
         public Dictionary<string, int> Workshops = new Dictionary<string, int>(), Upgrades = new Dictionary<string, int>();
         public Dictionary<string, long> Stack = new Dictionary<string, long>();
+        /// <summary>S3 demography: births, conceptions, deaths of infants (helpless) and of children born in the run, children born in the run who reached adulthood, alive by day (every 10 days), adults born in the run alive at the end, the gate.</summary>
+        public int Births, Conceptions, InfantDeaths, ChildDeaths, ReachedAdult, BornAdultsEnd, BornAliveEnd, FoundersAliveEnd, MaxGeneration;
+        public SortedDictionary<int, int> AliveByDay = new SortedDictionary<int, int>();
+        public Dictionary<string, int> DeathsBorn = new Dictionary<string, int>();
+        public Dictionary<string, long> Family = new Dictionary<string, long>();
+        public bool S3Met;
     }
 
     /// <summary>
@@ -112,6 +118,7 @@ namespace God.Train.Heuristic
                 if (spec.Designs && n.Stage == LifeStage.Adult)
                     foreach (var d in Catalogue.Buildings)
                         if (d.Levels.Count > 0 && (d.Levels[0].CollectWare != Ware.None || spec.AllDesigns && HasPlaceRow(d))) Knowledge.Learn(s.Unification.PersonOf(id).Brain, KnowledgeKind.Design, CatId.Row(d.CatId));
+                if (spec.Designs && n.Stage == LifeStage.Adult) UnifiedLife.KnowAllRecipes(s.Unification.PersonOf(id).Brain); // S3: recipes are knowledge (children learn them by watching)
             }
             var per = ids.ToDictionary(i => i, i => new PersonStats());
             var last = new Dictionary<int, (int thirst, int nutrition)>();
@@ -125,9 +132,12 @@ namespace God.Train.Heuristic
             long decisions0 = rt.Decisions;
             var idset = new HashSet<int>(ids);
             long dayCollected = 0, dayDeposited = 0, dayPlaced = 0, dayCompleted = 0; var dayRefused = new SortedDictionary<string, long>(StringComparer.Ordinal);
-            var goalPrev = new long[13];
+            var goalPrev = new long[15];
             var madeSet = new HashSet<Ware>(new CatalogueMeans().Made);
             long dayMade = 0, dayUsed = 0; var craftedLots = new HashSet<int>();
+            var born = new HashSet<int>(); var newborn = new List<int>(); var bornTick = new Dictionary<int, long>(); var gen = new Dictionary<int, int>();
+            int infantMilli = s.Tuning.Unification.UN5.InfantMilli;
+            var foods = new HashSet<Ware>(new CatalogueMeans().Foods); bool madeOrFood(Ware w) => foods.Contains(w);
             for (long t = 0; t < end; t++)
             {
                 sim.Step(1);
@@ -136,6 +146,11 @@ namespace God.Train.Heuristic
                 {
                     switch (e)
                     {
+                        // ---- S3: demography ----
+                        case God.Sim.Population.Households.NpcBorn nb when idset.Contains(nb.Mother): newborn.Add(nb.Npc); res.Births++; bornTick[nb.Npc] = s.Tick; gen[nb.Npc] = nb.Generation; if (nb.Generation > res.MaxGeneration) res.MaxGeneration = nb.Generation; break;
+                        case God.Sim.Population.Households.PregnancyStarted ps when idset.Contains(ps.Mother): res.Conceptions++; break;
+                        case God.Sim.Population.Households.NpcMatured nm when born.Contains(nm.Npc) && nm.From == LifeStage.Child: res.ReachedAdult++; break;
+                        case ControlApplied ca when ca.Control == Prim.Use && ca.TargetKind == God.Sim.Unified.TargetKind.Npc && idset.Contains(ca.Actor) && madeOrFood((Ware)ca.Ware): Inc(res.Family, "feed_uses"); break;
                         case ControlFailed f when idset.Contains(f.Actor):
                             Inc(res.Refused, f.Control + ":" + f.Status); per[f.Actor].Refused++;
                             { string rk = f.Control + ":" + f.Status; dayRefused[rk] = (dayRefused.TryGetValue(rk, out long rv) ? rv : 0) + 1; }
@@ -188,6 +203,8 @@ namespace God.Train.Heuristic
                             Inc(res.UsedHow, fw + " occupied"); break;
                     }
                 }
+                foreach (int nbId in newborn) { if (idset.Add(nbId)) { ids.Add(nbId); born.Add(nbId); per[nbId] = new PersonStats(); adult[nbId] = false; } }
+                newborn.Clear();
                 if (t % 100 == 99)
                 {
                     foreach (int id in ids)
@@ -218,6 +235,13 @@ namespace God.Train.Heuristic
                             c = th && st ? "thirst+starvation" : th ? "thirst" : st ? "starvation" : c;
                         }
                         cause[id] = c; per[id].DiedDay = (int)(s.Tick / tpd);
+                        if (born.Contains(id))
+                        {
+                            Inc(res.DeathsBorn, c);
+                            long ageTicks = s.Tick - bornTick[id];
+                            if (ageTicks < s.Setup.Calendar.TicksForAgeMilli(infantMilli)) res.InfantDeaths++;
+                            else if (n.Stage == LifeStage.Child) res.ChildDeaths++;
+                        }
                     }
                 }
                 if (t % tpd == tpd - 1)
@@ -232,7 +256,7 @@ namespace God.Train.Heuristic
                         stores++; stored += st; cap += c; if (st >= c) fullStores++;
                         string k = CatId.Code(b.Cat); storedBy[k] = (storedBy.TryGetValue(k, out long sv) ? sv : 0) + st;
                     }
-                    var goals = new long[13];
+                    var goals = new long[15];
                     if (heur != null) foreach (int id in ids) { var mind = heur.MindOf(id); if (mind == null) continue; for (int g = 0; g < goals.Length && g < mind.GoalDecisions.Length; g++) goals[g] += mind.GoalDecisions[g]; }
                     var gd = new SortedDictionary<string, long>(StringComparer.Ordinal);
                     for (int g = 1; g < goals.Length; g++) { long dlt = goals[g] - goalPrev[g]; if (dlt > 0) gd[((HGoal)g).ToString()] = dlt; goalPrev[g] = goals[g]; }
@@ -245,11 +269,16 @@ namespace God.Train.Heuristic
                     });
                     dayCollected = dayDeposited = dayPlaced = dayCompleted = 0; dayMade = dayUsed = 0; dayRefused.Clear();
                 }
+                if (t % (10L * tpd) == 10L * tpd - 1) res.AliveByDay[(int)((t + 1) / tpd)] = ids.Count(i => s.Population.Find(i)?.Alive == true);
                 if (t == 10L * tpd - 1) res.AliveDay10 = ids.Count(i => s.Population.Find(i)?.Alive == true);
             }
             if (spec.Days < 10) res.AliveDay10 = -1;
             res.AliveEnd = ids.Count(i => s.Population.Find(i)?.Alive == true);
             res.AdultsAliveEnd = ids.Count(i => adult[i] && s.Population.Find(i)?.Alive == true);
+            res.BornAliveEnd = born.Count(i => s.Population.Find(i)?.Alive == true);
+            res.BornAdultsEnd = born.Count(i => { var bn = s.Population.Find(i); return bn != null && bn.Alive && bn.Stage != LifeStage.Child; });
+            res.FoundersAliveEnd = res.AliveEnd - res.BornAliveEnd;
+            res.S3Met = res.AliveEnd > 0 && res.BornAdultsEnd > 0;
             foreach (var c in cause.Values) Inc(res.Deaths, c);
             for (int c = 0; c < NeedChannels.Count; c++) res.MeanNeed[c] = samples > 0 ? Math.Round(needSum[c] / samples, 1) : 0;
             res.Decisions = rt.Decisions - decisions0;
@@ -259,6 +288,7 @@ namespace God.Train.Heuristic
                 foreach (var kv in heur.Findings) res.Findings[kv.Key] = kv.Value;
                 for (int k = 0; k < heur.UsesByEffect.Length; k++) if (heur.UsesByEffect[k] > 0) res.Interactions["submitted:" + (EffectKind)k] = heur.UsesByEffect[k];
                 res.Stack["make_candidates"] = heur.MakeCandidates; res.Stack["upgrade_candidates"] = heur.UpgradeCandidates; res.Stack["stack_steps"] = heur.StackSteps;
+                res.Family["care_feeds_planned"] = heur.CareFeeds; res.Family["company_steps"] = heur.CompanyChosen;
                 res.Stack["frames_pushed"] = heur.FramesPushed; res.Stack["frames_done"] = heur.FramesDone; res.Stack["frames_failed"] = heur.FramesFailed;
             }
             foreach (int id in ids)
@@ -272,7 +302,7 @@ namespace God.Train.Heuristic
                 };
                 if (mind != null)
                 {
-                    d["goals"] = string.Join(",", Enumerable.Range(1, 12).Select(g => ((HGoal)g) + "=" + mind.GoalDecisions[g]));
+                    d["goals"] = string.Join(",", Enumerable.Range(1, 14).Select(g => ((HGoal)g) + "=" + mind.GoalDecisions[g]));
                     d["curiosity"] = mind.P.Curiosity; d["patience"] = mind.P.Patience; d["risk_aversion"] = mind.P.RiskAversion;
                 }
                 res.People.Add(d);
@@ -426,6 +456,12 @@ namespace God.Train.Heuristic
             d["workshops"] = Merge(rs.Select(r => r.Workshops.ToDictionary(k => k.Key, k => (long)k.Value))); d["upgrades"] = Merge(rs.Select(r => r.Upgrades.ToDictionary(k => k.Key, k => (long)k.Value)));
             d["stack"] = Merge(rs.Select(r => r.Stack));
             d["s2_gate"] = rs.Select(r => S2Gate(r)).ToList();
+            // ---- S3 demography and gate (population above zero at the end and adults born in the run among them) ----
+            d["births"] = rs.Sum(r => r.Births); d["conceptions"] = rs.Sum(r => r.Conceptions); d["infant_deaths"] = rs.Sum(r => r.InfantDeaths); d["child_deaths"] = rs.Sum(r => r.ChildDeaths);
+            d["reached_adult"] = rs.Sum(r => r.ReachedAdult); d["born_adults_end"] = rs.Sum(r => r.BornAdultsEnd); d["deaths_of_born"] = Merge(rs.Select(r => r.DeathsBorn.ToDictionary(k => k.Key, k => (long)k.Value)));
+            d["family"] = Merge(rs.Select(r => r.Family));
+            d["s3_gate"] = rs.Select(r => new Dictionary<string, object> { ["seed"] = r.Seed, ["births"] = r.Births, ["infant_deaths"] = r.InfantDeaths, ["child_deaths"] = r.ChildDeaths, ["reached_adult"] = r.ReachedAdult, ["alive_by_day"] = r.AliveByDay, ["alive_end"] = r.AliveEnd, ["founders_alive_end"] = r.FoundersAliveEnd, ["born_alive_end"] = r.BornAliveEnd, ["born_adults_end"] = r.BornAdultsEnd, ["max_generation"] = r.MaxGeneration, ["deaths"] = r.Deaths, ["met"] = r.S3Met }).ToList();
+            d["s3_gate_seeds_met"] = rs.Count(r => r.S3Met);
             d["s2_gate_seeds_met"] = rs.Count(r => (bool)S2Gate(r)["met"]);
             d["determinism_hashes"] = rs.Select(r => r.Seed + ":" + r.Hash.ToString("x16")).ToList();
             d["seconds_total"] = Math.Round(rs.Sum(r => r.Seconds), 0);

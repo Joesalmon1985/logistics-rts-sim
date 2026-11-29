@@ -125,6 +125,7 @@ namespace God.Train.Env
                 if (cfg.Designs && n.Stage == LifeStage.Adult)
                     foreach (var d in God.Sim.Unified.Catalogue.Buildings)
                         if (IsL1CollectionShelter(d) || cfg.BrainKind == God.Sim.Unified.BrainKind.Heuristic && HasPlaceRow(d)) Knowledge.Learn(s.Unification.PersonOf(id).Brain, KnowledgeKind.Design, CatId.Row(d.CatId));
+                if (cfg.Designs && n.Stage == LifeStage.Adult && cfg.BrainKind == God.Sim.Unified.BrainKind.Heuristic) UnifiedLife.KnowAllRecipes(s.Unification.PersonOf(id).Brain); // S3: recipes are knowledge
                 _visited[id] = new HashSet<int> { n.Node };
             }
         }
@@ -207,6 +208,10 @@ namespace God.Train.Env
                         Failed[Clamp((int)f.Control)]++;
                         string key = f.Control + ":" + f.Status; Refused[key] = Refused.TryGetValue(key, out long r) ? r + 1 : 1;
                         if (f.Origin == ControlOrigin.Teacher) Teacher();
+                        break;
+                    case God.Sim.Population.Households.NpcBorn nb:
+                        // S3: a person born in the run is tracked from now on (ids ascend, so the list stays sorted)
+                        if (_ids.Count == 0 || nb.Npc > _ids[_ids.Count - 1]) { _ids.Add(nb.Npc); _adult[nb.Npc] = false; _visited[nb.Npc] = new HashSet<int> { nb.Node }; }
                         break;
                     case WaterUsed _: Drinks++; break;
                     case ForageCollected _: Forages++; break;
