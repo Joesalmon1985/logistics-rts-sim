@@ -86,6 +86,13 @@ namespace God.Train.Trace
                 if (evCount++ > 0) ev.Append(',');
                 ev.Append('[').Append(curTick).Append(",\"").Append(kind).Append("\",").Append(actorId).Append(',').Append(a).Append(',').Append(b).Append(',').Append(c).Append(']');
             }
+            // S4 social events (strings are lowercase enum names): a gesture [t,"gesture",speaker,"act",target,node] for acts teach, report, offer, accept, promise, refuse, accuse, needfood;
+            // a hand-over of goods between two carries [t,"handover",from,to,"ware",count]; knowledge told by a Teach gesture [t,"learned",npc,"what",index,from]
+            void EvS(string kind, int actorId, string name, int a, int b)
+            {
+                if (evCount++ > 0) ev.Append(',');
+                ev.Append('[').Append(curTick).Append(",\"").Append(kind).Append("\",").Append(actorId).Append(",\"").Append(Esc(name)).Append("\",").Append(a).Append(',').Append(b).Append(']');
+            }
             // recipe work and goods used: [t,"made",npc,ware,count,lot], [t,"used",npc,ware,count,mode(,"effect")] mode 0 eaten 1 built 2 tool (made here) 3 tool (endowment) 4 installed, [t,"upg",actor,building,design,level]
             var madeWares = new HashSet<int>();
             foreach (var mw in new CatalogueMeans().Made) madeWares.Add((int)mw);
@@ -130,6 +137,16 @@ namespace God.Train.Trace
                         case NpcBorn nb:
                             Ev("born", nb.Npc, nb.Mother, (int)nb.Faction, nb.Node);
                             late.Add("[" + nb.Npc + "," + (int)nb.Faction + "," + e.Tick + "," + nb.Mother + "," + nb.Generation + "]"); break;
+                        case God.Sim.Social.GestureMade gm when gm.Speaker > 0 && (gm.Act == God.Sim.Comms.GestureAct.Teach || gm.Act == God.Sim.Comms.GestureAct.Report || gm.Act == God.Sim.Comms.GestureAct.Offer
+                            || gm.Act == God.Sim.Comms.GestureAct.Accept || gm.Act == God.Sim.Comms.GestureAct.Promise || gm.Act == God.Sim.Comms.GestureAct.Refuse
+                            || gm.Act == God.Sim.Comms.GestureAct.Accuse || gm.Act == God.Sim.Comms.GestureAct.NeedFood):
+                            EvS("gesture", gm.Speaker, gm.Act.ToString().ToLowerInvariant(), gm.Target, gm.Node); break;
+                        case ItemMoved im when im.Reason == MoveReason.HandOver && im.FromKind == HolderKind.Carry && im.ToKind == HolderKind.Carry:
+                            if (evCount++ > 0) ev.Append(',');
+                            ev.Append('[').Append(curTick).Append(",\"handover\",").Append(im.FromId).Append(',').Append(im.ToId).Append(",\"").Append(Esc(im.Ware.ToString().ToLowerInvariant())).Append("\",").Append(im.Count).Append(']'); break;
+                        case KnowledgeAcquired ka when ka.Source == KnowledgeSource.Told:
+                            if (evCount++ > 0) ev.Append(',');
+                            ev.Append('[').Append(curTick).Append(",\"learned\",").Append(ka.Npc).Append(",\"").Append(Esc(ka.What.ToString().ToLowerInvariant())).Append("\",").Append(ka.Index).Append(',').Append(ka.From).Append(']'); break;
                         case Struck st: Ev("strike", st.Actor, st.Target, st.Damage / 1000, st.Killed ? 1 : 0); break;
                         case ControlApplied ca:
                             if (ca.Control == Prim.Take && (ca.TargetKind == God.Sim.Unified.TargetKind.Building || ca.TargetKind == God.Sim.Unified.TargetKind.Npc))

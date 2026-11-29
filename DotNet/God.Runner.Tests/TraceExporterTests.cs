@@ -34,6 +34,21 @@ namespace God.Runner.Tests
         }
 
         [Test]
+        public void Trace_ShortUnifiedHeuristicRunExportsAndParses()
+        {
+            var o = Opt("untrained", 21L);
+            string a = TraceExporter.Run(o, out _);
+            using var doc = System.Text.Json.JsonDocument.Parse(a);
+            Assert.IsTrue(doc.RootElement.GetProperty("events").GetArrayLength() >= 0);
+            foreach (var e in doc.RootElement.GetProperty("events").EnumerateArray())
+            {
+                string k = e[1].GetString();
+                if (k == "gesture" || k == "learned") Assert.AreEqual(System.Text.Json.JsonValueKind.String, e[3].ValueKind);
+                if (k == "handover") Assert.AreEqual(System.Text.Json.JsonValueKind.String, e[4].ValueKind);
+            }
+        }
+
+        [Test]
         public void Trace_UnknownBrainListsChoices()
         {
             Assert.IsFalse(TraceExporter.ParseBrain("nonesuch", new TraceOptions(), out var err));
