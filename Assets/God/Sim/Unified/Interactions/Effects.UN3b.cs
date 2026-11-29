@@ -15,7 +15,7 @@ namespace God.Sim.Unified
             r.Register(EffectKind.Eat, new EatHandler());
             r.Register(EffectKind.NeedRelief, new NeedReliefHandler());
             r.Register(EffectKind.CollectRaw, new CollectRawHandler());
-            r.Register(EffectKind.Herd, new CollectRawHandler { Lead = true });
+            r.Register(EffectKind.Herd, new CollectRawHandler(lead: true));
             r.Register(EffectKind.Deposit, new DepositHandler());
             r.Register(EffectKind.Install, new InstallHandler());
             r.Register(EffectKind.Occupy, new OccupyHandler());
@@ -142,7 +142,9 @@ namespace God.Sim.Unified
     {
         /// <summary>P1 / R90.1 (Herd 21): the animal follows on a lead in the person's hand: the hands must be empty and one animal is
         /// led at a time; its weight is unchanged but does not count against the carry strength (it walks). Otherwise as CollectRaw.</summary>
-        public bool Lead;
+        public readonly bool Lead;
+
+        public CollectRawHandler(bool lead = false) { Lead = lead; }
 
         static int UnitsOf(in EffectCall c) => c.Effect.B > 0 ? c.Effect.B : 1;
 

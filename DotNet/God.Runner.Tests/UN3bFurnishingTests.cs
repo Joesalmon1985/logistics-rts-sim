@@ -134,16 +134,18 @@ namespace God.Runner.Tests
             Assert.IsFalse(hall.Occupants.Contains(dead.Id), "a dead occupant is removed");
             Assert.AreEqual(12, Occupancy.Taken(f.U, hall.Id, 0, out int freeSpot, 12) + 1, "one basic spot free");
             Assert.GreaterOrEqual(freeSpot, 0);
-            // a shelter has 2 spots; its founder field is provenance only
+            // a shelter has its data-defined place count (R90.5: 4 for L1 shelters); its founder field is provenance only
             var sh = Build(f, 2005, At(f, hall.Node, 3));
-            sh.Founder = ps[5].Id;
-            foreach (var n in ps.Skip(2).Take(3)) f.Place(n, At(f, sh.Node, 1));
-            var r = ps.Skip(2).Take(3).Select(n => f.Submit(f.C(Prim.Use, n, B(sh), 0, 1))).ToList();
-            Run(f, ps[4], false);
-            Assert.AreEqual(2, sh.Occupants.Count);
-            Assert.AreEqual(MotorStatus.Occupied, f.Rec(ps[4]).LastResult, "no builder privilege: the founder's mark changes nothing");
+            int spots = Occupancy.TotalSpots(f.S, sh);
+            Assert.Less(spots, 10, "the shelter is smaller than the remaining people");
+            sh.Founder = ps[2 + spots + 1].Id;
+            foreach (var n in ps.Skip(2).Take(spots + 1)) f.Place(n, At(f, sh.Node, 1));
+            var r = ps.Skip(2).Take(spots + 1).Select(n => f.Submit(f.C(Prim.Use, n, B(sh), 0, 1))).ToList();
+            Run(f, ps[2 + spots], false);
+            Assert.AreEqual(spots, sh.Occupants.Count);
+            Assert.AreEqual(MotorStatus.Occupied, f.Rec(ps[2 + spots]).LastResult, "no builder privilege: the founder's mark changes nothing");
             Assert.IsEmpty(Bad(f));
-            TestContext.WriteLine($"T7: 13 asked, 12 basic spots taken (ascending actor order), 13th Occupied; a mat added a 13th place; a step and a death freed spots; shelter 2 of 3");
+            TestContext.WriteLine($"T7: 13 asked, 12 basic spots taken (ascending actor order), 13th Occupied; a mat added a 13th place; a step and a death freed spots; shelter {spots} of {spots + 1}");
         }
 
         // ---------------------------------------------------------------- T8

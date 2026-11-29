@@ -362,15 +362,17 @@ namespace God.Runner.Tests
             f.Step();
             Assert.AreEqual(0, f.U.Reservations.Count, "the interaction tick expires it");
             Assert.IsEmpty(Bad(f));
-            // more sleepers than spots (the shelter has 2)
-            foreach (var n in f.People().Take(3))
+            // more sleepers than spots (the shelter's place count is data-defined: 2 in legacy rows, 4 for L1 shelters under R90.5)
+            int spots = Occupancy.TotalSpots(f.S, sh);
+            Assert.Greater(f.People().Count(), spots, "enough people to over-fill the shelter");
+            foreach (var n in f.People().Take(spots + 1))
             {
                 var rec = new OccupancyRec { Npc = n.Id, Building = sh.Id, Spot = (byte)sh.Occupants.Count, Period = 100, Next = f.S.Tick + 100 };
                 f.U.Occupancy.Add(rec); sh.Occupants.Add(n.Id); f.Rec(n).Occupying = sh.Id;
             }
             f.U.Occupancy.Sort((x, y) => x.Npc.CompareTo(y.Npc)); sh.Occupants.Sort();
-            Assert.IsTrue(Bad(f).Any(x => x.StartsWith("Unif-6")), "three sleepers on two spots");
-            foreach (var n in f.People().Take(3)) Occupancy.Leave(f.S, null, n.Id, ControlOrigin.Fixture);
+            Assert.IsTrue(Bad(f).Any(x => x.StartsWith("Unif-6")), "more sleepers than spots");
+            foreach (var n in f.People().Take(spots + 1)) Occupancy.Leave(f.S, null, n.Id, ControlOrigin.Fixture);
             Assert.IsEmpty(Bad(f));
             // a fixture beyond the slots (the level-1 shelter has none)
             GiveBin(f, sh.Fixtures, Ware.Stool, 1);

@@ -216,8 +216,19 @@ namespace God.Runner.Tests
             // no owner, path or truth field in the encoder (static)
             string src = File.ReadAllText(Path.Combine(UN0RunTests.SimRoot(), "Unified", "Percept", "Percept.UN2.cs"));
             var code = string.Join("\n", UN0RunTests.CodeLines(src));
+            // R93: one narrow allow-listed read, an in-view person's visible tribe affiliation (the kin bit); any other Faction use stays forbidden
+            const string KinRead = "other.Faction == npc.Faction";
+            Assert.AreEqual(1, CountOf(code, KinRead), "R93 allows exactly one kin read");
+            code = code.Replace(KinRead, "");
             foreach (var tok in new[] { ".Owner", "Truth(", "NodePather", ".Path", "Permits.", "Household", "Faction" }) StringAssert.DoesNotContain(tok, code, tok);
             TestContext.WriteLine($"T11: {p0.EntityCount} entities within sight {sight}; far log, far store and the cache absent; vectors equal under id shifts");
+        }
+
+        private static int CountOf(string s, string tok)
+        {
+            int n = 0;
+            for (int i = s.IndexOf(tok, System.StringComparison.Ordinal); i >= 0; i = s.IndexOf(tok, i + tok.Length, System.StringComparison.Ordinal)) n++;
+            return n;
         }
 
         // ---------------------------------------------------------------- T12

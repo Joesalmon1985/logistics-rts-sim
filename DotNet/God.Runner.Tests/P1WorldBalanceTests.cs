@@ -162,7 +162,7 @@ namespace God.Runner.Tests
             var n0 = s.Population.Npcs.First(x => x.Alive && Bodies.IsPerson(x) && x.Stage == LifeStage.Adult);
             var row = God.Sim.Unified.Catalogue.OfWare(Ware.Sheep).Interactions.First(x => x.Effects[0].Kind == EffectKind.Herd);
             n0.Node = raw.Node; raw.Stock = 2;
-            var h = new CollectRawHandler { Lead = true };
+            var h = new CollectRawHandler(lead: true);
             var call = new EffectCall { Actor = n0.Id, Row = row, Effect = row.Effects[0], Target = new TargetRef { Kind = God.Sim.Unified.TargetKind.RawNode, Id = raw.Id }, Origin = ControlOrigin.Policy };
             bool emptyHands = n0.Carry.All(l => l.Empty);
             var st = h.Validate(s, in call);
