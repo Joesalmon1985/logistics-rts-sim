@@ -62,6 +62,7 @@ namespace God.Sim.Unified
             if (CarryLot == null) CarryLot = new int[ObsSchema.CarrySlots];
             if (EntityShows == null) EntityShows = new Ware[ObsSchema.Entities * StoreShows];
             if (EntityLook == null) EntityLook = new int[ObsSchema.Entities];
+            if (Heard == null) Heard = new HeardMsg[HeardCap]; // S4
             if (_hits == null) _hits = new SpatialHit[ObsSchema.Entities + 1];
         }
 
