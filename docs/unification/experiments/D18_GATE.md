@@ -418,3 +418,278 @@ Not recommended: `--surplus-offers`, `--trade-reach`, `--trade-value`. No measur
 - 300 days was run for R only, not for P or the defaults.
 - No viewer check.
 - Checklist items not ticked; the lead decides.
+
+## Prosperity to children (30 Nov 2026, later run)
+
+This section asks why the chain prosperity -> children does not close, measures each link per founder, and tests three generic brain options. Each option is off by default. All evidence is mechanical/reference evidence from the scripted heuristic brain, never learned or emergent. Raw JSON is local only (`out/d18k/`, gitignored).
+
+Configurations (6 tribes x 12, mask 0xFFF, seeds 900001-900008):
+- **P** = `--provision 1 --food-portions 6 --lean-reserve 2` (today's infinite forage);
+- **R** = P plus `--forage-stock 10 --forage-regen 6 --lean-days 3 --lean-regen 250` (the D18_WORLD finite world; the same arm as `R` above).
+
+"Producers" are adult founders who made at least one good (`goods_made > 0`). This grouping follows the founder's own behaviour, so it is not a randomised treatment. "Knowledge 1 in 3" (`--know-every 3`) is the randomised arm.
+
+### Commits
+
+- `6a6c073`: runner-side observer `KinObserver` (measurement only).
+  - It follows food lots (who crafted them, whether they passed through a store, who carries them) to every meal a child of the run eats.
+  - Once a night it records where each adult founder sleeps relative to its mate, and its goal on nights apart. The mate is the other parent of its latest child; failing that, the man of a woman's conception tally, or a woman whose tally names a man.
+  - Founder rows gain `mate_nights`, `fed_own_children` and `children_outcome`; the run gains `Kin.counts`.
+  - R 30 d gives the same 8 hashes as `out/d18g/FPk6lr2.json`.
+- `b502935`: brain option `--mate-home N` (`HeuristicPolicy.MateHome`, 0 = off).
+- `d4444dd`: brain options `--kin-food 0|1` (`HeuristicPolicy.KinFood`) and `--survival-first N` (`HeuristicPolicy.SurvivalFirst`, permille, 0 = off); founder rows gain `died_day` and `cause`.
+- The last commit (with this section) adds the founder `death_note` (its goal at death and the time since it last drank). It is observer only: P 60 d gives the same 8 hashes with and without it.
+
+Each default run is byte-identical. `D18_DefaultSpec_ReproducesThePinnedHash` (`6e77f230fca02912`) passes after every commit, and the P and R 60-day arms rerun on the later runner give the same 8 hashes as before (`P60c` = `P60`, `R60c` = `G60R`).
+
+### Options added (default off)
+
+| Runner option | Field | Default | Effect |
+|---|---|---|---|
+| `--mate-home N` | `HeuristicPolicy.MateHome` (+ `MateHomeDays` 3) | 0 (off) | At night, a person with company (the S3 bond: the most familiar adult of the other sex) walks up to N edges to sleep in the building where it last saw that person lying, within 3 days. This applies when no roof is near the place where it last saw that person. At dusk, out of sight of its company, the company intention may take it back there. The person uses its own sight only; nobody is assigned a home. |
+| `--kin-food 0\|1` | `HeuristicPolicy.KinFood` | 0 (off) | When caring for an infant, a person may fetch food it saw in a store, or make food that has a feed row, as well as forage. With its own infant in its care, it keeps one more portion in hand. |
+| `--survival-first N` | `HeuristicPolicy.SurvivalFirst` | 0 (off) | Making goods and upgrading (with their commitment and persistence bonuses) rank below thirst or hunger projected at N permille or more. The work keeps its stack. |
+
+### Commands
+
+```
+dotnet build DotNet/God.Train -c Release
+G="dotnet DotNet/God.Train/bin/Release/net10.0/god-train.dll heuristic --tribes 6 --needmask FFF --workers 8 --seeds 900001-900008"
+P="--provision 1 --food-portions 6 --lean-reserve 2"
+F="--forage-stock 10 --forage-regen 6 --lean-days 3 --lean-regen 250"
+$G --days 30|60 $P [--mate-home 30] [--kin-food 1] [--survival-first 500|600|750] --json out/d18k/P30*.json / P60*.json
+$G --days 30|60 $F $P [--know-every 3] [--mate-home 30|60] [--kin-food 1] [--survival-first 500|600|750] --json out/d18k/R30*.json / R60*.json
+```
+
+Two to four arms ran at a time (`--workers 4` or `8`, 16 cores).
+
+Table scripts (local):
+- `out/d18k/kin.py`: the links;
+- `sumtab.py`: arm summary and gate;
+- `gate.py`: per seed (as `out/d18g`);
+- `sex.py`: by sex;
+- `fcause.py`: founder deaths.
+
+### Task 1: the chain, link by link (no option; P and R)
+
+**Where producers sleep relative to their mate** (adult founders, nights with a living mate):
+
+| arm | group | n | nights | same building | different building (near <= 6 / far) | self outside | mate outside | both outside |
+|---|---|---|---|---|---|---|---|---|
+| P 30 d | producers | 205 | 5,036 | **18.3%** | 44.4% (10.1 / 34.2) | 16.1% | 15.9% | 5.4% |
+| P 30 d | non-producers | 371 | 8,803 | **20.9%** | 46.0% (13.9 / 32.1) | 14.7% | 14.2% | 4.2% |
+| R 30 d | producers | 246 | 6,084 | **15.0%** | 45.6% (6.6 / 39.0) | 15.9% | 17.4% | 6.0% |
+| R 30 d | non-producers | 330 | 8,030 | **20.0%** | 45.9% (7.2 / 38.7) | 15.0% | 14.6% | 4.5% |
+| P 60 d | producers | 263 | 12,891 | 12.8% | 42.8% | 17.7% | 18.0% | 8.7% |
+| P 60 d | non-producers | 313 | 16,002 | 15.3% | 41.7% | 18.0% | 16.8% | 8.2% |
+| R 60 d | producers | 344 | 16,557 | 11.2% | 43.6% | 18.4% | 18.6% | 8.3% |
+| R 60 d | non-producers | 232 | 11,140 | 14.3% | 45.6% | 17.1% | 16.2% | 6.7% |
+
+Goals of founders on nights apart from their mate (shares of apart nights; "Relieve/Make" means relieving a need, usually sleep, with a Make intention held on its stack):
+
+| arm | producers | non-producers |
+|---|---|---|
+| P 30 d | **Relieve/Make 68.3%**, Relieve/House 13.0%, Relieve/Found 9.1%, Relieve 7.2% | Relieve/House 46.2%, Relieve/Found 23.6%, Relieve 23.1%, Relieve/Make 4.8% |
+| R 30 d | **Relieve/Make 73.0%**, Relieve/House 11.2%, Relieve 7.9%, Relieve/Found 5.9% | Relieve/House 40.1%, Relieve 29.9%, Relieve/Found 17.1%, Relieve/Make 11.3% |
+| R 60 d | **Relieve/Make 70.3%**, Relieve/House 12.3%, Relieve/Found 8.8% | Relieve/House 40.1%, Relieve/Found 28.2%, Relieve 17.7%, Relieve/Make 12.9% |
+
+**Fertile days lost per conception condition** (founder women; first unmet condition per fertile, unpregnant day):
+
+| arm | group | n | children | fertile days | no mate close | different buildings | outside (she/he/both) | nursing | not fed/rested | ready |
+|---|---|---|---|---|---|---|---|---|---|---|
+| P 30 d | producers | 99 | 2.76 | 2,219 | 32.1% | **28.8%** | 0.9/1.0/0.1% | 24.9% | 0.7% | 11.2% |
+| P 30 d | non-producers | 209 | 2.69 | 4,757 | 37.9% | **22.3%** | 0.9/0.6/0.2% | 24.0% | 0.1% | 13.9% |
+| R 30 d | producers | 126 | 2.47 | 2,936 | 37.3% | **26.5%** | 1.3/1.2/0.3% | 23.2% | 1.0% | 9.2% |
+| R 30 d | non-producers | 182 | 2.64 | 4,182 | 40.1% | **20.3%** | 1.3/0.8/0.2% | 25.3% | 0.5% | 11.4% |
+| P 60 d | producers | 125 | 3.57 | 3,585 | 32.4% | 29.7% | 1.6/1.1/0.1% | 22.6% | 0.8% | 11.5% |
+| P 60 d | non-producers | 183 | 3.66 | 5,261 | 36.0% | 25.3% | 1.0/0.7/0.2% | 22.9% | 0.3% | 13.6% |
+
+**The gap is among the men** (children and descendants per adult founder, survival to the end):
+
+| arm | women producers | women non-producers | men producers | men non-producers |
+|---|---|---|---|---|
+| P 30 d: n, children, desc, surv | 99, 2.76, 3.70, 0.95 | 209, 2.69, 3.66, 0.98 | 106, **2.78**, 3.84, 0.97 | 162, **3.06**, 4.37, 1.00 |
+| R 30 d | 126, 2.47, 3.32, 1.00 | 182, 2.64, 3.41, 0.97 | 120, **2.60**, 3.45, 0.99 | 148, **3.18**, 4.24, 0.98 |
+| P 60 d | 125, 3.57, 11.01, 0.61 | 183, 3.66, 12.60, 0.66 | 138, **4.07**, 12.09, **0.52** | 130, **5.11**, 15.40, **0.72** |
+| R 60 d | 179, 3.37, 8.32, 0.45 | 129, 3.33, 8.22, 0.47 | 165, **3.76**, 8.74, 0.47 | 103, **4.99**, 11.51, 0.56 |
+
+Producer women have about as many children as other women. Producer men father fewer:
+- P 60 d: 4.07 against 5.11;
+- R 60 d: 3.76 against 4.99.
+
+The conception rule credits the man who was nearest the woman on the previous day, and that man must have slept under the same roof. A man away at a station loses paternity to men who stayed near the dwelling. A woman away at a station still conceives with whoever is near her at night.
+
+**Founder deaths by cause** (60 d):
+
+| arm | group | n | died | old age | thirst | starvation | other |
+|---|---|---|---|---|---|---|---|
+| P | producers | 263 | 115 | 43 | **54** | 15 | 3 |
+| P | non-producers | 313 | 99 | 77 | **11** | 9 | 2 |
+| R | producers | 344 | 187 | 47 | 18 | **119** | 3 |
+| R | non-producers | 232 | 113 | 48 | 1 | **60** | 4 |
+
+Under P, 54 producer founders die of thirst against 11 non-producers. Of those 54, 45 died while relieving a need with a Make intention held on their stack. 39 of the 54 had last drunk more than 2 days before (`death_note`, P 60 d). Under R, producers starve more often: 119 of 344, against 60 of 232. This is the survival half of the gate: producers die younger, of thirst and hunger, not old age.
+
+**Children: outcomes, meals, feeding by parents** (children of founders; all children of the run for meals):
+
+| arm | founder group | children | died as infant | died as child | reached adulthood | causes |
+|---|---|---|---|---|---|---|
+| P 30 d | producers | 568 | 13 (2.3%) | 8 (1.4%) | 349 (61.4%) | thirst 20, childbirth 1 |
+| P 30 d | non-producers | 1,058 | 8 (0.8%) | 9 (0.9%) | 643 (60.8%) | thirst 11, childbirth 6 |
+| R 30 d | producers | 623 | 26 (4.2%) | 6 (1.0%) | 391 (62.8%) | thirst 24, exposure 4, childbirth 4 |
+| R 30 d | non-producers | 951 | 23 (2.4%) | 4 (0.4%) | 581 (61.1%) | thirst 20, exposure 5, childbirth 2 |
+| P 60 d | producers | 1,008 | 19 (1.9%) | 21 (2.1%) | 810 (80.4%) | thirst 35, exposure 3, childbirth 2 |
+| P 60 d | non-producers | 1,334 | 10 (0.7%) | 12 (0.9%) | 1,199 (89.9%) | thirst 13, childbirth 8, exposure 1 |
+| R 60 d | producers | 1,225 | 98 (8.0%) | 41 (3.3%) | 830 (67.8%) | thirst 112, exposure 17, starvation 5, childbirth 5 |
+| R 60 d | non-producers | 943 | 66 (7.0%) | 9 (1.0%) | 676 (71.7%) | thirst 63, exposure 7, starvation 3, childbirth 2 |
+
+Children of producers die more often, almost all of thirst as infants. An infant drinks only through the food it is fed (`UnifiedLife.Fed`). Of the infant thirst deaths (R + mate-home 60 d, `Family.thirst_infant_*`):
+- 273 of 275 were held by someone;
+- 127 had never been fed.
+
+Meals of children (every child of the run, 60 d):
+
+| arm | parents | children | meals per child | eaten by itself | fed by mother / father / other | forage | made by a parent | made by others | from a store |
+|---|---|---|---|---|---|---|---|---|---|
+| P | a producer parent | 964 | 31.4 | 99.4% | 0.4 / 0.0 / 0.2% | 97.6% | 0.5% | 1.9% | 0.6% |
+| P | no producer parent | 1,583 | 32.4 | 99.9% | 0.0 / 0.0 / 0.0% | 99.9% | 0 | 0.1% | 0.0% |
+| R | a producer parent | 974 | 26.6 | 99.3% | 0.4 / 0.0 / 0.2% | 97.3% | 0.6% | 2.1% | 1.0% |
+| R | no producer parent | 948 | 24.5 | 99.9% | 0.1 / 0.0 / 0.1% | 99.6% | 0 | 0.4% | 0.1% |
+
+Feeds of own children by parents over 60 days (all 8 seeds):
+
+| arm | by producer parents | by non-producer parents |
+|---|---|---|
+| P | 116 | 29 |
+| R | 114 | 27 |
+
+The made food that reaches a producer's own children is a fraction of a percent of their meals (made by a parent 0.5-0.6%). Children feed themselves on forage once they walk. Feeding of infants by parents is rare: 0.4% of child meals, about 14 feeds per seed in 60 days.
+
+**What blocks the chain (measured):**
+1. **Work keeps producers away at night.** Producers sleep in the same building as their mate on 15.0-18.3% of nights, against 20.0-20.9% for non-producers (30 d). About 70% of their nights apart are spent sleeping with a Make intention held. The S3 rule of sleeping beside one's company looks only within 10 edges of where the company was last seen, and only within 2,400 ticks.
+2. **Paternity follows presence.** Producer men father about 20-25% fewer children (60 d). Producer women do not lose children.
+3. **Producers die of thirst (P) or hunger (R) with work on hold.** P 60 d: 54 against 11 thirst deaths.
+4. **Prosperity does not reach children.** Made or stored food is under 2% of children's meals, and infants die of thirst while held, unfed.
+
+### Task 2: the options (paired, same seeds)
+
+30 days (P and R; treated = producers; last block: knowledge 1 in 3, treated = founders who know recipes):
+
+| arm | alive | births | infant / child deaths | starvation / thirst deaths | producers: n, surv, desc, children | non-producers: n, surv, desc, children | same-building rate (prod / non) | seeds both |
+|---|---|---|---|---|---|---|---|---|
+| P | 1,533 | 1,002 | 13 / 11 | 2 / 34 | 205, 0.96, 3.77, 2.77 | 371, 0.99, 3.97, 2.85 | 0.183 / 0.209 | 1/8 |
+| P + mate-home 30 | 1,574 | 1,044 | 19 / 3 | 3 / 32 | 187, 0.96, 3.82, 2.85 | 389, 0.98, 4.04, 3.12 | 0.211 / 0.296 | 2/8 |
+| P + mate-home + kin-food | 1,548 | 1,044 | 26 / 12 | 3 / 55 | 192, 0.94, 3.92, 2.87 | 384, 0.98, 4.03, 3.07 | 0.217 / 0.273 | 3/8 |
+| P + survival-first 600 | 1,531 | 987 | 14 / 4 | 3 / 19 | 202, 0.97, 3.94, 2.92 | 374, 0.98, 3.70, 2.75 | 0.180 / 0.207 | **4/8** |
+| P + survival-first 500 | 1,499 | 954 | 8 / 7 | 5 / 18 | 217, 0.97, 3.60, 2.75 | 359, 0.98, 3.67, 2.75 | 0.156 / 0.206 | 1/8 |
+| P + all three (survival-first 600) | 1,578 | 1,029 | 15 / 4 | 2 / 18 | 193, 0.99, 3.62, 2.82 | 383, 0.99, 4.10, 3.03 | 0.222 / 0.280 | 1/8 |
+| R | 1,462 | 938 | 33 / 6 | 10 / 29 | 246, 1.00, 3.38, 2.53 | 330, 0.97, 3.78, 2.88 | 0.150 / 0.200 | 1/8 |
+| R + mate-home 30 | 1,462 | 979 | 72 / 10 | 8 / 73 | 237, 0.98, 3.67, 2.76 | 339, 0.99, 3.75, 2.93 | 0.221 / 0.271 | 2/8 |
+| R + mate-home 60 | 1,478 | 1,022 | 90 / 10 | 15 / 93 | 234, 0.97, 3.53, 2.68 | 342, 0.98, 4.11, 3.16 | 0.211 / 0.288 | 2/8 |
+| R + kin-food | 1,428 | 917 | 45 / 8 | 12 / 43 | 256, 0.99, 3.57, 2.65 | 320, 0.98, 3.48, 2.65 | 0.149 / 0.196 | 3/8 |
+| R + mate-home + kin-food | 1,466 | 987 | 57 / 11 | 23 / 54 | 231, 0.98, 3.53, 2.73 | 345, 0.94, 3.91, 2.97 | 0.225 / 0.275 | 2/8 |
+| R + survival-first 600 | 1,420 | 910 | 35 / 16 | 4 / 53 | 252, 0.96, 3.25, 2.52 | 324, 0.99, 3.66, 2.81 | 0.149 / 0.197 | 3/8 |
+| R + survival-first 500 | 1,442 | 925 | 40 / 10 | 7 / 42 | 236, 1.00, 3.25, 2.47 | 340, 0.99, 3.72, 2.87 | 0.152 / 0.203 | 3/8 |
+| R + all three (survival-first 600) | 1,477 | 994 | 65 / 9 | 13 / 68 | 214, 0.98, 3.57, 2.85 | 362, 0.97, 3.84, 2.97 | 0.232 / 0.267 | 2/8 |
+| R + know 1/3 (`G30know`) | 1,481 | 953 | 32 / 8 | 6 / 30 | 192, 0.99, 3.42, 2.57 | 384, 0.99, 3.74, 2.89 | - | 1/8 |
+| R + know 1/3 + mate-home | 1,476 | 1,003 | 67 / 14 | 16 / 68 | 192, 0.95, 3.73, 2.86 | 384, 0.98, 3.82, 2.97 | 0.252 / 0.288 | 1/8 |
+| R + know 1/3 + mate-home + kin-food | 1,487 | 1,021 | 72 / 23 | 12 / 79 | 192, 0.96, 3.74, 2.85 | 384, 1.00, 3.94, 3.05 | 0.240 / 0.263 | 2/8 |
+
+60 days:
+
+| arm | alive | births | infant / child deaths | starvation / thirst deaths | producers: n, surv, desc, children | non-producers: n, surv, desc, children | same-building rate (prod / non) | seeds both |
+|---|---|---|---|---|---|---|---|---|
+| P | 2,730 | 2,547 | 38 / 42 | 42 / 198 | 263, 0.56, 11.57, 3.83 | 313, 0.68, 13.76, 4.26 | 0.128 / 0.153 | 0/8 |
+| P + mate-home 30 | 2,683 | 2,607 | 50 / 44 | 57 / 293 | 240, 0.44, 11.82, 4.20 | 336, 0.68, 13.00, 4.33 | 0.184 / 0.198 | 1/8 |
+| P + mate-home + kin-food | 2,796 | 2,611 | 64 / 29 | 61 / 180 | 247, 0.57, 11.90, **4.29** | 329, 0.66, 13.05, **4.28** | 0.169 / 0.200 | 1/8 |
+| P + survival-first 600 | 2,672 | 2,523 | 53 / 43 | 26 / 252 | 252, 0.56, 12.44, 3.87 | 324, 0.69, 12.53, 4.14 | 0.124 / 0.145 | 0/8 |
+| P + survival-first 600 + kin-food | 2,751 | 2,457 | 37 / 15 | 27 / 103 | 277, 0.63, 11.50, 3.75 | 299, 0.72, 12.85, 4.25 | 0.112 / 0.151 | 0/8 |
+| R | 1,715 | 1,922 | 194 / 56 | 397 / 240 | 344, 0.46, 8.52, 3.56 | 232, 0.51, 9.69, 4.06 | 0.112 / 0.143 | 1/8 |
+| R + mate-home 30 | 1,589 | 1,905 | 281 / 55 | 444 / 301 | 318, 0.42, 8.47, 3.63 | 258, 0.47, 8.84, 4.05 | 0.174 / 0.204 | 2/8 |
+| R + kin-food | 1,630 | 1,834 | 212 / 54 | 411 / 233 | 332, 0.44, 8.30, 3.57 | 244, 0.56, 8.71, 3.72 | 0.109 / 0.139 | 1/8 |
+| R + mate-home + kin-food | 1,639 | 1,932 | 257 / 44 | 431 / 281 | 321, 0.39, 8.56, 3.73 | 255, 0.44, 9.05, 4.02 | 0.169 / 0.214 | 2/8 |
+| R + survival-first 600 | 1,730 | 1,899 | 225 / 47 | 355 / 260 | 357, 0.46, 8.61, 3.57 | 219, 0.56, 9.50, 3.81 | 0.115 / 0.136 | 2/8 |
+| R + survival-first 600 + kin-food | 1,645 | 1,880 | 235 / 50 | 408 / 269 | 336, 0.51, 8.52, 3.58 | 240, 0.51, 9.24, 3.82 | 0.114 / 0.145 | 2/8 |
+| R + know 1/3 (`G60know`) | 1,699 | 1,892 | 230 / 43 | 363 / 235 | 192, 0.46, 7.82, 3.45 | 384, 0.60, 9.22, 3.90 | - | 0/8 |
+| R + know 1/3 + mate-home | 1,585 | 1,890 | 280 / 52 | 435 / 291 | 192, 0.35, 7.82, 3.58 | 384, 0.60, 8.62, 4.09 | 0.196 / 0.215 | 0/8 |
+| R + know 1/3 + mate-home + kin-food | 1,604 | 1,968 | 302 / 64 | 456 / 321 | 192, 0.39, 8.53, 3.69 | 384, 0.59, 8.98, 4.22 | 0.185 / 0.196 | 0/8 |
+
+In the knowledge rows, "producers" means treated founders (who know recipes) and "non-producers" means untreated founders.
+
+By sex, 60 days, mate-home + kin-food against no option (n, children, descendants, survival):
+
+| arm | women producers | women non-producers | men producers | men non-producers |
+|---|---|---|---|---|
+| P | 125, 3.57, 11.01, 0.61 | 183, 3.66, 12.60, 0.66 | 138, 4.07, 12.09, 0.52 | 130, 5.11, 15.40, 0.72 |
+| P + mate-home + kin-food | 126, 3.79, 11.54, 0.61 | 182, 3.72, 11.75, 0.63 | 121, **4.82**, 12.27, 0.53 | 147, **4.98**, 14.65, 0.70 |
+| R | 179, 3.37, 8.32, 0.45 | 129, 3.33, 8.22, 0.47 | 165, 3.76, 8.74, 0.47 | 103, 4.99, 11.51, 0.56 |
+| R + mate-home + kin-food | 168, 3.44, 7.87, 0.42 | 140, 3.57, 8.44, 0.37 | 153, 4.05, 9.33, 0.35 | 115, 4.57, 9.78, 0.53 |
+
+What each option does (measured):
+- **mate-home** raises the same-building rate by 3-9 points for everyone, for example P 30 d producers 0.183 -> 0.211 and non-producers 0.209 -> 0.296. Births rise 2-6% at 30 d. It narrows the producer men's paternity gap (P 60 d: 4.45 against 5.12 children, from 4.07 against 5.11). It does not close the producers' gap in same-building nights, because their nights apart are still spent at work.
+  - Costs: more nights in the open (self outside 16% -> 19-21%) and walks at night.
+  - Infant deaths rise: R 30 d 33 -> 72; R 60 d 194 -> 281. These are mostly infant thirst deaths while held. Under P, thirst deaths rise from 198 to 293 at 60 d.
+- **kin-food** triples the feeds of own children by producer parents: R 60 d 114 -> 326 with mate-home, P 60 d 116 -> 233. Combined with mate-home under P, it brings producers' children per founder to parity at 60 d (4.29 against 4.28, from 3.83 against 4.26). It also lowers thirst deaths against mate-home alone (293 -> 180). It does not lower infant deaths under R.
+- **survival-first** at 750 has no effect at 30 d: P is byte-identical, and R moves by one or two deaths. At 600 it gives the best 30-day result (P 4/8). At 60 d it is 0/8 (P) and 2/8 (R).
+  - Producer thirst deaths are unchanged (P 60 d: 51 against 54). The work goal is not what outbids drinking at that level.
+  - A first build (not committed) capped making whenever thirst, hunger, energy or warmth was an intention, and also capped building and housing. It removed production entirely: 0-1 producers of 576 founders. Founder deaths under P rose to 540 of 576, mostly from causes other than thirst and hunger. A second uncommitted build, limited to making and upgrading under any thirst or hunger intention, also left 1 producer in P 30 d. So in this brain, goods are made mainly while the maker's own thirst or hunger is already an intention.
+
+### Task 3: the D18 gate
+
+The gate asks for seeds where producers (or treated founders) both out-survive and out-reproduce the others:
+
+| arm | 30 d | 60 d |
+|---|---|---|
+| P, no option | 1/8 | 0/8 |
+| P + mate-home 30 | 2/8 | 1/8 |
+| P + mate-home + kin-food | 3/8 | 1/8 |
+| P + survival-first 600 | 4/8 | 0/8 |
+| P + survival-first 600 + kin-food | - | 0/8 |
+| R, no option | 1/8 | 1/8 |
+| R + mate-home 30 | 2/8 | 2/8 |
+| R + kin-food | 3/8 | 1/8 |
+| R + mate-home + kin-food | 2/8 | 2/8 |
+| R + survival-first 600 | 3/8 | 2/8 |
+| R + know 1/3, no option | 1/8 | 0/8 |
+| R + know 1/3 + mate-home | 1/8 | 0/8 |
+| R + know 1/3 + mate-home + kin-food | 2/8 | 0/8 |
+
+**Gate not met.** No configuration reaches most seeds (5/8) at 30 or 60 days. So the 120-day held-out validation on 900001-900020 (S3, S4, S5 pooled, S6, R98, alive d60/d120) was not run, as the task specified. The one 4/8 (P + survival-first 600 at 30 d) falls to 0/8 at 60 d. With 8 seeds and an endogenous grouping, a difference of 1-2 seeds is within the spread between neighbouring settings (survival-first 500: 1/8; 600: 4/8).
+
+### Recommendation
+
+- Keep all three options off (today's defaults).
+- **mate-home + kin-food** is the only combination that moves a measured link without a large cost under P:
+  - producer children per founder reach parity at 60 d (4.29 against 4.28);
+  - producer men's paternity gap shrinks from 1.04 to 0.16 children;
+  - alive 2,796 against 2,730, births 2,611 against 2,547.
+
+  The descendants gap remains (11.90 against 13.05), because producers still die younger. Under R it raises infant thirst deaths. It is a candidate only for P, and only if the owner accepts the infant cost, which is about +26 infant deaths per 8 seeds over 60 days.
+- **survival-first** is not recommended. It does not reduce producers' thirst deaths. In its broad form it removes production.
+- The remaining blockers are in the body rules and the survival of producers, not in pairing:
+  - producers die of thirst (P) or hunger (R) with work held on the stack, and their last drink was more than 2 days earlier. This was not traced to its step in the time available; see "Not done";
+  - infants drink only by being fed, and are seldom fed.
+
+### Owner questions (with the defaults kept until decided)
+
+1. **Paternity follows presence.** The conception rule credits the man nearest the woman on the previous day, so men who work away lose paternity to those who stay. Producer men father 20-25% fewer children; women do not lose any.
+   - Should a pair bond (the S3 company) carry paternity, or should the woman's tally weigh the night under one roof over the day's closeness?
+   - Default: unchanged (biology is the owner's).
+2. **Infant thirst.** An infant drinks only through food it is fed. 127 of the 275 infant thirst deaths in R + mate-home 60 d had never been fed, although 273 of the 275 were held.
+   - Should a held, nursing infant drink through its holder (nursing), or should water be a feed row?
+   - Default: unchanged.
+3. **Should mate-home and kin-food become unified defaults?** They are generic behaviour, not physics.
+   - Default: off. Candidate pair for P: `--mate-home 30 --kin-food 1`.
+4. **Gate wording.** The per-founder gate compares founders by their own later behaviour (goods made). That grouping is endogenous: those who die early or pair early make less.
+   - Should the gate use the randomised treatment (knowledge 1 in 3) only, or compare lines (descendants of a founder's whole household) instead of individual founders?
+   - Default: both reported, as here.
+
+### Not done
+
+- **Gate not met** (best 4/8 at 30 d, 2/8 at 60 d), so no 120-day 20-seed validation was run.
+- The step at which producers fail to drink was not traced. A decision trace of one case (900007, founder 64) shows only stack frames; the Relieve decisions are not traced, so an extra trace would be needed. The measured facts:
+  - 45 of 54 producer thirst deaths under P happen during Relieve, with a Make intention held;
+  - 39 of the 54 had last drunk more than 2 days before.
+- The kin observer's mate is the other parent of the latest child, which is not necessarily the brain's company (bond). Same-building rates are therefore lower than the conception tally's own view.
+- Child meals are counted from lots eaten. Forage eaten in hand at the source has no lot and is counted as forage eaten by the child itself.
+- No viewer check. The checklist, register and rulings are not edited.

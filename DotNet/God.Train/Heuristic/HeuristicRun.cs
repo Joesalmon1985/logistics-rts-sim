@@ -290,7 +290,7 @@ namespace God.Train.Heuristic
                 AwakeNear = (id, b) => { var n = s.Population.Find(id); var bb = s.Unification.BuildingById(b); return n != null && n.Alive && !n.Action.Asleep && bb != null && s.Territory.Grid.Distance(n.Node, bb.Node) <= AcqPresentEdges; },
             }, tpd, id => idset.Contains(id));
             var food = new FoodObserver(s, id => idset.Contains(id)); // D18.2
-            var kin = new KinObserver(s); var diedAs = new Dictionary<int, string>(); // D18 prosperity to children (observer only)
+            var kin = new KinObserver(s); var diedAs = new Dictionary<int, string>(); var deathNote = new Dictionary<int, string>(); // D18 prosperity to children (observer only)
             (int, int) ParentsOf(int id) => lives.TryGetValue(id, out var pl) ? (pl.Mother, pl.Father) : (0, 0);
             int OtherParentOfLast(int f) { var lf = L(f); if (lf == null || lf.Children.Count == 0) return 0; var lc = L(lf.Children[lf.Children.Count - 1]); return lc == null ? 0 : lc.Mother == f ? lc.Father : lc.Mother; }
             var geo6 = FoodObserver.Geography(s, 6); var geo10 = FoodObserver.Geography(s, 10); // D18: raws near each start hall (settlement radius 6, and 10)
@@ -478,6 +478,7 @@ namespace God.Train.Heuristic
                         }
                         cause[id] = c; per[id].DiedDay = (int)(s.Tick / tpd);
                         diedAs[id] = n.Stage != LifeStage.Child ? "adult" : UnifiedLife.Helpless(s, n) ? "infant" : "child"; // D18 (observer only)
+                        { var dm = heur?.MindOf(id); deathNote[id] = (dm == null ? "" : dm.Goal + (dm.StackGoal != HGoal.None && dm.StackGoal != dm.Goal ? "/" + dm.StackGoal : "")) + " drank " + (lastDrink.TryGetValue(id, out long ldk) ? ((s.Tick - ldk) * 10 / tpd).ToString() : "never") + " tenths of a day before"; }
                         if (born.Contains(id))
                         {
                             Inc(res.DeathsBorn, c);
@@ -684,7 +685,7 @@ namespace God.Train.Heuristic
                     ["goods_made"] = lf.Made.Values.Sum(), ["made_goods_used"] = lf.UsedMade, ["exchanges"] = lf.Exchanges,
                     ["acquired"] = acq.ByTaker.TryGetValue(f, out var ab) ? ab : new SortedDictionary<string, int>(),
                     ["mate_nights"] = kin.MateNights.TryGetValue(f, out var kmn) ? kmn : new SortedDictionary<string, int>(), ["fed_own_children"] = kin.FedOwn.TryGetValue(f, out var kfo) ? kfo : new SortedDictionary<string, int>(),
-                    ["children_outcome"] = ChildOutcomes(lf.Children, ChildOutcome), ["died_day"] = per[f].DiedDay, ["cause"] = cause.TryGetValue(f, out var fcz) ? fcz : "" });
+                    ["children_outcome"] = ChildOutcomes(lf.Children, ChildOutcome), ["died_day"] = per[f].DiedDay, ["cause"] = cause.TryGetValue(f, out var fcz) ? fcz : "", ["death_note"] = deathNote.TryGetValue(f, out var fdn) ? fdn : "" });
             }
             // D18 prosperity to children, pooled over every child born in the run: by whether a parent made goods (lifetime, at the end)
             {
