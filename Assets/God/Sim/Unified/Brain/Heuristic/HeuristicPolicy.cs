@@ -381,6 +381,9 @@ namespace God.Sim.Unified
         public int AmenityBelow = 29;
         /// <summary>E1b: the needs the six unmasked channels added that are neither the body's survival nor its safety or bladder.</summary>
         private static bool Amenity(NeedChannel c) => c == NeedChannel.Social || c == NeedChannel.Fun || c == NeedChannel.Hygiene || c == NeedChannel.Room;
+        /// <summary>D18 (0 = off, today): making goods (<see cref="WorkGoal"/>) ranks below thirst or hunger projected at or above this level (permille).</summary>
+        public int SurvivalFirst;
+        private static bool WorkGoal(HGoal g) => g == HGoal.Make || g == HGoal.Upgrade;
         private static bool Survival(NeedChannel c) => c == NeedChannel.Thirst || c == NeedChannel.Hunger || c == NeedChannel.Energy || c == NeedChannel.Warmth;
 
         /// <summary>The level from which a need becomes an intention (risk-averse people act earlier).</summary>
@@ -399,7 +402,7 @@ namespace God.Sim.Unified
         {
             var m = _m; var P = m.P; long tick = _p.Tick;
             _cands.Clear();
-            int maxUrg = 0, survUrg = 0, firstAmenity = _cands.Count;
+            int maxUrg = 0, survUrg = 0, bodyUrg = 0, firstAmenity = _cands.Count;
             bool night = PopulationSystem.TimeOf(SimCalendar.Of(State), tick) == TimeOfDay.Night;
             int health = _obs[OHealth];
             _housing = HousingPressure(tick); // S5
@@ -423,6 +426,7 @@ namespace God.Sim.Unified
                 bool amenity = AmenityGate && Amenity(ch);
                 if (!amenity && urg > maxUrg) maxUrg = urg;
                 if (Survival(ch) && urg > survUrg) survUrg = urg;
+                if (SurvivalFirst > 0 && (ch == NeedChannel.Thirst || ch == NeedChannel.Hunger) && proj >= SurvivalFirst && urg > bodyUrg) bodyUrg = urg; // D18 option
                 _cands.Add(new Cand { Goal = HGoal.Relieve, Arg = c, Score = urg + 50 });
             }
             // E1b survival gate (D16.4): the amenities (Social, Fun, Hygiene, Room) are motivations of their own, but while a survival need is an
@@ -441,6 +445,7 @@ namespace God.Sim.Unified
                 int food = 0;
                 foreach (var w in Means.Foods) food += Carried(w);
                 int want = 1 + P.RiskAversion / 400;
+                if (KinFood && m.Ward != 0 && m.WardMine) want++; // D18 option: a portion kept for its own infant
                 if (food < want) _cands.Add(new Cand { Goal = HGoal.StockFood, Score = 120 + P.RiskAversion / 5 + Need(NeedChannel.Hunger) / 4 - opportunity });
             }
             // ---- D18 storage (off by default): processed food that keeps, beyond the hand reserve, goes to a store ----
@@ -502,6 +507,15 @@ namespace God.Sim.Unified
                 // one exploration draw per candidate (always made, so the stream never shifts): small noise
                 c = _cands[i]; c.Score += rng.NextInt(21); _cands[i] = c;
             }
+            // D18 option (off by default): making goods ranks below thirst or hunger projected at or above SurvivalFirst (permille),
+            // its commitment and persistence bonuses included; the work keeps its stack and resumes once the need is relieved
+            if (bodyUrg > 0)
+                for (int i = 0; i < _cands.Count; i++)
+                {
+                    var c = _cands[i];
+                    if (!WorkGoal(c.Goal) || c.Score <= bodyUrg + AmenityBelow) continue;
+                    c.Score = bodyUrg + AmenityBelow; _cands[i] = c;
+                }
             _cands.Sort((a, b) => a.Score != b.Score ? b.Score.CompareTo(a.Score) : a.Goal != b.Goal ? a.Goal.CompareTo(b.Goal) : a.Arg.CompareTo(b.Arg));
             // ---- plan the best feasible intention ----
             _expansions = 0; PlanCalls++;

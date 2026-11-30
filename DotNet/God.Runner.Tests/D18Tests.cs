@@ -103,6 +103,11 @@ namespace God.Runner.Tests
             Assert.IsNotNull(a.Kin);
             Assert.IsTrue(a.Founders.All(f => f.ContainsKey("mate_nights") && f.ContainsKey("children_outcome") && f.ContainsKey("fed_own_children")));
             Assert.Greater(a.Founders.Where(f => (bool)f["adult"]).Sum(f => ((SortedDictionary<string, int>)f["mate_nights"]).Values.Sum()), 0, "nights are recorded");
+            // --kin-food 0|1 and --survival-first permille: parsed, default off, and each changes the run
+            var k = HeuristicRun.D18Options(new Dictionary<string, string> { ["kin-food"] = "1", ["survival-first"] = "750" });
+            Assert.IsFalse(k.D18Default); Assert.AreEqual(1, k.KinFood); Assert.AreEqual(750, k.SurvivalFirst);
+            var sf = HeuristicRun.D18Options(new Dictionary<string, string> { ["survival-first"] = "400" });
+            Assert.That(HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 3 }.WorldFrom(sf)).Hash, Is.Not.EqualTo(a.Hash), "survival first changes behaviour");
         }
 
         [Test]

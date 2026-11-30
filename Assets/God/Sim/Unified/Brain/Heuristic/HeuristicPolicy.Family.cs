@@ -139,6 +139,14 @@ namespace God.Sim.Unified
             bool ok = false; var best = default(HPlanStep);
             foreach (var w in Means.ForageFoods)
                 if (PlanWare(w, 1, out var s) && (!ok || s.Cost < best.Cost)) { ok = true; best = s; }
+            if (KinFood)
+                foreach (var w in Means.Foods)
+                {
+                    // D18 option: any food that feeds it (the feed row), from a store where it saw some, or made, not only foraged
+                    if (!Means.FeedRows.ContainsKey((int)w)) continue;
+                    if (StoredFood(w, out var sf) && (!ok || sf.Cost < best.Cost)) { ok = true; best = sf; }
+                    if (HexTypes.ForageIndex(w) < 0 && PlanWare(w, 1, out var s2) && (!ok || s2.Cost < best.Cost)) { ok = true; best = s2; }
+                }
             step = best; return ok;
         }
 
@@ -146,6 +154,10 @@ namespace God.Sim.Unified
         /// last saw that person lying (within <see cref="MateHomeDays"/> days), when no roof beside where it last saw them is near.
         /// Work far from where its company sleeps then no longer keeps it apart at night. Its own memory only; nobody is assigned.</summary>
         public int MateHome = 0, MateHomeDays = 3;
+
+        /// <summary>D18 (off by default, today): a parent's food is kept and fetched for its infant too. Caring for an infant, it may fetch
+        /// food it saw in a store or make food (not only forage); with its own infant in its care it keeps one more portion in hand.</summary>
+        public bool KinFood;
 
         private int ShelterByMate(long tick)
         {
