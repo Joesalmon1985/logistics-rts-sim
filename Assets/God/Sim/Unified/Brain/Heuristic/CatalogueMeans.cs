@@ -277,7 +277,7 @@ namespace God.Sim.Unified
         {
             if (permille == 1000) return;
             foreach (var nm in ByNeed[(int)NeedChannel.Hunger])
-                if (nm.Source != Ware.None && HexTypes.ForageIndex(nm.Source) < 0) nm.Amount = (int)System.Math.Min(1000, (long)nm.Amount * permille / 1000);
+                if (nm.Source != Ware.None && HexTypes.ForageIndex(nm.Source) < 0) { long a = (long)nm.Amount * permille / 1000; nm.Amount = a > 1000 ? 1000 : (int)a; }
         }
 
         /// <summary>D18 / D15.4: portions a recipe yields per unit of a processed food (the physics of <c>D18Tuning.MadeFoodPortions</c>;

@@ -515,12 +515,11 @@ namespace God.Sim.Unified
         /// <summary>D18.3 audit (counters only, no behaviour): why an offer was or was not made at a decision, and why an offer heard was
         /// answered as it was. Indexes: see <see cref="TradeAuditNames"/>.</summary>
         public readonly long[] TradeAudit = new long[TradeAuditNames.Length];
-        public static readonly string[] TradeAuditNames =
-        {
+        public static readonly ReadOnlyArray<string> TradeAuditNames = new ReadOnlyArray<string>(
             "offer_no_want", "offer_no_want_with_made_surplus", "offer_no_give", "offer_give_too_dear", "offer_no_partner_near", "offer_score_low", "offer_candidate", "offer_candidate_partner_shows_want", "offer_candidate_for_food", "offer_candidate_give_made_good",
             "answer_refuse_broken", "answer_refuse_distrust", "answer_refuse_no_gain", "answer_refuse_no_gain_get_needed", "answer_refuse_cannot_bring", "answer_accept", "answer_promise",
-            "offer_partner_too_far", "offer_surplus_made",
-        };
+            "offer_partner_too_far", "offer_surplus_made"
+        );
         private void Audit(int i) { TradeAudit[i]++; }
 
         /// <summary>D18.3 (off by default; runner <c>--surplus-offers 1</c>): a person carrying a surplus of a good it made (two or more of a
