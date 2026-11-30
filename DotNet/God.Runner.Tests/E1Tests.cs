@@ -229,5 +229,35 @@ namespace God.Runner.Tests
             Assert.IsEmpty(Bad(f));
             return (BinCount(f, bin, Ware.Stone), made);
         }
+        [Test]
+        public void E1b_Brain_FunPressing_MakesAToyAtTheCarpenter_ThenPlays()
+        {
+            // autonomous (heuristic brain) in a fixture world: one person whose Fun presses, beside a carpenter's workshop, carrying a
+            // plank (the toy's input since E1b); the toy is a means of Fun only through its recipe (the goal stack)
+            const ushort Carpenter = 2055;
+            var f = PrimitiveFixture.Create(61, 2, t => t.Unification.Brain.Kind = BrainKind.Heuristic);
+            Rest(f);
+            int v = Interior0(f);
+            Build(f, Carpenter, v);
+            var a = f.Person(0);
+            SendAway(f, v, a);
+            f.Place(a, f.Grid.Neighbour(v, 0));
+            UnifiedLife.KnowAllRecipes(f.Rec(a).Brain);
+            Give(f, a, Ware.Plank, 1);
+            f.S.Tuning.Unification.UN6.Decide = 1;
+            int played = 0;
+            for (int k = 0; k < 3000 && played == 0; k++)
+            {
+                a.Drives[Drive.Hunger] = 100000; a.Drives[Drive.Fatigue] = 100000; a.Drives[Drive.Cold] = 0;
+                for (int c = 0; c < NeedChannels.Extensions; c++) f.Rec(a).Needs[c] = 0;
+                SetNeed(f, a, NeedChannel.Fun, 800); // only Fun presses (fixture setup on the body)
+                f.Step();
+                played = f.Of<NeedRelieved>().Count(e => e.Actor == a.Id && e.Channel == NeedChannel.Fun && e.Source == 1132);
+            }
+            Assert.AreEqual(1, f.Of<Produced>().Count(e => e.Ware == Ware.Toy && e.Reason == ProduceReason.Crafted), "a toy was made");
+            Assert.Greater(played, 0, "and played with (Fun relieved by the toy)");
+            Assert.AreEqual(1, CarryCount(a, Ware.Toy), "it keeps the toy");
+            Assert.IsEmpty(Bad(f));
+        }
     }
 }

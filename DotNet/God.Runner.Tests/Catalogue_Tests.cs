@@ -419,6 +419,23 @@ namespace God.Runner.Tests
             Assert.IsTrue(Cat.Object(1075).Interactions.Any(i => i.TargetKind == TargetKind.Self && i.Effects[0].Kind == EffectKind.Treat));
         }
 
+        // ---------- E1b ----------
+        [Test]
+        public void Catalogue_StationRecipesTakeDistinctInputs()
+        {
+            // what lies on the bench decides the product: two recipes of one station with the same inputs leave the later unreachable
+            var d = Doc();
+            Assert.IsEmpty(Audits.RecipeInputsDistinct(d));
+            var carp = d.Buildings.First(b => b.Id == "BLD-055").Def.Recipes;
+            Assert.AreEqual("1 Plank", string.Join("+", carp.First(r => r.Name == "Toy").Inputs.Select(q => q.Count + " " + q.Ware)));
+            var bad = Store.Clone(d);
+            var toy = bad.Buildings.First(b => b.Id == "BLD-055").Def.Recipes.First(r => r.Name == "Toy");
+            toy.Inputs.Clear(); toy.Inputs.Add(new WareQtyData { Ware = "Log", Count = 1 });
+            var e = Audits.RecipeInputsDistinct(bad);
+            Assert.AreEqual(1, e.Count, string.Join("; ", e));
+            StringAssert.Contains("Toy", e[0]); StringAssert.Contains("Planks", e[0]);
+        }
+
         // ---------- T12 ----------
         [Test]
         public void Catalogue_NeedReliefCoverage()

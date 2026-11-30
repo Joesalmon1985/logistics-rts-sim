@@ -637,6 +637,7 @@ namespace God.Sim.Unified
             step = default;
             int lv = Need(ch);
             bool found = false; long bestScore = long.MinValue;
+            var makeW = Ware.None; long makeScore = long.MinValue;
             foreach (var nm in Means.ByNeed[(int)ch])
             {
                 if (++_expansions > MaxExpansions) break;
@@ -672,6 +673,14 @@ namespace God.Sim.Unified
                 if (nm.Kind == TargetKind.Self)
                 {
                     int slot = CarrySlotOf(nm.Source);
+                    if (slot < 0 && depth == 0 && Reusable(nm.Row.Effects[0].Kind) && MakeRoute(nm.Source, out int mc))
+                    {
+                        // E1b: a good its use leaves in the hand (a toy, an ornament) that the person can make: making it is a means of
+                        // the need (the goal stack plans the recipe; afterwards the good relieves the need again and again)
+                        long sc = (long)gain * 1000 / (mc + 50);
+                        if (sc > makeScore) { makeScore = sc; makeW = nm.Source; }
+                        continue;
+                    }
                     if (slot >= 0) s = new HPlanStep { Kind = HStep.UseSelf, Row = nm.Row, Source = nm.Source, Effect = nm.Row.Effects[0].Kind, Cost = nm.Row.Ticks, Depth = depth, Why = "use " + nm.Source + " for " + ch };
                     else if (depth >= MaxDepth || !PlanWare(nm.Source, depth + 1, out s)) continue;
                     if (Better(gain, s.Cost, ref bestScore)) { step = s; found = true; }
@@ -701,8 +710,38 @@ namespace God.Sim.Unified
                     if (Better(gain / 3, s.Cost, ref bestScore)) { step = s; found = true; }
                 }
             }
+            if (makeW != Ware.None && makeScore > bestScore)
+            {
+                var kept = step;
+                if (PlanStack(HGoal.Make, (int)makeW, out step)) return true;
+                step = kept;
+            }
             return found;
         }
+
+        /// <summary>E1b: a use that leaves its source in the hand (play, a need relief; eating and treating use it up).</summary>
+        private static bool Reusable(EffectKind k) => k == EffectKind.Play || k == EffectKind.NeedRelief;
+
+        /// <summary>E1b: the person can make the ware (a stack begun for it, or a known recipe at a reachable station whose inputs it knows
+        /// of, not given up lately); <paramref name="cost"/> estimates the work in ticks (the walk, the labour, each input to fetch).</summary>
+        private bool MakeRoute(Ware w, out int cost)
+        {
+            cost = int.MaxValue;
+            if (_m.MakeGaveUp.TryGetValue((int)w, out long gu) && gu > _p.Tick) return false;
+            if (_m.StackGoal == HGoal.Make && _m.StackArg == (int)w && _m.Stack.Count > 0) { cost = MakeRouteBegun; return true; }
+            foreach (var pr in Means.Producers(w))
+            {
+                if (pr.Effect != EffectKind.RecipeWork || !KnowsRecipe(pr.Recipe) || !StationReachable(pr.Cat) || !InputsKnown(pr.Recipe, 0)) continue;
+                int k = Known(TargetKind.Building, pr.Cat);
+                int c = (k >= 0 ? _g.Distance(_p.Node, _m.Memory[k].Node) * 7 : MakeRouteBuild) + pr.Recipe.LabourTicks;
+                foreach (var q in pr.Recipe.Inputs) { int miss = q.Count - Carried(q.Ware); if (miss > 0) c += miss * MakeRouteInput; }
+                if (c < cost) cost = c;
+            }
+            return cost != int.MaxValue;
+        }
+
+        /// <summary>E1b: the estimated ticks of a make route: a begun stack, a station still to build, each input still to fetch.</summary>
+        public int MakeRouteBegun = 50, MakeRouteBuild = 1000, MakeRouteInput = 100;
 
         private static int Min(int a, int b) => a < b ? a : b;
 

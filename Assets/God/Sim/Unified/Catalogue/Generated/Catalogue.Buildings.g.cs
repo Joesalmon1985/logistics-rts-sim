@@ -475,14 +475,14 @@ namespace God.Sim.Unified
                         new RecipeDef(1092, 2055, new WareQty[] { new WareQty(Ware.Log, 3), new WareQty(Ware.Bedding, 1) }, new WareQty[] { new WareQty(Ware.Bed, 1) }, 180, 0), // Bed
                         new RecipeDef(1097, 2055, new WareQty[] { new WareQty(Ware.Log, 2) }, new WareQty[] { new WareQty(Ware.Stool, 1) }, 90, 0), // Stool
                         new RecipeDef(1127, 2055, new WareQty[] { new WareQty(Ware.Log, 3) }, new WareQty[] { new WareQty(Ware.Bench, 1) }, 120, 0), // Bench
-                        new RecipeDef(1132, 2055, new WareQty[] { new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.Toy, 1) }, 60, 0), // Toy
-                        new RecipeDef(1108, 2055, new WareQty[] { new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.CarvedOrnament, 1) }, 90, 0), // Carved ornament
+                        new RecipeDef(1132, 2055, new WareQty[] { new WareQty(Ware.Plank, 1) }, new WareQty[] { new WareQty(Ware.Toy, 1) }, 60, 0), // Toy
+                        new RecipeDef(1108, 2055, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Plank, 1) }, new WareQty[] { new WareQty(Ware.CarvedOrnament, 1) }, 90, 0), // Carved ornament
                         new RecipeDef(1107, 2055, new WareQty[] { new WareQty(Ware.Plank, 2) }, new WareQty[] { new WareQty(Ware.StorageChest, 1) }, 120, 0), // Storage chest
                         new RecipeDef(1103, 2055, new WareQty[] { new WareQty(Ware.Log, 2), new WareQty(Ware.Bedding, 1) }, new WareQty[] { new WareQty(Ware.Cradle, 1) }, 150, 0), // Cradle
                         new RecipeDef(1136, 2055, new WareQty[] { new WareQty(Ware.Log, 2), new WareQty(Ware.Clay, 1) }, new WareQty[] { new WareQty(Ware.Latrine, 1) }, 180, 0), // Latrine
                         new RecipeDef(1068, 2055, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Stone, 1) }, new WareQty[] { new WareQty(Ware.StoneHammer, 1) }, 120, 0), // Stone hammer
                         new RecipeDef(1069, 2055, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Stone, 2) }, new WareQty[] { new WareQty(Ware.Axe, 1) }, 120, 0), // Stone axe
-                        new RecipeDef(1070, 2055, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Stone, 1) }, new WareQty[] { new WareQty(Ware.StonePick, 1) }, 120, 0), // Stone pick
+                        new RecipeDef(1070, 2055, new WareQty[] { new WareQty(Ware.Plank, 1), new WareQty(Ware.Stone, 1) }, new WareQty[] { new WareQty(Ware.StonePick, 1) }, 120, 0), // Stone pick
                     }),
                 // BLD-058 Sheep pen
                 new BuildingDef(2058,

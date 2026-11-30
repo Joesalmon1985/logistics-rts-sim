@@ -223,9 +223,10 @@ namespace God.Runner.Tests
             var rc = f.Of<RecipeCompleted>().Single(); Assert.AreEqual(1097, rc.Recipe); Assert.AreEqual(1, rc.Outputs);
             Assert.AreEqual(MotorStatus.Accepted, Take(f, b, B(carp)), "the output is taken by TAKE (by anyone)");
             Assert.AreEqual(1, CarryCount(b, Ware.Stool));
-            // alternative lines are separate recipes on the same slot (by design id): a toy from one log
-            int log = Give(f, a, Ware.Log, 1);
-            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, B(carp), log, 1));
+            // alternative lines are separate recipes on the same slot (by design id): a toy from one plank (E1b: was one log, the
+            // planks recipe's inputs)
+            int plank = Give(f, a, Ware.Plank, 1);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, B(carp), plank, 1));
             Assert.AreEqual(MotorStatus.Accepted, Use(f, a, B(carp), 0, 3, 1132));
             Assert.AreEqual(1, BinCount(f, carp.WorkOut, Ware.Toy));
             Assert.IsEmpty(Bad(f));
@@ -243,7 +244,7 @@ namespace God.Runner.Tests
             Assert.AreEqual(MotorStatus.NotEnough, f.Submit(c), "one log of two");
             c.Design = 4242;
             Assert.AreEqual(MotorStatus.NoInteraction, f.Submit(c), "no such recipe at this station");
-            c.Design = 1132;
+            c.Design = 1063; // planks: one log (E1b: the toy now takes a plank)
             Buildings.SetCondition(f.S, carp, 0);
             Assert.AreEqual(MotorStatus.Blocked, f.Submit(c), "a ruined workstation");
             Buildings.SetCondition(f.S, carp, 1000);

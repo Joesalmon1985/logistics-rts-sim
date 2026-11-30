@@ -201,6 +201,27 @@ namespace God.Catalogue
             return e;
         }
 
+        /// <summary>
+        /// E1b: what lies on a bench decides the product (S2: a work USE that names no recipe makes the first recipe whose inputs
+        /// equal the bench's contents), so two recipes of one station with the same inputs leave the later one unreachable by any
+        /// person. Every active station's recipes must differ in their input wares or counts.
+        /// </summary>
+        public static List<string> RecipeInputsDistinct(CatalogueDoc d)
+        {
+            var e = new List<string>();
+            foreach (var b in Rows.ActiveBuildings(d))
+            {
+                var seen = new Dictionary<string, string>();
+                foreach (var r in b.Def.Recipes)
+                {
+                    string key = string.Join("+", r.Inputs.GroupBy(q => q.Ware).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => g.Sum(q => q.Count) + " " + g.Key));
+                    if (seen.TryGetValue(key, out var first)) e.Add(b.Id + ": recipe " + r.Name + " takes the same inputs (" + key + ") as " + first + ": it can never be made there");
+                    else seen[key] = r.Name;
+                }
+            }
+            return e;
+        }
+
         // ---------- cycles and bootstrap ----------
         static readonly HashSet<string> RootRoles = new HashSet<string> { "raw", "forage", "water", "remedy", "endowment" };
 

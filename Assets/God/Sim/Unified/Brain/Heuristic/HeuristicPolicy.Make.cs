@@ -674,7 +674,7 @@ namespace God.Sim.Unified
                 var c = _carryWare[k];
                 if (c == Ware.None || c == w || _carryCount[k] <= 0 || StackNeeds(c) || Wearing(c)) continue;
                 bool tool = false; foreach (var tr in Means.ToolRows) if (tr.Tool == c) { tool = true; break; }
-                if (tool) continue;
+                if (tool || KeptForUse(c)) continue; // E1b: a good its use leaves in the hand (a toy) is kept like a tool
                 if (Means.RawWares.Contains(c) && PlanDeposit(c, out step)) return true;
                 step = new HPlanStep { Kind = HStep.Drop, Source = c, Cost = 2, Why = "set down " + c + " to carry " + w };
                 return true;
@@ -689,6 +689,14 @@ namespace God.Sim.Unified
                 step = new HPlanStep { Kind = HStep.Drop, Source = c, Cost = 2, Why = "set down " + c + " to carry " + w };
                 return true;
             }
+            return false;
+        }
+
+        /// <summary>E1b: a carried good the person uses on itself without using it up (a toy, a carried ornament).</summary>
+        private bool KeptForUse(Ware c)
+        {
+            if (!Means.SelfUse.TryGetValue((int)c, out var su)) return false;
+            foreach (var nm in su) if (nm.Row != null && nm.Row.Effects.Count > 0 && Reusable(nm.Row.Effects[0].Kind)) return true;
             return false;
         }
 

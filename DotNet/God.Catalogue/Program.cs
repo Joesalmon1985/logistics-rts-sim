@@ -123,6 +123,7 @@ namespace God.Catalogue
             r.Errors.AddRange(Audits.Effects(doc, wares));
             r.Errors.AddRange(Audits.Wording(doc));
             r.Errors.AddRange(Audits.Closure(doc));
+            r.Errors.AddRange(Audits.RecipeInputsDistinct(doc)); // E1b
             r.Errors.AddRange(Audits.Cycles(doc, out var cycles));
             r.Errors.AddRange(Audits.Reachability(doc, out var order));
             r.Errors.AddRange(Audits.Needs(doc, wares));

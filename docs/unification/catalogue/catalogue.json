@@ -3165,7 +3165,7 @@
         "E: E1 activation (generic rows; tools only change durations)"
       ],
       "status": "implemented",
-      "reason": "E1: carpenter 1 wood + 1 stone; stone collection x0.7 (the UN3a default), strike 2",
+      "reason": "E1: carpenter 1 plank + 1 stone (E1b; 1 wood + 1 stone was the stone hammer's inputs); stone collection x0.7 (the UN3a default), strike 2",
       "def": {
         "ware": "StonePick",
         "weight": 3,
@@ -4481,7 +4481,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "Carpenter recipe: 1 wood; a display that gives room relief",
+      "reason": "Carpenter recipe: 1 wood + 1 plank (E1b; was 1 wood, the planks recipe's inputs); a display that gives room relief",
       "def": {
         "ware": "CarvedOrnament",
         "weight": 1,
@@ -5172,7 +5172,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "Carpenter recipe: 1 wood; solo play gives fun relief; shared play needs a second person's actions",
+      "reason": "Carpenter recipe: 1 plank (E1b; was 1 wood, the planks recipe's inputs); solo play gives fun relief; shared play needs a second person's actions",
       "def": {
         "ware": "Toy",
         "weight": 1,
@@ -9234,7 +9234,7 @@
         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
       ],
       "status": "implemented",
-      "reason": "Carpenter: 3 wood + 1 stone; the twelve UA products are separate recipes; the other products are UB or Later",
+      "reason": "Carpenter: 3 wood + 1 stone; the twelve UA products are separate recipes; the other products are UB or Later; E1b: recipes of one station must take different inputs (what lies on the bench decides the product): toy 1 plank, carved ornament 1 wood + 1 plank, stone pick 1 plank + 1 stone (each took the same inputs as an earlier recipe and could never be made)",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -9474,7 +9474,7 @@
             "name": "Toy",
             "inputs": [
               {
-                "ware": "Log",
+                "ware": "Plank",
                 "count": 1
               }
             ],
@@ -9493,6 +9493,10 @@
             "inputs": [
               {
                 "ware": "Log",
+                "count": 1
+              },
+              {
+                "ware": "Plank",
                 "count": 1
               }
             ],
@@ -9616,7 +9620,7 @@
             "name": "Stone pick",
             "inputs": [
               {
-                "ware": "Log",
+                "ware": "Plank",
                 "count": 1
               },
               {

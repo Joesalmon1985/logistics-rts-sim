@@ -181,6 +181,10 @@ namespace God.Train.Heuristic
             long dayCollected = 0, dayDeposited = 0, dayPlaced = 0, dayCompleted = 0; var dayRefused = new SortedDictionary<string, long>(StringComparer.Ordinal);
             var goalPrev = new long[24];
             var madeSet = new HashSet<Ware>(new CatalogueMeans().Made);
+            // E1b: a made good that relieves a need by its use and stays (a toy played with, an ornament looked at, a furnishing used)
+            // is used when the relief names it as the source (NeedRelieved.Source is the source object's catalogue id)
+            var madeCat = new Dictionary<int, Ware>();
+            foreach (var w in madeSet) { var od = InteractionBook.Default.OfWare(w); if (od != null) madeCat[od.CatId] = w; }
             long dayMade = 0, dayUsed = 0; var craftedLots = new HashSet<int>();
             int birthsPrev = 0, concPrev = 0; var born = new HashSet<int>(); var newborn = new List<int>(); var bornTick = new Dictionary<int, long>(); var gen = new Dictionary<int, int>();
             int infantMilli = s.Tuning.Unification.UN5.InfantMilli;
@@ -211,7 +215,11 @@ namespace God.Train.Heuristic
                     else if (e is Consumed cs0 && cs0.Count > 0) Inc(res.ConsumedBy, cs0.Ware + " " + cs0.Reason, cs0.Count);
                     else if (e is ControlApplied ta0 && ta0.Control == Prim.Take && idset.Contains(ta0.Actor)) { Inc(res.Takes, ta0.TargetKind + " " + (Ware)ta0.Ware); var tp0 = per[ta0.Actor]; tp0.Takes++; var tm0 = heur?.MindOf(ta0.Actor); if (tm0 != null) Inc(res.Takes, "by goal " + tm0.Goal + (tm0.Goal == HGoal.Make || tm0.Goal == HGoal.Upgrade || tm0.Goal == HGoal.House ? ":" + (tm0.Stack.Count > 0 ? tm0.Stack[tm0.Stack.Count - 1].Kind.ToString() : "none") : "") + " " + (Ware)ta0.Ware); }
                     else if (e is ControlFailed tf0 && tf0.Control == Prim.Take && idset.Contains(tf0.Actor)) per[tf0.Actor].TakesRefused++;
-                    else if (e is NeedRelieved nr0 && idset.Contains(nr0.Actor)) { Inc(res.Relieved, nr0.Channel.ToString()); Pressed(nr0.Actor, nr0.Channel); }
+                    else if (e is NeedRelieved nr0 && idset.Contains(nr0.Actor))
+                    {
+                        Inc(res.Relieved, nr0.Channel.ToString()); Pressed(nr0.Actor, nr0.Channel);
+                        if (madeCat.TryGetValue(nr0.Source, out var rw0)) { Inc(res.Used, rw0.ToString()); Inc(res.UsedHow, rw0 + " relieves " + nr0.Channel); var lr0 = L(nr0.Actor); if (lr0 != null) lr0.UsedMade++; }
+                    }
                     if (e is WaterUsed wu0 && idset.Contains(wu0.Actor)) Pressed(wu0.Actor, wu0.Slot == 0 ? NeedChannel.Thirst : NeedChannel.Hygiene);
                     if (e is ControlApplied pa0 && idset.Contains(pa0.Actor)) Inc(res.Applied, pa0.Control.ToString());
                     // E1: a furnishing occupied (the S2 case below never ran for persons of the run: an earlier case took the event)
