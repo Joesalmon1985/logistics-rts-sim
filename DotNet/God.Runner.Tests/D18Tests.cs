@@ -25,7 +25,7 @@ namespace God.Runner.Tests
             Assert.That(a.Hash, Is.EqualTo(PinnedDefault2d), "the default run, with the D18 counters observing it, is the run before D18");
             var o = HeuristicRun.D18Options(new Dictionary<string, string>());
             Assert.IsTrue(o.D18Default, "no option given: every D18 option at its default");
-            var b = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 2, ForagePlaces = o.ForagePlaces, GearEvery = o.GearEvery, GearWares = o.GearWares, KnowEvery = o.KnowEvery, KnowWhat = o.KnowWhat, Personality = o.Personality });
+            var b = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 2, ForagePlaces = o.ForagePlaces, GearEvery = o.GearEvery, GearWares = o.GearWares, KnowEvery = o.KnowEvery, KnowWhat = o.KnowWhat, Personality = o.Personality }.WorldFrom(o));
             Assert.That(b.Hash, Is.EqualTo(PinnedDefault2d), "the parsed default options");
             Assert.IsNotNull(a.Acquisition);
         }
@@ -44,7 +44,23 @@ namespace God.Runner.Tests
             var p = new PersonalityOptions(); Assert.IsTrue(p.SetOffset("aggression", 300)); Assert.IsFalse(p.SetOffset("greed", 1));
             var hp = new HeuristicPersonality { Aggression = 900, RiskAversion = 200 }; p.Apply(ref hp);
             Assert.AreEqual(1000, hp.Aggression); Assert.AreEqual(200, hp.RiskAversion);
-            Assert.Throws<System.NotSupportedException>(() => HeuristicRun.Run(new HRunSpec { Seed = 900001, Days = 1, ForageStock = 10 }), "finite forage is refused until it is built");
+            Assert.Throws<System.ArgumentException>(() => HeuristicRun.Run(new HRunSpec { Seed = 900001, Days = 1, ForageRegenPerDay = 2 }), "regrowth without finite places is refused");
+        }
+
+        [Test]
+        public void D18_FiniteForage_BindsAndIsMeasured()
+        {
+            var o = HeuristicRun.D18Options(new Dictionary<string, string> { ["forage-stock"] = "2", ["forage-regen"] = "1", ["lean-days"] = "3", ["lean-regen"] = "0" });
+            Assert.IsFalse(o.D18Default);
+            Assert.AreEqual(3, o.LeanDays); Assert.AreEqual(0, o.LeanPermille); Assert.AreEqual(1200, o.BareRest);
+            var r = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 2 }.WorldFrom(o));
+            Assert.That(r.Hash, Is.Not.EqualTo(PinnedDefault2d), "finite forage changes the run");
+            var c = (SortedDictionary<string, long>)r.Food["counts"];
+            Assert.Greater(c.TryGetValue("forage_refused_bare", out long bare) ? bare : 0, 0, "people meet bare places");
+            var daily = (List<Dictionary<string, long>>)r.Food["daily"];
+            Assert.AreEqual(2, daily.Count);
+            Assert.Less(daily[1]["forage_stock"], daily[1]["forage_cap"], "the stock is drawn down");
+            Assert.Greater(daily[1]["bare_places"], 0);
         }
 
         static AcquisitionObserver Obs(HashSet<int> awake = null, int deadPerson = 7)

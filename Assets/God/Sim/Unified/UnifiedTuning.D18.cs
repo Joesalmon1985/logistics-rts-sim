@@ -1,0 +1,20 @@
+namespace God.Sim.Unified
+{
+    /// <summary>
+    /// <c>Unification.D18</c> (D15.2, D18.2): the world-economy physics behind runner options. Every default is today's world, so the
+    /// block is omitted from the JSON and every existing run keeps its hash. Unified mode only; legacy never reads it.
+    /// </summary>
+    public sealed class D18Tuning : IOmitWhenDefault
+    {
+        // ---- finite regenerating forage (D15.2, P2) ----
+        /// <summary>Units a forage place holds when full (0 = today's infinite places). Foraging takes one unit; an empty place refuses
+        /// (<c>NotEnough</c>) and is seen as bare by anyone in sight.</summary>
+        public int ForageStock;
+        /// <summary>Units a place regrows per day (below its stock), counted in milli-units every <see cref="ForageRegenIntervalTicks"/>.</summary>
+        public int ForageRegenPerDay;
+        /// <summary>The lean season: the last <see cref="LeanDays"/> days of each sim year (<c>DaysPerYear</c>, 10) regrow at
+        /// <see cref="LeanRegenPermille"/> of the normal rate (0 days = no lean season).</summary>
+        public int LeanDays, LeanRegenPermille = 1000;
+        public int ForageRegenIntervalTicks = 60;
+    }
+}

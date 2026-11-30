@@ -169,6 +169,7 @@ namespace God.Sim.Unified
                             var e = m.Memory[i];
                             int rest = st == MotorStatus.Full ? 900 : st == MotorStatus.NotEnough ? 400 : st == MotorStatus.Blocked ? 900 : st == MotorStatus.Occupied ? 200
                                 : st == MotorStatus.NoRoom ? 300 : st == MotorStatus.OutOfReach ? 0 : 600;
+                            if (m.LastTargetKind == TargetKind.ForagePlace && st == MotorStatus.NotEnough) { e.Empty = true; rest = BareRestTicks; } // D18.2: picked bare
                             e.AvoidUntil = tick + rest; e.LastRefusal = (byte)st;
                             if (st == MotorStatus.Invalid) m.Memory.RemoveAt(i); else m.Memory[i] = e;
                         }
@@ -217,12 +218,15 @@ namespace God.Sim.Unified
                 if (d > far) far = d;
                 int i = m.FindMem(kind, p.EntityId[e]);
                 bool empty = kind == TargetKind.Building && d <= Reach.Store && (_obs[OEnt + e * ObsSchema.EntityFields + 3] & Percept.Bits.StoreHolds) == 0;
-                if (i >= 0) { var x = m.Memory[i]; x.Seen = tick; x.Node = p.EntityNode[e]; x.Class = cls; if (kind == TargetKind.Building && d <= Reach.Store) { x.Empty = empty; SeeStore(ref x, in p, e, tick); } m.Memory[i] = x; }
+                // D18.2: a forage place seen bare is remembered bare and avoided until it may have regrown; seen bearing again, it is not
+                bool bare = kind == TargetKind.ForagePlace && (_obs[OEnt + e * ObsSchema.EntityFields + 3] & Percept.Bits.Bare) != 0;
+                if (i >= 0) { var x = m.Memory[i]; x.Seen = tick; x.Node = p.EntityNode[e]; x.Class = cls; if (kind == TargetKind.Building && d <= Reach.Store) { x.Empty = empty; SeeStore(ref x, in p, e, tick); } if (kind == TargetKind.ForagePlace) SeeForage(ref x, bare, tick); m.Memory[i] = x; }
                 else
                 {
                     if (m.Memory.Count >= HeuristicMind.MemoryCap) Forget();
                     var x = new HMemory { Kind = kind, Id = p.EntityId[e], Node = p.EntityNode[e], Class = cls, Seen = tick, Empty = empty };
                     if (kind == TargetKind.Building && d <= Reach.Store) SeeStore(ref x, in p, e, tick);
+                    if (bare) SeeForage(ref x, true, tick);
                     m.Memory.Add(x);
                 }
                 if (kind == TargetKind.Building || kind == TargetKind.Site) m.Passable[p.EntityNode[e]] = kind == TargetKind.Building ? (byte)2 : m.Passable[p.EntityNode[e]];
@@ -290,6 +294,18 @@ namespace God.Sim.Unified
                 case NeedChannel.Room: return 150;
                 default: return 250;
             }
+        }
+
+        /// <summary>D18.2: how long a forage place seen or found bare is avoided (its own expectation of regrowth; one day). Only a finite
+        /// world shows a bare place, so today's world never reads it.</summary>
+        public int BareRestTicks = 1200;
+
+        /// <summary>D18.2: a forage place seen bare is marked empty and avoided for <see cref="BareRestTicks"/> (seeing it still bare during
+        /// the wait does not extend it; after it, it starts again); seen bearing again, the mark and the wait are dropped.</summary>
+        private void SeeForage(ref HMemory x, bool bare, long tick)
+        {
+            if (bare) { x.Empty = true; if (x.AvoidUntil <= tick) x.AvoidUntil = tick + BareRestTicks; }
+            else if (x.Empty) { x.Empty = false; x.AvoidUntil = 0; }
         }
 
         /// <summary>E1b survival gate (on by default): see <see cref="Choose"/>.</summary>

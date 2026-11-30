@@ -19,7 +19,28 @@ namespace God.Sim.Unified
             if (t.MaterialiseIntervalTicks > 0 && s.Tick % t.MaterialiseIntervalTicks == 0) Materialise(s, ev, u, t);
             var cal = SimCalendar.Of(s);
             if (cal.IsDayEnd(s.Tick)) DayRow(s, ev, u, cal);
+            var d18 = s.Tuning.Unification.D18;
+            if (d18.ForageStock > 0 && d18.ForageRegenIntervalTicks > 0 && s.Tick % d18.ForageRegenIntervalTicks == 0) RegrowForage(s, u, d18, cal);
         }
+
+        /// <summary>D18.2: finite forage places regrow <c>ForageRegenPerDay</c> units a day (milli-units carried per place), at
+        /// <c>LeanRegenPermille</c> of that in the lean season (the last <c>LeanDays</c> days of each sim year). Ascending place order.</summary>
+        static void RegrowForage(GodState s, UnifiedState u, D18Tuning d, SimCalendar cal)
+        {
+            int permille = d.LeanDays > 0 && IsLean(cal, d, s.Tick) ? d.LeanRegenPermille : 1000;
+            long add = (long)d.ForageRegenPerDay * d.ForageRegenIntervalTicks * permille / cal.TicksPerDay; // milli-units per interval
+            foreach (var p in u.ForagePlaces)
+            {
+                if (p.Cap <= 0) continue;
+                if (p.Stock >= p.Cap) { p.Regrow = 0; continue; }
+                long r = p.Regrow + add;
+                while (r >= 1000 && p.Stock < p.Cap) { p.Stock++; r -= 1000; }
+                p.Regrow = p.Stock >= p.Cap ? 0 : (int)r;
+            }
+        }
+
+        /// <summary>D18.2: whether <paramref name="tick"/> falls in the lean season (the last <c>LeanDays</c> days of its sim year).</summary>
+        public static bool IsLean(SimCalendar cal, D18Tuning d, long tick) => d.LeanDays > 0 && cal.DayOfYear(tick) >= cal.DaysPerYear - d.LeanDays;
 
         static void Roll(GodState s, EventBuffer ev, UnifiedState u, UN1Tuning t)
         {

@@ -20,7 +20,7 @@ namespace God.Sim.Unified
         /// <summary>The state bits of an entity: the kind (bits 0-3, <see cref="KindCode"/>), then flags.</summary>
         public static class Bits
         {
-            public const int Asleep = 16, Busy = 32, Carrying = 64, ResistedMe = 128, HeldOutToMe = 256, InReach = 512, StoreHolds = 1024;
+            public const int Asleep = 16, Busy = 32, Carrying = 64, ResistedMe = 128, HeldOutToMe = 256, InReach = 512, StoreHolds = 1024, Bare = 2048; // D18.2 Bare: a finite forage place in sight with nothing left on it
         }
 
         public const int ClassPerson = 1, ClassFreshWater = 2, ClassSaltWater = 3, ClassWareBase = 3000;
@@ -337,7 +337,7 @@ namespace God.Sim.Unified
                     }
                     case SpatialKind.Site: { var x = w.SiteById(hit.Id); if (x != null) v[o] = (short)x.Design; break; }
                     case SpatialKind.RawNode: foreach (var x in w.RawNodes) if (x.Id == hit.Id) { v[o] = S(ClassOfWare(book, (Ware)x.Ware)); break; } break;
-                    case SpatialKind.ForagePlace: v[o] = S(ClassOfWare(book, ForageWare(w, hit.Id))); break;
+                    case SpatialKind.ForagePlace: { v[o] = S(ClassOfWare(book, ForageWare(w, hit.Id))); var fp = World.ForagePlaceById(w, hit.Id); if (fp != null && fp.Cap > 0 && fp.Stock <= 0) bits |= Bits.Bare; break; }
                     case SpatialKind.WaterPoint: v[o] = (short)(WaterOf(w, hit.Id) ? ClassFreshWater : ClassSaltWater); break;
                     case SpatialKind.Fixture: v[o] = S(ClassOfWare(book, FixtureWare(s, hit.Id))); break;
                 }

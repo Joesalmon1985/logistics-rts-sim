@@ -135,6 +135,53 @@ namespace God.Sim.Tests
         }
 
         [Test]
+        public void Forage_FiniteStock_DepletesRegrowsAndIsSeenBare()
+        {
+            // D18.2: 3 units per place, 2 a day, lean season the last 4 days of the 10-day year at 0 regrowth
+            var sim = Game(2, t => { t.Unification.D18.ForageStock = 3; t.Unification.D18.ForageRegenPerDay = 2; t.Unification.D18.LeanDays = 4; t.Unification.D18.LeanRegenPermille = 0; });
+            var s = sim.State; var n = Person(s);
+            Assert.IsTrue(s.Unification.ForagePlaces.All(p => p.Cap == 3 && p.Stock == 3), "finite places start full");
+            var place = First(s, Ware.Mushroom);
+            Put(n, place.Node); Free(s, n);
+            var c = Call(n, EffectKind.Forage, TKind.ForagePlace, place.Id, place.Ticks);
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.AreEqual(MotorStatus.Accepted, EffectRegistry.Apply(s, new EventBuffer(), in c), "unit " + i);
+                var lot = n.Carry.First(l => !l.Empty);
+                Assert.IsTrue(Goods.Move(s, null, Holder.Carry(n.Id), lot.Id, lot.Count, Holder.Ground(n.Node), MoveReason.Drop, n.Id).Ok);
+            }
+            Assert.AreEqual(0, place.Stock);
+            Assert.AreEqual(MotorStatus.NotEnough, EffectRegistry.Validate(s, in c), "a bare place refuses");
+            long produced = s.Population.Ledger.ProducedBy(ProduceReason.Foraged, Ware.Mushroom);
+            Assert.AreEqual(MotorStatus.NotEnough, EffectRegistry.Apply(s, new EventBuffer(), in c));
+            Assert.AreEqual(produced, s.Population.Ledger.ProducedBy(ProduceReason.Foraged, Ware.Mushroom), "nothing from a bare place");
+            // seen bare by a person in sight (the percept's Bare bit on that entity), nothing else
+            var p = new Percept(); Percept.Encode(s, n.Id, ref p);
+            int seen = -1; for (int e = 0; e < p.EntityCount; e++) if (p.EntityKind[e] == SpatialKind.ForagePlace && p.EntityId[e] == place.Id) seen = e;
+            Assert.GreaterOrEqual(seen, 0, "the place is in sight");
+            Assert.AreNotEqual(0, p.V[ObsSchema.OffsetOf("entities") + seen * ObsSchema.EntityFields + 3] & Percept.Bits.Bare, "seen bare");
+            for (int e = 0; e < p.EntityCount; e++) if (p.EntityKind[e] == SpatialKind.ForagePlace && p.EntityId[e] != place.Id) Assert.AreEqual(0, p.V[ObsSchema.OffsetOf("entities") + e * ObsSchema.EntityFields + 3] & Percept.Bits.Bare, "a full place is not bare");
+            // half a day regrows one unit (2 a day), day 6 (lean) regrows nothing
+            int tpd = s.Setup.TicksPerDay;
+            while (s.Tick < tpd / 2 + 60) sim.Step();
+            Assert.AreEqual(1, place.Stock, "one unit after half a day");
+            var cal = SimCalendar.Of(s);
+            while (cal.DayOfYear(s.Tick) < 6) sim.Step();
+            int atLean = place.Stock;
+            Assert.IsTrue(UnifiedHooks.IsLean(cal, s.Tuning.Unification.D18, s.Tick));
+            if (atLean < 3) { while (cal.DayOfYear(s.Tick) < 9) sim.Step(); Assert.AreEqual(atLean, place.Stock, "no regrowth in the lean season at 0 permille"); }
+            Assert.LessOrEqual(s.Unification.ForagePlaces.Max(q => q.Stock), 3, "never above its stock");
+        }
+
+        [Test]
+        public void Forage_DefaultIsInfinite_AndHashesAsBefore()
+        {
+            var s = Game(2).State;
+            Assert.IsTrue(s.Unification.ForagePlaces.All(p => p.Cap == 0), "today's places are infinite");
+            Assert.IsFalse(s.Tuning.ToJson().Contains("\"D18\""), "the D18 block is omitted at its defaults");
+        }
+
+        [Test]
         public void Forage_SeaweedAndFishOnCoastOnly()
         {
             var sim = Game(3); var s = sim.State; var g = s.Territory.Grid; var b = s.Board;

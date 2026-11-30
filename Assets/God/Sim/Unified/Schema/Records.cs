@@ -95,8 +95,11 @@ namespace God.Sim.Unified
         public int Id, Node;
         public short Ware;
         public int Ticks;
+        /// <summary>D18.2: a finite place's capacity (0 = infinite, today's place), the units it holds and the regrowth carried in milli-units.
+        /// Hashed only when finite, so an infinite world keeps its hash.</summary>
+        public int Cap, Stock, Regrow;
 
-        public void AddTo(ref StateHasher h) { h.Add(Id); h.Add(Node); h.Add(Ware); h.Add(Ticks); }
+        public void AddTo(ref StateHasher h) { h.Add(Id); h.Add(Node); h.Add(Ware); h.Add(Ticks); if (Cap != 0) { h.Add(Cap); h.Add(Stock); h.Add(Regrow); } }
     }
 
     /// <summary>A water point (OWNER UN1): fresh or salt; <see cref="Building"/> a well (0 = natural).</summary>

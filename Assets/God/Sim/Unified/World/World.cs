@@ -192,6 +192,8 @@ namespace God.Sim.Unified
                 u.Supply.Add(sup);
             }
             if (t.GuaranteeShelterSites != 0) GuaranteeShelterSites(s, halls, rawUsed);
+            int stock = s.Tuning.Unification.D18.ForageStock; // D18.2: finite places start full (0 = infinite, today's world)
+            if (stock > 0) foreach (var fp in u.ForagePlaces) { fp.Cap = stock; fp.Stock = stock; }
         }
 
         /// <summary>The nodes within <paramref name="radius"/> steps of a node (breadth first over neighbours, ascending node order).</summary>

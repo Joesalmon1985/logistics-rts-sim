@@ -32,6 +32,7 @@ namespace God.Sim.Unified
             if (c.SourceLot != 0) return MotorStatus.NoInteraction; // forage is done with an empty hand
             if (s.Territory.Grid.Distance(npc.Node, place.Node) > ReachOf(in c)) return MotorStatus.OutOfReach;
             if (PopulationModule.Room(s, npc, (Ware)place.Ware) <= 0) return MotorStatus.NoRoom;
+            if (place.Cap > 0 && place.Stock <= 0) return MotorStatus.NotEnough; // D18.2: a finite place picked bare
             return MotorStatus.Accepted;
         }
 
@@ -49,6 +50,7 @@ namespace God.Sim.Unified
             int lot = Goods.Produce(s, ev, Holder.Carry(npc.Id), ware, 1, day + days, 0, Owner.None, ProduceReason.Foraged, npc.Id, place.Id);
             if (lot == 0) return MotorStatus.NoRoom; // never dropped silently
             UnifiedGoods.SetSource(s, lot, OriginSource.ForagePlace, place.Id);
+            if (place.Cap > 0) place.Stock--; // D18.2: one unit less until it regrows
             if (idx >= 0) u.ForagedEver[idx]++;
             ev?.Add(new ForageCollected { Actor = npc.Id, Place = place.Id, Node = place.Node, Ware = ware, Ticks = c.Row != null ? c.Row.Ticks : place.Ticks, Origin = (byte)c.Origin });
             return MotorStatus.Accepted;
