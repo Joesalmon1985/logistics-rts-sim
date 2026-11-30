@@ -339,6 +339,47 @@ namespace God.Runner.Tests
         }
 
         [Test]
+        public void E1b_Home_AfterNightsUnderOneRoof()
+        {
+            // heuristic brain in a fixture world: one person lies in a collection shelter each night (the occupy is scripted when it is
+            // outside); the brain counts the nights from its own percept and after HomeNights it lives there (its home)
+            Assert.IsTrue(HomeAfterNights(3), "three nights under one roof: home there");
+            Assert.IsFalse(HomeAfterNights(0), "off: no home (slice 1)");
+        }
+
+        static bool HomeAfterNights(int nights)
+        {
+            var f = PrimitiveFixture.Create(61, 2, t => t.Unification.Brain.Kind = BrainKind.Heuristic);
+            Rest(f);
+            int v = Interior0(f);
+            var sh = Build(f, Shelter, v);
+            byte slot = SlotOf(Shelter, EffectKind.Occupy);
+            var a = f.Person(0);
+            SendAway(f, v, a);
+            f.Place(a, f.Grid.Neighbour(v, 0));
+            f.S.Tuning.Unification.UN6.Decide = 1;
+            var pol = (HeuristicPolicy)f.S.Unification.BrainRuntime.Policy;
+            pol.HomeNights = nights;
+            long end = f.S.Tick + 5L * f.S.Setup.TicksPerDay;
+            while (f.S.Tick < end)
+            {
+                a.Drives[Drive.Hunger] = 100000; a.Drives[Drive.Cold] = 0; // fed and warm (fixture setup on the body); it tires and sleeps
+                for (int c = 0; c < NeedChannels.Extensions; c++) f.Rec(a).Needs[c] = 0;
+                // each night it lies in the shelter (a scripted occupy when it is outside: the count is the brain's own, from its percept)
+                if (God.Sim.Population.PopulationSystem.TimeOf(SimCalendar.Of(f.S), f.S.Tick) == God.Sim.Learning.TimeOfDay.Night && Occupancy.Of(f.U, a.Id) == null)
+                {
+                    if (f.Grid.Distance(a.Node, v) > 1) f.Place(a, f.Grid.Neighbour(v, 0));
+                    if (a.Action.Asleep) Motor.Interrupt(f.S, null, a.Id, InterruptReason.Divine);
+                    f.Submit(f.C(Prim.Use, a, T(TargetKind.Building, sh.Id), 0, slot));
+                }
+                f.Step();
+            }
+            var m = pol.MindOf(a.Id);
+            Assert.IsEmpty(Bad(f));
+            return m != null && m.Home >= 0 && f.Grid.Distance(m.Home, v) <= f.S.Tuning.Unification.UN5.SettlementRadius;
+        }
+
+        [Test]
         public void E1b_BlowSeen_FrightensTheAwakeWithinSight()
         {
             var f = Make(61, 2);

@@ -294,6 +294,10 @@ namespace God.Sim.Unified
         /// when, the design it would build there, one it gave up; where it lives after founding (-1: where it was born or started).</summary>
         public int Crowd, SleptNode = -1, Frontier = -1, FoundDesign, FrontierAvoid = -1, Home = -1;
         public long FrontierSince;
+        /// <summary>E1b: where it has lain under a roof on consecutive nights (a place within the settlement radius), how many, and the last
+        /// night counted (its day index).</summary>
+        public int NightPlace = -1, NightCount;
+        public long NightDay = -1;
 
         /// <summary>D16.8: the mind's hash (personality, memory, intention, plan, goal stack and the learned tables, sorted keys).</summary>
         public void AddTo(ref StateHasher h)
@@ -352,7 +356,7 @@ namespace God.Sim.Unified
             h.Add(DispWith); h.Add(DispStage); h.Add(DispHad); h.Add((int)DispWare); h.Add(DispSince); h.Add((int)DispCorr);
             AddMap(ref h, ThreatenedAt); h.Add(StrikeWhyTarget); h.Add(StrikeWhyCode); h.Add(RetreatFrom); h.Add(RetreatUntil);
             // S6
-            h.Add(Crowd); h.Add(SleptNode); h.Add(Frontier); h.Add(FoundDesign); h.Add(FrontierAvoid); h.Add(Home); h.Add(FrontierSince);
+            h.Add(Crowd); h.Add(SleptNode); h.Add(Frontier); h.Add(FoundDesign); h.Add(FrontierAvoid); h.Add(Home); h.Add(FrontierSince); h.Add(NightPlace); h.Add(NightCount); h.Add(NightDay);
         }
 
         private static void AddStep(ref StateHasher h, in HPlanStep s)

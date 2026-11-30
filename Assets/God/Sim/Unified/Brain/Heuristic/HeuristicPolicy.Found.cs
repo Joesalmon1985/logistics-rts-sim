@@ -30,13 +30,30 @@ namespace God.Sim.Unified
             bool night = PopulationSystem.TimeOf(SimCalendar.Of(State), tick) != TimeOfDay.Day;
             bool atMeans = m.Goal == HGoal.Relieve && (m.GoalArg == (int)NeedChannel.Thirst || m.GoalArg == (int)NeedChannel.Hunger) && m.Step.Kind == HStep.UseEntity && m.Step.Node >= 0 && _g.Distance(_p.Node, m.Step.Node) <= 1;
             bool roofed = _obs[OOcc] != 0 && night;
-            if (roofed) m.SleptNode = _p.Node;
+            if (roofed) { m.SleptNode = _p.Node; if (HomeNights > 0) CountNight(tick); }
             if (!atMeans && !roofed) return;
             int k = 0;
             for (int e = 0; e < _p.EntityCount; e++)
                 if (Percept.TargetKindOf(_p.EntityKind[e]) == TargetKind.Npc && _p.EntityId[e] != _p.Actor && _g.Distance(_p.Node, _p.EntityNode[e]) <= 2) k++;
             int target = k * CrowdPerPerson; if (target > 1000) target = 1000;
             m.Crowd += (target - m.Crowd) / CrowdSmoothing;
+        }
+
+        /// <summary>E1b: nights under a roof at one place after which a person lives there (its home, as a founder's new place is); 0 = off.</summary>
+        public int HomeNights = 3;
+
+        /// <summary>E1b: once per night under a roof: the run of nights at the same place (within the settlement radius); after
+        /// <see cref="HomeNights"/> it lives there (the home a roof nearer counts for, <see cref="HomeBias"/>). Those who followed a founder
+        /// thus stay where they now sleep; a founder keeps its chosen place while it builds there.</summary>
+        private void CountNight(long tick)
+        {
+            var m = _m;
+            long day = (tick + DayTicks / 2) / DayTicks; // one count per night (the night spans midnight)
+            if (day == m.NightDay) return;
+            m.NightDay = day;
+            if (m.NightPlace >= 0 && _g.Distance(m.NightPlace, _p.Node) <= SettleRadius) m.NightCount++;
+            else { m.NightPlace = _p.Node; m.NightCount = 1; }
+            if (m.NightCount >= HomeNights && m.Frontier < 0 && (m.Home < 0 || _g.Distance(m.Home, _p.Node) > SettleRadius)) m.Home = m.NightPlace;
         }
 
         /// <summary>Candidate: move and found (or keep building at) a new place, when crowded.</summary>
