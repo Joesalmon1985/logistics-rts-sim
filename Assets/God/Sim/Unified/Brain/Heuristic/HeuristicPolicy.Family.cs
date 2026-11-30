@@ -94,6 +94,12 @@ namespace God.Sim.Unified
                 int v = CompanyBase + P.Sociability / 4 + (tod != TimeOfDay.Day ? CompanyDusk : 0);
                 _cands.Add(new Cand { Goal = HGoal.Accompany, Arg = m.Bond, Score = v - opportunity });
             }
+            else if (MateHome > 0 && tod != TimeOfDay.Day && _obs[OOcc] == 0 && ShelterByMate(tick) >= 0)
+            {
+                // D18 option: at dusk, out of sight of its company, it goes back to where that person sleeps (company, as above)
+                int v = CompanyBase + P.Sociability / 4 + CompanyDusk;
+                _cands.Add(new Cand { Goal = HGoal.Accompany, Arg = m.Bond, Score = v - opportunity });
+            }
             if (m.Ward != 0 && m.WardCrying)
             {
                 int kin = m.WardMine ? CareMine : CareOther;
@@ -108,6 +114,14 @@ namespace God.Sim.Unified
             var m = _m;
             if (goal == HGoal.Accompany)
             {
+                if (MateHome > 0 && (m.BondNode < 0 || _p.Tick - m.BondSeen > 1200))
+                {
+                    int k = ShelterByMate(_p.Tick); // D18 option: where its company sleeps
+                    if (k < 0 || _g.Distance(_p.Node, m.Memory[k].Node) <= 1) return false;
+                    CompanyChosen++;
+                    step = new HPlanStep { Kind = HStep.Follow, Node = m.Memory[k].Node, Mem = -1, Cost = _g.Distance(_p.Node, m.Memory[k].Node) * 7, Why = "go back to where its company sleeps" };
+                    return true;
+                }
                 if (m.BondNode < 0) return false;
                 CompanyChosen++;
                 step = new HPlanStep { Kind = HStep.Follow, Node = m.BondNode, Mem = -1, Cost = _g.Distance(_p.Node, m.BondNode) * 7, Why = "keep company" };
@@ -126,6 +140,21 @@ namespace God.Sim.Unified
             foreach (var w in Means.ForageFoods)
                 if (PlanWare(w, 1, out var s) && (!ok || s.Cost < best.Cost)) { ok = true; best = s; }
             step = best; return ok;
+        }
+
+        /// <summary>D18 (0 = off, today): at night a person with company walks up to this many edges to sleep in the building where it
+        /// last saw that person lying (within <see cref="MateHomeDays"/> days), when no roof beside where it last saw them is near.
+        /// Work far from where its company sleeps then no longer keeps it apart at night. Its own memory only; nobody is assigned.</summary>
+        public int MateHome = 0, MateHomeDays = 3;
+
+        private int ShelterByMate(long tick)
+        {
+            var m = _m;
+            if (MateHome <= 0 || m.Bond == 0 || m.BondIn == 0 || tick - m.BondInSeen > MateHomeDays * DayTicks) return -1;
+            int k = m.FindMem(TargetKind.Building, m.BondIn);
+            if (k < 0 || m.Memory[k].AvoidUntil > tick || _g.Distance(_p.Node, m.Memory[k].Node) > MateHome) return -1;
+            var row = OccupyRow((ushort)m.Memory[k].Class);
+            return row != null && Relieves(row, NeedChannel.Energy) ? k : -1;
         }
 
         /// <summary>Sleep beside its company: the shelter nearest to where it last saw that person (within 3 of them, 10 of itself), else -1.</summary>

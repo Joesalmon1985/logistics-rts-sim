@@ -90,6 +90,22 @@ namespace God.Runner.Tests
         }
 
         [Test]
+        public void D18_MateHome_IsAnOptionAndTheKinObserverReports()
+        {
+            // D18 prosperity to children: --mate-home N (0 = off, today) is parsed, leaves the default flag off, and changes the run;
+            // the kin observer (runner side) writes the per-founder mate nights and the pooled children counts
+            var o = HeuristicRun.D18Options(new Dictionary<string, string> { ["mate-home"] = "30" });
+            Assert.IsFalse(o.D18Default); Assert.AreEqual(30, o.MateHome);
+            Assert.AreEqual(0, HeuristicRun.D18Options(new Dictionary<string, string>()).MateHome);
+            var a = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 3 });
+            var b = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 3 }.WorldFrom(o));
+            Assert.That(b.Hash, Is.Not.EqualTo(a.Hash), "the option changes behaviour");
+            Assert.IsNotNull(a.Kin);
+            Assert.IsTrue(a.Founders.All(f => f.ContainsKey("mate_nights") && f.ContainsKey("children_outcome") && f.ContainsKey("fed_own_children")));
+            Assert.Greater(a.Founders.Where(f => (bool)f["adult"]).Sum(f => ((SortedDictionary<string, int>)f["mate_nights"]).Values.Sum()), 0, "nights are recorded");
+        }
+
+        [Test]
         public void D18_FoodPortions_ARecipeBatchYieldsSeveralPortions()
         {
             // D15.4: --food-portions 4: every processed-food batch yields 4 portions (units made are multiples of 4); other recipes are unchanged
