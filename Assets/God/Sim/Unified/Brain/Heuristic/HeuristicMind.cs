@@ -146,6 +146,8 @@ namespace God.Sim.Unified
         public bool Worked, LabourDone, Placed, Clear;
         /// <summary>S2b: a TAKE for this frame was refused NoRoom: free the hands before the next take.</summary>
         public bool HandsFull;
+        /// <summary>E1b: Make: a leftover taken off the bench, to be put away next.</summary>
+        public God.Sim.Ware Cleared;
         public long Since;
         public int Steps;
 
@@ -324,7 +326,7 @@ namespace God.Sim.Unified
             {
                 h.Add((int)f.Kind); h.Add((int)f.Ware); h.Add(f.Count); h.Add(f.Design); h.Add(CatalogueRefConverter.IndexOf(f.Recipe)); h.Add(f.Building); h.Add(f.Level);
                 h.Add(f.Fed0); h.Add(f.Fed1); h.Add(f.Fed2); h.Add(f.Fed3); h.Add(f.Unneeded);
-                h.Add((f.Worked ? 1 : 0) | (f.LabourDone ? 2 : 0) | (f.Placed ? 4 : 0) | (f.Clear ? 8 : 0) | (f.HandsFull ? 16 : 0)); h.Add(f.Since); h.Add(f.Steps);
+                h.Add((f.Worked ? 1 : 0) | (f.LabourDone ? 2 : 0) | (f.Placed ? 4 : 0) | (f.Clear ? 8 : 0) | (f.HandsFull ? 16 : 0) | ((int)f.Cleared << 8)); h.Add(f.Since); h.Add(f.Steps);
             }
             h.Add((int)StackGoal); h.Add(StackArg); h.Add(LastFrame); h.Add((int)LastSource); h.Add(LastSourceCount); h.Add(CatalogueRefConverter.IndexOf(LastRow));
             AddMap(ref h, ToolableUses); AddMap(ref h, LevelBelief); AddMap(ref h, NoFixtureRoom); AddMap(ref h, MakeGaveUp); AddMap(ref h, TakeMiss);

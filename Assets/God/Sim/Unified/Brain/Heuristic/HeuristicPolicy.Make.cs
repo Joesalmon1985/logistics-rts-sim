@@ -262,7 +262,8 @@ namespace God.Sim.Unified
         private bool WaitingOrSeen(Ware w, long tick)
         {
             var m = _m;
-            if (m.StackGoal == HGoal.Make && m.StackArg == (int)w) foreach (var f in m.Stack) if (f.Kind == HFrameKind.Make && f.Ware == w && f.Worked) return true;
+            // (E1b: or with its inputs partly laid out there: the rest of the work is feasible though the inputs are no longer seen)
+            if (m.StackGoal == HGoal.Make && m.StackArg == (int)w) foreach (var f in m.Stack) if (f.Kind == HFrameKind.Make && f.Ware == w && (f.Worked || f.Fed0 + f.Fed1 + f.Fed2 + f.Fed3 > 0)) return true;
             foreach (var x in m.Memory)
                 if (x.Kind == TargetKind.Building && SeenSlot(in x, w, tick) > 0 && !(m.TakeMiss.TryGetValue(x.Id * 64 + (int)w, out long mi) && mi > tick)) return true;
             return false;
@@ -516,6 +517,7 @@ namespace God.Sim.Unified
                 return Ex.Step;
             }
             var r = f.Recipe;
+            if (ClearLeftovers(ref f, dm, sm, dist, out step)) return Ex.Step;
             for (int i = 0; i < r.Inputs.Count && i < 4; i++)
             {
                 var q = r.Inputs[i];
@@ -537,6 +539,65 @@ namespace God.Sim.Unified
             }
             step = UseOf(sm, dm.RecipeRow, Ware.None, dist * 7 + r.LabourTicks, index, "make " + w);
             return Ex.Step;
+        }
+
+        /// <summary>E1b: decisions of a make frame within which leftovers are cleared from its bench (a bound on take-and-set-down).</summary>
+        public int ClearLeftoverSteps = 60;
+        /// <summary>E1b: leftovers cleared from benches (counter).</summary>
+        public long LeftoversCleared;
+
+        /// <summary>
+        /// E1b: what lies on a bench decides the product (S2), so others' leftovers there (seen lying at the station now, made by none
+        /// of the station's recipes, so lying among the laid-out inputs) make the bench useless to everyone. Before laying out its
+        /// first input the person takes every such ware off (one ware per step; a surplus of its own inputs blocks as much as a foreign
+        /// ware, and the percept shows wares, not counts); after that, wares its recipe does not take. What it took and does not need
+        /// is put away (a raw ware into a store, anything else set down); what its recipe takes it lays out again. Only at a station
+        /// without its own storage (whose input bin is not a store) and only while no other person stands at the bench (their work
+        /// may lie there). Its own percept only.
+        /// </summary>
+        private bool ClearLeftovers(ref HFrame f, DesignMeans dm, int sm, int dist, out HPlanStep step)
+        {
+            step = default;
+            var cw = f.Cleared;
+            if (cw != Ware.None)
+            {
+                // the leftover taken off: put it away (it is not used by this intention)
+                f.Cleared = Ware.None;
+                if (Carried(cw) > 0 && !StackNeeds(cw))
+                {
+                    if (Means.RawWares.Contains(cw) && PlanDeposit(cw, out step)) { step.Why = "store the leftover " + cw; return true; }
+                    step = new HPlanStep { Kind = HStep.Drop, Source = cw, Count = Carried(cw), Cost = 2, Why = "set down the leftover " + cw };
+                    return true;
+                }
+            }
+            if (dm.Storage > 0 || dist > Reach.Store || f.Steps > ClearLeftoverSteps || _p.EntityShows == null) return false;
+            int e = EntityOf(TargetKind.Building, f.Building);
+            if (e < 0) return false;
+            int node = _m.Memory[sm].Node;
+            for (int o = 0; o < _p.EntityCount; o++)
+                if (o != e && Percept.TargetKindOf(_p.EntityKind[o]) == TargetKind.Npc && _g.Distance(_p.EntityNode[o], node) <= Reach.Store) return false;
+            // before it lays anything out, the bench must hold nothing of others' (the percept shows wares, not counts: a surplus of
+            // its own inputs blocks the product as much as a foreign ware); once it has laid out an input, only foreign wares
+            bool own = f.Fed0 + f.Fed1 + f.Fed2 + f.Fed3 == 0;
+            for (int k = 0; k < Percept.StoreShows; k++)
+            {
+                var x = _p.EntityShows[e * Percept.StoreShows + k];
+                if (x == Ware.None || !own && Takes(f.Recipe, x) || StationMakes(f.Design, x)) continue;
+                int room = Room(x);
+                if (room <= 0) return FreeFor(x, out step);
+                f.Cleared = x; LeftoversCleared++;
+                step = new HPlanStep { Kind = HStep.Take, TargetKind = TargetKind.Building, TargetId = f.Building, Node = node, Mem = sm, Source = x, Count = room, Cost = dist * 7 + 10, Why = "clear the leftover " + x };
+                return true;
+            }
+            return false;
+        }
+
+        private static bool Takes(RecipeDef r, Ware x) { foreach (var q in r.Inputs) if (q.Ware == x) return true; return false; }
+
+        private bool StationMakes(ushort design, Ware x)
+        {
+            foreach (var pr in Means.Producers(x)) if (pr.Effect == EffectKind.RecipeWork && pr.Cat == design) return true;
+            return false;
         }
 
         // ---- obtain: carried -> a store of it -> forage or collect -> make it ----
@@ -809,7 +870,12 @@ namespace God.Sim.Unified
             }
             else if (m.LastControl == Prim.Take)
             {
-                if (f.Kind == HFrameKind.Make)
+                if (f.Kind == HFrameKind.Make && f.Cleared != Ware.None)
+                {
+                    // E1b: a leftover taken off the bench: what it laid out itself stays counted
+                    if (st != MotorStatus.Accepted && st != MotorStatus.NotEnough) { f.Cleared = Ware.None; f.Steps += 20; }
+                }
+                else if (f.Kind == HFrameKind.Make)
                 {
                     bool fullBench = f.Clear && !f.Worked && m.BenchAvoided.TryGetValue(f.Building, out long fb) && tick - fb < 600;
                     if (st == MotorStatus.Accepted || st == MotorStatus.NotEnough) { f.Clear = false; f.Worked = false; f.ResetFed(); }

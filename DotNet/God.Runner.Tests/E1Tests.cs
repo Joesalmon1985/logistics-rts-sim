@@ -191,5 +191,43 @@ namespace God.Runner.Tests
             Assert.Less(cs, cr, "a sheep gives two raw meat (and a hide) for one input: less used up per unit");
             Assert.AreEqual(int.MaxValue, p.RecipeCost(rabbit, Ware.Hide, 1), "a recipe that does not make the ware is no route");
         }
+        [Test]
+        public void E1b_Brain_ClearsAForeignLeftoverOffTheBench_ThenCooks()
+        {
+            // autonomous (heuristic brain) in a fixture world: one hungry person beside a primitive hearth whose input bin holds a
+            // stone (no hearth recipe takes it), carrying a fish and a log
+            Assert.AreEqual((0, 1), CookBesideALeftover(true), "the stone is taken off the bench, then the fish is cooked");
+            var off = CookBesideALeftover(false);
+            Assert.AreEqual(0, off.made, "without clearing (slice 1): the bench never cooks");
+        }
+
+        static (int stone, int made) CookBesideALeftover(bool clear)
+        {
+            const ushort Hearth = 2054;
+            var f = PrimitiveFixture.Create(61, 2, t => t.Unification.Brain.Kind = BrainKind.Heuristic);
+            Rest(f);
+            int v = Interior0(f);
+            var h = Build(f, Hearth, v);
+            var a = f.Person(0);
+            SendAway(f, v, a);
+            f.Place(a, f.Grid.Neighbour(v, 0));
+            UnifiedLife.KnowAllRecipes(f.Rec(a).Brain);
+            int bin = Workstations.InputBin(h);
+            GiveBin(f, bin, Ware.Stone, 1);
+            Give(f, a, Ware.Fish, 1); Give(f, a, Ware.Log, 1);
+            f.U.ForagePlaces.Clear(); f.U.Index.Reset(); // no wild food: the carried fish, cooked, is its means of hunger
+            f.S.Tuning.Unification.UN6.Decide = 1;
+            if (!clear) ((HeuristicPolicy)f.S.Unification.BrainRuntime.Policy).ClearLeftoverSteps = -1;
+            int made = 0;
+            for (int k = 0; k < 3000 && made == 0; k++)
+            {
+                a.Drives[Drive.Hunger] = 600000; a.Drives[Drive.Fatigue] = 100000; a.Drives[Drive.Cold] = 0;
+                for (int c = 0; c < NeedChannels.Extensions; c++) f.Rec(a).Needs[c] = 0; // only hunger presses (fixture setup on the body)
+                f.Step();
+                made = f.Of<Produced>().Count(e => e.Ware == Ware.CookedFish && e.Reason == ProduceReason.Crafted);
+            }
+            Assert.IsEmpty(Bad(f));
+            return (BinCount(f, bin, Ware.Stone), made);
+        }
     }
 }
