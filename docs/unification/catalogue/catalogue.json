@@ -4680,7 +4680,7 @@
         "E: explicit interaction slots; tools only change durations; raw fish gives no nutrition"
       ],
       "status": "implemented",
-      "reason": "By-product of the latrine; disposed of by a deposit into a latrine (G8); room relief",
+      "reason": "By-product of the latrine; disposed of by a deposit into a latrine (G8); room relief; E1b: relieving outdoors leaves it on the ground",
       "def": {
         "ware": "Waste",
         "weight": 1,
@@ -4711,6 +4711,22 @@
                 "kind": "NeedRelief",
                 "a": "Room",
                 "b": 200
+              }
+            ]
+          },
+          {
+            "name": "relieve outdoors",
+            "target": "Self",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 0,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Relieve",
+                "a": "Bladder",
+                "b": 1000,
+                "c": 0
               }
             ]
           }
@@ -5394,7 +5410,7 @@
         "F: alternatives are separate recipes; TBD costs stay inactive; L2 and L3 numbers are configurable defaults"
       ],
       "status": "implemented",
-      "reason": "Founder building: storage 40, 12 sleeping spots, integral hearth, 15 fixture slots; later construction TBD (inactive); the endowment ledger is UN5's (G6)",
+      "reason": "Founder building: storage 40, 12 sleeping spots, integral hearth, 15 fixture slots; later construction TBD (inactive); the endowment ledger is UN5's (G6); E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
       "def": {
         "founder": true,
         "placement": "InSettlement",
@@ -5493,6 +5509,16 @@
                 "kind": "NeedRelief",
                 "a": "Comfort",
                 "b": 30
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Safety",
+                "b": 50
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Social",
+                "b": 30
               }
             ]
           },
@@ -5571,7 +5597,7 @@
         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
       ],
       "status": "implemented",
-      "reason": "Collection shelter L1-L3 for fish; stands on a coast node (G1); 600 / 300 / 600 labour ticks, storage 10/30/60, sleeping spots 2/4/6, radius 2",
+      "reason": "Collection shelter L1-L3 for fish; stands on a coast node (G1); 600 / 300 / 600 labour ticks, storage 10/30/60, sleeping spots 2/4/6, radius 2; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
       "def": {
         "founder": false,
         "placement": "Coast",
@@ -5690,6 +5716,16 @@
               {
                 "kind": "NeedRelief",
                 "a": "Comfort",
+                "b": 30
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Safety",
+                "b": 50
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Social",
                 "b": 30
               }
             ]
@@ -5871,7 +5907,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "E1: hunter's hut 1 stone + 4 wood + 300 labour, in a settlement: 1 rabbit -> 1 raw meat",
+      "reason": "E1: hunter's hut 1 stone + 4 wood + 300 labour, in a settlement: 1 rabbit -> 1 raw meat; E1b: also slaughters a sheep (2 raw meat + 1 hide), moved from the sheep pen",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -6029,6 +6065,28 @@
             ],
             "labourTicks": 60,
             "toolBonus": 0
+          },
+          {
+            "id": 1053,
+            "name": "Raw meat and hide (slaughter a sheep)",
+            "inputs": [
+              {
+                "ware": "Sheep",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "RawMeat",
+                "count": 2
+              },
+              {
+                "ware": "Hide",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
           }
         ],
         "endowment": []
@@ -6062,7 +6120,7 @@
         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
       ],
       "status": "implemented",
-      "reason": "Collection shelter L1-L3 for wood; stands on forest; same numbers as the other five",
+      "reason": "Collection shelter L1-L3 for wood; stands on forest; same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
       "def": {
         "founder": false,
         "placement": "Terrain",
@@ -6182,6 +6240,16 @@
               {
                 "kind": "NeedRelief",
                 "a": "Comfort",
+                "b": 30
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Safety",
+                "b": 50
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Social",
                 "b": 30
               }
             ]
@@ -6349,7 +6417,7 @@
         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
       ],
       "status": "implemented",
-      "reason": "Collection shelter L1-L3 for stone; stands on mountain; same numbers as the other five",
+      "reason": "Collection shelter L1-L3 for stone; stands on mountain; same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
       "def": {
         "founder": false,
         "placement": "Terrain",
@@ -6469,6 +6537,16 @@
               {
                 "kind": "NeedRelief",
                 "a": "Comfort",
+                "b": 30
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Safety",
+                "b": 50
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Social",
                 "b": 30
               }
             ]
@@ -6656,7 +6734,7 @@
         "E: explicit interaction slots; tools only change durations; raw fish gives no nutrition"
       ],
       "status": "implemented",
-      "reason": "Dwelling (S5 / R98 lead default, to be confirmed): the Scout's Hut activated as a small hut: 3 wood + 1 stone + 300 labour ticks, 4 sleeping places, 1 fixture slot, in a settlement",
+      "reason": "Dwelling (S5 / R98 lead default, to be confirmed): the Scout's Hut activated as a small hut: 3 wood + 1 stone + 300 labour ticks, 4 sleeping places, 1 fixture slot, in a settlement; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -6727,6 +6805,16 @@
               {
                 "kind": "NeedRelief",
                 "a": "Comfort",
+                "b": 30
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Safety",
+                "b": 50
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Social",
                 "b": 30
               }
             ]
@@ -8046,7 +8134,7 @@
         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
       ],
       "status": "implemented",
-      "reason": "Collection shelter L1-L3 for clay; stands on wetland (stored as terrain Hills, which UN1 maps to Wetland); same numbers as the other five",
+      "reason": "Collection shelter L1-L3 for clay; stands on wetland (stored as terrain Hills, which UN1 maps to Wetland); same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
       "def": {
         "founder": false,
         "placement": "Terrain",
@@ -8166,6 +8254,16 @@
               {
                 "kind": "NeedRelief",
                 "a": "Comfort",
+                "b": 30
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Safety",
+                "b": 50
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Social",
                 "b": 30
               }
             ]
@@ -8333,7 +8431,7 @@
         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
       ],
       "status": "implemented",
-      "reason": "Collection shelter L1-L3 for sheep; stands on pasture; same numbers as the other five",
+      "reason": "Collection shelter L1-L3 for sheep; stands on pasture; same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
       "def": {
         "founder": false,
         "placement": "Terrain",
@@ -8453,6 +8551,16 @@
               {
                 "kind": "NeedRelief",
                 "a": "Comfort",
+                "b": 30
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Safety",
+                "b": 50
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Social",
                 "b": 30
               }
             ]
@@ -8620,7 +8728,7 @@
         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
       ],
       "status": "implemented",
-      "reason": "Collection shelter L1-L3 for hay; stands on fields; same numbers as the other five",
+      "reason": "Collection shelter L1-L3 for hay; stands on fields; same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
       "def": {
         "founder": false,
         "placement": "Terrain",
@@ -8740,6 +8848,16 @@
               {
                 "kind": "NeedRelief",
                 "a": "Comfort",
+                "b": 30
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Safety",
+                "b": 50
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Social",
                 "b": 30
               }
             ]
@@ -9593,7 +9711,7 @@
         "G: E1 activation (a workstation in a settlement; listed products are separate recipes)"
       ],
       "status": "implemented",
-      "reason": "E1: sheep pen 2 wood + 300 labour, in a settlement: shearing (1 sheep -> the sheep + 2 wool) and slaughter (1 sheep -> 2 raw meat + 1 hide)",
+      "reason": "E1: sheep pen 2 wood + 300 labour, in a settlement: shearing (1 sheep -> the sheep + 2 wool) and slaughter (1 sheep -> 2 raw meat + 1 hide); E1b: slaughter moved to the hunter's hut (shearing and slaughter both take exactly one sheep, so at one station the bench contents could never choose slaughter)",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -9733,28 +9851,6 @@
               }
             ],
             "labourTicks": 90,
-            "toolBonus": 0
-          },
-          {
-            "id": 1053,
-            "name": "Raw meat",
-            "inputs": [
-              {
-                "ware": "Sheep",
-                "count": 1
-              }
-            ],
-            "outputs": [
-              {
-                "ware": "RawMeat",
-                "count": 2
-              },
-              {
-                "ware": "Hide",
-                "count": 1
-              }
-            ],
-            "labourTicks": 120,
             "toolBonus": 0
           }
         ],

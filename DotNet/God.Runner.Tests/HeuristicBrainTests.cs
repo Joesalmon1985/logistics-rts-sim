@@ -41,9 +41,10 @@ namespace God.Runner.Tests
             foreach (var f in CatalogueMeans.ForageFoods) Assert.That(CatalogueMeans.ByNeed[(int)NeedChannel.Hunger].Any(m => m.Source == f), f.ToString());
             Assert.That(CatalogueMeans.RawWares.Count, Is.EqualTo(6));
             foreach (var w in CatalogueMeans.RawWares) Assert.That(CatalogueMeans.Designs.Any(d => d.Collects == w && d.PlaceRow != null && d.LabourRow != null), w.ToString());
-            // occupying a collection shelter relieves Energy, Warmth and Comfort (catalogue rows, as the V4 record measured)
+            // occupying a collection shelter relieves Energy, Warmth and Comfort (catalogue rows, as the V4 record measured);
+            // E1b: and Safety and Social (every Occupy row: shelter; company only while another person occupies it)
             var wood = CatalogueMeans.Design(2005);
-            Assert.That(wood.Occupy.Select(o => o.Channel), Is.EquivalentTo(new[] { NeedChannel.Energy, NeedChannel.Warmth, NeedChannel.Comfort }));
+            Assert.That(wood.Occupy.Select(o => o.Channel), Is.EquivalentTo(new[] { NeedChannel.Energy, NeedChannel.Warmth, NeedChannel.Comfort, NeedChannel.Safety, NeedChannel.Social }));
         }
 
         [Test]

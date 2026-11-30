@@ -92,6 +92,7 @@ namespace God.Sim.Unified
                 t.Injury = Math.Min(1000000, t.Injury + dmg);
                 t.Health = Math.Max(0, t.Health - dmg);
                 t.Drives[Drive.Pain] = Math.Max(t.Injury, t.PainExtra);
+                if (tu.FearPerBlow > 0) Needs.Apply(s, t, NeedChannel.Safety, tu.FearPerBlow); // E1b: a blow frightens (inactive channel: no change)
             }
             bool killed = t.Health <= 0 && t.Alive;
             ev?.Add(new Struck { Actor = actor.Id, Target = t.Id, Ware = ware, Attack = (short)attack, Damage = handled ? 0 : dmg, HealthAfter = t.Health, Killed = killed, Origin = origin });

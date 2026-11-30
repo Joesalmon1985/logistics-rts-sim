@@ -466,7 +466,7 @@ namespace God.Sim.Unified
                 }
             }
             // outdoors (or a full latrine): the waste lies where the body is; the persons near it feel it
-            int g = Goods.Produce(s, ev, Holder.Ground(npc.Node), Ware.Waste, 1, -1, 0, Owner.None, ProduceReason.Excreted, npc.Id, 0);
+            int g = Goods.Produce(s, ev, Holder.Ground(npc.Node), Ware.Waste, 1, t.OutdoorWasteDays > 0 ? (int)SimCalendar.Of(s).Day(s.Tick) + t.OutdoorWasteDays : -1, 0, Owner.None, ProduceReason.Excreted, npc.Id, 0); // E1b: it decomposes
             if (g != 0) { UnifiedGoods.SetSource(s, g, OriginSource.Npc, npc.Id); ev?.Add(new WasteProduced { Building = 0, Actor = npc.Id, Units = 1 }); }
             var hits = u.Scratch;
             u.Index.MarkDirty();

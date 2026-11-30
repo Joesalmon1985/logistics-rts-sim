@@ -278,6 +278,13 @@ namespace God.Sim.Unified
                 case NeedChannel.Energy: return 900;
                 case NeedChannel.Warmth: return 500 + p.RiskAversion / 2;
                 case NeedChannel.Comfort: return 250 + p.Patience / 10;
+                // E1b (D16.4): the six needs unmasked; the body's survival needs stay first
+                case NeedChannel.Safety: return 400 + p.RiskAversion / 2;
+                case NeedChannel.Bladder: return 300;
+                case NeedChannel.Social: return 150 + p.Sociability / 10;
+                case NeedChannel.Fun: return 150 + p.Curiosity / 10;
+                case NeedChannel.Hygiene: return 180;
+                case NeedChannel.Room: return 150;
                 default: return 250;
             }
         }
@@ -403,6 +410,17 @@ namespace God.Sim.Unified
             return Remember(BrainChoice.Of(ActMask.Allows(mask.Control, (int)Prim.Wait) ? Prim.Wait : Prim.TurnRight));
         }
 
+        /// <summary>E1b: the cost (ticks-equivalent) per person in view of relieving oneself where one stands (plus reciprocity / 10).</summary>
+        public int OutdoorCostBase = 20;
+
+        /// <summary>E1b: persons in the percept's entity slots (the people who would be near).</summary>
+        private int PersonsInView()
+        {
+            int n = 0;
+            for (int e = 0; e < _p.EntityCount; e++) if (Percept.TargetKindOf(_p.EntityKind[e]) == TargetKind.Npc && _g.Distance(_p.Node, _p.EntityNode[e]) <= 3) n++;
+            return n;
+        }
+
         /// <summary>S4 (H12): the most a person's own record of collecting a ware adds to the value of collecting it again (its practice makes it faster).</summary>
         public int PracticeValueCap = 100;
         /// <summary>Relief rate (per 100 ticks of the means' own row) from which a known means counts as fully effective.</summary>
@@ -422,7 +440,7 @@ namespace God.Sim.Unified
                 if (nm.Kind == TargetKind.None) known = true;
                 else if (nm.Kind == TargetKind.Self)
                 {
-                    known = Carried(nm.Source) > 0;
+                    known = nm.Source == Ware.None || Carried(nm.Source) > 0; // E1b: an empty-hand Self row needs nothing
                     if (!known) foreach (var pr in Means.Producers(nm.Source)) if (Known(pr.Kind, pr.Cat) >= 0) { known = true; break; }
                 }
                 else known = Known(nm.Kind, nm.Cat) >= 0;
@@ -518,7 +536,7 @@ namespace God.Sim.Unified
             foreach (var nm in Means.ByNeed[(int)c])
             {
                 if (nm.Kind == TargetKind.None) return true;
-                if (nm.Kind == TargetKind.Self) { if (Carried(nm.Source) > 0) return true; foreach (var pr in Means.Producers(nm.Source)) if (Known(pr.Kind, pr.Cat) >= 0) return true; continue; }
+                if (nm.Kind == TargetKind.Self) { if (nm.Source == Ware.None || Carried(nm.Source) > 0) return true; foreach (var pr in Means.Producers(nm.Source)) if (Known(pr.Kind, pr.Cat) >= 0) return true; continue; }
                 if (Known(nm.Kind, nm.Cat) >= 0) return true;
             }
             return false;
@@ -640,6 +658,14 @@ namespace God.Sim.Unified
                         }
                     }
                     s = new HPlanStep { Kind = HStep.Sleep, Cost = 1, Depth = depth, Why = "sleep" };
+                    if (Better(gain, s.Cost, ref bestScore)) { step = s; found = true; }
+                    continue;
+                }
+                if (nm.Kind == TargetKind.Self && nm.Source == Ware.None)
+                {
+                    // E1b: a relief needing only the body (relieving oneself outdoors): it costs its time and what the persons in view
+                    // would suffer from it, weighed by reciprocity (a latrine it knows is then the better means)
+                    s = new HPlanStep { Kind = HStep.UseSelf, Row = nm.Row, Source = Ware.None, Effect = nm.Row.Effects[0].Kind, Cost = nm.Row.Ticks + PersonsInView() * (OutdoorCostBase + _m.P.Reciprocity / 10), Depth = depth, Why = "relieve " + ch + " where it stands" };
                     if (Better(gain, s.Cost, ref bestScore)) { step = s; found = true; }
                     continue;
                 }
@@ -1037,7 +1063,7 @@ namespace God.Sim.Unified
                 case HStep.UseSelf:
                 {
                     var c = BrainChoice.Of(Prim.Use);
-                    c.Target = Motor.TargetSelf; c.Source = CarrySlotOf(s.Source); c.Slot = s.Row.Slot; c.Design = Motor.DesignNone;
+                    c.Target = Motor.TargetSelf; c.Source = s.Source == Ware.None ? Motor.SourceEmpty : CarrySlotOf(s.Source); c.Slot = s.Row.Slot; c.Design = Motor.DesignNone;
                     return Remember(c, TargetKind.Self, 0, s.Effect);
                 }
                 case HStep.Drop:

@@ -25,7 +25,7 @@ namespace God.Train.Heuristic
     {
         public const int Broad = 15;
         /// <summary>The runner's default need mask (Hunger, Energy, Warmth, Pain, Thirst, Comfort).</summary>
-        public const int RunnerMask = 0x437;
+        public const int RunnerMask = 0xFFF; // E1b (R102): all twelve needs
 
         public static int Command(Dictionary<string, string> a, TextWriter o, TextWriter e)
         {

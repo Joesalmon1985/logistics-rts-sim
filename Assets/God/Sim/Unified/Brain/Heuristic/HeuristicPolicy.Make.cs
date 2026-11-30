@@ -225,7 +225,7 @@ namespace God.Sim.Unified
                 {
                     int lv = Need(nm.Channel), proj = lv + m.Rate[(int)nm.Channel] * 300 / 1000;
                     if (proj > 1000) proj = 1000;
-                    f += nm.Amount * proj / 1000;
+                    f += nm.Amount * proj / 1000 * (nm.Periodic ? 1000 : FixtureOneShotPermille) / 1000; // E1b: a one-use relief (a latrine) is worth its share over the body's own means
                 }
                 f = f / 2 + FoodBase;
                 v = Max(v, f);
@@ -268,6 +268,64 @@ namespace God.Sim.Unified
             return false;
         }
 
+        // ================================================================ E1b: net-of-inputs valuation
+
+        /// <summary>E1b: a made good is worth what it gives less what making it uses up (its inputs' own uses and the labour).</summary>
+        public bool NetValuation = true;
+        /// <summary>E1b: recipe labour ticks per value point, and the value of a collected or foraged unit that is not food (its fetching).</summary>
+        public int LabourPerValue = 6, RawInputCost = 5;
+        /// <summary>E1b: value points of a route's inputs that weigh as one node of distance when choosing a station.</summary>
+        public int RouteCostPerNode = 5;
+        /// <summary>E1b: the share (permille) of a one-use fixture relief (a latrine, an ornament) a furnishing is worth: the body has its own means (outdoors, a carried ornament).</summary>
+        public int FixtureOneShotPermille = 250;
+        private readonly int[] _costMemo = new int[256]; private readonly long[] _costAt = new long[256]; private int _costActor = -1;
+
+        /// <summary>E1b: the least that making one unit of the ware uses up over the recipes the person knows and can reach (0 when none):
+        /// an edible input forgoes half its nutrition (the same scale as <see cref="GoodValue"/>), a made input its own cost, a collected
+        /// one its fetching; an input the recipe hands back (shearing) is not used up; recipe labour counts by <see cref="LabourPerValue"/>.</summary>
+        private int InputCost(Ware w, int depth)
+        {
+            int k = (int)w & 255;
+            if (depth == 0 && _costActor == _p.Actor && _costAt[k] == _p.Tick + 1) return _costMemo[k];
+            int best = int.MaxValue, any = int.MaxValue;
+            foreach (var pr in Means.Producers(w))
+            {
+                if (pr.Effect != EffectKind.RecipeWork || !KnowsRecipe(pr.Recipe)) continue;
+                int c = RecipeCost(pr.Recipe, w, depth);
+                if (c < any) any = c;
+                if (c < best && StationReachable(pr.Cat)) best = c;
+            }
+            int r = best != int.MaxValue ? best : any != int.MaxValue ? any : 0;
+            if (depth == 0) { if (_costActor != _p.Actor) { _costActor = _p.Actor; System.Array.Clear(_costAt, 0, _costAt.Length); } _costMemo[k] = r; _costAt[k] = _p.Tick + 1; }
+            return r;
+        }
+
+        /// <summary>E1b: what making one unit of the ware by the recipe uses up (int.MaxValue when it does not make it); public for the fixture tests.</summary>
+        public int RecipeCost(RecipeDef r, Ware w, int depth)
+        {
+            int outN = 0;
+            foreach (var q in r.Outputs) if (q.Ware == w) outN += q.Count;
+            foreach (var q in r.Inputs) if (q.Ware == w) outN -= q.Count;
+            if (outN <= 0) return int.MaxValue;
+            long c = r.LabourTicks / (LabourPerValue > 0 ? LabourPerValue : 1);
+            foreach (var q in r.Inputs)
+            {
+                int used = q.Count;
+                foreach (var o in r.Outputs) if (o.Ware == q.Ware) used -= o.Count;
+                if (used > 0) c += (long)used * ForgoneValue(q.Ware, depth + 1);
+            }
+            return (int)(c / outN);
+        }
+
+        private int ForgoneValue(Ware x, int depth)
+        {
+            var o = InteractionBook.Default.OfWare(x);
+            if (o != null && o.Nutrition > 0) return o.Nutrition / 2;
+            foreach (var pr in Means.Producers(x)) if (pr.Effect != EffectKind.RecipeWork) return RawInputCost;
+            if (depth >= 3) return RawInputCost;
+            return InputCost(x, depth);
+        }
+
         private void AddMake(int opportunity, long tick)
         {
             var m = _m; var P = m.P;
@@ -276,6 +334,8 @@ namespace God.Sim.Unified
                 if (m.MakeGaveUp.TryGetValue((int)w, out long gu) && gu > tick) continue;
                 int v = GoodValue(w);
                 if (v <= 0) continue;
+                // E1b: net of what making it uses up (one in hand or waiting is already made)
+                if (NetValuation && Carried(w) == 0) { v -= InputCost(w, 0); if (v <= 0) continue; }
                 // S2b: one in hand needs no recipe (it is installed); one made and waiting at its station, or seen lying in a store,
                 // is fetched even when the inputs are no longer known
                 bool feasible = Carried(w) > 0 || WaitingOrSeen(w, tick);
@@ -423,6 +483,7 @@ namespace God.Sim.Unified
                     if (pr.Effect != EffectKind.RecipeWork || !KnowsRecipe(pr.Recipe)) continue;
                     int k = Known(TargetKind.Building, pr.Cat);
                     int c = k >= 0 ? _g.Distance(_p.Node, _m.Memory[k].Node) : Knowledge.KnowsDesign(_b, pr.Cat) ? 1000 : int.MaxValue;
+                    if (NetValuation && c != int.MaxValue) { int rc = RecipeCost(pr.Recipe, w, 1); c += rc == int.MaxValue ? 1000 : rc / RouteCostPerNode; } // E1b: the route that uses up least
                     if (c < bestCost) { bestCost = c; f.Recipe = pr.Recipe; f.Design = pr.Cat; }
                 }
                 if (f.Recipe == null) return Ex.Failed;

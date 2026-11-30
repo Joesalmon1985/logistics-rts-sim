@@ -98,6 +98,13 @@ namespace God.Sim.Unified
             return true;
         }
 
+        /// <summary>E1b: another person occupies the same building (company is physical presence, never a consent flag).</summary>
+        private static bool Company(UnifiedState u, OccupancyRec o)
+        {
+            foreach (var x in u.Occupancy) if (x.Building == o.Building && x.Npc != o.Npc) return true;
+            return false;
+        }
+
         private static bool Stepping(Prim k) => k == Prim.StepForward || k == Prim.StepBack || k == Prim.StepLeft || k == Prim.StepRight;
 
         /// <summary>
@@ -127,6 +134,7 @@ namespace God.Sim.Unified
                     {
                         var ch = (NeedChannel)o.Relief[k];
                         int amount = o.Relief[k + 1];
+                        if (ch == NeedChannel.Social && !Company(u, o)) continue; // E1b: company needs a second body in the same place
                         if (amount > 0 && Needs.Apply(s, npc, ch, -amount))
                             ev?.Add(new NeedRelieved { Actor = o.Npc, Channel = ch, Amount = amount, Source = o.Fixture != 0 ? Fixtures.CatOfLot(s, o.Fixture) : b.Cat, Origin = p.ActionOrigin });
                     }

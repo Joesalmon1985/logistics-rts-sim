@@ -22,6 +22,8 @@ namespace God.Sim.Unified
         public int FuelTicksPerWood = 1200, WarmthRadius = 2, WarmthRelief = 100;
         /// <summary>Outdoor relief (G8): persons within this radius gain Hygiene and Room pressure (and a Waste lot lies on the ground).</summary>
         public int OutdoorRadius = 2, OutdoorHygiene = 50, OutdoorRoom = 50;
+        /// <summary>E1b: days until waste left in the open has decomposed (it is gone at that day start like spoiled food); a latrine keeps it.</summary>
+        public int OutdoorWasteDays = 3;
         /// <summary>Shared play: another person's Play within <see cref="PlayNodes"/> in the last <see cref="PlayWindowTicks"/> relieves Social by <see cref="PlaySocialRelief"/>.</summary>
         public int PlayNodes = 2, PlayWindowTicks = 120, PlaySocialRelief = 150;
     }

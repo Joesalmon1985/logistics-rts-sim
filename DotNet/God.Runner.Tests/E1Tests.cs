@@ -86,5 +86,110 @@ namespace God.Runner.Tests
             Assert.IsTrue(m.Made.Contains(Ware.Meat) && m.Made.Contains(Ware.Leather) && m.Made.Contains(Ware.Cloth) && m.Made.Contains(Ware.StonePick), "E1 tier-1 recipes");
             Assert.IsTrue(m.ToolRows.Any(t => t.Tool == Ware.StonePick && t.Effect == EffectKind.CollectRaw), "the pick shortens stone collection");
         }
+        // ---------------------------------------------------------------- E1 slice 2 (E1b) physics: scripted fixture mechanics
+
+        // Safety is the Fear drive (micro, 0-1,000,000); the extension channels are the person's need levels (0-1,000)
+        static int NeedOf(PrimitiveFixture f, Npc n, NeedChannel ch) => ch == NeedChannel.Safety ? n.Drives[Drive.Fear] / 1000 : f.Rec(n).NeedOf(ch);
+        static void SetNeed(PrimitiveFixture f, Npc n, NeedChannel ch, int v) { if (ch == NeedChannel.Safety) n.Drives[Drive.Fear] = v * 1000; else f.Rec(n).Needs[(int)ch - NeedChannels.FirstExtension] = (short)v; }
+        static byte SlotOf(ushort design, EffectKind k) => God.Sim.Unified.Catalogue.Buildings.First(b => b.CatId == design).Interactions.First(r => r.Effects.Count > 0 && r.Effects[0].Kind == k).Slot;
+
+        [Test]
+        public void E1b_OutdoorRelief_SelfEmptyHandRow_WasteDecomposes()
+        {
+            var f = Make(61, 2);
+            var a = f.Person(0);
+            SetNeed(f, a, NeedChannel.Bladder, 800);
+            var before = f.S.Population.Lots.Where(x => x.Lot.Ware == Ware.Waste).Select(x => x.Lot.Id).ToList();
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Self, 0), 0, 3), "relieve outdoors: the waste object's Self empty-hand row (slot 3)");
+            Assert.AreEqual(0, NeedOf(f, a, NeedChannel.Bladder), "Bladder relieved by 1,000");
+            var mine = f.S.Population.Lots.Where(x => x.Lot.Ware == Ware.Waste && !before.Contains(x.Lot.Id)).ToList();
+            Assert.AreEqual(1, mine.Count, "one waste lot on the ground where the body stood");
+            Assert.AreEqual(a.Node, mine[0].Node);
+            var cal = SimCalendar.Of(f.S);
+            int days = f.S.Tuning.Unification.UN3.OutdoorWasteDays;
+            Assert.AreEqual((int)cal.Day(f.S.Tick) + days, mine[0].Lot.SpoilDay, "it decomposes after OutdoorWasteDays");
+            int id = mine[0].Lot.Id;
+            for (int d = 0; d <= days; d++) { Rest(f); f.Step(cal.TicksPerDay); }
+            Assert.IsFalse(f.S.Population.Lots.Any(x => x.Lot.Id == id), "gone at the day start after its day");
+            Assert.IsEmpty(Bad(f));
+        }
+
+        [Test]
+        public void E1b_Shelter_RelievesSafetyAlone_SocialOnlyInCompany()
+        {
+            var f = Make(61, 2);
+            int v = Interior0(f);
+            var sh = Build(f, Shelter, v);
+            var a = f.Person(0); var b = f.Person(1);
+            SendAway(f, v, a, b);
+            f.Place(a, f.Grid.Neighbour(v, 0)); f.Place(b, f.Grid.Neighbour(v, 1));
+            byte slot = SlotOf(Shelter, EffectKind.Occupy);
+            SetNeed(f, a, NeedChannel.Safety, 800); SetNeed(f, a, NeedChannel.Social, 800);
+            Assert.AreEqual(MotorStatus.Accepted, f.Submit(f.C(Prim.Use, a, T(TargetKind.Building, sh.Id), 0, slot)), "occupy the shelter");
+            Run(f, a, false);
+            Assert.IsNotNull(Occupancy.Of(f.U, a.Id), "occupying");
+            int period = Occupancy.Of(f.U, a.Id).Period;
+            f.Step(period * 2 + 1);
+            Assert.Greater(f.Of<NeedRelieved>().Count(e => e.Actor == a.Id && e.Channel == NeedChannel.Safety), 0, "shelter relieves Safety alone");
+            Assert.AreEqual(0, f.Of<NeedRelieved>().Count(e => e.Actor == a.Id && e.Channel == NeedChannel.Social), "no company: no Social relief");
+            SetNeed(f, a, NeedChannel.Social, 800); SetNeed(f, b, NeedChannel.Social, 800);
+            Assert.AreEqual(MotorStatus.Accepted, f.Submit(f.C(Prim.Use, b, T(TargetKind.Building, sh.Id), 0, slot)), "a second body occupies it");
+            Run(f, b, false);
+            f.Step(period * 2 + 1);
+            Assert.Greater(f.Of<NeedRelieved>().Count(e => e.Actor == a.Id && e.Channel == NeedChannel.Social), 0, "company: Social relieved");
+            Assert.Greater(f.Of<NeedRelieved>().Count(e => e.Actor == b.Id && e.Channel == NeedChannel.Social), 0, "for both");
+            Assert.IsEmpty(Bad(f));
+        }
+
+        [Test]
+        public void E1b_Blow_AddsFear_OnlyWhileSafetyIsActive()
+        {
+            var f = Make(61, 2);
+            var a = f.Person(0); var b = f.Person(1);
+            SetNeed(f, a, NeedChannel.Safety, 100);
+            StrikeHandler.Hit(f.S, null, b, a, 1, 0, ControlOrigin.Fixture);
+            Assert.AreEqual(100 + f.S.Tuning.Unification.UN8.FearPerBlow, NeedOf(f, a, NeedChannel.Safety), "a blow adds FearPerBlow");
+            var g = PrimitiveFixture.Create(61, 2, t => t.Unification.Needs.ActiveMask = 0xFFF & ~(1 << (int)NeedChannel.Safety));
+            Rest(g);
+            var c = g.Person(0);
+            int s0 = NeedOf(g, c, NeedChannel.Safety);
+            StrikeHandler.Hit(g.S, null, g.Person(1), c, 1, 0, ControlOrigin.Fixture);
+            Assert.AreEqual(s0, NeedOf(g, c, NeedChannel.Safety), "Safety masked: no change");
+        }
+
+        [Test]
+        public void E1b_Slaughter_AtTheHuntersHut_ShearingAloneAtThePen()
+        {
+            const ushort Hut = 2004, Pen = 2058;
+            var hut = God.Sim.Unified.Catalogue.Buildings.First(x => x.CatId == Hut);
+            Assert.IsTrue(hut.Recipes.Any(r => r.Inputs.Count == 1 && r.Inputs[0].Ware == Ware.Sheep && r.Outputs.Any(o => o.Ware == Ware.RawMeat)), "slaughter is a hunter's-hut recipe");
+            var pen = God.Sim.Unified.Catalogue.Buildings.First(x => x.CatId == Pen);
+            Assert.AreEqual(1, pen.Recipes.Count, "the pen keeps shearing only (both take one sheep)");
+            var f = Make(61, 2);
+            int v = Interior0(f);
+            var h = Build(f, Hut, v);
+            var a = f.Person(0);
+            SendAway(f, v, a);
+            f.Place(a, f.Grid.Neighbour(v, 0));
+            GiveBin(f, Workstations.InputBin(h), Ware.Sheep, 1);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Building, h.Id), 0, SlotOf(Hut, EffectKind.RecipeWork)), "work the hut with a sheep on the bench");
+            Assert.AreEqual(2, BinCount(f, Workstations.OutputBin(h), Ware.RawMeat), "two raw meat");
+            Assert.AreEqual(1, BinCount(f, Workstations.OutputBin(h), Ware.Hide), "and a hide");
+            Assert.AreEqual(0, BinCount(f, Workstations.InputBin(h), Ware.Sheep), "the sheep is used up");
+            Assert.IsEmpty(Bad(f));
+        }
+
+        [Test]
+        public void E1b_NetValuation_TheRecipeThatUsesUpLessIsCheaper()
+        {
+            var p = new HeuristicPolicy();
+            var hut = God.Sim.Unified.Catalogue.Buildings.First(x => x.CatId == 2004);
+            var rabbit = hut.Recipes.First(r => r.Inputs[0].Ware == Ware.Rabbit);
+            var sheep = hut.Recipes.First(r => r.Inputs[0].Ware == Ware.Sheep);
+            int cr = p.RecipeCost(rabbit, Ware.RawMeat, 1), cs = p.RecipeCost(sheep, Ware.RawMeat, 1);
+            TestContext.WriteLine("raw meat per unit: from a rabbit " + cr + ", from a sheep " + cs);
+            Assert.Less(cs, cr, "a sheep gives two raw meat (and a hide) for one input: less used up per unit");
+            Assert.AreEqual(int.MaxValue, p.RecipeCost(rabbit, Ware.Hide, 1), "a recipe that does not make the ware is no route");
+        }
     }
 }

@@ -119,6 +119,10 @@ namespace God.Sim.Unified
                 {
                     if (r.Source == SourceReq.Tool) AddToolRow(r, o.CatId);
                     if (r.Effects.Count > 0 && r.Effects[0].Kind == EffectKind.Eat && o.Nutrition > 0 && !Foods.Contains(o.Ware)) Foods.Add(o.Ware);
+                    // E1b: a fixture whose own row relieves a need without occupying it (a latrine, an ornament) is a furnishing too
+                    if (r.TargetKind == TargetKind.Fixture && r.Source == SourceReq.EmptyHand && r.Effects.Count > 0 && (r.Effects[0].Kind == EffectKind.Relieve || r.Effects[0].Kind == EffectKind.NeedRelief)
+                        && r.Effects[0].A >= 0 && r.Effects[0].A < NeedChannels.Count && r.Effects[0].B > 0 && !Furnishing.ContainsKey((int)o.Ware))
+                        Furnishing[(int)o.Ware] = new List<NeedMeans> { new NeedMeans { Channel = (NeedChannel)r.Effects[0].A, Amount = r.Effects[0].B, Kind = TargetKind.Fixture, Cat = o.CatId, Row = r } };
                     if (r.TargetKind == TargetKind.Fixture && r.Effects.Count > 0 && r.Effects[0].Kind == EffectKind.Occupy)
                     {
                         var l = new List<NeedMeans>();
@@ -189,6 +193,16 @@ namespace God.Sim.Unified
                     if (o != null && o.Nutrition > 0 && r.Source == SourceReq.Ware && r.TargetKind == TargetKind.Npc) { FeedRows[(int)o.Ware] = r; break; }
                     if (o != null && o.Nutrition > 0 && r.Source == SourceReq.Ware)
                         ByNeed[(int)NeedChannel.Hunger].Add(new NeedMeans { Channel = NeedChannel.Hunger, Amount = o.Nutrition, Kind = TargetKind.Self, Cat = owner, Row = r, Source = (Ware)r.SourceArg });
+                    break;
+                case EffectKind.Relieve:
+                    // E1b: relieving oneself (A the channel, B the relief): at a fixture (a latrine) or where one stands (an empty-hand Self row)
+                    if (e0.A < 0 || e0.A >= NeedChannels.Count || e0.B <= 0 || r.Source != SourceReq.EmptyHand) break;
+                    if (r.TargetKind == TargetKind.Fixture || r.TargetKind == TargetKind.Self)
+                        ByNeed[e0.A].Add(new NeedMeans { Channel = (NeedChannel)e0.A, Amount = e0.B, Kind = r.TargetKind, Cat = r.TargetKind == TargetKind.Self ? (ushort)0 : owner, Row = r });
+                    break;
+                case EffectKind.NeedRelief when r.TargetKind == TargetKind.Fixture && r.Source == SourceReq.EmptyHand:
+                    // E1b: a fixture looked at or used in place (an installed ornament)
+                    if (e0.A >= 0 && e0.A < NeedChannels.Count && e0.B > 0) ByNeed[e0.A].Add(new NeedMeans { Channel = (NeedChannel)e0.A, Amount = e0.B, Kind = TargetKind.Fixture, Cat = owner, Row = r });
                     break;
                 case EffectKind.NeedRelief:
                 case EffectKind.Play:

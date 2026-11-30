@@ -16,7 +16,7 @@ namespace God.Train.Heuristic
         public long Seed;
         /// <summary>"heuristic", "v2", "v3" (the game's own brain), "mixed" (heuristic + V3, alternate ids).</summary>
         public string Arm = "heuristic";
-        public int Tribes = 1, PerTribe = 12, Days = 30, NeedMask = 0x437;
+        public int Tribes = 1, PerTribe = 12, Days = 30, NeedMask = 0xFFF; // E1b (R102, D16.4): all twelve needs are motivations
         /// <summary>Adults know the level-1 collection designs at tick 0 (slice 2's start rule: UN5's founder knowledge).</summary>
         public bool Designs = true;
         /// <summary>0 = the default carry strength; otherwise a supplementary variant (an owner decision, never the default result).</summary>
@@ -29,7 +29,7 @@ namespace God.Train.Heuristic
         public double WoundShareBar = 0.15;
         public int LateStrikeDay = 10;
         /// <summary>S5 variants (supplementary, never the default result): 0 turns the unified conflict physics off (no strikes); housing 0 turns S5 housing pressure off.</summary>
-        public int Conflict = 1, Housing = 1, Found = 1, TakeCost = 1;
+        public int Conflict = 1, Housing = 1, Found = 1, TakeCost = 1, NetValue = 1;
         /// <summary>0 = the default calendar life scale (100); a lower value slows ageing (a supplementary variant).</summary>
         public int LifeScale;
         /// <summary>S7: write every person's observed life (life histories); save at the end of this day, load as a second sim and compare hashes (0 = off).</summary>
@@ -63,6 +63,11 @@ namespace God.Train.Heuristic
         /// <summary>E1: foraged lots by ware, consumed units by ware and reason (every ware), applied takes by target kind and ware.</summary>
         public Dictionary<string, long> Foraged = new Dictionary<string, long>(), ConsumedBy = new Dictionary<string, long>(), Takes = new Dictionary<string, long>(), Relieved = new Dictionary<string, long>(), Applied = new Dictionary<string, long>(), MakeIntent = new Dictionary<string, long>();
         public Dictionary<string, int> Workshops = new Dictionary<string, int>(), Upgrades = new Dictionary<string, int>();
+        /// <summary>E1b: reliefs (NeedRelieved, drink and wash) of a channel while it pressed (the person's last sampled level at least <see cref="PressedAt"/>), by channel; mean level by 10-day window.</summary>
+        public Dictionary<string, long> ReliefPressed = new Dictionary<string, long>();
+        public Dictionary<string, long> EndStock = new Dictionary<string, long>();
+        public List<Dictionary<string, double>> NeedByWindow = new List<Dictionary<string, double>>();
+        public const int PressedAt = 100;
         public Dictionary<string, long> Stack = new Dictionary<string, long>();
         /// <summary>S3 demography: births, conceptions, deaths of infants (helpless) and of children born in the run, children born in the run who reached adulthood, alive by day (every 10 days), adults born in the run alive at the end, the gate.</summary>
         public int Births, Conceptions, InfantDeaths, ChildDeaths, ReachedAdult, BornAdultsEnd, BornAliveEnd, FoundersAliveEnd, MaxGeneration;
@@ -145,6 +150,7 @@ namespace God.Train.Heuristic
             if (heur != null && spec.Housing == 0) heur.HousingPlaceValue = 0; // S5 variant: no housing pressure
             if (heur != null && spec.Found == 0) heur.FoundOn = false; // S6 variant: no founding
             if (heur != null && spec.TakeCost == 0) heur.TakeCostOn = false; // S6 variant: takes without their social cost
+            if (heur != null && spec.NetValue == 0) heur.NetValuation = false; // E1b variant: a made good valued by its own use only (slice 1)
             var res = new HRunResult { Seed = spec.Seed, Arm = spec.Arm, Persons = ids.Count };
             var dbg = Environment.GetEnvironmentVariable("S2DEBUG");
             if (heur != null && !string.IsNullOrEmpty(dbg)) { int who = int.Parse(dbg); heur.Trace = (id, line) => { if (who < 0 || id == who) Console.Error.WriteLine(id + " " + line); }; }
@@ -168,6 +174,8 @@ namespace God.Train.Heuristic
             int tpd = s.Setup.TicksPerDay;
             long end = (long)spec.Days * tpd;
             long samples = 0; var needSum = new double[NeedChannels.Count];
+            var lastLvl = new Dictionary<int, int[]>(); var winSum = new double[NeedChannels.Count]; long winSamples = 0; long needWin = 10L * s.Setup.TicksPerDay;
+            void Pressed(int actor, NeedChannel ch) { if (lastLvl.TryGetValue(actor, out var lv) && lv[(int)ch] >= HRunResult.PressedAt) Inc(res.ReliefPressed, ch.ToString()); }
             long decisions0 = rt.Decisions;
             var idset = new HashSet<int>(ids);
             long dayCollected = 0, dayDeposited = 0, dayPlaced = 0, dayCompleted = 0; var dayRefused = new SortedDictionary<string, long>(StringComparer.Ordinal);
@@ -203,7 +211,8 @@ namespace God.Train.Heuristic
                     else if (e is Consumed cs0 && cs0.Count > 0) Inc(res.ConsumedBy, cs0.Ware + " " + cs0.Reason, cs0.Count);
                     else if (e is ControlApplied ta0 && ta0.Control == Prim.Take && idset.Contains(ta0.Actor)) { Inc(res.Takes, ta0.TargetKind + " " + (Ware)ta0.Ware); var tp0 = per[ta0.Actor]; tp0.Takes++; var tm0 = heur?.MindOf(ta0.Actor); if (tm0 != null) Inc(res.Takes, "by goal " + tm0.Goal + (tm0.Goal == HGoal.Make || tm0.Goal == HGoal.Upgrade || tm0.Goal == HGoal.House ? ":" + (tm0.Stack.Count > 0 ? tm0.Stack[tm0.Stack.Count - 1].Kind.ToString() : "none") : "") + " " + (Ware)ta0.Ware); }
                     else if (e is ControlFailed tf0 && tf0.Control == Prim.Take && idset.Contains(tf0.Actor)) per[tf0.Actor].TakesRefused++;
-                    else if (e is NeedRelieved nr0 && idset.Contains(nr0.Actor)) Inc(res.Relieved, nr0.Channel.ToString());
+                    else if (e is NeedRelieved nr0 && idset.Contains(nr0.Actor)) { Inc(res.Relieved, nr0.Channel.ToString()); Pressed(nr0.Actor, nr0.Channel); }
+                    if (e is WaterUsed wu0 && idset.Contains(wu0.Actor)) Pressed(wu0.Actor, wu0.Slot == 0 ? NeedChannel.Thirst : NeedChannel.Hygiene);
                     if (e is ControlApplied pa0 && idset.Contains(pa0.Actor)) Inc(res.Applied, pa0.Control.ToString());
                     // E1: a furnishing occupied (the S2 case below never ran for persons of the run: an earlier case took the event)
                     if (e is OccupancyChanged of0 && of0.Entered && of0.Fixture != 0 && idset.Contains(of0.Actor) && Resolver.LocateLot(s, of0.Fixture, out _, out var fw0)) Inc(res.UsedHow, fw0 + " occupied");
@@ -329,6 +338,12 @@ namespace God.Train.Heuristic
                 }
                 foreach (int nbId in newborn) { if (idset.Add(nbId)) { ids.Add(nbId); born.Add(nbId); per[nbId] = new PersonStats(); adult[nbId] = false; } }
                 newborn.Clear();
+                if ((t + 1) % needWin == 0 && winSamples > 0)
+                {
+                    var wd = new Dictionary<string, double> { ["day"] = (t + 1) / s.Setup.TicksPerDay };
+                    for (int c = 0; c < NeedChannels.Count; c++) { wd[((NeedChannel)c).ToString()] = Math.Round(winSum[c] / winSamples, 1); winSum[c] = 0; }
+                    res.NeedByWindow.Add(wd); winSamples = 0;
+                }
                 if (t % 100 == 99)
                 {
                     foreach (int id in ids)
@@ -341,7 +356,9 @@ namespace God.Train.Heuristic
                         {
                             int v = Reading(s, n, id, (NeedChannel)c);
                             needSum[c] += v; if (v > res.PeakNeed[c]) res.PeakNeed[c] = v;
+                            winSum[c] += v; if (!lastLvl.TryGetValue(id, out var lv0)) lastLvl[id] = lv0 = new int[NeedChannels.Count]; lv0[c] = v;
                         }
+                        winSamples++;
                         if (s.Unification.PersonOf(id)?.Occupying != 0) res.OccupancySamples++;
                     }
                 }
@@ -427,6 +444,12 @@ namespace God.Train.Heuristic
             }
             if (spec.Days < 10) res.AliveDay10 = -1;
             res.AliveEnd = ids.Count(i => s.Population.Find(i)?.Alive == true);
+            // E1b: where every ware lies at the end (ground, bins, carried): leftovers of made goods
+            foreach (var g0 in s.Population.Lots) if (!g0.Lot.Empty) Inc(res.EndStock, g0.Lot.Ware + " ground", g0.Lot.Count);
+            var binRole = new Dictionary<int, string>();
+            foreach (var bb in s.Unification.Buildings) { string c0 = CatId.Code(bb.Cat); if (bb.WorkOut != 0) binRole[bb.WorkOut] = c0 + " out"; if (bb.WorkIn != 0) binRole[bb.WorkIn] = c0 + " in"; if (bb.Storage != 0) binRole[bb.Storage] = c0 + " store"; }
+            foreach (var b0 in s.Population.Bins) foreach (var l0 in b0.Lots) if (!l0.Empty) Inc(res.EndStock, l0.Ware + " bin " + (binRole.TryGetValue(b0.Id, out var br) ? br : "other"), l0.Count);
+            foreach (var n0 in s.Population.Npcs) if (n0.Alive && n0.Carry != null) foreach (var l0 in n0.Carry) if (!l0.Empty) Inc(res.EndStock, l0.Ware + " carried", l0.Count);
             res.AdultsAliveEnd = ids.Count(i => adult[i] && s.Population.Find(i)?.Alive == true);
             res.BornAliveEnd = born.Count(i => s.Population.Find(i)?.Alive == true);
             res.BornAdultsEnd = born.Count(i => { var bn = s.Population.Find(i); return bn != null && bn.Alive && bn.Stage != LifeStage.Child; });
@@ -756,7 +779,7 @@ namespace God.Train.Heuristic
             var seeds = God.Train.Honesty.SeedPolicy.ParseSeeds(a.TryGetValue("seeds", out var sv) ? sv : "900001-900020");
             var arms = (a.TryGetValue("arms", out var av) ? av : "heuristic").Split(',');
             int tribes = a.TryGetValue("tribes", out var tv) ? int.Parse(tv) : 1, days = a.TryGetValue("days", out var dv) ? int.Parse(dv) : 30;
-            int mask = a.TryGetValue("needmask", out var mv) ? Convert.ToInt32(mv, 16) : 0x437;
+            int mask = a.TryGetValue("needmask", out var mv) ? Convert.ToInt32(mv, 16) : 0xFFF;
             int carry = a.TryGetValue("carry", out var cv) ? int.Parse(cv) : 0;
             int life = a.TryGetValue("lifescale", out var lv) ? int.Parse(lv) : 0;
             int workers = a.TryGetValue("workers", out var wv) ? int.Parse(wv) : 8;
@@ -766,7 +789,7 @@ namespace God.Train.Heuristic
             int conflict = a.TryGetValue("conflict", out var cfv) ? int.Parse(cfv) : 1, housing = a.TryGetValue("housing", out var hov) ? int.Parse(hov) : 1, found = a.TryGetValue("found", out var fov) ? int.Parse(fov) : 1, takeCost = a.TryGetValue("takecost", out var tcv) ? int.Parse(tcv) : 1;
             int perTribe = a.TryGetValue("persons", out var pv) ? int.Parse(pv) : 12;
             double woundBar = a.TryGetValue("wound-bar", out var wbv) ? double.Parse(wbv, System.Globalization.CultureInfo.InvariantCulture) : 0.15;
-            foreach (var arm in arms) foreach (var sd in seeds) jobs.Add(new HRunSpec { Lives = a.ContainsKey("lives") && a["lives"] != "0", SaveDay = a.TryGetValue("saveday", out var sdv) ? int.Parse(sdv) : 0, Seed = sd, Arm = arm, Tribes = tribes, PerTribe = perTribe, Days = days, NeedMask = mask, CarryWeight = carry, LifeScale = life, DesignsBar = bar, Conflict = conflict, Housing = housing, Found = found, TakeCost = takeCost, WoundShareBar = woundBar });
+            foreach (var arm in arms) foreach (var sd in seeds) jobs.Add(new HRunSpec { Lives = a.ContainsKey("lives") && a["lives"] != "0", SaveDay = a.TryGetValue("saveday", out var sdv) ? int.Parse(sdv) : 0, Seed = sd, Arm = arm, Tribes = tribes, PerTribe = perTribe, Days = days, NeedMask = mask, CarryWeight = carry, LifeScale = life, DesignsBar = bar, Conflict = conflict, Housing = housing, Found = found, TakeCost = takeCost, WoundShareBar = woundBar, NetValue = a.TryGetValue("netvalue", out var nvv) ? int.Parse(nvv) : 1 });
             var results = new HRunResult[jobs.Count];
             Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = workers }, j => results[j] = Run(jobs[j]));
             var doc = new Dictionary<string, object>
@@ -829,6 +852,10 @@ namespace God.Train.Heuristic
             d["persons_who_occupied"] = people.Count(p => Convert.ToInt64(p["occupied"]) > 0);
             d["made"] = Merge(rs.Select(r => r.Made)); d["used"] = Merge(rs.Select(r => r.Used)); d["used_how"] = Merge(rs.Select(r => r.UsedHow));
             d["foraged"] = Merge(rs.Select(r => r.Foraged)); d["consumed_by"] = Merge(rs.Select(r => r.ConsumedBy)); d["takes_by_target_ware"] = Merge(rs.Select(r => r.Takes)); d["relieved_by_channel"] = Merge(rs.Select(r => r.Relieved)); d["make_intent_samples"] = Merge(rs.Select(r => r.MakeIntent)); d["controls_applied"] = Merge(rs.Select(r => r.Applied));
+            d["e1b_relief_pressed"] = Merge(rs.Select(r => r.ReliefPressed));
+            d["e1b_end_stock"] = Merge(rs.Select(r => r.EndStock));
+            d["e1b_seeds_relieved_by_channel"] = Enumerable.Range(0, NeedChannels.Count).ToDictionary(c => ((NeedChannel)c).ToString(), c => rs.Count(r => r.ReliefPressed.TryGetValue(((NeedChannel)c).ToString(), out long v) && v > 0));
+            d["e1b_mean_need_by_window"] = rs.SelectMany(r => r.NeedByWindow).GroupBy(w => (int)w["day"]).OrderBy(g => g.Key).Select(g => g.First().Keys.ToDictionary(k => k, k => Math.Round(g.Average(w => w[k]), 1))).ToList();
             d["e1_made_and_used_seeds"] = MadeUsedSeeds(rs); d["e1_distinct_made_used_per_seed"] = rs.Select(r => (long)r.Made.Keys.Count(k => !RawNames.Contains(k) && r.Made[k] > 0 && r.Used.TryGetValue(k, out long u) && u > 0)).ToList();
             d["workshops"] = Merge(rs.Select(r => r.Workshops.ToDictionary(k => k.Key, k => (long)k.Value))); d["upgrades"] = Merge(rs.Select(r => r.Upgrades.ToDictionary(k => k.Key, k => (long)k.Value)));
             d["stack"] = Merge(rs.Select(r => r.Stack));

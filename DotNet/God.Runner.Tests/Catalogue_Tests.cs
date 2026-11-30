@@ -317,7 +317,7 @@ namespace God.Runner.Tests
                 if (row.Source == SourceReq.Tool) { var tool = Cat.Object((ushort)row.SourceArg); Assert.IsNotNull(tool, who); Assert.IsTrue(tool.ToolMultiplier.Count > 0 || tool.StrikeAttack > 0, who); }
                 if (row.TargetCat != 0) Assert.IsTrue(CatId.IsObject(row.TargetCat) || CatId.IsBuilding(row.TargetCat), who);
             }
-            Assert.AreEqual(186, rows); // E1 tier 1: +5 object rows (meat eat/feed, pick strike, garment wear, stone collect-tool), +27 station rows; S2: +2 bedding fixture rows, +6 contribute-plank rows; S3: +8 feed rows (a food used on another person); S5: +7 dwelling rows (BLD-008: install, occupy, place, 2 contribute, 2 labour)
+            Assert.AreEqual(187, rows); // E1b: +1 waste row (relieve outdoors, Self). E1 tier 1: +5 object rows (meat eat/feed, pick strike, garment wear, stone collect-tool), +27 station rows; S2: +2 bedding fixture rows, +6 contribute-plank rows; S3: +8 feed rows (a food used on another person); S5: +7 dwelling rows (BLD-008: install, occupy, place, 2 contribute, 2 labour)
             // slots are distinct per (target, source) in the generated tables too
             foreach (var g in all.GroupBy(x => (x.row.TargetKind, x.row.TargetCat)))
             {
@@ -430,7 +430,8 @@ namespace God.Runner.Tests
             for (int ch = 0; ch < 12; ch++)
             {
                 var need = d.Needs.First(n => n.Channel == ch);
-                if (ch == 8 || ch == 3) { Assert.AreEqual(0, cov[ch].Count, names[ch]); StringAssert.Contains("no catalogue row", need.ReliefSource, names[ch]); }
+                // E1b: Social and Safety now have catalogue rows (every Occupy row: shelter and company); their workbook relief text is kept
+                if (ch == 8 || ch == 3) { CollectionAssert.Contains(cov[ch], "BLD-005", names[ch]); StringAssert.Contains("no catalogue row", need.ReliefSource, names[ch]); }
                 else { Assert.Greater(cov[ch].Count, 0, names[ch] + " has no relief row"); Assert.IsTrue(string.IsNullOrEmpty(need.ReliefSource), names[ch]); }
             }
             // the relief paths of the manifest 3.3: Hunger forage + cooked fish; Thirst water; Energy bed, hall, shelter; Comfort stool, bench, bed; Warmth hearth, shelter; Hygiene water; Bladder latrine; Room ornament, chest, waste; Fun toy; Pain herbs
@@ -438,8 +439,8 @@ namespace God.Runner.Tests
             CollectionAssert.IsSupersetOf(cov[1], new[] { "OBJ-092", "BLD-001", "BLD-005" }); CollectionAssert.IsSupersetOf(cov[10], new[] { "OBJ-097", "OBJ-127", "OBJ-092" });
             CollectionAssert.IsSupersetOf(cov[2], new[] { "BLD-054", "BLD-005" }); CollectionAssert.Contains(cov[6], "OBJ-039"); CollectionAssert.Contains(cov[7], "OBJ-136");
             CollectionAssert.IsSupersetOf(cov[11], new[] { "OBJ-108", "OBJ-107", "OBJ-114" }); CollectionAssert.Contains(cov[9], "OBJ-132"); CollectionAssert.Contains(cov[4], "OBJ-075");
-            // a channel loses its only relief row: the audit fails
-            var bad = Store.Clone(d); bad.Objects.First(o => o.Id == "OBJ-136").Def.Interactions.RemoveAll(i => i.Effects.Any(e => e.Kind == "Relieve"));
+            // a channel loses its only relief rows (E1b: the latrine's and the outdoor row on waste): the audit fails
+            var bad = Store.Clone(d); foreach (var id in new[] { "OBJ-136", "OBJ-114" }) bad.Objects.First(o => o.Id == id).Def.Interactions.RemoveAll(i => i.Effects.Any(e => e.Kind == "Relieve"));
             StringAssert.Contains("Bladder", string.Join("\n", Audits.Needs(bad, wares)));
         }
 

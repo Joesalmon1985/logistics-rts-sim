@@ -31,7 +31,9 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.Occupy, (short)0, (short)0, (short)0),
                             new EffectDef(EffectKind.NeedRelief, (short)1, (short)120, (short)0),
                             new EffectDef(EffectKind.NeedRelief, (short)2, (short)40, (short)0),
-                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0)),
+                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)3, (short)50, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)8, (short)30, (short)0)),
                         new InteractionDef(TargetKind.Building, 2001, 2, SourceReq.EmptyHand, 0, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
                     },
@@ -59,7 +61,9 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.Occupy, (short)0, (short)0, (short)0),
                             new EffectDef(EffectKind.NeedRelief, (short)1, (short)120, (short)0),
                             new EffectDef(EffectKind.NeedRelief, (short)2, (short)40, (short)0),
-                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0)),
+                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)3, (short)50, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)8, (short)30, (short)0)),
                         new InteractionDef(TargetKind.Placement, 2002, 1, SourceReq.EmptyHand, 0, 1, 10,
                             new EffectDef(EffectKind.PlaceSite, (short)2002, (short)1, (short)0)),
                         new InteractionDef(TargetKind.Building, 2002, 2, SourceReq.EmptyHand, 0, 1, 10,
@@ -108,6 +112,7 @@ namespace God.Sim.Unified
                     new RecipeDef[]
                     {
                         new RecipeDef(11053, 2004, new WareQty[] { new WareQty(Ware.Rabbit, 1) }, new WareQty[] { new WareQty(Ware.RawMeat, 1) }, 60, 0), // Raw meat
+                        new RecipeDef(1053, 2004, new WareQty[] { new WareQty(Ware.Sheep, 1) }, new WareQty[] { new WareQty(Ware.RawMeat, 2), new WareQty(Ware.Hide, 1) }, 120, 0), // Raw meat and hide (slaughter a sheep)
                     }),
                 // BLD-005 Woodcutter's shelter
                 new BuildingDef(2005,
@@ -129,7 +134,9 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.Occupy, (short)0, (short)0, (short)0),
                             new EffectDef(EffectKind.NeedRelief, (short)1, (short)120, (short)0),
                             new EffectDef(EffectKind.NeedRelief, (short)2, (short)40, (short)0),
-                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0)),
+                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)3, (short)50, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)8, (short)30, (short)0)),
                         new InteractionDef(TargetKind.Placement, 2005, 1, SourceReq.EmptyHand, 0, 1, 10,
                             new EffectDef(EffectKind.PlaceSite, (short)2005, (short)1, (short)0)),
                         new InteractionDef(TargetKind.Building, 2005, 2, SourceReq.EmptyHand, 0, 1, 10,
@@ -170,7 +177,9 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.Occupy, (short)0, (short)0, (short)0),
                             new EffectDef(EffectKind.NeedRelief, (short)1, (short)120, (short)0),
                             new EffectDef(EffectKind.NeedRelief, (short)2, (short)40, (short)0),
-                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0)),
+                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)3, (short)50, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)8, (short)30, (short)0)),
                         new InteractionDef(TargetKind.Placement, 2006, 1, SourceReq.EmptyHand, 0, 1, 10,
                             new EffectDef(EffectKind.PlaceSite, (short)2006, (short)1, (short)0)),
                         new InteractionDef(TargetKind.Building, 2006, 2, SourceReq.EmptyHand, 0, 1, 10,
@@ -207,7 +216,9 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.Occupy, (short)0, (short)0, (short)0),
                             new EffectDef(EffectKind.NeedRelief, (short)1, (short)120, (short)0),
                             new EffectDef(EffectKind.NeedRelief, (short)2, (short)40, (short)0),
-                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0)),
+                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)3, (short)50, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)8, (short)30, (short)0)),
                         new InteractionDef(TargetKind.Placement, 2008, 1, SourceReq.EmptyHand, 0, 1, 10,
                             new EffectDef(EffectKind.PlaceSite, (short)2008, (short)1, (short)0)),
                         new InteractionDef(TargetKind.Site, 2008, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
@@ -293,7 +304,9 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.Occupy, (short)0, (short)0, (short)0),
                             new EffectDef(EffectKind.NeedRelief, (short)1, (short)120, (short)0),
                             new EffectDef(EffectKind.NeedRelief, (short)2, (short)40, (short)0),
-                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0)),
+                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)3, (short)50, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)8, (short)30, (short)0)),
                         new InteractionDef(TargetKind.Placement, 2051, 1, SourceReq.EmptyHand, 0, 1, 10,
                             new EffectDef(EffectKind.PlaceSite, (short)2051, (short)1, (short)0)),
                         new InteractionDef(TargetKind.Building, 2051, 2, SourceReq.EmptyHand, 0, 1, 10,
@@ -334,7 +347,9 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.Occupy, (short)0, (short)0, (short)0),
                             new EffectDef(EffectKind.NeedRelief, (short)1, (short)120, (short)0),
                             new EffectDef(EffectKind.NeedRelief, (short)2, (short)40, (short)0),
-                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0)),
+                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)3, (short)50, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)8, (short)30, (short)0)),
                         new InteractionDef(TargetKind.Placement, 2052, 1, SourceReq.EmptyHand, 0, 1, 10,
                             new EffectDef(EffectKind.PlaceSite, (short)2052, (short)1, (short)0)),
                         new InteractionDef(TargetKind.Building, 2052, 2, SourceReq.EmptyHand, 0, 1, 10,
@@ -375,7 +390,9 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.Occupy, (short)0, (short)0, (short)0),
                             new EffectDef(EffectKind.NeedRelief, (short)1, (short)120, (short)0),
                             new EffectDef(EffectKind.NeedRelief, (short)2, (short)40, (short)0),
-                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0)),
+                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)30, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)3, (short)50, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)8, (short)30, (short)0)),
                         new InteractionDef(TargetKind.Placement, 2053, 1, SourceReq.EmptyHand, 0, 1, 10,
                             new EffectDef(EffectKind.PlaceSite, (short)2053, (short)1, (short)0)),
                         new InteractionDef(TargetKind.Building, 2053, 2, SourceReq.EmptyHand, 0, 1, 10,
@@ -493,7 +510,6 @@ namespace God.Sim.Unified
                     new RecipeDef[]
                     {
                         new RecipeDef(1056, 2058, new WareQty[] { new WareQty(Ware.Sheep, 1) }, new WareQty[] { new WareQty(Ware.Wool, 2), new WareQty(Ware.Sheep, 1) }, 90, 0), // Wool
-                        new RecipeDef(1053, 2058, new WareQty[] { new WareQty(Ware.Sheep, 1) }, new WareQty[] { new WareQty(Ware.RawMeat, 2), new WareQty(Ware.Hide, 1) }, 120, 0), // Raw meat
                     }),
                 // BLD-059 Tannery
                 new BuildingDef(2059,

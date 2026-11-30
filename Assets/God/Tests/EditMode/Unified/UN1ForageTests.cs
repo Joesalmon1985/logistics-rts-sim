@@ -377,7 +377,8 @@ namespace God.Sim.Tests
         [Test]
         public void Needs_RatesBoundedAndDeterministic()
         {
-            var a = Game(9); var b = Game(9);
+            // E1b: no brain decides (the rates alone; since E1 slice 2 a deciding body may drink or relieve itself within the day)
+            var a = Game(9, x => x.Unification.UN6.Decide = 0); var b = Game(9, x => x.Unification.UN6.Decide = 0);
             var sa = a.State;
             var t = sa.Tuning.Unification.UN1;
             int day = SimCalendar.Of(sa).TicksPerDay;

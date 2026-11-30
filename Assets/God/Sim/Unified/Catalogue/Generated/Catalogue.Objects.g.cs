@@ -346,7 +346,9 @@ namespace God.Sim.Unified
                     {
                         new InteractionDef(TargetKind.Fixture, 1136, 1, SourceReq.Ware, (int)Ware.Waste, 1, 20,
                             new EffectDef(EffectKind.Deposit, (short)Ware.Waste, (short)20, (short)0),
-                            new EffectDef(EffectKind.NeedRelief, (short)11, (short)200, (short)0))
+                            new EffectDef(EffectKind.NeedRelief, (short)11, (short)200, (short)0)),
+                        new InteractionDef(TargetKind.Self, 0, 3, SourceReq.EmptyHand, 0, 0, 30,
+                            new EffectDef(EffectKind.Relieve, (short)7, (short)1000, (short)0))
                     }),
                 // OBJ-127 Bench
                 new ObjectDef(1127, Ware.Bench, true, 10, 0, 0, 0,

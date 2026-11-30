@@ -8,7 +8,7 @@ namespace God.Sim.Unified
     public static partial class Catalogue
     {
         /// <summary>The SHA-256 of the canonical active-row JSON (catalogue.json, rows sorted by CatId); recorded by UN6t's artifact header.</summary>
-        public const string CatalogueHash = "7eed1bd542969c2ad0f6abb1b5a2c6a1ca6090ebab2deeebc2c9d2b72ea6857c";
+        public const string CatalogueHash = "6f79a6d314fa0be83927c732e3d95d4a0fb547a5b2e22dacde6c91e1d055edd6";
 
         /// <summary>The strike attack of an empty hand (manifest fix E); held objects carry their own <c>ObjectDef.StrikeAttack</c>.</summary>
         public const int EmptyHandStrikeAttack = 1;

@@ -80,6 +80,13 @@ namespace God.Catalogue
                     o.WriteLine("wrote " + Report.Path);
                     return 0;
                 }
+                case "format":
+                {
+                    // E1b: rewrites catalogue.json in its canonical text (key order and layout) after a hand edit; content unchanged
+                    Store.WriteText(p.Json, Store.ToText(p.Load()));
+                    o.WriteLine("wrote " + p.Json);
+                    return 0;
+                }
                 case "manifest-status":
                 {
                     ManifestStatus.Update(p.Manifest, p.Load());
@@ -98,7 +105,7 @@ namespace God.Catalogue
                     return r.Ok ? 0 : 1;
                 }
                 default:
-                    err.WriteLine("usage: God.Catalogue import-workbook|generate|validate|report|manifest-status [--root <repo>] [--force]");
+                    err.WriteLine("usage: God.Catalogue import-workbook|generate|format|validate|report|manifest-status [--root <repo>] [--force]");
                     return 64;
             }
         }

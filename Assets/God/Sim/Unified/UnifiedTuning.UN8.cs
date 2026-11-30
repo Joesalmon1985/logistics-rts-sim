@@ -18,5 +18,7 @@ namespace God.Sim.Unified
         public int SeenStrikeTicks = 90;
         /// <summary>E1: injury (micro) one treatment step heals (a Treat row's C steps; herbs 1 = 100,000 of 1,000,000).</summary>
         public int TreatInjuryStep = 100000;
+        /// <summary>E1b: Safety (fear) pressure points a blow adds to the struck body when the Safety channel is active (shelter and company relieve it).</summary>
+        public int FearPerBlow = 300;
     }
 }
