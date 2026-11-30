@@ -139,6 +139,8 @@ namespace God.Train.Heuristic
         public Dictionary<string, object> Acquisition;
         /// <summary>D18.2: the food observer's counts (forage distance from home, eaten fresh or stored by season, bare refusals) and daily stock rows.</summary>
         public Dictionary<string, object> Food;
+        /// <summary>D18 prosperity to children: children's meals by feeder, food provenance and parents' producer status; children's outcomes (<see cref="KinObserver"/>).</summary>
+        public Dictionary<string, object> Kin;
     }
 
     /// <summary>
@@ -278,6 +280,9 @@ namespace God.Train.Heuristic
                 AwakeNear = (id, b) => { var n = s.Population.Find(id); var bb = s.Unification.BuildingById(b); return n != null && n.Alive && !n.Action.Asleep && bb != null && s.Territory.Grid.Distance(n.Node, bb.Node) <= AcqPresentEdges; },
             }, tpd, id => idset.Contains(id));
             var food = new FoodObserver(s, id => idset.Contains(id)); // D18.2
+            var kin = new KinObserver(s); var diedAs = new Dictionary<int, string>(); // D18 prosperity to children (observer only)
+            (int, int) ParentsOf(int id) => lives.TryGetValue(id, out var pl) ? (pl.Mother, pl.Father) : (0, 0);
+            int OtherParentOfLast(int f) { var lf = L(f); if (lf == null || lf.Children.Count == 0) return 0; var lc = L(lf.Children[lf.Children.Count - 1]); return lc == null ? 0 : lc.Mother == f ? lc.Father : lc.Mother; }
             var geo6 = FoodObserver.Geography(s, 6); var geo10 = FoodObserver.Geography(s, 10); // D18: raws near each start hall (settlement radius 6, and 10)
             void Act(int person, long tick, string what) { var key = (person, (int)(tick / winTicks)); if (!act.TryGetValue(key, out var dd)) act[key] = dd = new Dictionary<string, int>(); dd[what] = (dd.TryGetValue(what, out int q) ? q : 0) + 1; }
             for (long t = 0; t < end; t++)
@@ -286,7 +291,7 @@ namespace God.Train.Heuristic
                 events.Clear(); sim.DrainInto(events);
                 foreach (var e in events)
                 {
-                    acq.OnEvent(e, s.Tick); food.OnEvent(e, s.Tick);
+                    acq.OnEvent(e, s.Tick); food.OnEvent(e, s.Tick); kin.OnEvent(e, ParentsOf);
                     // ---- E1: per-ware books of every ware (row status): foraged, consumed by reason, takes by ware and source, equipped ----
                     if (e is ForageCollected fc0 && idset.Contains(fc0.Actor)) Inc(res.Foraged, fc0.Ware.ToString());
                     else if (e is Consumed cs0 && cs0.Count > 0) Inc(res.ConsumedBy, cs0.Ware + " " + cs0.Reason, cs0.Count);
@@ -462,6 +467,7 @@ namespace God.Train.Heuristic
                             c = th && st ? "thirst+starvation" : th ? "thirst" : st ? "starvation" : c;
                         }
                         cause[id] = c; per[id].DiedDay = (int)(s.Tick / tpd);
+                        diedAs[id] = n.Stage != LifeStage.Child ? "adult" : UnifiedLife.Helpless(s, n) ? "infant" : "child"; // D18 (observer only)
                         if (born.Contains(id))
                         {
                             Inc(res.DeathsBorn, c);
@@ -501,6 +507,7 @@ namespace God.Train.Heuristic
                 if (t % tpd == nightAt)
                 {
                     int day6 = (int)(t / tpd); settleObs.Night(s, day6); lastNight = day6;
+                    kin.Night(founders, fid => adult[fid], OtherParentOfLast, heur, ids); // D18 (observer only)
                     foreach (int id in ids)
                     {
                         var n7 = s.Population.Find(id); var l7 = L(id); if (n7 == null || !n7.Alive || l7 == null) continue;
@@ -665,7 +672,31 @@ namespace God.Train.Heuristic
                     ["archetype"] = spec.Personality.Archetypes == 1 && mf != null ? Archetype(mf.P) : "", ["alive_end"] = s.Population.Find(f)?.Alive == true, ["children"] = lf.Children.Count, ["descendants"] = seen.Count,
                     ["female"] = s.Population.Find(f)?.Life?.Sex == 0, ["conception_days"] = founderDays.TryGetValue(f, out var fdays) ? fdays : new SortedDictionary<string, int>(), // D18: per founder woman, each fertile day's first unmet conception condition
                     ["goods_made"] = lf.Made.Values.Sum(), ["made_goods_used"] = lf.UsedMade, ["exchanges"] = lf.Exchanges,
-                    ["acquired"] = acq.ByTaker.TryGetValue(f, out var ab) ? ab : new SortedDictionary<string, int>() });
+                    ["acquired"] = acq.ByTaker.TryGetValue(f, out var ab) ? ab : new SortedDictionary<string, int>(),
+                    ["mate_nights"] = kin.MateNights.TryGetValue(f, out var kmn) ? kmn : new SortedDictionary<string, int>(), ["fed_own_children"] = kin.FedOwn.TryGetValue(f, out var kfo) ? kfo : new SortedDictionary<string, int>(),
+                    ["children_outcome"] = ChildOutcomes(lf.Children, ChildOutcome) });
+            }
+            // D18 prosperity to children, pooled over every child born in the run: by whether a parent made goods (lifetime, at the end)
+            {
+                var kd = new SortedDictionary<string, long>(StringComparer.Ordinal);
+                void KInc(string k, long v = 1) => kd[k] = (kd.TryGetValue(k, out long q) ? q : 0) + v;
+                foreach (int c in born)
+                {
+                    var lc = L(c); if (lc == null) continue;
+                    bool prod = (L(lc.Mother)?.Made.Count ?? 0) > 0 || (L(lc.Father)?.Made.Count ?? 0) > 0;
+                    string g = prod ? "producer_parent" : "non_producer_parents";
+                    KInc(g + " children"); KInc(g + " outcome " + ChildOutcome(c));
+                    if (kin.ChildEats.TryGetValue(c, out var ce)) foreach (var kv in ce) KInc(g + " meals " + kv.Key, kv.Value);
+                }
+                foreach (var kv in kin.FedOwn) { bool prod = (L(kv.Key)?.Made.Count ?? 0) > 0; foreach (var x in kv.Value) KInc((prod ? "producer" : "non_producer") + " fed_own_children " + x.Key, x.Value); }
+                res.Kin = new Dictionary<string, object> { ["counts"] = kd };
+            }
+            string ChildOutcome(int c)
+            {
+                var cn = s.Population.Find(c);
+                if (diedAs.TryGetValue(c, out var da)) return "died_" + da + ":" + (cause.TryGetValue(c, out var cz0) ? cz0 : "");
+                if (cn == null) return "missing";
+                return cn.Stage != LifeStage.Child ? "adult" : UnifiedLife.Helpless(s, cn) ? "alive_infant" : "alive_child";
             }
             if (spec.Lives)
             {
@@ -834,6 +865,13 @@ namespace God.Train.Heuristic
         private sealed class PersonStats { public long Collected, Deposited, Labour, Placed, Occupied, Uses, Refused, Takes, TakesRefused; public int DiedDay = -1; public SortedSet<int> Wares = new SortedSet<int>(); }
 
         /// <summary>S7 (P7, life histories): one person's life as the runner observed it (events and night samples; observer only).</summary>
+        private static SortedDictionary<string, int> ChildOutcomes(List<int> children, Func<int, string> outcome)
+        {
+            var d = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            foreach (int c in children) { string k = outcome(c); d[k] = (d.TryGetValue(k, out int v) ? v : 0) + 1; }
+            return d;
+        }
+
         private sealed class LifeRec
         {
             public int Id, Tribe, Mother, Father, Line, Generation, BornDay = -1, Buildings, GivenTo, GotFrom, Exchanges, StrikesGiven, StrikesTaken, UsedMade;
