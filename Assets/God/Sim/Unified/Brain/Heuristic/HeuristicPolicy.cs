@@ -296,6 +296,30 @@ namespace God.Sim.Unified
             }
         }
 
+        /// <summary>D18 storage (off by default; a runner option): a person keeps processed food that keeps (no forage place: cooked fish,
+        /// meat) beyond its hand reserve in a store it knows, and when hungry takes a food it saw lying in a store (its own fresh sighting)
+        /// when that is nearer than foraging. Generic: any food, any store; no profession, no oracle.</summary>
+        public bool Provision;
+
+        /// <summary>D18 storage: the nearest store it saw <paramref name="w"/> lying in lately (not missed lately), as a TAKE step.</summary>
+        private bool StoredFood(Ware w, out HPlanStep step)
+        {
+            step = default;
+            long tick = _p.Tick; int best = int.MaxValue; bool found = false;
+            var mem = _m.Memory;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                var x = mem[i];
+                if (x.Kind != TargetKind.Building || x.AvoidUntil > tick) continue;
+                int seen = SeenSlot(in x, w, tick);
+                if (seen == 0) continue;
+                if (_m.TakeMiss.TryGetValue(x.Id * 64 + (int)w, out long miss) && miss > tick) continue;
+                int c = _g.Distance(_p.Node, x.Node) * 7 + 10;
+                if (c < best) { best = c; found = true; step = new HPlanStep { Kind = HStep.Take, TargetKind = TargetKind.Building, TargetId = x.Id, Node = x.Node, Mem = i, Source = w, Count = 1, Cost = c, Why = "take " + w + " from a store to eat" }; }
+            }
+            return found;
+        }
+
         /// <summary>D18.2: how long a forage place seen or found bare is avoided (its own expectation of regrowth; one day). Only a finite
         /// world shows a bare place, so today's world never reads it.</summary>
         public int BareRestTicks = 1200;
@@ -376,6 +400,13 @@ namespace God.Sim.Unified
                 foreach (var w in Means.Foods) food += Carried(w);
                 int want = 1 + P.RiskAversion / 400;
                 if (food < want) _cands.Add(new Cand { Goal = HGoal.StockFood, Score = 120 + P.RiskAversion / 5 + Need(NeedChannel.Hunger) / 4 - opportunity });
+            }
+            // ---- D18 storage (off by default): processed food that keeps, beyond the hand reserve, goes to a store ----
+            if (Provision)
+            {
+                int hand = 1 + P.RiskAversion / 400;
+                foreach (var w in Means.Foods)
+                    if (HexTypes.ForageIndex(w) < 0 && Carried(w) > hand) _cands.Add(new Cand { Goal = HGoal.Collect, Arg = (int)w, Score = 250 + P.RiskAversion / 10 + P.Patience / 20 - opportunity });
             }
             // ---- transport what it carries to a store ----
             foreach (var w in Means.RawWares)
@@ -721,6 +752,7 @@ namespace God.Sim.Unified
                         continue;
                     }
                     if (slot >= 0) s = new HPlanStep { Kind = HStep.UseSelf, Row = nm.Row, Source = nm.Source, Effect = nm.Row.Effects[0].Kind, Cost = nm.Row.Ticks, Depth = depth, Why = "use " + nm.Source + " for " + ch };
+                    else if (Provision && ch == NeedChannel.Hunger && StoredFood(nm.Source, out var sf) && (depth >= MaxDepth || !PlanWare(nm.Source, depth + 1, out s) || sf.Cost < s.Cost)) s = sf; // D18: food it saw in a store
                     else if (depth >= MaxDepth || !PlanWare(nm.Source, depth + 1, out s)) continue;
                     if (Better(gain, s.Cost, ref bestScore)) { step = s; found = true; }
                     continue;

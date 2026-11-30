@@ -78,6 +78,17 @@ namespace God.Runner.Tests
             Assert.Greater(U(on), N(on), "collections with the axe yield more");
         }
 
+        [Test]
+        public void D18_Provision_IsAnOption_AndMeasured()
+        {
+            var o = HeuristicRun.D18Options(new Dictionary<string, string> { ["provision"] = "1" });
+            Assert.IsFalse(o.D18Default); Assert.AreEqual(1, o.Provision);
+            var r = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 8 }.WorldFrom(o));
+            Assert.That(r.Hash, Is.Not.EqualTo(HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 8 }).Hash), "keeping and taking stored food changes the run");
+            var geo = (List<Dictionary<string, object>>)r.Food["geography_r6"];
+            Assert.AreEqual(6, geo.Count, "one row per start hall");
+        }
+
         static AcquisitionObserver Obs(HashSet<int> awake = null, int deadPerson = 7)
         {
             var bins = new Dictionary<int, int> { [100] = 10, [110] = 11 };
