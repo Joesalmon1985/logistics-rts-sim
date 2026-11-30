@@ -123,6 +123,8 @@ namespace God.Train.Heuristic
         public List<Dictionary<string, object>> Lives;
         /// <summary>D18: one row per founder: treatment (gear, initial knowledge, archetype) and outcome (alive, children, descendants, goods made and used).</summary>
         public List<Dictionary<string, object>> Founders = new List<Dictionary<string, object>>();
+        /// <summary>D18.4: acquisitions by kind (ordinary store withdrawals, unfamiliar stores, coercive) and the fates of the acquired units (<see cref="AcquisitionObserver"/>).</summary>
+        public Dictionary<string, object> Acquisition;
     }
 
     /// <summary>
@@ -133,6 +135,8 @@ namespace God.Train.Heuristic
     /// </summary>
     public static class HeuristicRun
     {
+        /// <summary>D18.4: a depositor awake within this many lattice edges of a store counts as present at a withdrawal.</summary>
+        public const int AcqPresentEdges = 2;
 
         public static HRunResult Run(HRunSpec spec)
         {
@@ -238,6 +242,14 @@ namespace God.Train.Heuristic
             // ---- S5 observers: landed strikes by the striker's own reason, attackers struck back by several (collective defence) ----
             var settleObs = new SettlementObserver(); settleObs.Init(s); long nightAt = tpd * 9L / 10; int lastNight = -1;
             var attacks = new List<(int attacker, int victim, long tick)>(); var defenders = new Dictionary<int, HashSet<int>>(); var collective = new HashSet<int>();
+            // ---- D18.4: acquisitions (ordinary store withdrawals vs coercive) and the fates of acquired units (observer only) ----
+            var acq = new AcquisitionObserver(new AcquisitionObserver.Facts
+            {
+                BuildingOfBin = bin => { foreach (var bb in s.Unification.Buildings) if (bb.Storage == bin || bb.WorkOut == bin || bb.WorkIn == bin) return bb.Id; return 0; },
+                NightBuilding = id => s.Unification.PersonOf(id)?.NightBuilding ?? 0,
+                Alive = id => s.Population.Find(id)?.Alive == true,
+                AwakeNear = (id, b) => { var n = s.Population.Find(id); var bb = s.Unification.BuildingById(b); return n != null && n.Alive && !n.Action.Asleep && bb != null && s.Territory.Grid.Distance(n.Node, bb.Node) <= AcqPresentEdges; },
+            }, tpd, id => idset.Contains(id));
             void Act(int person, long tick, string what) { var key = (person, (int)(tick / winTicks)); if (!act.TryGetValue(key, out var dd)) act[key] = dd = new Dictionary<string, int>(); dd[what] = (dd.TryGetValue(what, out int q) ? q : 0) + 1; }
             for (long t = 0; t < end; t++)
             {
@@ -245,6 +257,7 @@ namespace God.Train.Heuristic
                 events.Clear(); sim.DrainInto(events);
                 foreach (var e in events)
                 {
+                    acq.OnEvent(e, s.Tick);
                     // ---- E1: per-ware books of every ware (row status): foraged, consumed by reason, takes by ware and source, equipped ----
                     if (e is ForageCollected fc0 && idset.Contains(fc0.Actor)) Inc(res.Foraged, fc0.Ware.ToString());
                     else if (e is Consumed cs0 && cs0.Count > 0) Inc(res.ConsumedBy, cs0.Ware + " " + cs0.Reason, cs0.Count);
@@ -608,6 +621,7 @@ namespace God.Train.Heuristic
             // ---- S7: P7 scorecard, lives, save/load continuation ----
             res.ScoreLine = Scorecard(s, lives, r => r.Line, settleObs.BuildingSettlement, lastNight);
             res.ScoreTribe = Scorecard(s, lives, r => r.Tribe, settleObs.BuildingSettlement, lastNight);
+            acq.Finish(); res.Acquisition = acq.Report();
             // ---- D18: per founder, its treatment by the experiment options and its observed outcome (descendants through either parent) ----
             foreach (int f in founders)
             {
@@ -617,7 +631,8 @@ namespace God.Train.Heuristic
                 var mf = heur?.MindOf(f);
                 res.Founders.Add(new Dictionary<string, object> { ["id"] = f, ["adult"] = adult[f], ["gear"] = spec.GearOf(f), ["knows_recipes"] = adult[f] && spec.Designs && spec.KnowRecipes(f), ["knows_designs"] = adult[f] && spec.Designs && spec.KnowDesigns(f),
                     ["archetype"] = spec.Personality.Archetypes == 1 && mf != null ? Archetype(mf.P) : "", ["alive_end"] = s.Population.Find(f)?.Alive == true, ["children"] = lf.Children.Count, ["descendants"] = seen.Count,
-                    ["goods_made"] = lf.Made.Values.Sum(), ["made_goods_used"] = lf.UsedMade, ["exchanges"] = lf.Exchanges });
+                    ["goods_made"] = lf.Made.Values.Sum(), ["made_goods_used"] = lf.UsedMade, ["exchanges"] = lf.Exchanges,
+                    ["acquired"] = acq.ByTaker.TryGetValue(f, out var ab) ? ab : new SortedDictionary<string, int>() });
             }
             if (spec.Lives)
             {
@@ -749,6 +764,20 @@ namespace God.Train.Heuristic
             if (all.Any(f => (bool)f["gear"])) { d["gear"] = G(all.Where(f => (bool)f["gear"])); d["no_gear"] = G(all.Where(f => !(bool)f["gear"])); }
             if (all.Any(f => !(bool)f["knows_recipes"] || !(bool)f["knows_designs"])) { d["knows"] = G(all.Where(f => (bool)f["knows_recipes"] && (bool)f["knows_designs"])); d["not_knows"] = G(all.Where(f => !(bool)f["knows_recipes"] || !(bool)f["knows_designs"])); }
             foreach (var a in all.Select(f => (string)f["archetype"]).Where(x => x != "").Distinct().OrderBy(x => x, StringComparer.Ordinal)) d["archetype_" + a] = G(all.Where(f => (string)f["archetype"] == a));
+            return d;
+        }
+
+        /// <summary>D18.4 summary: the runs' acquisition blocks summed (every counter), plus per seed the group totals.</summary>
+        public static Dictionary<string, object> AcquisitionSummary(List<HRunResult> rs)
+        {
+            var d = new Dictionary<string, object>();
+            foreach (var key in new[] { "lots_by_kind", "units_by_kind", "value_by_kind", "units_by_kind_fate", "value_by_kind_fate", "units_by_kind_ware" })
+                d[key] = Merge(rs.Where(r => r.Acquisition != null).Select(r => ((SortedDictionary<string, long>)r.Acquisition[key]).ToDictionary(k => k.Key, k => k.Value)));
+            var g = new SortedDictionary<string, long>(StringComparer.Ordinal);
+            foreach (var kv in (SortedDictionary<string, long>)d["lots_by_kind"]) { string gr = AcquisitionObserver.GroupOf(kv.Key); g[gr + " lots"] = (g.TryGetValue(gr + " lots", out long a) ? a : 0) + kv.Value; }
+            foreach (var kv in (SortedDictionary<string, long>)d["value_by_kind"]) { string gr = AcquisitionObserver.GroupOf(kv.Key); g[gr + " value"] = (g.TryGetValue(gr + " value", out long a) ? a : 0) + kv.Value; }
+            d["groups"] = g;
+            d["per_seed_groups"] = rs.Where(r => r.Acquisition != null).Select(r => new Dictionary<string, object> { ["seed"] = r.Seed, ["groups"] = r.Acquisition["groups"] }).ToList();
             return d;
         }
 
@@ -1025,6 +1054,7 @@ namespace God.Train.Heuristic
             d["communities_day60"] = rs.Select(r => r.CommunitiesDay60).ToList(); d["communities_end"] = rs.Select(r => r.CommunitiesEnd).ToList();
             d["determinism_hashes"] = rs.Select(r => r.Seed + ":" + r.Hash.ToString("x16")).ToList();
             d["d18_founders"] = FounderGroups(rs);
+            d["d18_acquisition"] = AcquisitionSummary(rs);
             d["seconds_total"] = Math.Round(rs.Sum(r => r.Seconds), 0);
             return d;
         }

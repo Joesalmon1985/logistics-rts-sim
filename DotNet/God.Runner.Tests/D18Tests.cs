@@ -27,6 +27,7 @@ namespace God.Runner.Tests
             Assert.IsTrue(o.D18Default, "no option given: every D18 option at its default");
             var b = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 2, ForagePlaces = o.ForagePlaces, GearEvery = o.GearEvery, GearWares = o.GearWares, KnowEvery = o.KnowEvery, KnowWhat = o.KnowWhat, Personality = o.Personality });
             Assert.That(b.Hash, Is.EqualTo(PinnedDefault2d), "the parsed default options");
+            Assert.IsNotNull(a.Acquisition);
         }
 
         [Test]
@@ -44,6 +45,72 @@ namespace God.Runner.Tests
             var hp = new HeuristicPersonality { Aggression = 900, RiskAversion = 200 }; p.Apply(ref hp);
             Assert.AreEqual(1000, hp.Aggression); Assert.AreEqual(200, hp.RiskAversion);
             Assert.Throws<System.NotSupportedException>(() => HeuristicRun.Run(new HRunSpec { Seed = 900001, Days = 1, ForageStock = 10 }), "finite forage is refused until it is built");
+        }
+
+        static AcquisitionObserver Obs(HashSet<int> awake = null, int deadPerson = 7)
+        {
+            var bins = new Dictionary<int, int> { [100] = 10, [110] = 11 };
+            return new AcquisitionObserver(new AcquisitionObserver.Facts
+            {
+                BuildingOfBin = b => bins.TryGetValue(b, out int x) ? x : 0,
+                NightBuilding = _ => 0,
+                Alive = id => id != deadPerson,
+                AwakeNear = (id, b) => awake != null && awake.Contains(id),
+            }, 100);
+        }
+
+        static ItemMoved Move(int lot, int into, Ware w, int n, HolderKind fk, int fid, HolderKind tk, int tid, MoveReason why, int parent = 0) =>
+            new ItemMoved { Lot = lot, IntoLot = into, ParentLot = parent, Ware = w, Count = n, FromKind = fk, FromId = fid, ToKind = tk, ToId = tid, Reason = why, Actor = tk == HolderKind.Carry ? tid : fid };
+
+        static long U(AcquisitionObserver o, string k) => o.UnitsByFate.TryGetValue(k, out long v) ? v : 0;
+
+        [Test]
+        public void D18_Acquisition_KindsAndFates()
+        {
+            var awake = new HashSet<int>();
+            var o = Obs(awake);
+            long t = 1000;
+            // person 1 stocks building 10; its own withdrawal is ordinary; 1 unit eaten, 1 still held at the end
+            o.OnEvent(new Deposited { Actor = 1, Building = 10, Ware = Ware.Bread, Units = 3 }, t);
+            o.OnEvent(Move(5, 5, Ware.Bread, 2, HolderKind.Bin, 100, HolderKind.Carry, 1, MoveReason.Withdraw), t);
+            o.OnEvent(new Consumed { Npc = 1, Lot = 5, Ware = Ware.Bread, Count = 1, Reason = ConsumeReason.Eaten }, t + 1);
+            // person 2 takes from 1's store while 1 is awake beside it (coercive), then hands it to 3 (voluntary for 3)
+            awake.Add(1);
+            o.OnEvent(Move(6, 6, Ware.Bread, 1, HolderKind.Bin, 100, HolderKind.Carry, 2, MoveReason.Withdraw), t + 2);
+            o.OnEvent(Move(6, 9, Ware.Bread, 1, HolderKind.Carry, 2, HolderKind.Carry, 3, MoveReason.HandOver), t + 3);
+            awake.Clear();
+            // person 8 takes from building 11 (stocked by 1, nobody near): an unfamiliar store; it deposits it
+            o.OnEvent(new Deposited { Actor = 1, Building = 11, Ware = Ware.Log, Units = 1 }, t);
+            o.OnEvent(Move(20, 20, Ware.Log, 1, HolderKind.Bin, 110, HolderKind.Carry, 8, MoveReason.Withdraw), t + 4);
+            o.OnEvent(Move(20, 21, Ware.Log, 1, HolderKind.Carry, 8, HolderKind.Bin, 110, MoveReason.Deposit), t + 5);
+            // 4 threatens 5; 5's held-out lot taken by 4 is yielded under threat; it becomes a recipe input
+            o.OnEvent(new GestureMade { Speaker = 4, Target = 5, Act = GestureAct.Threaten }, t + 6);
+            o.OnEvent(Move(30, 30, Ware.Plank, 2, HolderKind.Carry, 5, HolderKind.Carry, 4, MoveReason.HandOver), t + 7);
+            o.OnEvent(Move(31, 32, Ware.Plank, 2, HolderKind.Carry, 4, HolderKind.Bin, 999, MoveReason.WorkInput, parent: 30), t + 8);
+            // a grab from a sleeper (6, alive) is equipped; a grab from the dead (7) is dropped
+            o.OnEvent(Move(40, 40, Ware.Spear, 1, HolderKind.Carry, 6, HolderKind.Carry, 4, MoveReason.Grab), t + 9);
+            o.OnEvent(new Equipped { Actor = 4, Lot = 40, Ware = (short)Ware.Spear }, t + 10);
+            o.OnEvent(Move(50, 50, Ware.Spear, 1, HolderKind.Carry, 7, HolderKind.Carry, 4, MoveReason.Grab), t + 11);
+            o.OnEvent(Move(50, 50, Ware.Spear, 1, HolderKind.Carry, 4, HolderKind.Ground, 77, MoveReason.Drop), t + 12);
+            // a hand-over long after a threat is voluntary; a ground pick-up is ordinary
+            o.OnEvent(Move(60, 60, Ware.Log, 1, HolderKind.Carry, 5, HolderKind.Carry, 4, MoveReason.HandOver), t + 500);
+            o.OnEvent(Move(70, 70, Ware.Log, 1, HolderKind.Ground, 3, HolderKind.Carry, 9, MoveReason.PickUp), t + 501);
+            o.Finish();
+
+            Assert.AreEqual(1, U(o, "store_familiar consumed")); Assert.AreEqual(1, U(o, "store_familiar held_at_end"));
+            Assert.AreEqual(1, U(o, "store_others_present handed_on"));
+            Assert.AreEqual(2, U(o, "handed_voluntarily held_at_end"), "3 still holds the bread it was handed (lot 9), 4 the log");
+            Assert.AreEqual(1, U(o, "store_others_absent deposited"));
+            Assert.AreEqual(2, U(o, "yielded_under_threat recipe_input"));
+            Assert.AreEqual(1, U(o, "grab_from_sleeper equipped"));
+            Assert.AreEqual(1, U(o, "grab_from_dead dropped"));
+            Assert.AreEqual(1, o.Lots["ground_pickup"]);
+            Assert.AreEqual(2, o.Lots["handed_voluntarily"]);
+            Assert.AreEqual("coercive", AcquisitionObserver.GroupOf("yielded_under_threat"));
+            Assert.AreEqual("ordinary", AcquisitionObserver.GroupOf("store_familiar"));
+            Assert.AreEqual(500, o.ValueOf(Ware.Plank), "1 log -> 2 planks"); Assert.AreEqual(2000, o.ValueOf(Ware.CookedFish), "fish + log"); Assert.AreEqual(1000, o.ValueOf(Ware.Log));
+            Assert.AreEqual(o.UnitsByFate.Values.Sum(), o.Units.Values.Sum(), "every acquired unit meets exactly one fate");
+            var rep = o.Report(); Assert.IsTrue(rep.ContainsKey("groups"));
         }
     }
 }
