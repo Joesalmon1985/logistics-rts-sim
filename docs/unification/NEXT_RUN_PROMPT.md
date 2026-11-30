@@ -64,89 +64,20 @@ Working rules:
   prompt's "State at hand-over" section, then commit and push.
 ```
 
-## State at hand-over (29 Nov 2026, night)
+## State at hand-over (30 Nov 2026, evening)
 
-Detail: the S1-S7 and E1 records at the end of `docs/stage4/DEV_LOG.md`, the reports under `docs/unification/heuristic/s1`..`s7/` and `docs/unification/catalogue/`, and rulings R91-R102.
+Detail: the "E1 slice 2 and D18 record" at the end of `docs/stage4/DEV_LOG.md`, rulings R103-R104, `docs/unification/catalogue/E1_REPORT.md` "E1 slice 2", and `docs/unification/experiments/D18_*.md`.
 
-**unity/poc is pushed** (6d159d0 or later). Every stage was built in sequence on this one branch (R91); there are no open feature branches.
+**unity/poc is pushed** at the hand-over commit. One branch, sequential agents (R91); no open feature branches. The stray empty files `CommunalStore.cs` and `Employment.cs` in the worktree root are untracked; leave them.
 
-**Done on 29 Nov (held-out seeds 900001-900020, 6 tribes of 12, heuristic brain `Brain.Kind` 3):**
-- **S1 viable world:** all six raw wares collected and stored, 20/20.
-- **S2 manufacturing:** at least 3 made goods made and used on 16/20 seeds. Carry is 12, heavy objects are dragged, shelters have a fixture slot, people remember store contents.
-- **S3 families:** conception, infants, care, children learning by watching, save/load of minds.
-- **S4 telling and trade:** teaching and telling, voluntary exchange, promises and trust, sharing.
-- **S5 housing and conflict:** housing pressure builds dwellings (Scout's Hut row activated); disputes, retaliation, kin and collective defence.
-- **S6 new settlements:** crowding drives founding; takes weigh their social cost.
-- **S7 long runs:** infants cry from thirst. 300 days persist on 5/5 seeds (760-1,033 alive, generations 15-16), day-150 save/load is hash-equal, P7 scorecard and generated life histories exist.
-- **E1 slice 1 (D17.1, partial):**
-  - Row status for all 239 workbook rows is in `docs/unification/catalogue/ROW_STATUS.md`, refreshed with `god-train row-status`.
-  - Distinct made goods made and used rose from 3.55 to 6.75 per seed.
-  - Treat and Equip are registered; take events record the ware; bench-clearing TAKE loops are gone.
-  - Tier-1 rows added: meat, hide, wool, cloth, leather, stone pick, light armour; sheep pen, hunter's hut, tannery, weaving mill.
+**Done on 30 Nov:**
+- **E1 slice 2 (not ticked, R103):** all twelve needs are motivations (mask 0xFFF); Fun/Room via reachable toys and ornaments; bench clearing; fear from seen blows; disputes weigh a good net of one's own means (conflict surge removed); amenity survival gate; home after 3 nights. 120 d held-out: S3/S4 20/20, S5 5/20 per seed (judged pooled under peace, R103), S6 settlement 20/20, R98 20/20, alive d60/d120 352/547. Miss: distinct made-and-used 10+ on 4/20 (target 15/20); cloth, leather, armour never used.
+- **D18 (gate not met, R104):** runner experiment options and counters, all defaults byte-identical (pinned hash `6e77f230fca02912`). Finite forage F, food portions, provisioning, lean reserve, mate-home, kin-food, trade options all exist behind options. P (`--provision 1 --food-portions 6 --lean-reserve 2`) keeps the population gates with processed food x8.6. Productive founders out-survive and out-reproduce foragers on at most 4/8 seeds at 30 d and 2/8 at 60 d.
 
-**Next (start here, 30 Nov ~10:00, ~12-hour run): finish E1 slice 2 (R102).** A partial slice 2 was stopped at the owner's request on 29 Nov at 22:21. No slice-2 code is committed. All of its work is in `docs/unification/catalogue/E1B_WIP.patch` (979 lines, made against dd20d3f, applies cleanly to e15e330). It has not been compiled with check-game-compile, tested or gate-run. Read the DEV_LOG "E1 slice 2 record (partial)" and its "Resume here" first.
+**Next (start here):** R104 "Lead next step": trace why producers stop drinking with a Make on hold (P, seed 900007, founder 64), fix with a test if it is a brain defect, rerun the D18 gate on P. Then apply the owner's R104 answers if given, run the 120 d gate, continue the E1 row tiers, then E2-E6 in checklist order.
 
-What the patch does:
-- Outdoor relief and fear from a blow.
-- Social and Safety relief while sharing a roof.
-- Slaughter moved to the hunter's hut.
-- Net-of-inputs valuation.
-- Default need mask 0xFFF.
-- New runner counters.
+**Owner questions most consequential now (defaults = unchanged):** R104 (1)-(7): P as unified default; scarcity F/R as default; paternity rule; infant nursing; a physical basis for specialisation; mate-home + kin-food; how the D18 gate is judged. R103: S5 pooled under peace; AmenityBelow 29, HomeNights 3, dispute constants. Earlier: catalogue hash `6e90dfb0...` and the E1B owner questions in `E1B_PROBES.md`; S5-1 Scout's Hut dwelling; S7-2 population limit; E1-1, E1-3, E1-5; R83; V2/V3 labels.
 
-Its 30-day probe on 8 seeds:
-- Bladder, Hygiene, Social and Thirst are relieved on 8 of 8 seeds, and Safety on 5 of 8.
-- Fun and Room are relieved on 0 of 8.
-- Distinct made goods stayed at 4.75 per seed.
-- Mean alive on day 30 fell from 188 to 171.
+**Full suite:** at d791291 Sim 677/678, Runner 461/464 (two audit failures fixed in cf3a6e7); not rerun in full after the last four commits (targeted tests green). World_Scale_NoAllPairs is load-sensitive.
 
-The raw-meat surplus is measured: leftovers that match no recipe clog the hearths' input bins.
-
-Order for the run:
-1. Apply the patch (`git apply docs/unification/catalogue/E1B_WIP.patch`), run the compile check and targeted tests, update the changed pins and counts, and commit.
-2. Fix the clogged bench generically: clear other people's leftovers into a store.
-3. Find out why toys and ornaments are never made, so that Fun and Room get relief.
-4. Make fear rise from seeing a blow nearby, not only from being struck.
-5. Recover S6 to 20/20.
-6. Run the 120-day gate. Refresh ROW_STATUS and write E1B_NUMBERS.
-7. D18 (owner, 29 Nov night; checklist item E1-D18; evidence `docs/unification/experiments/SENSITIVITY_2026-11-29.md`). Do these in this order:
-   - Runner experiment options, porting `SENSITIVITY_HOOKS_2026-11-29.patch`, with defaults byte-identical.
-   - Counters that separate withdrawals from coercion and follow acquired goods.
-   - Finite regenerating forage.
-   - Tool and food-chain payoff.
-   - Storage and geographical interdependence.
-   - The specialisation audit.
-
-   Prove each step with short paired runs on the same seeds, then validate the best configuration over 120-300 days.
-
-   Never implement classes, professions, slavery or fixed strategies. The MVP scope is unchanged.
-
-The slice-2 targets, in full:
-1. Unmask all twelve needs (need mask 0xFFF). Make Social, Fun, Hygiene, Bladder, Room and Safety relievable by catalogue objects and buildings, keeping survival gates.
-2. Value food net of the food its recipe uses up (cooked fish fell 11,147 -> 284 when meat came in), and fix the raw-meat surplus.
-3. Recover the S6 gate to 20/20.
-4. Continue the row tiers in the E1 "Resume here" order: weapons and armour valued by conflict experience; reed and seed sources; carrying water in containers; pottery, brick, charcoal and stone workshop.
-5. Then E2-E6 in checklist order.
-
-**Sensitivity findings (29 Nov night, D18):** subsistence foragers out-reproduce producers; gear and knowledge give no lasting reproductive advantage; forage does not deplete; trade is rare; mixed personalities raise production by 77% and strikes by about 18 times.
-
-**Known open:**
-- Upgrades are rare (3).
-- Garments and most furniture are never finished autonomously.
-- Promises are rarely kept.
-- Concealment (H10) and raids are not built.
-- The population grows without a plateau until about day 180.
-
-**Viewer:**
-- Recordings are local-only in `tools/replay-viewer/samples/`, excluded through `.git/info/exclude`.
-- Record new ones with `--compact 1 --max-mb 30`.
-- Newest: `s7_6x12_300d_500004.json` and `s7_6x100_40d_900003.json`, labelled "S7: ".
-- Serve them with the RhytmDrama `.claude/launch.json` entry "replay-viewer" (port 8765).
-- The S5/S6 recordings are 90-160 MB and may not load.
-
-**Owner questions still open (defaults in place):** the owner questions listed in each stage report and rulings R92-R102. The most consequential:
-- the Scout's Hut dwelling (S5-1);
-- whether population needs a further limit (S7-2);
-- the workbook gaps E1-1 (no reed source), E1-3 (no water to carry for leather) and E1-5 (garments made at the tannery);
-- R83 (children run the shared network);
-- the V2/V3 labels.
+**Viewer:** unchanged this run (no new recordings); see the S7 notes in git history of this file.
