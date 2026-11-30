@@ -13,7 +13,11 @@ namespace God.Sim.Unified
         /// <summary>Resource preference: a liking (permille) for each raw ware, in the catalogue's raw-ware order.</summary>
         public int[] Preference;
 
-        public static HeuristicPersonality Seed(short[] obs, Rng draw, List<God.Sim.Ware> rawWares)
+        public static HeuristicPersonality Seed(short[] obs, Rng draw, List<God.Sim.Ware> rawWares) => Seed(obs, draw, rawWares, default);
+
+        /// <summary>D18.6: the seeded personality under experiment options (<see cref="PersonalityOptions"/>; the default changes nothing
+        /// and draws nothing extra).</summary>
+        public static HeuristicPersonality Seed(short[] obs, Rng draw, List<God.Sim.Ware> rawWares, in PersonalityOptions opt)
         {
             int ot = ObsSchema.OffsetOf("traits");
             int T(int k) { int v = obs[ot + k]; return v < 0 ? 0 : v > 1000 ? 1000 : v; }
@@ -30,6 +34,16 @@ namespace God.Sim.Unified
                 Patience = Mix(T(God.Sim.Population.Trait.Patience)),
                 Trust = Mix(T(God.Sim.Population.Trait.Trustfulness)),
             };
+            if (opt.Archetypes == 1)
+            {
+                // EXPERIMENT-ONLY (D18.6/D18.7, the 29 Nov sensitivity arm): hawk / dove / retaliator archetypes by one keyed draw;
+                // risk aversion 100 / 900 / 500 tags them. Never a default and never a role: it only sets the utility weights.
+                int k = draw.NextInt(3);
+                if (k == 0) { p.Aggression = 900; p.RiskAversion = 100; p.Forgiveness = 500; p.Reciprocity = 300; }
+                else if (k == 1) { p.Aggression = 100; p.RiskAversion = 900; p.Forgiveness = 900; p.Reciprocity = 700; }
+                else { p.Aggression = 300; p.RiskAversion = 500; p.Forgiveness = 100; p.Reciprocity = 900; }
+            }
+            if (!opt.IsDefault) opt.Apply(ref p);
             int n = rawWares.Count;
             p.Preference = new int[n];
             int industry = T(God.Sim.Population.Trait.Industry);
@@ -41,6 +55,49 @@ namespace God.Sim.Unified
         {
             int i = rawWares.IndexOf(w);
             return i < 0 || Preference == null ? 0 : Preference[i];
+        }
+    }
+
+    /// <summary>
+    /// D18.6 experiment options for the seeded personality, set by the experiment runner as plain parameters (never read from the
+    /// environment). The default (all zero) leaves <see cref="HeuristicPersonality.Seed(short[], Rng, List{God.Sim.Ware}, in PersonalityOptions)"/>
+    /// byte-identical. <see cref="Archetypes"/> 1 is the experiment-only hawk/dove/retaliator mix (D18.7: never a default). Offsets
+    /// (permille points) are added to every person's value; <see cref="SpreadPermille"/> (0 = unchanged) scales each value's distance
+    /// from 500 first. Results are clamped to 0-1000.
+    /// </summary>
+    public struct PersonalityOptions
+    {
+        public int Archetypes, SpreadPermille;
+        public int Aggression, RiskAversion, Reciprocity, Forgiveness, Sociability, Curiosity, Nurturing, Patience, Trust;
+
+        public bool IsDefault => Archetypes == 0 && (SpreadPermille == 0 || SpreadPermille == 1000) && Aggression == 0 && RiskAversion == 0 && Reciprocity == 0
+            && Forgiveness == 0 && Sociability == 0 && Curiosity == 0 && Nurturing == 0 && Patience == 0 && Trust == 0;
+
+        public void Apply(ref HeuristicPersonality p)
+        {
+            int sp = SpreadPermille;
+            int F(int v, int off) { if (sp > 0) v = 500 + (v - 500) * sp / 1000; v += off; return v < 0 ? 0 : v > 1000 ? 1000 : v; }
+            p.Aggression = F(p.Aggression, Aggression); p.RiskAversion = F(p.RiskAversion, RiskAversion); p.Reciprocity = F(p.Reciprocity, Reciprocity);
+            p.Forgiveness = F(p.Forgiveness, Forgiveness); p.Sociability = F(p.Sociability, Sociability); p.Curiosity = F(p.Curiosity, Curiosity);
+            p.Nurturing = F(p.Nurturing, Nurturing); p.Patience = F(p.Patience, Patience); p.Trust = F(p.Trust, Trust);
+        }
+
+        /// <summary>Sets one named offset (aggression, riskaversion, reciprocity, forgiveness, sociability, curiosity, nurturing, patience, trust); false when unknown.</summary>
+        public bool SetOffset(string name, int v)
+        {
+            switch (name)
+            {
+                case "aggression": Aggression = v; return true;
+                case "riskaversion": case "risk": RiskAversion = v; return true;
+                case "reciprocity": Reciprocity = v; return true;
+                case "forgiveness": Forgiveness = v; return true;
+                case "sociability": Sociability = v; return true;
+                case "curiosity": Curiosity = v; return true;
+                case "nurturing": Nurturing = v; return true;
+                case "patience": Patience = v; return true;
+                case "trust": Trust = v; return true;
+                default: return false;
+            }
         }
     }
 

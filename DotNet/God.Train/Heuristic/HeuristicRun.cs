@@ -34,6 +34,28 @@ namespace God.Train.Heuristic
         public int LifeScale;
         /// <summary>S7: write every person's observed life (life histories); save at the end of this day, load as a second sim and compare hashes (0 = off).</summary>
         public bool Lives; public int SaveDay;
+        // ---- D18.6 experiment options (runner arms; every default keeps today's run byte-identical) ----
+        /// <summary>Forage places per hex type (0 = the tuning default, 4).</summary>
+        public int ForagePlaces;
+        /// <summary>Finite forage: units a place holds and units it regrows per day (0 = today's infinite places). Not built yet
+        /// (D18.2 is the next task): a non-zero value is refused, so no run claims a finite-forage arm it did not have.</summary>
+        public int ForageStock, ForageRegenPerDay;
+        /// <summary>Founder gear: 1 in N founders (founder id % N == 0) starts carrying one of each <see cref="GearWares"/> (0 = none).</summary>
+        public int GearEvery;
+        public string GearWares = "Spear,StoneHammer";
+        /// <summary>Initial knowledge: 1 in N adult founders (id % N == 0) starts knowing <see cref="KnowWhat"/> ("recipes", "designs",
+        /// "both"); the others start without it (1 = every adult founder knows, today's start rule).</summary>
+        public int KnowEvery = 1;
+        public string KnowWhat = "recipes";
+        /// <summary>Personality: experiment-only archetype mix (1 = hawk/dove/retaliator), spread and population-wide offsets (default none).</summary>
+        public PersonalityOptions Personality;
+        /// <summary>Whether founder <paramref name="id"/> is treated by the gear or knowledge option.</summary>
+        public bool GearOf(int id) => GearEvery > 0 && id % GearEvery == 0;
+        public bool KnowsAtStart(int id) => KnowEvery <= 1 || id % KnowEvery == 0;
+        public bool KnowRecipes(int id) => KnowWhat == "designs" || KnowsAtStart(id);
+        public bool KnowDesigns(int id) => KnowWhat == "recipes" || KnowsAtStart(id);
+        /// <summary>True when every D18.6 option is at its default (the run is today's run).</summary>
+        public bool D18Default => ForagePlaces == 0 && ForageStock == 0 && ForageRegenPerDay == 0 && GearEvery == 0 && KnowEvery <= 1 && Personality.IsDefault;
     }
 
     public sealed class HRunResult
@@ -99,6 +121,8 @@ namespace God.Train.Heuristic
         /// <summary>S7: P7 scorecard per founder line (maternal) and per birth tribe; observed lives (with --lives); the save/load continuation check.</summary>
         public Dictionary<string, object> ScoreLine, ScoreTribe, SaveLoad;
         public List<Dictionary<string, object>> Lives;
+        /// <summary>D18: one row per founder: treatment (gear, initial knowledge, archetype) and outcome (alive, children, descendants, goods made and used).</summary>
+        public List<Dictionary<string, object>> Founders = new List<Dictionary<string, object>>();
     }
 
     /// <summary>
@@ -109,6 +133,7 @@ namespace God.Train.Heuristic
     /// </summary>
     public static class HeuristicRun
     {
+
         public static HRunResult Run(HRunSpec spec)
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -117,6 +142,9 @@ namespace God.Train.Heuristic
             tuning.Unification.Needs.ActiveMask = spec.NeedMask;
             if (spec.CarryWeight > 0) { tuning.Population.CarryWeight = spec.CarryWeight; tuning.Unification.UN5.CarryStrength = spec.CarryWeight; }
             if (spec.Conflict == 0) tuning.Unification.Conflict = 0; // S5 variant: no conflict physics
+            if (spec.ForagePlaces > 0) tuning.Unification.UN1.ForagePlacesPerHex = spec.ForagePlaces; // D18.6 arm
+            if (spec.ForageStock != 0 || spec.ForageRegenPerDay != 0) throw new NotSupportedException("D18.6: finite forage (--forage-stock/--forage-regen) is not built yet (D18.2); forage places are infinite");
+            if (spec.KnowWhat != "recipes" && spec.KnowWhat != "designs" && spec.KnowWhat != "both") throw new ArgumentException("--know-what: recipes, designs or both");
             switch (spec.Arm)
             {
                 case "v2": tuning.Unification.Brain.Kind = BrainKind.Trained; tuning.Unification.Brain.Artifact = 2; break;
@@ -154,6 +182,7 @@ namespace God.Train.Heuristic
             if (heur != null && spec.DisputeNet == 0) heur.DisputeNetOfOwnCost = false; // E1b variant: a dispute weighs the good's whole value (S5 rule)
             if (heur != null && spec.AmenityGate == 0) heur.AmenityGate = false; // E1b variant: no survival gate on the amenity needs
             if (heur != null && spec.HomeNights >= 0) heur.HomeNights = spec.HomeNights; // E1b variant: nights at a place before it is home (0 = off)
+            if (heur != null) heur.Personality = spec.Personality; // D18.6: default none (minds are seeded at their first decision, after this)
             var res = new HRunResult { Seed = spec.Seed, Arm = spec.Arm, Persons = ids.Count };
             var dbg = Environment.GetEnvironmentVariable("S2DEBUG");
             if (heur != null && !string.IsNullOrEmpty(dbg)) { int who = int.Parse(dbg); heur.Trace = (id, line) => { if (who < 0 || id == who) Console.Error.WriteLine(id + " " + line); }; }
@@ -163,11 +192,14 @@ namespace God.Train.Heuristic
                 var n = s.Population.Find(id);
                 adult[id] = n.Stage == LifeStage.Adult;
                 if (adult[id]) res.Adults++;
-                if (spec.Designs && n.Stage == LifeStage.Adult)
+                if (spec.Designs && n.Stage == LifeStage.Adult && spec.KnowDesigns(id))
                     foreach (var d in Catalogue.Buildings)
                         if (d.Levels.Count > 0 && (d.Levels[0].CollectWare != Ware.None || spec.AllDesigns && HasPlaceRow(d))) Knowledge.Learn(s.Unification.PersonOf(id).Brain, KnowledgeKind.Design, CatId.Row(d.CatId));
-                if (spec.Designs && n.Stage == LifeStage.Adult) UnifiedLife.KnowAllRecipes(s.Unification.PersonOf(id).Brain); // S3: recipes are knowledge (children learn them by watching)
+                if (spec.Designs && n.Stage == LifeStage.Adult && spec.KnowRecipes(id)) UnifiedLife.KnowAllRecipes(s.Unification.PersonOf(id).Brain); // S3: recipes are knowledge (children learn them by watching)
+                if (spec.GearOf(id)) // D18.6 arm: founder gear, made like a crafted lot (no owner, no use limit), carried from tick 0
+                    foreach (var gw in GearList(spec.GearWares)) Goods.Produce(s, null, Holder.Carry(id), gw, 1, -1, 0, Owner.None, ProduceReason.Founder, id, 0);
             }
+            var founders = new List<int>(ids);
             var per = ids.ToDictionary(i => i, i => new PersonStats());
             var last = new Dictionary<int, (int thirst, int nutrition)>();
             var cause = new Dictionary<int, string>();
@@ -576,6 +608,17 @@ namespace God.Train.Heuristic
             // ---- S7: P7 scorecard, lives, save/load continuation ----
             res.ScoreLine = Scorecard(s, lives, r => r.Line, settleObs.BuildingSettlement, lastNight);
             res.ScoreTribe = Scorecard(s, lives, r => r.Tribe, settleObs.BuildingSettlement, lastNight);
+            // ---- D18: per founder, its treatment by the experiment options and its observed outcome (descendants through either parent) ----
+            foreach (int f in founders)
+            {
+                var lf = L(f); if (lf == null) continue;
+                var seen = new HashSet<int>(); var stack = new Stack<int>(lf.Children);
+                while (stack.Count > 0) { int c = stack.Pop(); if (!seen.Add(c)) continue; var lc = L(c); if (lc != null) foreach (int g in lc.Children) stack.Push(g); }
+                var mf = heur?.MindOf(f);
+                res.Founders.Add(new Dictionary<string, object> { ["id"] = f, ["adult"] = adult[f], ["gear"] = spec.GearOf(f), ["knows_recipes"] = adult[f] && spec.Designs && spec.KnowRecipes(f), ["knows_designs"] = adult[f] && spec.Designs && spec.KnowDesigns(f),
+                    ["archetype"] = spec.Personality.Archetypes == 1 && mf != null ? Archetype(mf.P) : "", ["alive_end"] = s.Population.Find(f)?.Alive == true, ["children"] = lf.Children.Count, ["descendants"] = seen.Count,
+                    ["goods_made"] = lf.Made.Values.Sum(), ["made_goods_used"] = lf.UsedMade, ["exchanges"] = lf.Exchanges });
+            }
             if (spec.Lives)
             {
                 res.Lives = new List<Dictionary<string, object>>();
@@ -687,6 +730,36 @@ namespace God.Train.Heuristic
 
         private static int FertileWomen(GodState s, List<int> ids) { int k = 0; foreach (int i in ids) { var n = s.Population.Find(i); if (n?.Life == null || !n.Alive || n.Life.Sex != 0 || n.Stage == LifeStage.Child || n.Life.PregFather != 0) continue; long age = Bodies.AgeMilli(SimCalendar.Of(s), n, s.Tick); if (age <= UnifiedLife.FertileEnd(s, s.Tuning.Households.Life, n.Life.Pheno.Fertility)) k++; } return k; }
         private static double KnowDesigns(GodState s, List<int> ids) { int k = 0, p = 0; foreach (int i in ids) { var n = s.Population.Find(i); var u = s.Unification.PersonOf(i); if (n == null || !n.Alive || u == null) continue; p++; for (int r = 0; r < BrainState.DesignBits; r++) if (Knowledge.Knows(u.Brain, KnowledgeKind.Design, r)) k++; } return p == 0 ? 0 : Math.Round((double)k / p, 2); }
+
+        /// <summary>D18 report: the experiment-only archetype a personality was seeded with (risk aversion 100/900/500 tags it; offsets blur the tag).</summary>
+        private static string Archetype(HeuristicPersonality p) => p.RiskAversion == 100 ? "hawk" : p.RiskAversion == 900 ? "dove" : p.RiskAversion == 500 ? "retaliator" : "other";
+
+        /// <summary>D18 summary: founders grouped by treatment (gear yes/no, initial knowledge yes/no, archetype), with means per founder.</summary>
+        public static Dictionary<string, object> FounderGroups(List<HRunResult> rs)
+        {
+            var all = rs.SelectMany(r => r.Founders).Where(f => (bool)f["adult"]).ToList();
+            Dictionary<string, object> G(IEnumerable<Dictionary<string, object>> fs)
+            {
+                var l = fs.ToList(); int n = l.Count;
+                double M(string k) => n > 0 ? Math.Round(l.Average(f => Convert.ToDouble(f[k])), 2) : 0;
+                return new Dictionary<string, object> { ["founders"] = n, ["alive_end_share"] = n > 0 ? Math.Round(l.Count(f => (bool)f["alive_end"]) / (double)n, 3) : 0, ["children_mean"] = M("children"), ["descendants_mean"] = M("descendants"),
+                    ["goods_made_mean"] = M("goods_made"), ["made_goods_used_mean"] = M("made_goods_used"), ["exchanges_mean"] = M("exchanges") };
+            }
+            var d = new Dictionary<string, object> { ["adult_founders"] = G(all) };
+            if (all.Any(f => (bool)f["gear"])) { d["gear"] = G(all.Where(f => (bool)f["gear"])); d["no_gear"] = G(all.Where(f => !(bool)f["gear"])); }
+            if (all.Any(f => !(bool)f["knows_recipes"] || !(bool)f["knows_designs"])) { d["knows"] = G(all.Where(f => (bool)f["knows_recipes"] && (bool)f["knows_designs"])); d["not_knows"] = G(all.Where(f => !(bool)f["knows_recipes"] || !(bool)f["knows_designs"])); }
+            foreach (var a in all.Select(f => (string)f["archetype"]).Where(x => x != "").Distinct().OrderBy(x => x, StringComparer.Ordinal)) d["archetype_" + a] = G(all.Where(f => (string)f["archetype"] == a));
+            return d;
+        }
+
+        /// <summary>D18.6: the gear list ("Spear,StoneHammer") as wares; an unknown name is refused.</summary>
+        public static List<Ware> GearList(string names)
+        {
+            var l = new List<Ware>();
+            foreach (var x in (names ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                l.Add(Enum.TryParse<Ware>(x.Trim(), true, out var w) && w != Ware.None ? w : throw new ArgumentException("--gear-wares: unknown ware " + x));
+            return l;
+        }
 
         private static bool HasPlaceRow(God.Sim.Unified.BuildingDef d)
         {
@@ -812,7 +885,9 @@ namespace God.Train.Heuristic
             int conflict = a.TryGetValue("conflict", out var cfv) ? int.Parse(cfv) : 1, housing = a.TryGetValue("housing", out var hov) ? int.Parse(hov) : 1, found = a.TryGetValue("found", out var fov) ? int.Parse(fov) : 1, takeCost = a.TryGetValue("takecost", out var tcv) ? int.Parse(tcv) : 1;
             int perTribe = a.TryGetValue("persons", out var pv) ? int.Parse(pv) : 12;
             double woundBar = a.TryGetValue("wound-bar", out var wbv) ? double.Parse(wbv, System.Globalization.CultureInfo.InvariantCulture) : 0.15;
-            foreach (var arm in arms) foreach (var sd in seeds) jobs.Add(new HRunSpec { Lives = a.ContainsKey("lives") && a["lives"] != "0", SaveDay = a.TryGetValue("saveday", out var sdv) ? int.Parse(sdv) : 0, Seed = sd, Arm = arm, Tribes = tribes, PerTribe = perTribe, Days = days, NeedMask = mask, CarryWeight = carry, LifeScale = life, DesignsBar = bar, Conflict = conflict, Housing = housing, Found = found, TakeCost = takeCost, WoundShareBar = woundBar, NetValue = a.TryGetValue("netvalue", out var nvv) ? int.Parse(nvv) : 1, DisputeNet = a.TryGetValue("disputenet", out var dnv) ? int.Parse(dnv) : 1, AmenityGate = a.TryGetValue("amenitygate", out var agv) ? int.Parse(agv) : 1, HomeNights = a.TryGetValue("homenights", out var hnv) ? int.Parse(hnv) : -1 });
+            var d18 = D18Options(a);
+            if (d18.ForageStock != 0 || d18.ForageRegenPerDay != 0) { e.WriteLine("D18.6: --forage-stock/--forage-regen (finite forage) are not built yet (D18.2); forage places are infinite"); return 2; }
+            foreach (var arm in arms) foreach (var sd in seeds) jobs.Add(new HRunSpec { ForagePlaces = d18.ForagePlaces, ForageStock = d18.ForageStock, ForageRegenPerDay = d18.ForageRegenPerDay, GearEvery = d18.GearEvery, GearWares = d18.GearWares, KnowEvery = d18.KnowEvery, KnowWhat = d18.KnowWhat, Personality = d18.Personality, Lives = a.ContainsKey("lives") && a["lives"] != "0", SaveDay = a.TryGetValue("saveday", out var sdv) ? int.Parse(sdv) : 0, Seed = sd, Arm = arm, Tribes = tribes, PerTribe = perTribe, Days = days, NeedMask = mask, CarryWeight = carry, LifeScale = life, DesignsBar = bar, Conflict = conflict, Housing = housing, Found = found, TakeCost = takeCost, WoundShareBar = woundBar, NetValue = a.TryGetValue("netvalue", out var nvv) ? int.Parse(nvv) : 1, DisputeNet = a.TryGetValue("disputenet", out var dnv) ? int.Parse(dnv) : 1, AmenityGate = a.TryGetValue("amenitygate", out var agv) ? int.Parse(agv) : 1, HomeNights = a.TryGetValue("homenights", out var hnv) ? int.Parse(hnv) : -1 });
             var results = new HRunResult[jobs.Count];
             Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = workers }, j => results[j] = Run(jobs[j]));
             var doc = new Dictionary<string, object>
@@ -820,6 +895,7 @@ namespace God.Train.Heuristic
                 ["label"] = "D14 heuristic reference brain: mechanical/reference evidence (scripted reasoning over the catalogue), never learned or emergent",
                 ["tribes"] = tribes, ["per_tribe"] = perTribe, ["conflict"] = conflict, ["housing"] = housing, ["found"] = found, ["takecost"] = takeCost, ["days"] = days, ["need_mask"] = "0x" + mask.ToString("x3"), ["carry_weight"] = carry > 0 ? carry : new SimTuning().Unification.UN5.CarryStrength, ["life_scale"] = life > 0 ? life : 100,
                 ["designs_known_at_start"] = "adults: the six L1 collection designs (slice-2 start rule)",
+                ["d18_options"] = D18Describe(d18),
                 ["summary"] = arms.ToDictionary(x => x, x => Summary(results.Where(r => r.Arm == x).ToList())),
                 ["runs"] = results,
             };
@@ -827,6 +903,35 @@ namespace God.Train.Heuristic
             foreach (var x in arms) o.WriteLine(x + ": " + Newtonsoft.Json.JsonConvert.SerializeObject(Summary(results.Where(r => r.Arm == x).ToList())));
             return 0;
         }
+
+        /// <summary>D18.6: the experiment options of <c>god-train heuristic</c> (each absent option keeps today's behaviour):
+        /// --forage-places N, --forage-stock N, --forage-regen N (refused until D18.2), --gear-every N, --gear-wares A,B,
+        /// --know-every N, --know-what recipes|designs|both, --archetypes 0|1, --pers-spread permille, --pers-offset name=v,name=v.</summary>
+        public static HRunSpec D18Options(Dictionary<string, string> a)
+        {
+            int I(string k, int def) => a.TryGetValue(k, out var v) ? int.Parse(v, System.Globalization.CultureInfo.InvariantCulture) : def;
+            var o = new HRunSpec { ForagePlaces = I("forage-places", 0), ForageStock = I("forage-stock", 0), ForageRegenPerDay = I("forage-regen", 0), GearEvery = I("gear-every", 0), KnowEvery = I("know-every", 1) };
+            if (a.TryGetValue("gear-wares", out var gw)) o.GearWares = gw;
+            GearList(o.GearWares);
+            if (a.TryGetValue("know-what", out var kw)) o.KnowWhat = kw;
+            var p = new PersonalityOptions { Archetypes = I("archetypes", 0), SpreadPermille = I("pers-spread", 0) };
+            if (a.TryGetValue("pers-offset", out var po))
+                foreach (var kv in po.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var parts = kv.Split('=');
+                    if (parts.Length != 2 || !p.SetOffset(parts[0].Trim().ToLowerInvariant(), int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture))) throw new ArgumentException("--pers-offset: name=value list, names aggression, riskaversion, reciprocity, forgiveness, sociability, curiosity, nurturing, patience, trust");
+                }
+            o.Personality = p;
+            return o;
+        }
+
+        public static Dictionary<string, object> D18Describe(HRunSpec o) => new Dictionary<string, object>
+        {
+            ["default"] = o.D18Default, ["forage_places_per_hex"] = o.ForagePlaces > 0 ? o.ForagePlaces : new SimTuning().Unification.UN1.ForagePlacesPerHex, ["forage_stock"] = o.ForageStock, ["forage_regen_per_day"] = o.ForageRegenPerDay,
+            ["gear_every"] = o.GearEvery, ["gear_wares"] = o.GearWares, ["know_every"] = o.KnowEvery, ["know_what"] = o.KnowWhat,
+            ["archetypes"] = o.Personality.Archetypes, ["pers_spread_permille"] = o.Personality.SpreadPermille,
+            ["pers_offsets"] = new Dictionary<string, int> { ["aggression"] = o.Personality.Aggression, ["riskaversion"] = o.Personality.RiskAversion, ["reciprocity"] = o.Personality.Reciprocity, ["forgiveness"] = o.Personality.Forgiveness, ["sociability"] = o.Personality.Sociability, ["curiosity"] = o.Personality.Curiosity, ["nurturing"] = o.Personality.Nurturing, ["patience"] = o.Personality.Patience, ["trust"] = o.Personality.Trust },
+        };
 
         /// <summary>E1: per made ware, the seeds on which it was both made and used (autonomous demonstration, runner counters only).</summary>
         /// <summary>E1: raw wares (collected or led); a recipe that hands one back (shearing returns the sheep) does not make it a made good.</summary>
@@ -919,6 +1024,7 @@ namespace God.Train.Heuristic
             d["practice_max_mean"] = rs.Count > 0 ? Math.Round(rs.Average(r => r.PracticeMaxMean), 1) : 0;
             d["communities_day60"] = rs.Select(r => r.CommunitiesDay60).ToList(); d["communities_end"] = rs.Select(r => r.CommunitiesEnd).ToList();
             d["determinism_hashes"] = rs.Select(r => r.Seed + ":" + r.Hash.ToString("x16")).ToList();
+            d["d18_founders"] = FounderGroups(rs);
             d["seconds_total"] = Math.Round(rs.Sum(r => r.Seconds), 0);
             return d;
         }

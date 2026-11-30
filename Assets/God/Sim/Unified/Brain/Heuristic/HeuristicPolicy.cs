@@ -42,6 +42,9 @@ namespace God.Sim.Unified
         /// <summary>Decisions a person spends searching for a design's site before it gives the design up for a while (plus patience / 10).</summary>
         public int SearchBudget = 80;
 
+        /// <summary>D18.6: experiment options for every personality seeded from now on (set by the experiment runner; default: none).</summary>
+        public PersonalityOptions Personality;
+
         public HeuristicMind MindOf(int id) => Minds.MindOf(id);
         public IEnumerable<int> MindIds() { var l = new List<int>(); foreach (var x in Minds.HMinds) l.Add(x.Id); return l; }
 
@@ -65,7 +68,7 @@ namespace God.Sim.Unified
             _m = Minds.MindOf(p.Actor);
             if (_m == null)
             {
-                _m = new HeuristicMind { Id = p.Actor, P = HeuristicPersonality.Seed(obs, State.Rng.Fork("heuristic.personality", p.Actor), Means.RawWares) };
+                _m = new HeuristicMind { Id = p.Actor, P = HeuristicPersonality.Seed(obs, State.Rng.Fork("heuristic.personality", p.Actor), Means.RawWares, in Personality) };
                 _m.Terrain = new sbyte[_g.Count]; _m.Passable = new byte[_g.Count]; _m.Visited = new long[_g.Count];
                 for (int i = 0; i < _g.Count; i++) _m.Terrain[i] = -1;
                 Minds.AddMind(_m);
