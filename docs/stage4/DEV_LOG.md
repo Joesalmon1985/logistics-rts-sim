@@ -2075,3 +2075,25 @@ Six implementation agents in sequence (Opus), each verified by the lead (compile
 1. Done: producer thirst fixed (b176eeb). Rerun R (finite forage) and the 300-day run with the fix; check the viewer on a fresh recording.
 2. On the owner's answers to R104 (P default, paternity, nursing, specialisation basis), apply the chosen defaults and rerun the 120 d gate.
 3. Then E1 row tiers (weapons/armour by conflict experience; reed and seed sources; container fill; pottery, brick, charcoal, stone workshop) toward distinct made-and-used 10+ on 15/20, and E2.
+
+## Review and D19 preparation (30 Nov 2026, night; documentation only)
+
+- **Review of 2e7b778.** Read-only, about 10 minutes of runs, scripted heuristic brain; details in `docs/unification/experiments/REVIEW_2026-11-30_2e7b778.md`.
+  - 30 d on 4 seeds, default and P. The thirst fix holds (thirst deaths 3 and 1).
+  - Fish spoilage is 89%. Wool, cloth, leather and armour are 0, and hide is unused. `Use:Full` 6,930.
+  - Distinct made-and-used goods per seed: 5-9. Stored food: 0.3% / 1.9% of meals.
+  - Producers had fewer children than non-makers on seed 900001.
+  - Recordings (30 d and 120 d on 900001) are local in `LocalData/review_2026-11-30/` and open in the viewer.
+  - A P recording is not possible yet: `trace` lacks the D18 options.
+- **Owner directions D19** are in the register, separating explicit decisions from provisional ones:
+  - developed multi-faction starts (1/2/3/6 factions of 5 x 15);
+  - make the economy work;
+  - biological consequences (relationship-based paternity, infant hydration via carers);
+  - competition matrix;
+  - evidence;
+  - P provisionally favoured; peace valid.
+- **Plan.** R106 sets the order and defaults. The checklist has a D19 block (D19-0 to D19-6 plus a complementary gate; nothing ticked). `NEXT_RUN_PROMPT.md` has been rewritten as a self-contained 12-hour plan (WP0-WP7 with acceptance, tests and fallbacks).
+- **No code changed.** The full suite was not run (last green: 505f518).
+
+### Resume here (D19)
+Paste the block in `docs/unification/NEXT_RUN_PROMPT.md` and start at WP0.

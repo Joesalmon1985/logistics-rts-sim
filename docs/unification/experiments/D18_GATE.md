@@ -839,3 +839,15 @@ No pin changed:
 - The "before" for 120 d is the stored `V120def`; it was not rerun on the HEAD build. HEAD's default 2-day pin equals the one that file was made with.
 - No full test suite was run, only the targeted filter: Sim 68/68, Runner 93/93, including the 2 new tests. No viewer check.
 - The checklist, register, rulings, DEV_LOG and NEXT_RUN_PROMPT are not edited.
+
+## Review at 2e7b778 (30 Nov 2026, late)
+
+Read-only review, recorded in full in `REVIEW_2026-11-30_2e7b778.md`. All results come from the scripted heuristic brain. The window is 30 d on 4 seeds (900001-900004), plus one 120 d recording of seed 900001.
+
+What it adds to this record:
+- The thirst fix holds: thirst deaths are 3 by default and 1 under P (30 d, 4 seeds).
+- On seed 900001, founders who made goods averaged 1.03 children and those who made none 1.21. The three most productive founders had 0 children. This agrees with the reproduction mechanism measured above, but the founders' sex was not checked.
+- Under P, stored food is still 1.9% of meals and 0% on lean days.
+- Coercion is still rare (3 threats, 2 yields, 0 strikes over 4 seeds). Store withdrawals are counted separately.
+
+None of this changes the D18 gate. The owner answered R104 questions 3-5 and 7 with D19.4-D19.7 (register), and the complementary D19 gate is in the checklist.

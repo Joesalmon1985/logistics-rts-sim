@@ -187,3 +187,21 @@ All twelve needs active (runner need mask 0xFFF), catalogue hash `6e90dfb0...` (
 5. Safety and Pain relief targets: count them only on seeds where the need pressed. Default: reported as is.
 
 **Tests:** `check-game-compile.ps1` 0 errors before each commit. New: `E1b_Dispute_WeighsTheGoodNetOfItsOwnMeans`, `E1b_SurvivalGate_HungerBeforeFun`, `E1b_Home_AfterNightsUnderOneRoof`. Targeted God.Runner.Tests sets: 150/150 (b513524), 135/135 (2be3d06), 222/222 (31f6c96, incl. Catalogue, audits, Percept_LocalOnly, S2-S7, UN, pins, Save, Motor_Scale); God.Sim.Tests UN0|UN1|Brain_Budget 44/45, the failure `World_Scale_NoAllPairs` (load-sensitive, pre-existing). Full suite not run (the lead runs it).
+
+## Review findings at 2e7b778 (30 Nov 2026, late)
+
+From `docs/unification/experiments/REVIEW_2026-11-30_2e7b778.md`, default world (heuristic brain):
+
+**30 d, 4 seeds**
+- Distinct goods made and used per seed: 8, 7, 7, 8 (default) and 7, 5, 7, 9 (P). No seed reaches 10.
+- The armour chain breaks at its first link. Wool is never made (shearing is never chosen) and no weaving mill is built, so cloth, leather and light armour are all 0. Light armour does appear as a make intent (25 samples).
+- The tannery was built 2 times (default) and 0 times (P).
+- Hide, a joint output of the hunter's hut, was made 106 times and used 0 times; hides pile up in out bins and on the ground.
+- 89% of collected fish spoils (1,048 of 1,177); only 74 fish were cooked.
+- Output bins are congested: `Use:Full` 6,930 and `benches_left_full` 944.
+- Siting the fisher's shelter (BLD-002) produced 70,491 "searching" findings.
+
+**120 d recording (seed 900001)**
+- Made: plank 191, toy 169, cooked fish 156, hide 125, hammer 63. Wool, cloth, leather and armour are still 0.
+
+These findings are the inputs to D19-3 and D19-5 in the checklist.

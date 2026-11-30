@@ -52,6 +52,19 @@ The only plan in force. Decisions: `docs/civdiv/OWNER_DECISION_REGISTER.md` (D9,
 - [ ] E5 Unity live view and profiling (D17.5): minimal 3D view over snapshots and events; profile 72, 600, 1,200, 2,400 NPCs; optimise only where measured; no camera-dependent outcomes
 - [ ] E6 Evidence (D17.6): viewer biographies, families, intentions, relationships, possessions, skills, chains, membership histories; multi-generation runs on several seeds with controlled comparisons and fresh final seeds
 
+## Established economies and a working economy (D19; next run, in this order; inside E1/E2/E4 scope, no new stage)
+
+Review evidence (2e7b778, 30 d, 900001-900004; `docs/unification/experiments/REVIEW_2026-11-30_2e7b778.md`): fish spoiled/collected 89%; Use:Full 6,930 and benches left full 944; wool, cloth, leather, armour made 0 (also at 120 d); hide made 106 / used 0; distinct made-and-used 5-9 per seed; stored food 0.3% (default) / 1.9% (P) of meals; 3 exchanges per 4 seeds; BLD-002 siting 70k "searching" findings; producers had fewer children than non-makers (seed 900001: 1.03 vs 1.21).
+
+- [ ] D19-0 Post-thirst-fix validation: P 120 d held-out (20 seeds) vs the default world; R (F+P) 120 d; default 300 d on 5 seeds. Decide the P default by D19.12.
+- [ ] D19-1 Evidence plumbing: one shared run spec for `heuristic` and `trace` (D18 and scenario options); a test that trace and counter hashes are equal for equal configurations; counters for goods moved between settlements and factions, building utilisation (uses, idle days, Use:Full by station), tool productivity (units per labour tick with and without the tool), and prosperity per household, settlement and lineage.
+- [ ] D19-2 Developed starts (D19.1): a per-seed feasibility check (corners, adjoining hexes, spacing, complementary raws, distances) and a builder for 1/2/3/6 developed factions of 5 x 15, mixed with primitive factions. The wilderness default stays byte-identical. No owner, faction stock or assigned work.
+- [ ] D19-3 Stock-aware economy (D19.2): generic perishability and demand in collection and make valuation; processing goods that are about to spoil; output-bin flow (clearing, demand-aware make, joint outputs); memoised siting searches. Measured on developed starts and wilderness.
+- [ ] D19-4 Biology (D19.4, D19.5): relationship-based conception encounters (paternity); infant hydration through the carer, with accounting.
+- [ ] D19-5 Prehistoric chains and physical advantages (D19.6, D19.11): near-term uses for hide, leather and cloth (owner defaults); shearing reachable; paired tool-productivity result.
+- [ ] D19-6 Competition matrix and validation (D19.8, D19.9): equal, unequal tech, unequal resources, mixed personalities, developed vs primitive, scarcity; held-out validation; recordings of established multi-faction economies; biographies.
+- [ ] D19 gate (complementary to the D18 gate, which stays as written): in paired runs on the same seeds, a faction or household with the knowledge, tool or infrastructure advantage shows higher productivity and better survival or more descendants than its control on most seeds. Also: an established 3-faction economy keeps every settlement occupied for 60 d with goods moving between settlements and wool, leather or cloth made and used.
+
 ## Heuristic reference brain (D14; current priority)
 Same percept, 12 controls and physics as the neural brains (`Brain.Kind` heuristic). Per-individual utility + bounded backward planning over catalogue data; no per-object code, no central coordinator.
 - [x] H0 brain seam, knowledge/memory/intention state, personality parameters; generic catalogue planner (outcome -> object -> recipe/building -> materials/facility -> interactions) (branch `unity/h1`: `Brain.Kind` 3 `HeuristicPolicy`, `CatalogueMeans`, `MixedPolicy`; `docs/unification/heuristic/HEURISTIC_H0_H3_REPORT.md`)

@@ -244,3 +244,93 @@ D18.4 Measurement: separate ordinary store withdrawals from coercive acquisition
 D18.5 Method: short paired experiments (same seeds) during development, then longer multi-generation validation of promising configurations.
 D18.6 Expose experiment parameters as runner options (forage places and regeneration, founder gear, personality mix, initial knowledge share, personality offsets), reusing `docs/unification/experiments/SENSITIVITY_HOOKS_2026-11-29.patch`, instead of repeatedly editing sim source. Defaults stay byte-identical to current behaviour.
 D18.7 Not to be implemented: explicit social classes, slavery, professions or fixed behavioural strategies. These stay observable consequences of individual behaviour (the mixed-archetype arm is an experiment option only). The MVP plan's scope is unchanged: no new stages.
+
+## D19: Established multi-faction economies and a working economy (owner, 30 Nov 2026 night)
+
+Evidence: `docs/unification/experiments/REVIEW_2026-11-30_2e7b778.md` (review of 2e7b778), `D18_GATE.md`, `E1_REPORT.md`, rulings R103-R105. The plan in force stays `docs/unification/IMPLEMENTATION_CHECKLIST.md` (D19 block); the run prompt is `docs/unification/NEXT_RUN_PROMPT.md`.
+
+**MVP objective (explicit).** A functioning prehistoric artificial society in which autonomous individuals develop productive economies, technological advantages, cooperation, exploitation, competition and changing communities. The island should eventually hold about 600 living NPCs through natural economic carrying capacity, never a hard population cap.
+
+**Explicit owner decisions**
+
+D19.1 Starting scenarios. Configurable *developed* starts sit beside the existing wilderness baseline, which stays the default and stays byte-identical.
+- A developed faction is 5 connected Catan-style settlements of 15 adult NPCs each.
+- Each settlement has access to 2-3 adjoining resource hexes and up to 15 buildings: 1 central settlement building, 2 extractors per productive adjoining hex, about 3 processing buildings, and the rest flexible.
+- The five settlements carry complementary production chains.
+- Sizes: 1 faction (75 NPCs, 5 settlements; a diagnostic control), 2 (150, 10), 3 (225, 15), 6 (450, 30). The multi-faction scenarios are the objective.
+- Developed and primitive factions can be mixed.
+- Use the currently functional buildings first and extend as the catalogue grows.
+- Placement feasibility, resource distribution, spacing, throughput and transport distance are measured per seed. Do not assume every seed fits the maximum.
+- Not allowed: assigned professions, automatic faction inventories, scripted production orders, mandatory trade routes or absolute ownership.
+
+D19.2 Make the economy work. Resolve the measured blockers:
+- fish spoilage (about 89%);
+- congested output bins;
+- unused wool, cloth, leather and armour chains;
+- accumulating hides;
+- manufacturing diversity below the E1 target;
+- unproven net tool productivity;
+- negligible stored food;
+- rare trade and specialisation;
+- inefficient siting searches for the fisher's shelter.
+
+Prefer generic perception, valuation, planning, stock and physical-production improvements to recipe-specific AI rules. Complete meaningful prehistoric chains before metallurgy or military expansion.
+
+D19.3 Economic and biological consequences. Establish whether knowledge and technology measurably improve productivity, health, available time, household prosperity, survival and descendants. Assess prosperity at the individual, household, settlement and lineage levels.
+
+D19.4 Paternity. Replace paternity-by-proximity with biologically meaningful encounters influenced by individual relationships. This answers R104 question 3.
+
+D19.5 Infant hydration. Infants can obtain hydration through their carers, with physical resource accounting: the water comes from the carer's or the world's stock, not from nowhere. This answers R104 question 4.
+
+D19.6 Physical advantages. Tools, skills, knowledge and infrastructure must give meaningful physical advantages. This answers the substance of R104 question 5; the mechanisms are proposed in D19.11.
+
+D19.7 Gates.
+- Keep the existing D18 gate and its results. Propose complementary causal tests, and never lower a threshold retrospectively.
+- **Peace is valid**: S5 is accepted on pooled evidence. This confirms R103.
+
+D19.8 Competition. Test multiple established factions under each of these:
+- equal starts;
+- unequal technology, knowledge and equipment;
+- unequal resource access;
+- mixed personalities;
+- developed against primitive groups;
+- rising ecological scarcity.
+
+Observe trade, migration, cooperation, coercion, wealth, technological competition and faction decline. Individuals can cooperate across factions and compete within them. Never implement slavery, employment, classes, professions or fixed strategies; exploitation may arise only from possession, access, productive advantage, threats and conflict. Threat-backed acquisition stays distinct from ordinary store withdrawals.
+
+D19.9 Evidence.
+- Finish the post-thirst-fix R run and the multi-generation validation.
+- `god-train trace` accepts the scenario and D18 options, and trace and counter runs give equal hashes for equal configurations.
+- Make fresh recordings of established multi-faction economies.
+- Measure goods moving between settlements and factions, building use, diversity, productivity, household prosperity, lineages and biographies.
+- Use short paired runs during development and held-out validation at checkpoints.
+
+D19.10 Constraints. These stay unchanged:
+- the twelve primitive controls;
+- autonomous individual intelligence;
+- generic catalogue interactions;
+- determinism and the legacy pins;
+- neural training paused;
+- R91 (sequential agents: Opus for cognition and architecture, Sonnet for routine work);
+- no needless full-suite runs, and no concurrent loads during performance tests.
+
+Prefer a few completed, demonstrated improvements to many partial systems.
+
+**Provisional (owner leaning; the lead validates, then adopts or reports)**
+
+D19.11 Proposed mechanisms for D19.6. Each is behind an option until a paired run shows a benefit, then recorded as a default:
+- tool yield (option `--tool-yield`);
+- practice skill already exists;
+- known-recipe access;
+- infrastructure such as stores with slower spoilage, hearths and pens.
+
+Catalogue additions that give leather, cloth and hide a near-term use (clothing warmth, carrying, bedding) are catalogue changes: each new value is listed as an owner default in LEAD_RULINGS.
+
+D19.12 P is provisionally favoured (`--provision 1 --food-portions 6 --lean-reserve 2`). It becomes the unified heuristic default only after post-thirst-fix validation: 120 d held-out, 20 seeds, with S3/S4/S6/R98 kept, pooled S5 met, and alive at d120 not below the default world. If the validation fails, P stays an option and the lead reports why.
+
+D19.13 Finite forage (F) stays a configurable option, not the default, until productive food chains can sustain a population.
+
+**Open (owner to answer; defaults in force)**
+- R105: perception priority for a needed fixed source. Default: percept unchanged.
+- Scout's Hut as dwelling (S5-1), population limit wording (S7-2), E1-1/E1-3/E1-5, R83, V2/V3 labels: unchanged.
+- How the D19.1 settlement count shrinks when a seed cannot fit it. Default: fewer settlements per faction (never a relaxed distance rule), recorded per seed.
