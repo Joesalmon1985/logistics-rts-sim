@@ -230,6 +230,7 @@ namespace God.Train.Heuristic
                     foreach (var gw in GearList(spec.GearWares)) Goods.Produce(s, null, Holder.Carry(id), gw, 1, -1, 0, Owner.None, ProduceReason.Founder, id, 0);
             }
             var founders = new List<int>(ids);
+            var founderDays = new Dictionary<int, SortedDictionary<string, int>>(); foreach (int fid in founders) founderDays[fid] = new SortedDictionary<string, int>(StringComparer.Ordinal); // D18: conception conditions per founder
             var per = ids.ToDictionary(i => i, i => new PersonStats());
             var last = new Dictionary<int, (int thirst, int nutrition)>();
             var cause = new Dictionary<int, string>();
@@ -493,7 +494,7 @@ namespace God.Train.Heuristic
                         ["day"] = (int)(t / tpd), ["alive"] = ids.Count(i => s.Population.Find(i)?.Alive == true), ["collected"] = dayCollected, ["deposited"] = dayDeposited,
                         ["placed"] = dayPlaced, ["completed"] = dayCompleted, ["stores"] = stores, ["full_stores"] = fullStores, ["stored"] = stored, ["capacity"] = cap,
                         ["know_raw"] = KnowRaw(s, heur, ids), ["memory_mean"] = heur == null ? 0 : Math.Round(ids.Select(i => heur.MindOf(i)).Where(mm => mm != null).DefaultIfEmpty().Average(mm => mm == null ? 0 : mm.Memory.Count), 1),
-                        ["made"] = dayMade, ["used"] = dayUsed, ["births"] = res.Births - birthsPrev, ["conceptions"] = res.Conceptions - concPrev, ["adults_alive"] = ids.Count(i => { var an = s.Population.Find(i); return an != null && an.Alive && an.Stage != LifeStage.Child; }), ["women_fertile_unpregnant"] = FertileWomen(s, ids), ["conception_blockers"] = Blockers(s, ids), ["know_designs_mean"] = KnowDesigns(s, ids), ["settlement_nodes"] = SettlementNodes(s), ["stored_by_design"] = storedBy, ["raw_stock"] = s.Unification.RawNodes.Sum(r => (long)r.Stock), ["refused"] = new SortedDictionary<string, long>(dayRefused, StringComparer.Ordinal), ["goals"] = gd,
+                        ["made"] = dayMade, ["used"] = dayUsed, ["births"] = res.Births - birthsPrev, ["conceptions"] = res.Conceptions - concPrev, ["adults_alive"] = ids.Count(i => { var an = s.Population.Find(i); return an != null && an.Alive && an.Stage != LifeStage.Child; }), ["women_fertile_unpregnant"] = FertileWomen(s, ids), ["conception_blockers"] = Blockers(s, ids, founderDays), ["know_designs_mean"] = KnowDesigns(s, ids), ["settlement_nodes"] = SettlementNodes(s), ["stored_by_design"] = storedBy, ["raw_stock"] = s.Unification.RawNodes.Sum(r => (long)r.Stock), ["refused"] = new SortedDictionary<string, long>(dayRefused, StringComparer.Ordinal), ["goals"] = gd,
                     });
                     dayCollected = dayDeposited = dayPlaced = dayCompleted = 0; dayMade = dayUsed = 0; dayRefused.Clear(); birthsPrev = res.Births; concPrev = res.Conceptions;
                 }
@@ -662,6 +663,7 @@ namespace God.Train.Heuristic
                 var mf = heur?.MindOf(f);
                 res.Founders.Add(new Dictionary<string, object> { ["id"] = f, ["adult"] = adult[f], ["gear"] = spec.GearOf(f), ["knows_recipes"] = adult[f] && spec.Designs && spec.KnowRecipes(f), ["knows_designs"] = adult[f] && spec.Designs && spec.KnowDesigns(f),
                     ["archetype"] = spec.Personality.Archetypes == 1 && mf != null ? Archetype(mf.P) : "", ["alive_end"] = s.Population.Find(f)?.Alive == true, ["children"] = lf.Children.Count, ["descendants"] = seen.Count,
+                    ["female"] = s.Population.Find(f)?.Life?.Sex == 0, ["conception_days"] = founderDays.TryGetValue(f, out var fdays) ? fdays : new SortedDictionary<string, int>(), // D18: per founder woman, each fertile day's first unmet conception condition
                     ["goods_made"] = lf.Made.Values.Sum(), ["made_goods_used"] = lf.UsedMade, ["exchanges"] = lf.Exchanges,
                     ["acquired"] = acq.ByTaker.TryGetValue(f, out var ab) ? ab : new SortedDictionary<string, int>() });
             }
@@ -747,10 +749,11 @@ namespace God.Train.Heuristic
         /// <summary>S5 Part A diagnostics (truth, runner side): for each fertile, unpregnant woman at the day's end, the first unmet condition of
         /// the unified conception rule (UnifiedLife.Conceive): nursing, no mate close long enough, she or he slept outside a building, they slept
         /// in different buildings, not fed/healthy/rested; "ready" when all hold (the daily chance decides).</summary>
-        private static SortedDictionary<string, int> Blockers(GodState s, List<int> ids)
+        private static SortedDictionary<string, int> Blockers(GodState s, List<int> ids, Dictionary<int, SortedDictionary<string, int>> per = null)
         {
             var d = new SortedDictionary<string, int>(StringComparer.Ordinal); var t = s.Tuning.Unification.UN5; int tpd = s.Setup.TicksPerDay;
-            void Add(string k) => d[k] = (d.TryGetValue(k, out int v) ? v : 0) + 1;
+            int cur = 0;
+            void Add(string k) { d[k] = (d.TryGetValue(k, out int v) ? v : 0) + 1; if (per != null && per.TryGetValue(cur, out var pd)) pd[k] = (pd.TryGetValue(k, out int pv) ? pv : 0) + 1; } // D18: per founder woman too
             bool Fed(Npc n) => n.NutritionPermille >= t.ConceiveNutritionPermille && n.HealthPermille >= t.ConceiveHealthPermille && n.DriveOf(Drive.Fatigue) < t.ConceiveFatigueBelow;
             foreach (int i in ids)
             {
@@ -759,6 +762,7 @@ namespace God.Train.Heuristic
                 long age = Bodies.AgeMilli(SimCalendar.Of(s), n, s.Tick);
                 if (age > UnifiedLife.FertileEnd(s, s.Tuning.Households.Life, n.Life.Pheno.Fertility) || age < s.Tuning.Households.Life.FertileFromMilli) continue;
                 var u = s.Unification.PersonOf(i); if (u == null) continue;
+                cur = i;
                 if (UnifiedLife.Nursing(s, n)) { Add("nursing"); continue; }
                 if (u.PrevMate == 0 || u.PrevMateTicks < t.PairCloseTicks) { Add("no_mate_close"); continue; }
                 var f = s.Population.Find(u.PrevMate); var fu = s.Unification.PersonOf(u.PrevMate);
