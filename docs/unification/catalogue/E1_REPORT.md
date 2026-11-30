@@ -143,3 +143,47 @@ E1 slice-1 target as briefed: 15 distinct made objects produced and used on 15/2
 - Garments are defined and mechanical but not yet made autonomously in 60 d.
 - The cooked-fish displacement (E1-4) and raw-meat over-making are open.
 - The furniture occupancy counter was fixed in the runner after the before run, so "sleeping mat occupied" is not comparable before/after.
+
+## E1 slice 2 (E1b, 30 Nov 2026)
+
+All twelve needs active (runner need mask 0xFFF), catalogue hash `6e90dfb0...` (E1B_PROBES.md). Commits: `a4bb8ae`, `2f526fa`, `f4bdd24`, `87228e2` (probes in `E1B_PROBES.md`), then `b513524` dispute valuation, `2be3d06` survival gate, `31f6c96` home after nights. Numbers: `E1B_NUMBERS.json`; row status regenerated from the gate run (`ROW_STATUS.md`, runner mask 0xFFF). Heuristic reference brain: mechanical/reference evidence, never learned.
+
+**120 days, held-out 900001-900020, 6 x 12** (gates as in S7/E1 slice 1):
+
+| | E1 slice 1 (455d069, mask 0x437) | before (87228e2, 0xFFF) | **after (gate run)** |
+|---|---|---|---|
+| S3 / S4 / S5 / S6 seeds | 20 / 20 / 20 / 18 | 20 / 20 / 17 / 17 | **20 / 20 / 5 / 5** |
+| S6 new settlement occupied last night | 18 | 20 | **20** |
+| R98 kept (d120 >= 85% of d60) | 20 | 19 | 20 |
+| Mean alive d60 / d120 (S7: 358 / 581) | 349 / 555 | 268 / 305 | **352 / 547** |
+| Births / infant deaths | 16,638 / n.c. | 11,134 / 538 | 16,731 / 374 |
+| Deaths starvation / thirst / exposure / wound | 300 / 910 / 198 / 204 | 618 / 1,230 / 349 / 259 | 418 / 1,192 / 243 / 11 |
+| Threats / strikes landed / kin defences landed | n.c. | 10,209 / 5,411 / 83 | 174 / 209 / 12 |
+| Exchanges observed | n.c. | 239 | 928 |
+| Max generation (mean of seeds) | n.c. | 8 (6.9) | 8 (7.05) |
+| Distinct made and used per seed (mean; 10+ seeds) | 6.75; 0 | 8.3; 0 | 9.0; **4** |
+| Needs relieved while pressing, seeds | 6 active needs | 12 needs on 20 | 10 needs on 16-20; **Safety 8, Pain 3** |
+
+**What changed (generic, unified only):**
+1. `b513524` dispute valuation. Diagnosis (30 d, 8 seeds, step-4 tree): 532 threats, 514 of them from a Make stack (224 logs, 173 toys, 41 ornaments, 38 hammers, 37 stones), 7 from hunger; every first blow was an escalated dispute (77 landed) followed by retaliation chains (400 landed). A quarrel over a carried good is now worth at most what one's own known means would use up (a store seen holding it, a remembered source, or making it: inputs used up plus the route's work; a frame of its stack already making it), and starting one also weighs the blow it may take and the familiarity it would spend. The threatened person and the escalation use the same gain. A material is wanted only while the stack needs more than is carried (a person who had just made its own plank still threatened for another's). Runner: dispute starts and escalations by ware and goal; `--disputenet 0`.
+2. `2be3d06` survival gate. Social, Fun, Hygiene and Room (mean 650-950 all run long) stay motivations, but while thirst, hunger, energy or warmth is an intention they rank below it, and they are no longer an opportunity cost for care, company, food stocking and work. `--amenitygate 0`.
+3. `31f6c96` home after nights. A person who lies under a roof at one place on 3 consecutive nights lives there (the home a nearer roof counts for, as a founder's new place already was). Followers of a founder thus stay. `--homenights 0`.
+
+**30-day probe (900001-900008), before / dispute / + gate:** strikes landed 516 / 11 / 9, wound deaths 24 / 0 / 0, alive d30 167.2 / 175.5 / 186.4, starvation 19 / 8 / 1, thirst 25 / 18 / 15, infant deaths 29 / 20 / 14, distinct made-and-used 8.25 / 7.88 / 7.38, takes from persons 189 / 48 / 50.
+
+**120-day steps** (E1B_NUMBERS): dispute only 293 / 313 alive (an earlier build without the shortfall rule), + gate 346 / 541 (S6 occupancy 19), + home nights 352 / 547 (occupancy 20). A gate margin of 49 instead of 29 (the draw then lets an amenity through at the margin) gave 301 / 416.
+
+**Misses (recorded, not tuned):**
+- **S5 5/20 and therefore S6 5/20.** With disputes over cheap self-makeable goods gone, fights are rare (strikes 5,411 -> 209); the per-seed S5 criteria fail on kin defences landed (15 seeds), retaliations landed (12), strikes after day 10 (11). The S6 settlement criterion itself holds on 20/20. Nothing in the defence rule changed: kin defence lands no less often per strike (1.5% of strikes before, 6% after). The R98 S5 gate presumes that conflict occurs on every seed; D16.3/D16.4 say a peaceful community can succeed.
+- **Safety relieved while pressing on 8/20, Pain on 3/20:** both press only after blows (fear from blows, pain from wounds); in peaceful seeds they never press, so there is nothing to relieve.
+- **Distinct made-and-used 10+ on 4/20** (target 15/20; mean 9.0, up from 6.75). Bed, cradle and bedding are made and used on 1-8 seeds; cloth, leather and light armour are not used.
+- **Population** 547 at d120 against S7's 581; thirst deaths 1,192 (slice 1: 910) remain the largest cause.
+
+**Owner questions (defaults applied):** carried over from E1B_PROBES.md (catalogue hash 6e90dfb0... and its recipe changes, `RecipeInputsDistinct`, `ClearLeftoverSteps` 60, make-route estimates 50/1000/100, keep rule, `FearPerBlow` 300, `FearPerSeenBlow` 150, `OutdoorWasteDays` 3, need weights, `FixtureOneShotPermille` 250, net valuation 6/5/5, `OutdoorCostBase` 20, runner made-good relief metric). New:
+1. S5 gate under peace: count S5 mechanisms over the 20 seeds (each mechanism seen on some seeds), or keep per-seed criteria and accept S5/S6 misses in peaceful runs. Default: criteria unchanged, miss recorded.
+2. Dispute gain = min(value, own cost); the start also weighs injury risk and familiarity (`TakeFamiliarCap` 1200, weights as in `TakeCost`). Default as built.
+3. `AmenityBelow` 29 and the amenity set (Social, Fun, Hygiene, Room; Bladder, Safety, Comfort not gated). Default as built.
+4. `HomeNights` 3. Default as built.
+5. Safety and Pain relief targets: count them only on seeds where the need pressed. Default: reported as is.
+
+**Tests:** `check-game-compile.ps1` 0 errors before each commit. New: `E1b_Dispute_WeighsTheGoodNetOfItsOwnMeans`, `E1b_SurvivalGate_HungerBeforeFun`, `E1b_Home_AfterNightsUnderOneRoof`. Targeted God.Runner.Tests sets: 150/150 (b513524), 135/135 (2be3d06), 222/222 (31f6c96, incl. Catalogue, audits, Percept_LocalOnly, S2-S7, UN, pins, Save, Motor_Scale); God.Sim.Tests UN0|UN1|Brain_Budget 44/45, the failure `World_Scale_NoAllPairs` (load-sensitive, pre-existing). Full suite not run (the lead runs it).
