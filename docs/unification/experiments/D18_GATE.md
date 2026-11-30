@@ -693,3 +693,149 @@ The gate asks for seeds where producers (or treated founders) both out-survive a
 - The kin observer's mate is the other parent of the latest child, which is not necessarily the brain's company (bond). Same-building rates are therefore lower than the conception tally's own view.
 - Child meals are counted from lots eaten. Forage eaten in hand at the source has no lot and is counted as forage eaten by the child itself.
 - No viewer check. The checklist, register and rulings are not edited.
+
+## Producer thirst (30 Nov 2026, later run)
+
+This section traces why adult founders who make goods died of thirst far more often than other founders under P, and fixes the cause. The evidence comes from the scripted heuristic brain. It is mechanical and reference evidence, never learned or emergent. Raw JSON is local only (`out/d18t/`, gitignored).
+
+### Cause: a navigation livelock at a crowded water point
+
+The cause is not need arbitration. Seed 900007, founder 64 (P, died of thirst on day 11), traced with the new decision trace:
+
+- From tick 11,517 until death at tick 13,790, **thirst wins arbitration at every decision** (Relieve:Thirst score 1,149 rising to 2,130, against hunger at 1,706 and the held Make stack far below). The planner picks the remembered water point 1808 at node 30356 every time.
+- The person stands at node 30357, at distance 1 (in reach), but the water point is **not among its 16 perceived entities**. Each entity slot is filled by people and ground lots at distance 0-1. For example, at tick 10,366: `[Npc@0 Npc@1 x8 Lot@1 x7]`. Perception lists the nearest entities and orders those at equal distance by kind, so a water point comes after people and lots.
+- `ExecUse` handled "in reach but not in view" with a random sidestep. Its comment says "move within reach to see it", but the sidestep usually left reach (to 30139, distance 2). The next decision's `Navigate` then took the shortest path back to the nearest node within reach, which was the same crowded node 30357. The person oscillated 30357 <-> 30139 (or 30576) for 2,270 ticks and died with thirst 1,000. Earlier in its life, drinks succeeded only when a sidestep happened to land on 30138, another node within reach with a clear view.
+- Producers suffer more because their work keeps a Make stack and brings them back to the dwelling and store cluster where people and lots gather. Of the 54 producer thirst deaths, 45 had the death note "Relieve/Make". That note records the stack that was held, not the decision that failed. The failing step is the motor execution of a thirst intention that had already won.
+
+The decision is the brain's own design (relieve the winning need), but the execution contradicts the comment "move within reach to see it". This is a brain defect, so it is fixed generically in unified mode.
+
+### Fix (commit `b176eeb`)
+
+`HeuristicPolicy.Reposition` is used by `ExecUse` and by the TAKE executor (`HeuristicPolicy.Combat.cs`) when the target is in reach but not in view:
+- the person walks to the nearest other node within reach of the target (by path over its own map, up to 12 edges) that it has not stood on in the last 240 ticks (its own `Visited` memory);
+- the path is kept, so the next decisions follow it;
+- if no such node is left, the target is avoided for 600 ticks, in the same way as a refused target (`AvoidUntil`, see `Judge`). The planner then turns to another means: another water point it knows, or a search;
+- the percept, the 12 controls, `Motor.Submit`/`Motor.Legal` and the physics are unchanged. No oracle is used: the person uses only its own map, its own memory of where it stood, and what it perceives.
+
+Variants measured on the way (P, 8 seeds; thirst deaths include `thirst+starvation`):
+
+| variant | P 30 d thirst deaths | P 60 d thirst deaths | P 60 d alive |
+|---|---|---|---|
+| before | 34 | 209 | 2,730 |
+| v1: a step to a neighbouring node within reach, else a turn toward one, else a sidestep | 7 | 70 | 2,905 |
+| v2: path to the farthest other node within reach | 15 | 196 | 2,770 |
+| v3: v2 plus "not stood on lately" plus avoid when none is left | 3 | 19 | 3,050 |
+| **v4 (committed): nearest unvisited node within reach by path, plus avoid** | **4** | **7** | **3,011** |
+
+v2 alone ping-ponged between two crowded nodes within reach (seed 900006: four founders died on day 17 between nodes 34898 and 35116). The "not stood on lately" rule plus the fallback that avoids the target removes that loop. v4 has the fewest deaths at 60 d. The v1 60-day file was overwritten by mistake; its row comes from the summary printed before the overwrite.
+
+Tests (`DotNet/God.Runner.Tests/D18ThirstTests.cs`, heuristic brain deciding in a fixture world):
+- `D18_Thirst_InReachButHidden_GoesToAnotherNodeWithinReach`: a well with only its near side (r0) and far side (r3) open, and 16 lots on r0. A thirsty person arriving from beyond r0 drinks after 70 ticks, having spent 8 ticks on r0. At HEAD it never drinks in 600 ticks (298 ticks on r0).
+- `D18_Thirst_HiddenFromEveryNodeWithinReach_TurnsToAnotherWater`: only r0 is open, so the well cannot be seen from any node within reach. The person gives it up and drinks at another water point within half a day (tick 250). At HEAD it drinks nowhere within 600 ticks.
+
+Diagnostics (no behaviour change): when `S2DEBUG=<id>` is set, the brain trace now writes every decision as `CHOOSE` (goal, score, step, thirst, hunger, energy, health, node, thirst rate, relief efficacy, held stack, top 6 candidates). For a USE step it also writes the target, its distance, its view slot and the kinds and distances of the perceived entities. Candidates that cannot be planned are written as `NOPLAN`. A traced run gives the same hash as an untraced one (900007, 12 d: `18237963599028001427` both).
+
+### P before / after (6 x 12, mask 0xFFF, 900001-900008)
+
+"Producers" are adult founders with `goods_made > 0`. Groups are given as n: died, thirst deaths, starvation deaths, survival, descendants. The gate counts seeds where producers both out-survive (>=) and out-reproduce (descendants >).
+
+| arm | alive | births | drinks | deaths thirst / starvation (everyone) | goods made (non-raw lots) | producers | non-producers | gate seeds |
+|---|---|---|---|---|---|---|---|---|
+| P 30 d before | 1,533 | 1,002 | 157,220 | 34 / 2 | 3,268 | 205: 8, 4, 2, 0.96, 3.77 | 371: 4, 2, 0, 0.99, 3.97 | 1/8 |
+| P 30 d after | 1,538 | 976 | 160,148 | 4 / 0 | 2,871 | 201: 4, 0, 0, 0.98, 3.52 | 375: 3, 0, 0, 0.99, 3.87 | 2/8 |
+| P 60 d before | 2,730 | 2,547 | 463,419 | 209 / 31 | 6,671 | 263: 115, 54, 15, 0.56, 11.57 | 313: 99, 11, 9, 0.68, 13.76 | 0/8 |
+| P 60 d after | **3,011** | 2,618 | 502,252 | **7 / 10** | 7,249 | 280: 79, **0**, 9, **0.72**, 12.79 | 296: 82, **0**, 1, **0.72**, 13.66 | 1/8 |
+
+Thirst deaths in the first column include `thirst+starvation`.
+
+Founder deaths by cause, P 60 d (`fcause.py`):
+
+| arm | group | n | died | old age | thirst | starvation | other |
+|---|---|---|---|---|---|---|---|
+| before | producers | 263 | 115 | 43 | 54 | 15 | 3 |
+| before | non-producers | 313 | 99 | 77 | 11 | 9 | 2 |
+| after | producers | 280 | 79 | 65 | **0** | 9 | 5 |
+| after | non-producers | 296 | 82 | 77 | **0** | 1 | 4 |
+
+Children, P 60 d: infant / child deaths 38 / 42 before, **17 / 1** after. A large part of the earlier "infant thirst while held" deaths came from the same livelock, of the holders or of the walking children.
+
+Per seed, P 60 d after (`gate.py producer`), producers against non-producers as survival and descendants:
+- 900001: 0.75 / 9.47 against 0.78 / 10.97;
+- 900002: 0.74 / 12.94 against 0.68 / 15.17;
+- 900003: 0.82 / 15.65 against 0.71 / 15.29 (both);
+- 900004: 0.52 / 10.93 against 0.69 / 12.71;
+- 900005: 0.70 / 12.30 against 0.80 / 13.34;
+- 900006: 0.75 / 12.98 against 0.75 / 13.12;
+- 900007: 0.62 / 12.77 against 0.72 / 13.00;
+- 900008: 0.76 / 14.66 against 0.68 / 15.94.
+
+Producers out-survive or tie on 4/8 seeds, but out-reproduce on only 1/8.
+
+**What the fix settles and what it does not.**
+- The survival half of the producer gap is gone under P at 60 d: survival is 0.72 against 0.72 (from 0.56 against 0.68), and producer thirst deaths fall from 54 to 0.
+- The D18 gate is still not met (1/8 at 60 d, 2/8 at 30 d). What remains is reproduction: 12.79 against 13.66 descendants, and 4.04 against 4.27 children. That is the paternity-by-presence and specialisation question of R104 (owner questions 3 and 5), not a brain defect found here.
+
+### 120 days, today's default world (900001-900020, 6 x 12, mask 0xFFF)
+
+The unified default brain changed, so the S7/E1 gate run was repeated on today's default world (no D18 option). "Before" is `out/d18g/V120def.json` (the D18 gate record; it reproduces the E1 slice 2 run: d60 / d120 351 / 549 against 352 / 547).
+
+| | before (`V120def`) | after (`V120fix`) |
+|---|---|---|
+| S3 seeds | 20 | 20 |
+| S4 seeds | 20 | 20 |
+| S5 per seed (reported per R103) | 5 | 6 |
+| S5 pooled, seeds with: disputes without strike / retaliations / kin defences / collective defence / strikes after day 10 | 14 / 8 / 5 / 6 / 9 | 20 / 10 / 6 / 7 / 13 |
+| S5 pooled met (each >= 5 seeds) | yes | yes |
+| wound share of deaths | 0.2% | 0.1% |
+| S6 settlement criterion | 20 | 20 |
+| R98 kept (d120 >= 85% of d60) | 20 | 20 |
+| mean alive d60 / d120 | 351 / 549 | **384 / 716** |
+| births | 16,756 | 19,560 |
+| infant / child deaths | 361 / 228 | 152 / 48 |
+| deaths: old age / thirst (incl. thirst+starvation) / starvation / exposure / childbirth / wound | 5,222 / 1,172 / 422 / 242 / 103 / 12 | 6,143 / 126 / 190 / 70 / 128 / 6 |
+| drinks | 3,410,705 | 4,155,994 |
+| goods made / used (all lots) | 10,316 / 32,095 | 15,767 / 50,242 |
+| distinct made-and-used goods per seed, seeds with 10+ | 5/20 | 8/20 |
+| exchanges observed | 953 | 2,144 |
+| acquired lots ordinary / unfamiliar / coercive | 38,213 / 19,462 / 8,086 | 63,841 / 42,321 / 16,525 |
+| max generation, mean (max) | 7.05 (8) | 7.10 (8) |
+| producers with more descendants than non-producers (founders, per seed) | 7/20 | 9/20 |
+
+Every gate held or improved: S3/S4 20/20, S5 pooled met, S6 settlement 20/20, R98 20/20. Thirst had been the main cause of death (R103: 1,192 in E1 slice 2). It falls to 126. The population at d120 rises by 30% (716 against 549). The larger, longer-lived population also raises unfamiliar and coercive acquisitions in proportion (coercive 8,086 -> 16,525; S5 strikes after day 10 on 13 seeds against 9). `V120def` ran on an earlier runner build with the same sim. Its founder rows lack the cause fields, so the per-founder death table is not given for 120 d.
+
+### Commands
+
+```
+dotnet build DotNet/God.Train -c Release
+G="dotnet DotNet/God.Train/bin/Release/net10.0/god-train.dll heuristic --tribes 6 --needmask FFF"
+P="--provision 1 --food-portions 6 --lean-reserve 2"
+S2DEBUG=64 $G --workers 1 --seeds 900007-900007 --days 12 $P --json out/d18t/t12.json 2> out/d18t/trace64.txt   # the trace
+$G --workers 8 --seeds 900001-900008 --days 30|60 $P --json out/d18t/{B,D}{30,60}.json   # B = HEAD c95b520 build, D = the fix
+$G --workers 16 --seeds 900001-900020 --days 120 --json out/d18t/V120fix.json
+python out/d18t/pt.py ...; python out/d18k/gate.py producer ...; python out/d18k/fcause.py producer ...; python out/d18g/val.py ...
+dotnet test DotNet/God.Runner.Tests -c Release --filter "FullyQualifiedName~D18ThirstTests"
+```
+
+The "before" runs reproduce the earlier record exactly: B30 has the same 8 hashes as `out/d18k/P30.json`, and B60 the same 8 as `out/d18k/P60d.json`.
+
+### Pins
+
+No pin changed:
+- `D18_DefaultSpec_ReproducesThePinnedHash` still gives `6e77f230fca02912`. Its 2-day run on 900001 never reaches the case, and the test passes unchanged.
+- No other pinned hash in the targeted suite changed (Legacy, Golden, Neutral, Determinism, Save and S3/S5/S6/E1 all pass with their pins as they were). No legacy pin moved: legacy brains do not run this code.
+- Longer unified heuristic runs do change, as measured above (for example, P 30 d hashes differ from `out/d18k/P30.json`). No other test pins such a run.
+
+### Owner questions (defaults as committed)
+
+1. **Crowded water.** A water point beside a dwelling floor can still be hidden from every node within reach, by 16 nearer people and ground lots. The brain then gives it up for 600 ticks and looks elsewhere.
+   - Should perception rank a need-relevant fixed source (water) before ground lots at equal distance, or should ground litter at dwellings decay or be stored?
+   - Default: the percept is unchanged (same percept rule); only the brain's handling changed.
+2. **Constants.** `RepositionRecent` 240 ticks, `RepositionAvoid` 600 ticks, `RepositionDepth` 12 edges are defaults chosen from the variants above. They are not tuned further.
+
+### Not done
+
+- The D18 gate is still not met: P 1/8 at 60 d and 2/8 at 30 d. The fix removes the survival gap (0.72 against 0.72), but producers still have fewer descendants (12.79 against 13.66). The paternity and specialisation questions of R104 remain open.
+- R (finite forage) was not rerun with the fix, and neither was the 300-day run.
+- The "before" for 120 d is the stored `V120def`; it was not rerun on the HEAD build. HEAD's default 2-day pin equals the one that file was made with.
+- No full test suite was run, only the targeted filter: Sim 68/68, Runner 93/93, including the 2 new tests. No viewer check.
+- The checklist, register, rulings, DEV_LOG and NEXT_RUN_PROMPT are not edited.
