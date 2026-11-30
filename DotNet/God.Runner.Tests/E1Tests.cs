@@ -302,6 +302,43 @@ namespace God.Runner.Tests
         }
 
         [Test]
+        public void E1b_SurvivalGate_HungerBeforeFun()
+        {
+            // autonomous (heuristic brain) in a fixture world: a curious person, hungry just past its trigger and very bored, carrying a
+            // fish and a toy (wild food near); Fun's urgency alone is above hunger's
+            Assert.AreEqual("eat", FirstRelief(true), "survival gate: the amenity ranks below a pressing survival need");
+            Assert.AreEqual("play", FirstRelief(false), "without the gate Fun outbids hunger");
+        }
+
+        static string FirstRelief(bool gate)
+        {
+            var f = PrimitiveFixture.Create(61, 2, t => t.Unification.Brain.Kind = BrainKind.Heuristic);
+            Rest(f);
+            int v = Interior0(f);
+            var a = f.Person(0);
+            SendAway(f, v, a);
+            f.Place(a, v);
+            Give(f, a, Ware.Fish, 1); Give(f, a, Ware.Toy, 1);
+            f.S.Tuning.Unification.UN6.Decide = 1;
+            var pol = (HeuristicPolicy)f.S.Unification.BrainRuntime.Policy;
+            pol.AmenityGate = gate;
+            for (int k = 0; k < 600; k++)
+            {
+                a.Drives[Drive.Fatigue] = 100000; a.Drives[Drive.Cold] = 0;
+                for (int c = 0; c < NeedChannels.Extensions; c++) f.Rec(a).Needs[c] = 0;
+                a.Drives[Drive.Hunger] = 420000;
+                SetNeed(f, a, NeedChannel.Fun, 950); // (fixture setup on the body)
+                var m = pol.MindOf(a.Id);
+                if (m != null) { m.P.Curiosity = 1000; m.P.RiskAversion = 0; }
+                f.Step();
+                bool ate = f.Of<NeedRelieved>().Any(e => e.Actor == a.Id && e.Channel == NeedChannel.Hunger);
+                bool played = f.Of<NeedRelieved>().Any(e => e.Actor == a.Id && e.Channel == NeedChannel.Fun);
+                if (ate || played) { Assert.IsEmpty(Bad(f)); return ate && !played ? "eat" : played && !ate ? "play" : "both"; }
+            }
+            return "none";
+        }
+
+        [Test]
         public void E1b_BlowSeen_FrightensTheAwakeWithinSight()
         {
             var f = Make(61, 2);

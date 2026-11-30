@@ -289,6 +289,15 @@ namespace God.Sim.Unified
             }
         }
 
+        /// <summary>E1b survival gate (on by default): see <see cref="Choose"/>.</summary>
+        public bool AmenityGate = true;
+        /// <summary>E1b: the score a gated amenity may reach over the survival urgency (the survival candidate has +50 and each candidate a draw
+        /// of up to 20, so 29 keeps it below; 49 let it through at the margin by the draw).</summary>
+        public int AmenityBelow = 29;
+        /// <summary>E1b: the needs the six unmasked channels added that are neither the body's survival nor its safety or bladder.</summary>
+        private static bool Amenity(NeedChannel c) => c == NeedChannel.Social || c == NeedChannel.Fun || c == NeedChannel.Hygiene || c == NeedChannel.Room;
+        private static bool Survival(NeedChannel c) => c == NeedChannel.Thirst || c == NeedChannel.Hunger || c == NeedChannel.Energy || c == NeedChannel.Warmth;
+
         /// <summary>The level from which a need becomes an intention (risk-averse people act earlier).</summary>
         private static int Trigger(NeedChannel c, in HeuristicPersonality p)
         {
@@ -305,7 +314,7 @@ namespace God.Sim.Unified
         {
             var m = _m; var P = m.P; long tick = _p.Tick;
             _cands.Clear();
-            int maxUrg = 0;
+            int maxUrg = 0, survUrg = 0, firstAmenity = _cands.Count;
             bool night = PopulationSystem.TimeOf(SimCalendar.Of(State), tick) == TimeOfDay.Night;
             int health = _obs[OHealth];
             _housing = HousingPressure(tick); // S5
@@ -326,9 +335,20 @@ namespace God.Sim.Unified
                 // sitting on a shelter floor for comfort (30 per 100 ticks) is worth less time than a drink, so it no longer outbids every investment
                 int eff = ReliefEfficacy(ch);
                 if (eff < 1000) urg = urg * eff / 1000;
-                if (urg > maxUrg) maxUrg = urg;
+                bool amenity = AmenityGate && Amenity(ch);
+                if (!amenity && urg > maxUrg) maxUrg = urg;
+                if (Survival(ch) && urg > survUrg) survUrg = urg;
                 _cands.Add(new Cand { Goal = HGoal.Relieve, Arg = c, Score = urg + 50 });
             }
+            // E1b survival gate (D16.4): the amenities (Social, Fun, Hygiene, Room) are motivations of their own, but while a survival need is an
+            // intention they rank below it, and they are no opportunity cost of care, company, food stocking or work
+            if (AmenityGate)
+                for (int i = firstAmenity; i < _cands.Count; i++)
+                {
+                    var c = _cands[i];
+                    if (c.Goal != HGoal.Relieve || !Amenity((NeedChannel)c.Arg)) continue;
+                    if (survUrg > 0 && c.Score > survUrg + AmenityBelow) { c.Score = survUrg + AmenityBelow; _cands[i] = c; }
+                }
             int opportunity = maxUrg * 8 / 10;
             // ---- future food: a reserve in the hand ----
             if (Need(NeedChannel.Hunger) > 0 || _obs[ONeeds] > 0)

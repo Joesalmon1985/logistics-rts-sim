@@ -29,7 +29,7 @@ namespace God.Train.Heuristic
         public double WoundShareBar = 0.15;
         public int LateStrikeDay = 10;
         /// <summary>S5 variants (supplementary, never the default result): 0 turns the unified conflict physics off (no strikes); housing 0 turns S5 housing pressure off.</summary>
-        public int Conflict = 1, Housing = 1, Found = 1, TakeCost = 1, NetValue = 1, DisputeNet = 1;
+        public int Conflict = 1, Housing = 1, Found = 1, TakeCost = 1, NetValue = 1, DisputeNet = 1, AmenityGate = 1;
         /// <summary>0 = the default calendar life scale (100); a lower value slows ageing (a supplementary variant).</summary>
         public int LifeScale;
         /// <summary>S7: write every person's observed life (life histories); save at the end of this day, load as a second sim and compare hashes (0 = off).</summary>
@@ -152,6 +152,7 @@ namespace God.Train.Heuristic
             if (heur != null && spec.TakeCost == 0) heur.TakeCostOn = false; // S6 variant: takes without their social cost
             if (heur != null && spec.NetValue == 0) heur.NetValuation = false; // E1b variant: a made good valued by its own use only (slice 1)
             if (heur != null && spec.DisputeNet == 0) heur.DisputeNetOfOwnCost = false; // E1b variant: a dispute weighs the good's whole value (S5 rule)
+            if (heur != null && spec.AmenityGate == 0) heur.AmenityGate = false; // E1b variant: no survival gate on the amenity needs
             var res = new HRunResult { Seed = spec.Seed, Arm = spec.Arm, Persons = ids.Count };
             var dbg = Environment.GetEnvironmentVariable("S2DEBUG");
             if (heur != null && !string.IsNullOrEmpty(dbg)) { int who = int.Parse(dbg); heur.Trace = (id, line) => { if (who < 0 || id == who) Console.Error.WriteLine(id + " " + line); }; }
@@ -810,7 +811,7 @@ namespace God.Train.Heuristic
             int conflict = a.TryGetValue("conflict", out var cfv) ? int.Parse(cfv) : 1, housing = a.TryGetValue("housing", out var hov) ? int.Parse(hov) : 1, found = a.TryGetValue("found", out var fov) ? int.Parse(fov) : 1, takeCost = a.TryGetValue("takecost", out var tcv) ? int.Parse(tcv) : 1;
             int perTribe = a.TryGetValue("persons", out var pv) ? int.Parse(pv) : 12;
             double woundBar = a.TryGetValue("wound-bar", out var wbv) ? double.Parse(wbv, System.Globalization.CultureInfo.InvariantCulture) : 0.15;
-            foreach (var arm in arms) foreach (var sd in seeds) jobs.Add(new HRunSpec { Lives = a.ContainsKey("lives") && a["lives"] != "0", SaveDay = a.TryGetValue("saveday", out var sdv) ? int.Parse(sdv) : 0, Seed = sd, Arm = arm, Tribes = tribes, PerTribe = perTribe, Days = days, NeedMask = mask, CarryWeight = carry, LifeScale = life, DesignsBar = bar, Conflict = conflict, Housing = housing, Found = found, TakeCost = takeCost, WoundShareBar = woundBar, NetValue = a.TryGetValue("netvalue", out var nvv) ? int.Parse(nvv) : 1, DisputeNet = a.TryGetValue("disputenet", out var dnv) ? int.Parse(dnv) : 1 });
+            foreach (var arm in arms) foreach (var sd in seeds) jobs.Add(new HRunSpec { Lives = a.ContainsKey("lives") && a["lives"] != "0", SaveDay = a.TryGetValue("saveday", out var sdv) ? int.Parse(sdv) : 0, Seed = sd, Arm = arm, Tribes = tribes, PerTribe = perTribe, Days = days, NeedMask = mask, CarryWeight = carry, LifeScale = life, DesignsBar = bar, Conflict = conflict, Housing = housing, Found = found, TakeCost = takeCost, WoundShareBar = woundBar, NetValue = a.TryGetValue("netvalue", out var nvv) ? int.Parse(nvv) : 1, DisputeNet = a.TryGetValue("disputenet", out var dnv) ? int.Parse(dnv) : 1, AmenityGate = a.TryGetValue("amenitygate", out var agv) ? int.Parse(agv) : 1 });
             var results = new HRunResult[jobs.Count];
             Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = workers }, j => results[j] = Run(jobs[j]));
             var doc = new Dictionary<string, object>
