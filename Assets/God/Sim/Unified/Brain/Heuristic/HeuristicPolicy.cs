@@ -523,7 +523,8 @@ namespace God.Sim.Unified
             {
                 var c = _cands[i];
                 _stepFrame = -1;
-                if (!PlanGoal(c.Goal, c.Arg, out var step)) continue;
+                if (!PlanGoal(c.Goal, c.Arg, out var step)) { if (Trace != null) TraceFail(c, tick); continue; }
+                if (Trace != null) TraceChoice(c, in step, tick);
                 m.LastFrame = _stepFrame;
                 if (m.Goal != c.Goal || m.GoalArg != c.Arg) { m.Goal = c.Goal; m.GoalArg = c.Arg; m.GoalSince = tick; }
                 m.GoalScore = c.Score; m.Step = step;
@@ -534,6 +535,40 @@ namespace God.Sim.Unified
             PlanExpansions += _expansions;
             m.Goal = HGoal.Rest; m.GoalArg = 0;
             return Remember(BrainChoice.Of(ActMask.Allows(mask.Control, (int)Prim.Wait) ? Prim.Wait : Prim.TurnRight));
+        }
+
+        /// <summary>Diagnostics only (<see cref="Trace"/> set): a candidate the planner could not plan.</summary>
+        private void TraceFail(in Cand c, long tick)
+        {
+            Trace(_p.Actor, "t" + tick + " NOPLAN " + c.Goal + ":" + c.Arg + " score " + c.Score);
+        }
+
+        /// <summary>Diagnostics only (<see cref="Trace"/> set): the chosen intention, the survival needs, the stack and the top candidates.
+        /// Reads state only (no Rng, no mutation), so a traced run's hash equals an untraced one's.</summary>
+        private void TraceChoice(in Cand c, in HPlanStep step, long tick)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append('t').Append(tick).Append(" CHOOSE ").Append(c.Goal).Append(':').Append(c.Arg).Append(" score ").Append(c.Score)
+              .Append(" step ").Append(step.Kind).Append(" n").Append(step.Node).Append(" '").Append(step.Why).Append("'")
+              .Append(" | th ").Append(Need(NeedChannel.Thirst)).Append(" hu ").Append(Need(NeedChannel.Hunger)).Append(" en ").Append(Need(NeedChannel.Energy))
+              .Append(" hp ").Append(_obs[OHealth]).Append(" node ").Append(_p.Node)
+              .Append(" rate th ").Append(_m.Rate[(int)NeedChannel.Thirst]).Append(" eff ").Append(ReliefEfficacy(NeedChannel.Thirst))
+              .Append(" stack ").Append(_m.StackGoal).Append(':').Append(_m.StackArg).Append('x').Append(_m.Stack.Count).Append(" |");
+            for (int i = 0; i < _cands.Count && i < 6; i++) sb.Append(' ').Append(_cands[i].Goal).Append(':').Append(_cands[i].Arg).Append('=').Append(_cands[i].Score);
+            if (step.Kind == HStep.UseEntity)
+            {
+                int slot = -1, far = 0;
+                for (int e = 0; e < _p.EntityCount; e++)
+                {
+                    int d = _g.Distance(_p.Node, _p.EntityNode[e]); if (d > far) far = d;
+                    if (Percept.TargetKindOf(_p.EntityKind[e]) == step.TargetKind && _p.EntityId[e] == step.TargetId) slot = e;
+                }
+                sb.Append(" | target ").Append(step.TargetKind).Append('#').Append(step.TargetId).Append(" dist ").Append(_g.Distance(_p.Node, step.Node))
+                  .Append(" inview ").Append(slot).Append(" ents ").Append(_p.EntityCount).Append(" far ").Append(far).Append(" facing ").Append(_p.Facing).Append(" [");
+                for (int e = 0; e < _p.EntityCount; e++) sb.Append(_p.EntityKind[e]).Append('@').Append(_g.Distance(_p.Node, _p.EntityNode[e])).Append(' ');
+                sb.Append(']');
+            }
+            Trace(_p.Actor, sb.ToString());
         }
 
         /// <summary>E1b: the cost (ticks-equivalent) per person in view of relieving oneself where one stands (plus reciprocity / 10).</summary>
@@ -1265,12 +1300,12 @@ namespace God.Sim.Unified
                 if (s.Effect == EffectKind.Strike) StrikesTried++;
                 return Remember(c, s.TargetKind, s.TargetId, s.Effect);
             }
+            bool footprint = s.TargetKind == TargetKind.Building;
             if (dist <= reach)
             {
                 // in reach but not in view (16 slots crowded by people): move within reach to see it
-                return Remember(Sidestep(in mask, ref rng));
+                return Reposition(s.Node, footprint ? 1 : 0, reach, s.TargetKind, s.TargetId, in mask, ref rng);
             }
-            bool footprint = s.TargetKind == TargetKind.Building;
             return Navigate(s.Node, footprint ? 1 : 0, reach, in mask, ref rng);
         }
 
@@ -1393,6 +1428,13 @@ namespace God.Sim.Unified
                 for (int at = found; at != from; at = _prev[at]) m.Path.Insert(0, at);
                 next = m.Path[0];
             }
+            return StepTo(next, in mask, ref rng);
+        }
+
+        /// <summary>One control along the path: turn to the edge toward <paramref name="next"/>, or step onto it.</summary>
+        private BrainChoice StepTo(int next, in ActMask mask, ref Rng rng)
+        {
+            var m = _m; int from = _p.Node;
             int dir = -1;
             for (int k = 0; k < 6; k++) if (_g.Neighbour(from, k) == next) { dir = k; break; }
             if (dir < 0) { m.Path.Clear(); return Remember(Sidestep(in mask, ref rng)); }
@@ -1403,6 +1445,65 @@ namespace God.Sim.Unified
                 return Remember(Sidestep(in mask, ref rng));
             }
             return Remember(BrainChoice.Of(TurnToward(dir)));
+        }
+
+        /// <summary>How far (path edges) <see cref="Reposition"/> looks for another node within reach of the target.</summary>
+        public int RepositionDepth = 12;
+        /// <summary>A node within reach it stood on this recently (ticks) is not tried again; with none left the target is avoided this long.</summary>
+        public int RepositionRecent = 240, RepositionAvoid = 600;
+        private int[] _depth = new int[0];
+
+        /// <summary>
+        /// In reach of a target that is not in view (its 16 entity slots filled by nearer people and lots, so USE has no slot to name):
+        /// go to the nearest other node within reach of the target (by path over its own map) that it has not stood on lately; the
+        /// path is kept, so the next decisions follow it (<see cref="Navigate"/> with the same goal key). When no such node is left, the
+        /// target is avoided for a while (as a refused target is) and it sidesteps, so the planner turns to another means (another water
+        /// point, a search). Before (a random sidestep only), a step out of reach was followed by the path back to the same crowded node,
+        /// so a person beside a water point at a crowded dwelling could die of thirst there (D18 producer thirst, 30 Nov).
+        /// </summary>
+        private BrainChoice Reposition(int goal, int minDist, int within, TargetKind kind, int id, in ActMask mask, ref Rng rng)
+        {
+            var m = _m; long tick = _p.Tick;
+            int from = _p.Node, n = _g.Count, key = goal * 8 + minDist * 3 + within;
+            if (m.PathGoal == key && m.Path.Count > 0)
+            {
+                // already on its way to another node within reach: keep going (passing a crowded node within reach on the way)
+                if (m.Path[0] == from) m.Path.RemoveAt(0);
+                if (m.Path.Count > 0 && _g.Distance(from, m.Path[0]) == 1 && m.Passable[m.Path[0]] != 2)
+                {
+                    int de = _g.Distance(m.Path[m.Path.Count - 1], goal);
+                    if (de <= within && de >= minDist) return StepTo(m.Path[0], in mask, ref rng);
+                }
+            }
+            if (_prev.Length != n) { _prev = new int[n]; _queue = new int[n]; }
+            if (_depth.Length != n) _depth = new int[n];
+            for (int i = 0; i < n; i++) _prev[i] = -2;
+            int head = 0, tail = 0, best = -1;
+            _queue[tail++] = from; _prev[from] = -1; _depth[from] = 0;
+            while (head < tail)
+            {
+                int v = _queue[head++];
+                int dg = _g.Distance(v, goal);
+                if (v != from && dg <= within && dg >= minDist && m.Visited[v] <= tick - RepositionRecent) { best = v; break; } // the nearest by path
+                if (_depth[v] >= RepositionDepth) continue;
+                for (int k = 0; k < 6; k++)
+                {
+                    int nb = _g.Neighbour(v, k);
+                    if (nb < 0 || _prev[nb] != -2 || m.Passable[nb] == 2 || m.Terrain[nb] == 0) continue;
+                    _prev[nb] = v; _depth[nb] = _depth[v] + 1; _queue[tail++] = nb;
+                }
+            }
+            if (best < 0)
+            {
+                // every other node within reach was tried lately (or none is known): this target cannot be seen from where it can be
+                // used; it is avoided a while like a refused one (Judge), so the planner turns to another means
+                int k = m.FindMem(kind, id);
+                if (k >= 0) { var x = m.Memory[k]; x.AvoidUntil = tick + RepositionAvoid; m.Memory[k] = x; }
+                return Remember(Sidestep(in mask, ref rng));
+            }
+            m.Path.Clear(); m.PathGoal = key;
+            for (int at = best; at != from; at = _prev[at]) m.Path.Insert(0, at);
+            return StepTo(m.Path[0], in mask, ref rng);
         }
     }
 }

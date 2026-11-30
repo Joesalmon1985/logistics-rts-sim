@@ -261,7 +261,7 @@ namespace God.Sim.Unified
                 TakesTried++;
                 return Remember(c, s.TargetKind, s.TargetId);
             }
-            if (dist <= reach) return Remember(Sidestep(in mask, ref rng));
+            if (dist <= reach) return Reposition(s.Node, s.TargetKind == TargetKind.Building ? 1 : 0, reach, s.TargetKind, s.TargetId, in mask, ref rng); // in reach, not in view: another node within reach
             return Navigate(s.Node, s.TargetKind == TargetKind.Building ? 1 : 0, reach, in mask, ref rng);
         }
     }
