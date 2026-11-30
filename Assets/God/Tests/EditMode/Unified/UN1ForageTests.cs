@@ -174,6 +174,30 @@ namespace God.Sim.Tests
         }
 
         [Test]
+        public void MadeFood_NutritionScales_ForageFoodDoesNot()
+        {
+            // D18 / D15.4: processed food (no forage place: cooked fish) relieves MadeFoodNutritionPermille of its catalogue nutrition (cap 1000)
+            foreach (int pm in new[] { 1000, 2000 })
+            {
+                var sim = Game(2, t => t.Unification.D18.MadeFoodNutritionPermille = pm); var s = sim.State; var n = Person(s);
+                Free(s, n);
+                foreach (var w in new[] { Ware.CookedFish, Ware.Roots })
+                {
+                    n.Nutrition = 0;
+                    int lot = Goods.Produce(s, null, Holder.Carry(n.Id), w, 1, -1, 0, Owner.None, ProduceReason.Crafted, n.Id, 0);
+                    var row = new InteractionDef(TKind.Self, CatId.None, 0, SourceReq.Ware, (int)w, 0, 20, new EffectDef(EffectKind.Eat, (short)NeedChannel.Hunger));
+                    var call = new EffectCall { Actor = n.Id, Control = new PrimitiveControl { Control = Prim.Use, Actor = n.Id, Target = new TargetRef(TKind.Self, n.Id), SourceLot = lot }, Origin = ControlOrigin.Fixture, Row = row, Effect = row.Effects[0], Target = new TargetRef(TKind.Self, n.Id), SourceLot = lot };
+                    var ev = new EventBuffer { CurrentTick = s.Tick };
+                    Assert.AreEqual(MotorStatus.Accepted, EffectRegistry.Apply(s, ev, in call), w.ToString());
+                    var rel = ev.Items.OfType<NeedRelieved>().Single();
+                    int cat = s.Unification.Book.OfWare(w).Nutrition;
+                    int want = w == Ware.CookedFish ? System.Math.Min(1000, cat * pm / 1000) : cat;
+                    Assert.AreEqual(want, rel.Amount, w + " at " + pm);
+                }
+            }
+        }
+
+        [Test]
         public void Forage_DefaultIsInfinite_AndHashesAsBefore()
         {
             var s = Game(2).State;

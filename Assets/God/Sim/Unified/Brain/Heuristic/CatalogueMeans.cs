@@ -271,6 +271,15 @@ namespace God.Sim.Unified
             l.Add(m);
         }
 
+        /// <summary>D18 / D15.4: the world's processed foods feed <paramref name="permille"/> of their catalogue nutrition (the physics
+        /// of <c>D18Tuning.MadeFoodNutritionPermille</c>); the person's belief of what a food relieves follows it (1000 = today, no change).</summary>
+        public void ScaleMadeFood(int permille)
+        {
+            if (permille == 1000) return;
+            foreach (var nm in ByNeed[(int)NeedChannel.Hunger])
+                if (nm.Source != Ware.None && HexTypes.ForageIndex(nm.Source) < 0) nm.Amount = (int)System.Math.Min(1000, (long)nm.Amount * permille / 1000);
+        }
+
         public List<WareMeans> Producers(Ware w) => ByWare.TryGetValue((int)w, out var l) ? l : Empty;
         private readonly List<WareMeans> Empty = new List<WareMeans>();
 

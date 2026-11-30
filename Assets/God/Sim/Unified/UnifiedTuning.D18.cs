@@ -16,5 +16,13 @@ namespace God.Sim.Unified
         /// <see cref="LeanRegenPermille"/> of the normal rate (0 days = no lean season).</summary>
         public int LeanDays, LeanRegenPermille = 1000;
         public int ForageRegenIntervalTicks = 60;
+
+        // ---- tools and processed food (D15.4) ----
+        /// <summary>A raw collection made with a tool (its Tool row, the tool lot in hand) yields this many permille of the row's units more,
+        /// as far as the node's stock and the carry allow (0 = today: a tool only shortens the time).</summary>
+        public int ToolYieldPermille;
+        /// <summary>Hunger relieved by eating a processed food (a food with no forage place: cooked fish, meat), permille of its catalogue
+        /// nutrition, at most 1000 (1000 = today).</summary>
+        public int MadeFoodNutritionPermille = 1000;
     }
 }

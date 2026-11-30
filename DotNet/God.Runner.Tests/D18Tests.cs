@@ -63,6 +63,21 @@ namespace God.Runner.Tests
             Assert.Greater(daily[1]["bare_places"], 0);
         }
 
+        [Test]
+        public void D18_ToolYield_ACollectionWithAToolYieldsMore()
+        {
+            // D15.4: with --tool-yield 1000 a collection made with the axe in hand yields two logs; without it units equal collections
+            var o = HeuristicRun.D18Options(new Dictionary<string, string> { ["tool-yield"] = "1000", ["made-food"] = "2000" });
+            Assert.IsFalse(o.D18Default); Assert.AreEqual(1000, o.ToolYield); Assert.AreEqual(2000, o.MadeFood);
+            var on = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 3, GearEvery = 2, GearWares = "Axe" }.WorldFrom(o));
+            var off = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 3, GearEvery = 2, GearWares = "Axe" });
+            long U(HRunResult r) => r.Collected.Values.Sum();
+            long N(HRunResult r) => r.Interactions.TryGetValue("CollectRaw", out long v) ? v : 0;
+            Assert.AreEqual(N(off), U(off), "today: one unit per collection");
+            Assert.Greater(N(on), 0);
+            Assert.Greater(U(on), N(on), "collections with the axe yield more");
+        }
+
         static AcquisitionObserver Obs(HashSet<int> awake = null, int deadPerson = 7)
         {
             var bins = new Dictionary<int, int> { [100] = 10, [110] = 11 };

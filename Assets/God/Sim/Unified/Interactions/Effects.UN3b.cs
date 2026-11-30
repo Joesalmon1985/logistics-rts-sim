@@ -113,7 +113,10 @@ namespace God.Sim.Unified
             if (!Goods.Consume(s, ev, Holder.Carry(npc.Id), l.Id, 1, ConsumeReason.Eaten, eater.Id)) return MotorStatus.NotEnough;
             var u = s.Unification.PersonOf(npc.Id);
             if (u != null && u.Equipped == l.Id && Motor.CarrySlotOf(npc, l.Id) < 0) u.Equipped = 0;
-            PhysFx.Relieved(s, ev, eater, (NeedChannel)c.Effect.A, o.Nutrition, o.CatId, c.Origin);
+            int nutrition = o.Nutrition;
+            int madePm = s.Tuning.Unification.D18.MadeFoodNutritionPermille; // D18 / D15.4: processed food (not a forage food) feeds more (1000 = today)
+            if (madePm != 1000 && HexTypes.ForageIndex(l.Ware) < 0) nutrition = (int)System.Math.Min(1000, (long)nutrition * madePm / 1000);
+            PhysFx.Relieved(s, ev, eater, (NeedChannel)c.Effect.A, nutrition, o.CatId, c.Origin);
             if (eater != npc) UnifiedLife.Fed(s, ev, npc, eater, l.Ware); // S3: an infant fed is held by its feeder
             return MotorStatus.Accepted;
         }
@@ -180,6 +183,13 @@ namespace God.Sim.Unified
             var w = (Ware)raw.Ware;
             int taken = World.TakeRaw(s, raw.Id, UnitsOf(in c));
             if (taken <= 0) return MotorStatus.NotEnough;
+            // D18 / D15.4: a collection made with a tool (a Tool row, its lot in hand) yields more, as far as the node and the carry allow (0 = today)
+            int yieldPm = s.Tuning.Unification.D18.ToolYieldPermille;
+            if (yieldPm > 0 && !Lead && c.SourceLot != 0 && c.Row != null && c.Row.Source == SourceReq.Tool)
+            {
+                int extra = System.Math.Min(UnitsOf(in c) * yieldPm / 1000, PopulationModule.Room(s, npc, w) - taken);
+                if (extra > 0 && CollectionGate.Find(s, raw, (ushort)c.Effect.C, taken + extra, out var at2) == MotorStatus.Accepted && at2 == at) taken += World.TakeRaw(s, raw.Id, extra); // the shelter has room for all of it
+            }
             int lot = Goods.Produce(s, ev, Holder.Carry(npc.Id), w, taken, PhysFx.SpoilDayOf(s, w), 0, Owner.None, ProduceReason.Collected, npc.Id, raw.Id);
             UnifiedGoods.SetSource(s, lot, OriginSource.RawNode, raw.Id);
             long res = Reservations.Open(s, ev, at.Id, npc.Id, taken);
