@@ -1,0 +1,97 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  God.Sim -> C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Sim\bin\Release\netstandard2.1\God.Sim.dll
+  God.Recording -> C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Recording\bin\Release\netstandard2.1\God.Recording.dll
+  God.Catalogue -> C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Catalogue\bin\Release\net8.0\God.Catalogue.dll
+  God.Sim.Tests -> C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Sim.Tests\bin\Release\net10.0\God.Sim.Tests.dll
+Test run for C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Sim.Tests\bin\Release\net10.0\God.Sim.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+  God.Train -> C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Train\bin\Release\net10.0\god-train.dll
+  God.Runner -> C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Runner\bin\Release\net10.0\God.Runner.dll
+  Skipped BalanceReport_Seeds1To12 [< 1 ms]
+  Skipped Dump_Seed [< 1 ms]
+  Skipped Influences_NotUniversally [< 1 ms]
+  Failed StaticAudit_NoMutableStatics [38 ms]
+  Error Message:
+     mutable statics in God.Sim:
+HeuristicPolicy.TradeAuditNames: readonly but its contents can change (String[] is an array)
+  Expected: <empty>
+  But was:  < "HeuristicPolicy.TradeAuditNames: readonly but its contents can change (String[] is an array)" >
+
+  Stack Trace:
+     at God.Sim.Tests.StaticAuditTests.StaticAudit_NoMutableStatics() in C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\Assets\God\Tests\EditMode\StaticAuditTests.cs:line 50
+
+1)    at God.Sim.Tests.StaticAuditTests.StaticAudit_NoMutableStatics() in C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\Assets\God\Tests\EditMode\StaticAuditTests.cs:line 50
+
+
+
+Failed!  - Failed:     1, Passed:   677, Skipped:     0, Total:   678, Duration: 1 m 19 s - God.Sim.Tests.dll (net10.0)
+  God.Runner.Tests -> C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Runner.Tests\bin\Release\net10.0\God.Runner.Tests.dll
+Test run for C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Runner.Tests\bin\Release\net10.0\God.Runner.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+  Skipped Report_OwnersUseOutput_20Seeds [< 1 ms]
+  Skipped Diagnose_SharedStore [< 1 ms]
+  Skipped Scenario4_IndependentInstitution [12 s]
+  Skipped ConceptionMode1_RaisesCompletedFertility_F2_T3 [< 1 ms]
+  Failed StaticAudit_NoMutableStatics [19 ms]
+  Error Message:
+     mutable statics in God.Sim:
+HeuristicPolicy.TradeAuditNames: readonly but its contents can change (String[] is an array)
+  Expected: <empty>
+  But was:  < "HeuristicPolicy.TradeAuditNames: readonly but its contents can change (String[] is an array)" >
+
+  Stack Trace:
+     at God.Sim.Tests.StaticAuditTests.StaticAudit_NoMutableStatics() in C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\Assets\God\Tests\EditMode\StaticAuditTests.cs:line 50
+   at God.Runner.Tests.DeterminismTests.StaticAudit_NoMutableStatics() in C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Runner.Tests\DeterminismTests.cs:line 203
+
+1)    at God.Sim.Tests.StaticAuditTests.StaticAudit_NoMutableStatics() in C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\Assets\God\Tests\EditMode\StaticAuditTests.cs:line 50
+   at God.Runner.Tests.DeterminismTests.StaticAudit_NoMutableStatics() in C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Runner.Tests\DeterminismTests.cs:line 203
+
+
+  Skipped IBS5_MutualExchange_BothBelievedGainsPositive [< 1 ms]
+  Skipped L2b_SatedEatingAfterRepeatedHungerRelief [< 1 ms]
+  Skipped L5_ForgettingOfALearnedPlace [< 1 ms]
+  Skipped LS3_Hut20Points [< 1 ms]
+  Skipped LS4_Axe20Points [< 1 ms]
+  Skipped LS4_Conjunction80 [< 1 ms]
+  Skipped L13_FirstFishChoice [< 1 ms]
+  Skipped L2_LongerNaturalRun [< 1 ms]
+  Skipped L2_PerSeedDistribution [< 1 ms]
+  Skipped L2_SatedEatingInTheProbeRun [< 1 ms]
+  Skipped L3_FillerChoiceAndValues [< 1 ms]
+  Skipped L5_L6_Controls [< 1 ms]
+  Skipped L5_PlaceValueByDay40 [< 1 ms]
+  Skipped L8_PerPairDistribution [< 1 ms]
+  Skipped LS1_MissedProbes [< 1 ms]
+  Skipped LS1_PerSeedDistribution [< 1 ms]
+  Skipped LS1_WithoutExplorationNoise [< 1 ms]
+  Skipped Band6x20_30Days_Diagnostics [< 1 ms]
+  Skipped Band6x20_30Days_Invariants [< 1 ms]
+  Skipped Fertility_Diagnostics [< 1 ms]
+  Skipped SharedChildcare_ExploitedArrangementEndedByTheOther_M4_29 [< 1 ms]
+  Skipped Default_6xN_Generations_15Years_M4_27 [< 1 ms]
+  Skipped DemographicSweep_Sampled_M4_33 [< 1 ms]
+  Skipped M5_11_L16_Communication_LearnsToAskAFriendWhoAnswers [< 1 ms]
+  Skipped M5_6_L14_AvoidanceAfterBeingCheated_AndRecovery [< 1 ms]
+  Skipped M5_6_L14_SocialTermOff [< 1 ms]
+  Skipped M5_6_L14_SocialTermOn [< 1 ms]
+  Skipped M5_15_CounterOffersOccur [< 1 ms]
+  Failed Brain_Budget [111 ms]
+  Error Message:
+     floating point or Math in Unified/Brain
+  Expected: <empty>
+  But was:  < "CatalogueMeans.cs: Math." >
+
+  Stack Trace:
+     at God.Runner.Tests.UN6BrainTests.Brain_Budget() in C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Runner.Tests\UN6BrainTests.cs:line 140
+
+1)    at God.Runner.Tests.UN6BrainTests.Brain_Budget() in C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs\DotNet\God.Runner.Tests\UN6BrainTests.cs:line 140
+
+
+  Standard Output Messages:
+ UN6-T2 MAC worst 19616, measured max 19616; brain state 657 bytes; overlay store 2016 bytes
+ UN6-T2 allocated over 10002 decisions: 0 bytes
+
+
+
+Failed!  - Failed:     2, Passed:   461, Skipped:     1, Total:   464, Duration: 29 m 18 s - God.Runner.Tests.dll (net10.0)
