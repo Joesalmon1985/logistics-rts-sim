@@ -89,6 +89,31 @@ namespace God.Runner.Tests
             Assert.AreEqual(6, geo.Count, "one row per start hall");
         }
 
+        [Test]
+        public void D18_FoodPortions_ARecipeBatchYieldsSeveralPortions()
+        {
+            // D15.4: --food-portions 4: every processed-food batch yields 4 portions (units made are multiples of 4); other recipes are unchanged
+            var o = HeuristicRun.D18Options(new Dictionary<string, string> { ["forage-stock"] = "10", ["forage-regen"] = "6", ["provision"] = "1", ["food-portions"] = "4", ["lean-reserve"] = "2" });
+            Assert.IsFalse(o.D18Default); Assert.AreEqual(4, o.FoodPortions); Assert.AreEqual(2, o.LeanReserve);
+            var r = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 8 }.WorldFrom(o));
+            long M(string w) => r.Made.TryGetValue(w, out long v) ? v : 0;
+            Assert.Greater(M("CookedFish") + M("Meat"), 0, "processed food is made");
+            Assert.AreEqual(0, M("CookedFish") % 4); Assert.AreEqual(0, M("Meat") % 4);
+            Assert.IsTrue(Workstations.IsMadeFood(Ware.CookedFish) && Workstations.IsMadeFood(Ware.Meat));
+            Assert.IsFalse(Workstations.IsMadeFood(Ware.Roots) || Workstations.IsMadeFood(Ware.Plank) || Workstations.IsMadeFood(Ware.RawMeat));
+        }
+
+        [Test]
+        public void D18_TradeOptions_AuditCountsAndSurplusOffersChangeTheRun()
+        {
+            var o = HeuristicRun.D18Options(new Dictionary<string, string> { ["surplus-offers"] = "1", ["trade-reach"] = "6" });
+            Assert.IsFalse(o.D18Default); Assert.AreEqual(1, o.SurplusOffers); Assert.AreEqual(6, o.TradeReach);
+            var off = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 4 });
+            Assert.Greater(off.Social["audit_offer_no_want"], 0, "the audit counts decisions without a want");
+            var on = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 4 }.WorldFrom(o));
+            Assert.That(on.Hash, Is.Not.EqualTo(off.Hash), "a wider trade reach changes the run");
+        }
+
         static AcquisitionObserver Obs(HashSet<int> awake = null, int deadPerson = 7)
         {
             var bins = new Dictionary<int, int> { [100] = 10, [110] = 11 };

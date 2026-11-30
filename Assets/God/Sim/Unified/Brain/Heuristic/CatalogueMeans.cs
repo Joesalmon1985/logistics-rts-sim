@@ -280,6 +280,23 @@ namespace God.Sim.Unified
                 if (nm.Source != Ware.None && HexTypes.ForageIndex(nm.Source) < 0) nm.Amount = (int)System.Math.Min(1000, (long)nm.Amount * permille / 1000);
         }
 
+        /// <summary>D18 / D15.4: portions a recipe yields per unit of a processed food (the physics of <c>D18Tuning.MadeFoodPortions</c>;
+        /// 1 = today). The person's belief of a recipe's yield follows it.</summary>
+        public int MadeFoodPortions { get; private set; } = 1;
+
+        public void SetMadeFoodPortions(int k)
+        {
+            if (k <= 1 || MadeFoodPortions == k) return;
+            MadeFoodPortions = k;
+            foreach (var w in Made)
+                if (Workstations.IsMadeFood(w))
+                    foreach (var pr in Producers(w))
+                        if (pr.Effect == EffectKind.RecipeWork) pr.Units *= k;
+        }
+
+        /// <summary>D18: units a recipe output yields as the person believes it (portions of a processed food).</summary>
+        public int OutCount(WareQty q) => MadeFoodPortions > 1 && Workstations.IsMadeFood(q.Ware) ? q.Count * MadeFoodPortions : q.Count;
+
         public List<WareMeans> Producers(Ware w) => ByWare.TryGetValue((int)w, out var l) ? l : Empty;
         private readonly List<WareMeans> Empty = new List<WareMeans>();
 

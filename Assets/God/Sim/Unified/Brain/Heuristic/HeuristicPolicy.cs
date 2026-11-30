@@ -301,6 +301,48 @@ namespace God.Sim.Unified
         /// when that is nearer than foraging. Generic: any food, any store; no profession, no oracle.</summary>
         public bool Provision;
 
+        /// <summary>D18 lean foresight (0 = off, today): once the person remembers a forage place it saw or found bare (its own
+        /// experience, its memory's Empty mark), it wants this many more portions of a food that keeps (no forage place) than its hand
+        /// reserve, counting what it carries and each store where it saw such food lately. Generic over foods; no calendar, no oracle.</summary>
+        public int LeanReserve;
+
+        /// <summary>D18: the extra portions it wants kept: <see cref="LeanReserve"/> while it remembers a bare forage place, else 0.</summary>
+        private int LeanForesight()
+        {
+            if (LeanReserve <= 0) return 0;
+            var mem = _m.Memory;
+            for (int i = 0; i < mem.Count; i++) if (mem[i].Kind == TargetKind.ForagePlace && mem[i].Empty) return LeanReserve;
+            return 0;
+        }
+
+        /// <summary>D18: portions of food that keeps it holds: carried, plus one per store where it saw such food lately.</summary>
+        private int KeptFood()
+        {
+            int n = 0; long tick = _p.Tick;
+            foreach (var w in Means.Foods) if (HexTypes.ForageIndex(w) < 0) n += Carried(w);
+            var mem = _m.Memory;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                var x = mem[i];
+                if (x.Kind != TargetKind.Building) continue;
+                foreach (var w in Means.Foods) if (HexTypes.ForageIndex(w) < 0 && SeenSlot(in x, w, tick) > 0) { n++; break; }
+            }
+            return n;
+        }
+
+        /// <summary>D18: the value of one more portion of a food that keeps while the kept food is below the hand reserve plus the
+        /// foresight (0 otherwise, and always 0 with <see cref="LeanReserve"/> off).</summary>
+        private int LeanValue(Ware w)
+        {
+            if (LeanReserve <= 0 || HexTypes.ForageIndex(w) >= 0 || !Means.Foods.Contains(w)) return 0;
+            int extra = LeanForesight();
+            if (extra <= 0) return 0;
+            var o = InteractionBook.Default.OfWare(w);
+            if (o == null || o.Nutrition <= 0) return 0;
+            if (KeptFood() >= 1 + _m.P.RiskAversion / 400 + extra) return 0;
+            return o.Nutrition / 2 + FoodBase;
+        }
+
         /// <summary>D18 storage: the nearest store it saw <paramref name="w"/> lying in lately (not missed lately), as a TAKE step.</summary>
         private bool StoredFood(Ware w, out HPlanStep step)
         {

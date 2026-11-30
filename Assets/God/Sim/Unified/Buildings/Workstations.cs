@@ -82,9 +82,25 @@ namespace God.Sim.Unified
             int bin = InputBin(b);
             foreach (var q in r.Inputs) if (CountIn(s, bin, q.Ware) < q.Count) return MotorStatus.NotEnough;
             int outs = 0;
-            foreach (var q in r.Outputs) outs += q.Count;
+            foreach (var q in r.Outputs) outs += OutCount(s, q);
             if (OutputRoom(s, b, r) < outs) return MotorStatus.Full;
             return MotorStatus.Accepted;
+        }
+
+        /// <summary>D18 / D15.4: the units a recipe output yields: a processed food (edible, no forage place) gives
+        /// <c>D18.MadeFoodPortions</c> portions per catalogue unit (1 = today); every other output its catalogue count.</summary>
+        public static int OutCount(GodState s, WareQty q)
+        {
+            int k = s.Tuning.Unification.D18.MadeFoodPortions;
+            return k > 1 && IsMadeFood(q.Ware) ? q.Count * k : q.Count;
+        }
+
+        /// <summary>D18: a processed food: a catalogue food (nutrition) that no forage place yields.</summary>
+        public static bool IsMadeFood(Ware w)
+        {
+            if (HexTypes.ForageIndex(w) >= 0) return false;
+            var o = InteractionBook.Default.OfWare(w);
+            return o != null && o.Nutrition > 0;
         }
 
         /// <summary>Runs a recipe now (the caller checked it): inputs consumed exactly, outputs produced; returns the output units.</summary>
@@ -108,8 +124,9 @@ namespace God.Sim.Unified
             int outs = 0;
             foreach (var q in r.Outputs)
             {
-                int lot = Goods.Produce(s, ev, Holder.Bin(outBin), q.Ware, q.Count, PhysFx.SpoilDayOf(s, q.Ware), 0, Owner.None, ProduceReason.Crafted, actor, b.Id);
-                if (lot != 0) { UnifiedGoods.SetSource(s, lot, OriginSource.Building, b.Id); outs += q.Count; }
+                int n = OutCount(s, q); // D18: portions of a processed food (catalogue count by default)
+                int lot = Goods.Produce(s, ev, Holder.Bin(outBin), q.Ware, n, PhysFx.SpoilDayOf(s, q.Ware), 0, Owner.None, ProduceReason.Crafted, actor, b.Id);
+                if (lot != 0) { UnifiedGoods.SetSource(s, lot, OriginSource.Building, b.Id); outs += n; }
             }
             UnifiedLife.RecipeDone(s, ev, actor, r); // S3 (D9.11): watchers nearby may learn the recipe
             return outs;

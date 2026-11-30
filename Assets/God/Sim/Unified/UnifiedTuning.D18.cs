@@ -24,5 +24,8 @@ namespace God.Sim.Unified
         /// <summary>Hunger relieved by eating a processed food (a food with no forage place: cooked fish, meat), permille of its catalogue
         /// nutrition, at most 1000 (1000 = today).</summary>
         public int MadeFoodNutritionPermille = 1000;
+        /// <summary>D18 / D15.4: portions a recipe yields per catalogue output unit of a processed food (a food with no forage place:
+        /// cooked fish, meat): one batch of inputs and labour gives this many portions (1 = today).</summary>
+        public int MadeFoodPortions = 1;
     }
 }

@@ -218,7 +218,8 @@ namespace God.Sim.Unified
             bool install = Means.Furnishing.ContainsKey((int)w) && InstallTarget() >= 0;
             // E1: a carried worn good keeps its value until it is worn (its use is putting it on)
             bool wear = Means.Worn.ContainsKey((int)w) && !Wearing(w);
-            if (Carried(w) > 0 && !install && !wear) return 0;
+            int lean = LeanValue(w); // D18 (off by default): food that keeps, for the bare days it remembers
+            if (Carried(w) > 0 && !install && !wear) return lean;
             var m = _m; var P = m.P;
             int v = 0;
             // E1: a good used on oneself (a remedy, a toy) or worn is worth as much as the needs it relieves press now and soon
@@ -233,6 +234,7 @@ namespace God.Sim.Unified
                 int want = 1 + P.RiskAversion / 400, hunger = Need(NeedChannel.Hunger);
                 if (food < want || hunger > 250) v = Max(v, o.Nutrition / 2 + hunger / 4 + FoodBase);
             }
+            v = Max(v, lean);
             foreach (var tr in Means.ToolRows)
             {
                 if (tr.Tool != w) continue;
@@ -328,7 +330,7 @@ namespace God.Sim.Unified
         public int RecipeCost(RecipeDef r, Ware w, int depth)
         {
             int outN = 0;
-            foreach (var q in r.Outputs) if (q.Ware == w) outN += q.Count;
+            foreach (var q in r.Outputs) if (q.Ware == w) outN += Means.OutCount(q); // D18: portions of a processed food
             foreach (var q in r.Inputs) if (q.Ware == w) outN -= q.Count;
             if (outN <= 0) return int.MaxValue;
             long c = r.LabourTicks / (LabourPerValue > 0 ? LabourPerValue : 1);

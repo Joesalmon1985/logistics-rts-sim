@@ -257,6 +257,7 @@ namespace God.Sim.Unified
             else if (Means.RawWares.Contains(w)) v = 90 + MaterialValue(w) + _m.P.PreferenceOf(w, Means.RawWares) / 10;
             if (StackNeeds(w)) v += 400;
             if (carried == 0 && _m.ToolableUses.TryGetValue((int)w, out int u) && u > 0) v += 150;
+            if (TradeValueByNeeds && !Means.Foods.Contains(w) && Means.Made.Contains(w)) { int gv = GoodValue(w); if (gv > 0 && 100 + gv > v) v = 100 + gv; } // D18.3 option: a made good is worth what it would relieve for the person
             return v;
         }
 
@@ -456,13 +457,14 @@ namespace God.Sim.Unified
                     bool has = d.Get != Ware.None && Carried(d.Get) > 0;
                     if (broken || trust < -300 || gain <= 0 || d.Get == Ware.None)
                     {
+                        Audit(broken ? 10 : trust < -300 ? 11 : d.Get == Ware.None ? 14 : StackNeeds(d.Get) ? 13 : 12);
                         if (broken) RefusedForBroken++;
                         step = GestureStep(GestureAct.Refuse, d.Partner, node, default, new Referent { Kind = ReferentKind.Ware, Ware = (short)d.Get }, 0, d.Corr, 3, "refuse an offer");
                     }
-                    else if (has) step = GestureStep(GestureAct.Accept, d.Partner, node, LotRef(d.Get), new Referent { Kind = ReferentKind.Ware, Ware = (short)d.Give }, 1, d.Corr, 1, "accept an offer");
+                    else if (has) { Audit(15); step = GestureStep(GestureAct.Accept, d.Partner, node, LotRef(d.Get), new Referent { Kind = ReferentKind.Ware, Ware = (short)d.Give }, 1, d.Corr, 1, "accept an offer"); }
                     else if (CanGet(d.Get) && P.Reciprocity + P.Trust > 600)
-                        step = GestureStep(GestureAct.Promise, d.Partner, node, new Referent { Kind = ReferentKind.Ware, Ware = (short)d.Get }, new Referent { Kind = ReferentKind.Ware, Ware = (short)d.Give }, 1, d.Corr, 1, "promise");
-                    else step = GestureStep(GestureAct.Refuse, d.Partner, node, default, new Referent { Kind = ReferentKind.Ware, Ware = (short)d.Get }, 0, d.Corr, 3, "refuse an offer");
+                    { Audit(16); step = GestureStep(GestureAct.Promise, d.Partner, node, new Referent { Kind = ReferentKind.Ware, Ware = (short)d.Get }, new Referent { Kind = ReferentKind.Ware, Ware = (short)d.Give }, 1, d.Corr, 1, "promise"); }
+                    else { Audit(14); step = GestureStep(GestureAct.Refuse, d.Partner, node, default, new Referent { Kind = ReferentKind.Ware, Ware = (short)d.Get }, 0, d.Corr, 3, "refuse an offer"); }
                     score = 520; return true;
                 }
                 if (!d.Received && (d.Stage == 1 || d.Stage == 2 && d.Role == 2) && e >= 0 && (EntField(e, FBits) & Percept.Bits.HeldOutToMe) != 0)
@@ -510,6 +512,51 @@ namespace God.Sim.Unified
             return ok;
         }
 
+        /// <summary>D18.3 audit (counters only, no behaviour): why an offer was or was not made at a decision, and why an offer heard was
+        /// answered as it was. Indexes: see <see cref="TradeAuditNames"/>.</summary>
+        public readonly long[] TradeAudit = new long[TradeAuditNames.Length];
+        public static readonly string[] TradeAuditNames =
+        {
+            "offer_no_want", "offer_no_want_with_made_surplus", "offer_no_give", "offer_give_too_dear", "offer_no_partner_near", "offer_score_low", "offer_candidate", "offer_candidate_partner_shows_want", "offer_candidate_for_food", "offer_candidate_give_made_good",
+            "answer_refuse_broken", "answer_refuse_distrust", "answer_refuse_no_gain", "answer_refuse_no_gain_get_needed", "answer_refuse_cannot_bring", "answer_accept", "answer_promise",
+            "offer_partner_too_far", "offer_surplus_made",
+        };
+        private void Audit(int i) { TradeAudit[i]++; }
+
+        /// <summary>D18.3 (off by default; runner <c>--surplus-offers 1</c>): a person carrying a surplus of a good it made (two or more of a
+        /// made ware its plans do not need, or food that keeps beyond its hand reserve) wants an input of a recipe it knows for that good
+        /// (to make it again), so it may offer the surplus for that input. Generic over recipes; no profession, no oracle.</summary>
+        public bool SurplusOffers;
+        /// <summary>D18.3 (off by default): a made good is valued in exchange by what it would relieve for the valuer (its own needs,
+        /// as when deciding to make it: <c>GoodValue</c>), not at the flat 100.</summary>
+        public bool TradeValueByNeeds;
+        /// <summary>D18.3: how far (edges) a person looks for a partner to offer to (4 = today).</summary>
+        public int TradeReach = 4;
+
+        private bool SurplusWant(out Ware want, out int value)
+        {
+            want = Ware.None; value = 0;
+            int hand = 1 + _m.P.RiskAversion / 400;
+            for (int k = 0; k < ObsSchema.CarrySlots; k++)
+            {
+                var w = _carryWare[k];
+                if (w == Ware.None || !Means.Made.Contains(w) || StackNeeds(w)) continue;
+                int n = Carried(w);
+                bool surplus = Means.Foods.Contains(w) ? n > hand : n >= 2;
+                if (!surplus) continue;
+                foreach (var pr in Means.Producers(w))
+                {
+                    if (pr.Effect != EffectKind.RecipeWork || !KnowsRecipe(pr.Recipe)) continue;
+                    foreach (var q in pr.Recipe.Inputs)
+                    {
+                        if (q.Ware == w || Carried(q.Ware) > 0 || !Means.RawWares.Contains(q.Ware)) continue;
+                        want = q.Ware; value = 350; return true;
+                    }
+                }
+            }
+            return false;
+        }
+
         private bool OfferAction(int opportunity, long tick, out HPlanStep step, out int score)
         {
             step = default; score = 0;
@@ -521,7 +568,13 @@ namespace God.Sim.Unified
             int foodHeld = 0; foreach (var f in Means.Foods) foodHeld += Carried(f);
             if (foodHeld == 0 && Need(NeedChannel.Hunger) >= 450)
                 foreach (var f in Means.Foods) { int v = ValueOf(f); if (v > vw) { vw = v; want = f; } }
-            if (want == Ware.None || vw < 350) return false;
+            if (SurplusOffers && (want == Ware.None || vw < 350) && SurplusWant(out var sw, out int sv)) { want = sw; vw = sv; Audit(18); } // D18.3 option
+            if (want == Ware.None || vw < 350)
+            {
+                Audit(0);
+                for (int k = 0; k < ObsSchema.CarrySlots; k++) if (_carryWare[k] != Ware.None && _carryCount[k] > 1 && Means.Made.Contains(_carryWare[k])) { Audit(1); break; }
+                return false;
+            }
             // what it can spare: the carried ware it values least
             Ware give = Ware.None; int vg = int.MaxValue;
             for (int k = 0; k < ObsSchema.CarrySlots; k++)
@@ -531,9 +584,10 @@ namespace God.Sim.Unified
                 int v = ValueOf(w);
                 if (v < vg) { vg = v; give = w; }
             }
-            if (give == Ware.None || vg + 100 > vw) return false;
+            if (give == Ware.None) { Audit(2); return false; }
+            if (vg + 100 > vw) { Audit(3); return false; }
             // to whom: the nearest awake person it trusts enough who is seen carrying what it wants (else carrying anything: it may promise)
-            int best = -1, bd = 99; bool seen = false;
+            int best = -1, bd = 99; bool seen = false, far = false;
             for (int e = 0; e < _p.EntityCount; e++)
             {
                 if (_p.EntityKind[e] != SpatialKind.Npc || !Awake(e) || (EntField(e, FBits) & Percept.Bits.Carrying) == 0) continue;
@@ -542,14 +596,15 @@ namespace God.Sim.Unified
                 if (m.Broken.ContainsKey(id) || TrustOf(id) < -100) continue;
                 if (m.OfferedTo.TryGetValue(id, out long last) && tick - last < OfferCooldown) continue;
                 int d = _g.Distance(_p.Node, _p.EntityNode[e]);
-                if (d > 4) continue;
+                if (d > TradeReach) { far = true; continue; }
                 bool shows = false;
                 if (_p.EntityShows != null) for (int k = 0; k < Percept.StoreShows; k++) if (_p.EntityShows[e * Percept.StoreShows + k] == want) shows = true;
                 if (shows && !seen || shows == seen && d < bd) { bd = d; best = e; seen = shows; }
             }
-            if (best < 0) return false;
+            if (best < 0) { Audit(far ? 17 : 4); return false; }
             score = (vw - vg) / 3 + P.Reciprocity / 10 + P.Sociability / 10 + (seen ? 150 : -50) - opportunity;
-            if (score <= 0) return false;
+            if (score <= 0) { Audit(5); return false; }
+            Audit(6); if (seen) Audit(7); if (Means.Foods.Contains(want)) Audit(8); if (Means.Made.Contains(give)) Audit(9);
             step = GestureStep(GestureAct.Offer, _p.EntityId[best], _p.EntityNode[best], LotRef(give), new Referent { Kind = ReferentKind.Ware, Ware = (short)want }, 1, 0, 1, "offer " + give + " for " + want);
             step.Source = give;
             return true;
