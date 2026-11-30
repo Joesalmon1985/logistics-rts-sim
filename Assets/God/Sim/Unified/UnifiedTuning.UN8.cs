@@ -20,5 +20,7 @@ namespace God.Sim.Unified
         public int TreatInjuryStep = 100000;
         /// <summary>E1b: Safety (fear) pressure points a blow adds to the struck body when the Safety channel is active (shelter and company relieve it).</summary>
         public int FearPerBlow = 300;
+        /// <summary>E1b: Safety pressure points a blow adds to every other awake person within sight of the struck body (seen, not felt).</summary>
+        public int FearPerSeenBlow = 150;
     }
 }

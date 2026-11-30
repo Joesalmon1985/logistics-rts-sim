@@ -74,6 +74,27 @@ namespace God.Sim.Unified
             return slot < 0 ? (short)0 : (short)npc.Carry[slot].Ware;
         }
 
+        /// <summary>
+        /// E1b: a blow frightens those who see it: every other living, awake person within sight of the struck body (the percept's
+        /// sight radius, through the spatial index) gains <paramref name="fear"/> Safety pressure. Physical presence only; who struck
+        /// whom is not told to anyone.
+        /// </summary>
+        private static void SeenBlow(GodState s, Npc actor, Npc t, int fear)
+        {
+            var u = s.Unification;
+            int sight = s.Tuning.Unification.UN2.SightNodes;
+            if (sight <= 0) sight = Percept.CommsSight(s);
+            var hits = new SpatialHit[64];
+            int n = u.Index.Nearest(s, t.Node, sight, SpatialKind.Npc, hits);
+            for (int i = 0; i < n; i++)
+            {
+                if (hits[i].Id == actor.Id || hits[i].Id == t.Id) continue;
+                var w = s.Population.Find(hits[i].Id);
+                if (w == null || !Bodies.IsLivingPerson(w) || w.Action.Asleep) continue;
+                Needs.Apply(s, w, NeedChannel.Safety, fear);
+            }
+        }
+
         /// <summary>The physical blow (also the test seam): damage, injury, memory, break-off, death by wound.</summary>
         public static void Hit(GodState s, EventBuffer ev, Npc actor, Npc t, int attack, short ware, ControlOrigin origin)
         {
@@ -94,6 +115,7 @@ namespace God.Sim.Unified
                 t.Drives[Drive.Pain] = Math.Max(t.Injury, t.PainExtra);
                 if (tu.FearPerBlow > 0) Needs.Apply(s, t, NeedChannel.Safety, tu.FearPerBlow); // E1b: a blow frightens (inactive channel: no change)
             }
+            if (tu.FearPerSeenBlow > 0 && Bodies.IsPerson(t) && Unified.NeedActive(s, NeedChannel.Safety)) SeenBlow(s, actor, t, tu.FearPerSeenBlow); // E1b: a blow on a person seen
             bool killed = t.Health <= 0 && t.Alive;
             ev?.Add(new Struck { Actor = actor.Id, Target = t.Id, Ware = ware, Attack = (short)attack, Damage = handled ? 0 : dmg, HealthAfter = t.Health, Killed = killed, Origin = origin });
             if (killed)

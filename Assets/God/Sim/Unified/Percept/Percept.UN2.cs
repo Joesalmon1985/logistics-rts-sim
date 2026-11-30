@@ -430,7 +430,7 @@ namespace God.Sim.Unified
             System.Array.Copy(p.V, obs, obs.Length);
         }
 
-        private static int CommsSight(GodState s)
+        internal static int CommsSight(GodState s)
         {
             bool night = PopulationSystem.TimeOf(SimCalendar.Of(s), s.Tick) == TimeOfDay.Night;
             return God.Sim.Comms.CommsRange.Gesture(s.Tuning.Population, night);

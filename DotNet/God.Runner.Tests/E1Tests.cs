@@ -259,5 +259,27 @@ namespace God.Runner.Tests
             Assert.AreEqual(1, CarryCount(a, Ware.Toy), "it keeps the toy");
             Assert.IsEmpty(Bad(f));
         }
+        [Test]
+        public void E1b_BlowSeen_FrightensTheAwakeWithinSight()
+        {
+            var f = Make(61, 2);
+            int v = Interior0(f);
+            var a = f.Person(0); var b = f.Person(1); var c = f.Person(2); var d = f.Person(3);
+            f.Place(a, v); f.Place(b, f.Grid.Neighbour(v, 0)); f.Place(c, f.Grid.Neighbour(v, 3)); f.Place(d, FarFrom(f, v));
+            f.U.Index.MarkDirty();
+            foreach (var n in new[] { a, b, c, d }) SetNeed(f, n, NeedChannel.Safety, 0);
+            StrikeHandler.Hit(f.S, null, b, a, 1, 0, ControlOrigin.Fixture);
+            var t8 = f.S.Tuning.Unification.UN8;
+            Assert.AreEqual(t8.FearPerBlow, NeedOf(f, a, NeedChannel.Safety), "struck: FearPerBlow");
+            Assert.AreEqual(t8.FearPerSeenBlow, NeedOf(f, c, NeedChannel.Safety), "a witness within sight: FearPerSeenBlow");
+            Assert.AreEqual(0, NeedOf(f, b, NeedChannel.Safety), "the striker is not frightened by its own blow");
+            Assert.AreEqual(0, NeedOf(f, d, NeedChannel.Safety), "out of sight: nothing");
+            // asleep: nothing seen
+            SetNeed(f, c, NeedChannel.Safety, 0);
+            Assert.AreEqual(MotorStatus.Accepted, f.Submit(new PrimitiveControl { Control = Prim.Sleep, Actor = c.Id }));
+            f.Step();
+            StrikeHandler.Hit(f.S, null, b, a, 1, 0, ControlOrigin.Fixture);
+            Assert.AreEqual(0, NeedOf(f, c, NeedChannel.Safety), "asleep: the blow is not seen");
+        }
     }
 }
