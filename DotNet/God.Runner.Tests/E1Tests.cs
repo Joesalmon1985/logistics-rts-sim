@@ -260,6 +260,48 @@ namespace God.Runner.Tests
             Assert.IsEmpty(Bad(f));
         }
         [Test]
+        public void E1b_Dispute_WeighsTheGoodNetOfItsOwnMeans()
+        {
+            // autonomous (heuristic brain) in a fixture world: an aggressive, fearless person whose Fun presses beside a carpenter's
+            // workshop, carrying a log (a plank's input), and beside it another person (another faction) carrying a plank (the toy's input)
+            var off = PlankBesideTheCarpenter(false);
+            Assert.Greater(off.threats, 0, "S5 rule (the plank's whole value to its plan): it threatens for the plank");
+            var on = PlankBesideTheCarpenter(true);
+            Assert.AreEqual(0, on.threats, "a plank it can make from its own log costs little: no quarrel");
+            Assert.AreEqual(1, on.toys, "it makes its own plank and toy instead");
+        }
+
+        static (long threats, int toys) PlankBesideTheCarpenter(bool net)
+        {
+            const ushort Carpenter = 2055;
+            var f = PrimitiveFixture.Create(61, 2, t => t.Unification.Brain.Kind = BrainKind.Heuristic);
+            Rest(f);
+            int v = Interior0(f);
+            Build(f, Carpenter, v);
+            var a = f.Person(0); var b = f.Person(2);
+            SendAway(f, v, a, b);
+            f.Place(a, f.Grid.Neighbour(v, 0)); f.Place(b, f.Grid.Neighbour(v, 1));
+            UnifiedLife.KnowAllRecipes(f.Rec(a).Brain);
+            Give(f, a, Ware.Log, 1); Give(f, b, Ware.Plank, 1);
+            f.S.Tuning.Unification.UN6.Decide = 1;
+            var pol = (HeuristicPolicy)f.S.Unification.BrainRuntime.Policy;
+            pol.DisputeNetOfOwnCost = net;
+            int toys = 0;
+            for (int k = 0; k < 3000 && pol.Threats == 0 && toys == 0; k++)
+            {
+                foreach (var n in new[] { a, b }) { n.Drives[Drive.Hunger] = 100000; n.Drives[Drive.Fatigue] = 100000; n.Drives[Drive.Cold] = 0; for (int c = 0; c < NeedChannels.Extensions; c++) f.Rec(n).Needs[c] = 0; }
+                SetNeed(f, a, NeedChannel.Fun, 800); // only a's Fun presses (fixture setup on the bodies)
+                var m = pol.MindOf(a.Id);
+                if (m != null) { m.P.Aggression = 1000; m.P.RiskAversion = 0; m.P.Reciprocity = 0; m.P.Forgiveness = 0; } // fixture personality
+                if (f.Grid.Distance(a.Node, b.Node) > 2) f.Place(b, f.Grid.Neighbour(v, 1)); // b stays near (fixture)
+                f.Step();
+                toys = f.Of<Produced>().Count(e => e.Ware == Ware.Toy && e.Reason == ProduceReason.Crafted);
+            }
+            Assert.IsEmpty(Bad(f));
+            return (pol.Threats, toys);
+        }
+
+        [Test]
         public void E1b_BlowSeen_FrightensTheAwakeWithinSight()
         {
             var f = Make(61, 2);

@@ -179,6 +179,29 @@ namespace God.Sim.Unified
             return false;
         }
 
+        /// <summary>E1b: how many more units of the ware its stack needs than it carries (an input not yet laid out, the ware a frame
+        /// obtains or makes, a building material still wanted: one each; frames for the same need are not summed).</summary>
+        private int StackShortfall(Ware w)
+        {
+            int want = 0;
+            foreach (var f in _m.Stack)
+            {
+                if (f.Ware == w && want < 1) want = 1;
+                if (f.Kind == HFrameKind.Make && f.Recipe != null)
+                {
+                    int n = 0;
+                    for (int i = 0; i < f.Recipe.Inputs.Count && i < 4; i++) if (f.Recipe.Inputs[i].Ware == w && f.Fed(i) < f.Recipe.Inputs[i].Count) n += f.Recipe.Inputs[i].Count - f.Fed(i);
+                    if (n > want) want = n;
+                }
+                if ((f.Kind == HFrameKind.Build || f.Kind == HFrameKind.Upgrade) && want < 1)
+                {
+                    var lv = LevelRowOf(f);
+                    if (lv != null) for (int i = 0; i < lv.Materials.Count && i < 30; i++) if (lv.Materials[i].Ware == w && (f.Unneeded & (1 << i)) == 0) { want = 1; break; }
+                }
+            }
+            return want - Carried(w);
+        }
+
         private HPlanStep LabourStep(int site, DesignMeans d, int dist, int depth)
         {
             if (d.ToolLabourRow != null && d.LabourTool != Ware.None && Carried(d.LabourTool) > 0)

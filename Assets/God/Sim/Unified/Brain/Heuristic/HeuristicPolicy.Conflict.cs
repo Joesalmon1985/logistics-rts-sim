@@ -31,6 +31,10 @@ namespace God.Sim.Unified
         /// retaliations chosen, strikes submitted by reason (index = <see cref="StrikeWhy"/>).</summary>
         public long Threats, ThreatsHeard, Yields, Refusals5, BackOffs, Escalations, YieldTakes, DefendsChosen, KinDefendsChosen, RetaliationsChosen, RetreatEpisodes;
         public readonly long[] StrikesByWhy = new long[8];
+        /// <summary>E1b diagnostics (observer only): disputes started and escalated by ware (index = ware), and disputes started by the
+        /// reason the disputer wanted the good (index = its stack goal x 16 + the relieved channel for a Relieve stack; 0 = food while hungry
+        /// with no stack need).</summary>
+        public readonly long[] DisputeStartsByWare = new long[256], EscalationsByWare = new long[256], DisputeStartsByGoal = new long[32 * 16];
 
         /// <summary>Why a strike was chosen: 1 retaliation for a blow felt, 2 for a take from its carry, 3 for a blow on kin (seen), 4 kin
         /// defence (stepping in), 5 defence of another, 6 an escalated dispute, 7 gain without a dispute (none: kept for the record).</summary>
@@ -101,7 +105,8 @@ namespace God.Sim.Unified
 
         // ================================================================ candidates
 
-        /// <summary>The ware it wants that the perceived person visibly carries (by its own valuation), or None.</summary>
+        /// <summary>The ware it wants that the perceived person visibly carries (by its own valuation), or None; <paramref name="value"/>
+        /// is what a quarrel over it could gain (<see cref="DisputeGain"/>).</summary>
         private Ware WantedFrom(int e, out int value)
         {
             value = 0; var best = Ware.None;
@@ -112,12 +117,69 @@ namespace God.Sim.Unified
                 if (w == Ware.None) continue;
                 bool food = Means.Foods.Contains(w);
                 if (food && Need(NeedChannel.Hunger) < 300) continue; // not hungry: no food is worth a quarrel
-                if (!food && !StackNeeds(w)) continue;               // a material only when a plan of its own needs it
+                if (!food && StackShortfall(w) <= 0) continue;       // a material only when a plan of its own needs more than it carries
                 if (Room(w) <= 0) continue;
-                int v = ValueOf(w);
+                if (ValueOf(w) <= value) continue;                   // the gain is never above the value
+                int v = DisputeGain(w);
                 if (v > value) { value = v; best = w; }
             }
             return best;
+        }
+
+        /// <summary>E1b: a dispute over a carried good weighs what the good is worth net of what getting it by its own means would use up
+        /// (on by default; off = the S5 rule, the good's whole value).</summary>
+        public bool DisputeNetOfOwnCost = true;
+
+        /// <summary>E1b: what having a unit of the ware without getting it oneself is worth to this person: its value (<see cref="ValueOf"/>),
+        /// but never more than what its own cheapest known means would use up (<see cref="OwnCost"/>): a good it can collect or make
+        /// cheaply is not worth a quarrel, a scarce one it has no means to get keeps its whole value.</summary>
+        private int DisputeGain(Ware w)
+        {
+            int v = ValueOf(w);
+            if (!DisputeNetOfOwnCost) return v;
+            int own = OwnCost(w);
+            return own >= 0 && own < v ? own : v;
+        }
+
+        /// <summary>E1b: the value points getting one unit by its own known means uses up (-1: it knows none): a store seen holding it (the
+        /// walk), a remembered forage or raw source (the walk, the work and <see cref="RawInputCost"/>), or making it (the inputs used up,
+        /// <see cref="InputCost"/>, and the route's work; a frame of its stack already making it: <see cref="MakeRouteBegun"/>). Ticks count by <see cref="LabourPerValue"/>. Its own memory only.</summary>
+        private int OwnCost(Ware w)
+        {
+            long tick = _p.Tick; int lpv = LabourPerValue > 0 ? LabourPerValue : 1;
+            int best = int.MaxValue;
+            var mem = _m.Memory;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                var x = mem[i];
+                if (x.Kind != TargetKind.Building || SeenSlot(in x, w, tick) <= 0) continue;
+                if (_m.TakeMiss.TryGetValue(x.Id * 64 + (int)w, out long mi) && mi > tick) continue;
+                int c = _g.Distance(_p.Node, x.Node) * 7 / lpv;
+                if (c < best) best = c;
+            }
+            foreach (var pr in Means.Producers(w))
+            {
+                if (pr.Effect == EffectKind.Forage)
+                {
+                    int k = Known(pr.Kind, pr.Cat);
+                    if (k >= 0) { int c = RawInputCost + (_g.Distance(_p.Node, mem[k].Node) * 7 + pr.Row.Ticks) / lpv; if (c < best) best = c; }
+                }
+                else if (pr.Effect == EffectKind.CollectRaw)
+                {
+                    for (int i = 0; i < mem.Count; i++)
+                    {
+                        var x = mem[i];
+                        if (x.Kind != TargetKind.RawNode || x.Class != pr.Cat || x.AvoidUntil > tick) continue;
+                        if (BuildingNear(pr.NeedsBuilding, x.Node, pr.Radius) < 0) continue;
+                        int c = RawInputCost + (_g.Distance(_p.Node, x.Node) * 7 + pr.Row.Ticks) / lpv;
+                        if (c < best) best = c;
+                    }
+                }
+            }
+            if (MakeRoute(w, out int ticks)) { long c = (long)InputCost(w, 0) + ticks / lpv; if (c < best) best = (int)c; }
+            else foreach (var f in _m.Stack)
+                if (f.Kind == HFrameKind.Make && f.Ware == w) { int c = InputCost(w, 0) + MakeRouteBegun / lpv; if (c < best) best = c; break; } // a frame of its own stack is making it
+            return best == int.MaxValue ? -1 : best;
         }
 
         /// <summary>S5: the conflict intentions: answer a threat, carry on a dispute, defend someone struck near, start a dispute.</summary>
@@ -170,6 +232,12 @@ namespace God.Sim.Unified
                 // a quarrel is worth what the good is worth to it, as far as it expects to win, by its aggression; less what it trusts the
                 // other and its own sense of fairness (reciprocity); the cost of the time it takes
                 int score = value * odds / 1000 * aggr / 1000 - (trust > 0 ? trust / 2 : 0) - P.Reciprocity / 4 - opportunity / 2;
+                if (DisputeNetOfOwnCost)
+                {
+                    // E1b: and the blow it may take (the odds of losing, its injury, by its risk aversion) and the familiarity it would spend
+                    int fam = m.Familiar.TryGetValue(id, out int fv) ? (fv > TakeFamiliarCap ? TakeFamiliarCap : fv) : 0;
+                    score -= ((1000 - odds) / 2 + injury / 2) * P.RiskAversion / 1000 + fam / 4 * (500 + P.Sociability) / 1000;
+                }
                 if (score > bestScore) { bestScore = score; bestId = id; bestWare = w; }
             }
             if (bestId != 0) { _disputeWare = bestWare; _cands.Add(new Cand { Goal = HGoal.Dispute, Arg = bestId, Score = bestScore }); }
@@ -213,7 +281,7 @@ namespace God.Sim.Unified
                 bool tkin = EntField(e, FKin) != 0;
                 int allies = tkin ? othersNear : kinNear, foes = tkin ? kinNear : othersNear;
                 int odds = Odds(allies, BestStrike(out _), foes + 1);
-                int keep = (slot >= 0 ? ValueOf(w) + 100 : 0) * odds / 1000 + P.Aggression / 4 - (tkin ? 200 : 0) - TrustOf(by) / 4;
+                int keep = (slot >= 0 ? DisputeGain(w) + 100 : 0) * odds / 1000 + P.Aggression / 4 - (tkin ? 200 : 0) - TrustOf(by) / 4;
                 int yield = (1000 - odds) * (300 + P.RiskAversion) / 1000 + (tkin ? 200 : 0) + P.Nurturing / 8 + _obs[OInjury] / 2;
                 m.ThreatAnswered = true;
                 if (slot >= 0 && yield > keep)
@@ -239,6 +307,8 @@ namespace God.Sim.Unified
                 m.DispWith = arg; m.DispWare = _disputeWare; m.DispStage = 1; m.DispSince = tick; m.DispCorr = NewCorr();
                 m.ThreatenedAt[arg] = tick;
                 Threats++;
+                DisputeStartsByWare[(int)m.DispWare & 255]++;
+                DisputeStartsByGoal[StackNeeds(m.DispWare) ? ((int)m.StackGoal & 31) * 16 + (m.StackGoal == HGoal.Relieve ? m.StackArg & 15 : 0) : 0]++;
                 step = GestureStep(GestureAct.Threaten, arg, _p.EntityNode[te], new Referent { Kind = ReferentKind.Person, Id = arg }, new Referent { Kind = ReferentKind.Ware, Ware = (short)m.DispWare }, 0, m.DispCorr, 2, "threaten for " + m.DispWare);
                 return true;
             }
@@ -259,12 +329,13 @@ namespace God.Sim.Unified
             // refused, or no answer: back off or escalate, weighed again from what it sees now
             Count(_p.EntityNode[te], 2, arg, out int al, out int df);
             int od = Odds(al, BestStrike(out _), df + 1);
-            int value = ValueOf(m.DispWare);
+            int value = DisputeGain(m.DispWare);
             int risk = (1000 - od) / 2 + _obs[OInjury] / 2;
             int esc = value * od / 1000 * (600 + 2 * P.Aggression) / 1000 - risk * P.RiskAversion / 1000 - P.Forgiveness / 5 - P.Reciprocity / 5;
             if (esc <= EscalateBar) { EndDispute(false); return false; }
             if (!StrikeAt(arg, te, out step)) { EndDispute(false); return false; }
             Escalations++;
+            EscalationsByWare[(int)m.DispWare & 255]++;
             SetWhy(arg, StrikeWhy.Dispute);
             m.Grudge[arg] = (m.Grudge.TryGetValue(arg, out int g0) ? g0 : 0) + 200; m.GrudgeWhy[arg] = StrikeWhy.Dispute; // the quarrel turned into a fight
             m.DispWith = 0; m.DispStage = 0; m.DispCorr = 0;
