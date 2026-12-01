@@ -264,3 +264,59 @@ Built from c93d1ab (after Phase 2 T3) into `out/bin_rec`. `$R` is that `god-trai
 - `LocalData/demo_2026-12-01/wild_hq_30d_900001.json` (+ `.js`): the default wilderness (6 tribes × 12, HQ on), 30 d, final hash f356ba7429e75c0e. 1,801 frames, 6,832 events. Command: `$R trace --seed 900001 --persons 12 --tribes 6 --days 30 --brain heuristic --mask 0xFFF --every 20 --compact 1 --max-mb 40 --js --out ...`
 - `LocalData/demo_2026-12-01/dev3_30d_900001.json` (+ `.js`): `--scenario dev:3` on real HQs (225 founders), 30 d, final hash 57e7f12132fa3faa. 1,801 frames, 22,551 events.
 - Both open in `tools/replay-viewer/index.html` (the `replay-review` launch entry, port 8766) through the `fetch(...).then(loadTrace)` path. The map rendered and the counters showed 225/225 at day 1 for dev:3.
+
+# D23 Slice 1 (roads, HQ cost, radius 6; 1 Dec 2026, evening)
+
+Spec: owner D23.1-D23.4 and D23.8, the design study `D23_DESIGN.md` (Slice 1). Unified only, active with `D20.HqMode = 1`.
+
+## What was done
+- **One road representation.** A completed road is the legacy `TerritoryState.Road` record with no flags (`FlagA = FlagB = 0`) over the 13 lattice nodes of one hex edge; its 11 interior nodes carry `NodeRoad`. New `TerritoryRules.AddEdgeRoad` (a flagless copy of the private `AddRoad`, emits `RoadBuilt`); the legacy flag paths are unchanged.
+- **`RoadRules`** (`Assets/God/Sim/Unified/Construction/RoadRules.cs`):
+  - geometry: every hex edge is a straight 12-step lattice run (checked for every edge of the board in a test), cached per state (`TerritoryState.RoadGeometryCache`, JsonIgnore, not hashed);
+  - `Network(s, f)`: BFS from the faction's completed HQs over its completed roads, ascending; a corner holding another faction's HQ or HQ site is reached but not passed;
+  - `RoadStatus`: land edge (all 13 nodes land), interior nodes walkable, no road or road site on the edge, no building or site on an interior node, and one end corner in the placer's network that holds no foreign HQ (else `BadSite`; no new status value);
+  - `SameRoad`, `InCorridor`, `OnRoad`.
+- **Construction.** BLD-063 placement `Road` is legal through `RoadRules.RoadStatus` (still `Disabled` with HqMode 0). `Sites.Place` stores a road site on its edge's midpoint. `TryComplete` turns it into the road record and creates no unified building (`SiteCompleted` with `Building = 0`; the evidence observer and trace exporter skip building 0). Idle road sites expire like HQ sites (`HqSiteExpireDays`), without touching `HqSitesExpired`. Road and road-site nodes refuse every other site (`Occupied`).
+- **Unfinished roads give nothing**: no connection, no corridor, no speed.
+- **HQ connection.** A Settlement placement with a faction needs its vertex in `Network(f)`, i.e. a completed own road reaching it. Distance rule and coastal vertices unchanged. Start HQs (`StartHalls`) and each developed faction's root HQ are put down directly, so the wilderness start needs no road.
+- **Corridor.** `HqRules.InArea` = completed own HQ circle of `HqDevRadius` **or** within `RoadCorridor` (Euclidean) of a node of a completed own road.
+- **Road speed.** `Motor.Step`: `UN2.RoadStepTicks` 4 instead of `StepTicks` 6 when both nodes lie on one completed road (interior-interior, or interior and its end corner); the haul / led-animal permille still applies.
+- **Catalogue** (hand-edited `catalogue.json`, then God.Catalogue format, generate, validate OK, report, manifest-status; `god-train row-status`). CatalogueHash 980cf06c... -> 3778cd88.... BLD-063 Road is implemented (place, contribute-log, contribute-clay, labour, labour-tool). BLD-001 L1 is 1 Log + 1 Clay + 1 Sheep + 1 Hay + 600 labour, with three new rows (contribute-clay, -sheep, -hay) appended; contribute-stone stays for L2. All new rows are frozen late rows (`InteractionBook.LateRow`, `UnifiedState.S3.Late`: every BLD-063 row), so the `--hq 0` and OldDefault hashes hold. Rows 324 -> 332, buildings 25 -> 26, active rows 104 -> 105.
+- **Knowledge and brain.** The runners teach BLD-063 only with HqMode 1 (as the hall). The heuristic brain skips Road in its investment score (road planning is Slice 3).
+- **Scenarios.** `CornerSearch.Choose` takes an edge predicate: a corner-distance-2 link counts only if both its hex edges are land edges. `ScenarioBuilder` per developed faction: root HQ on the lowest corner (no road needed), then BFS over the group's links in ascending corners: two roads through `RoadStatus` + `AddEdgeRoad`, then the next HQ through the full Settlement rule (connection included). Extractors and in-settlement buildings use `HqRules.InArea` (corridors included), the nearest own hall, and never a road node. scenario-check prints a D23 footer and the JSON has `roads_dev`, `networks_connected`, `roads_at_foreign_hq`, `buildings_on_roads`, per settlement `corridor_buildings`.
+
+## Pins
+- Unified default `D18Tests.PinnedDefault2dValue`: `687351e582757ea0` -> **`506b6c17a7314ac2`** (single re-pin; HQ cost, radius 6, road design known, founding now refused without a road).
+- `--hq 0` `79dd4f3ee5d9462d`: holds (D20_Hq0_ReproducesThePreviousDefault passed).
+- OldDefault `df82536c7e2c0a2a`: holds (WP4 test passed).
+
+## Tests
+All on the code of the two D23 commits, radius 6 (one batch had to be rerun because a scratch build kept a radius-10 diagnostic; only runs on the correct build are listed).
+- `check-game-compile.ps1`: 0 errors.
+- D23Tests: 8/8 (edge geometry; road legality, connection, Catan blocking, occupancy, sea edge, completion from 1 log + 1 clay + labour into a flagless road record with no building, missing materials give none; HQ needs two completed own roads, not one, not a road site, not another faction's; hall from log, clay, a contributed sheep (consumed Built) and hay in 20 labour units; radius 6 in / 7 out, corridor 2 in / 3 out, foreign road nothing, road node refused; step ticks 4 on the road and onto its end corner, 6 beside it and onto it from the side, led sheep still slows; road site expiry; dev:6 on 3 seeds: 30 HQs, 450 founders, every faction connected, 5-8 roads each, 0 on roads, 0 at foreign HQs, 0 outside areas).
+- D20 (all) + D23 + the four radius-sensitive D18/D19 tests: 23/23 (D20_Hq0 `--hq 0` pin included).
+- D18 + D19 (all, incl. D19Scenario): 27/27.
+- Catalogue_Tests, Catalogue_Report, Catalogue mechanics, E1, WP4 (OldDefault pin), UN4Construction: 45/45 in one batch; the earlier batch of D20|D23|Catalogue* (213 tests) passed 211/213 before the two fixes now covered above.
+- God.Sim.Tests UN0Foundation|FloatingPointStability|Rng: 35/35.
+- Not run: full suite, legacy set (F1/M5 Neutrality, Demog*, M4LifeCycle, C1/C3), S3/Brain_Budget/StaticAudit.
+
+## scenario-check, dev:6, seeds 900001-900020 (radius 6)
+`god-train scenario-check --factions 6 --seeds 900001-900020` (raw JSON not committed).
+- Fits (30 placed, 15 founders each, every site legal): **20/20**; problems 0 on every seed.
+- Completed HQs: 600 (30/seed); adult founders 9,000 (450/seed).
+- Roads: 929 (45-48 per seed; a faction's tree is 8 edges, fewer when two links share an edge). Every faction's 5 HQs connected by its own roads on 20/20 seeds; roads at a foreign HQ corner 0.
+- Buildings outside the faction area 0; buildings on road nodes 0.
+- Buildings per settlement: min 13, mean 15.0; **6 of 600 settlements short of 15** (seed/faction/index: 900001 5/4 14, 900010 4/4 13, 900011 2/4 14 and 4/4 14, 900015 5/3 13, 900018 2/3 13). They are reported, not filled elsewhere (no city overflow until Slice 2). 662 buildings stand in corridors (outside the r=6 circles).
+- Room (greedy free sites in the r=6 circle at the corner choice): min 9, median 26.
+- Extractors per productive hex: mean 1.31; =2 61%, =1 10%, **=0 29%** (D20 at r=10: 1.83, 90/2/8%). Radius 6 leaves many adjoining hexes without a legal extractor site within collection reach; corridors help only along the network.
+
+## Not done (later slices)
+- City L2 / Citadel / CityDevRadius, the production-roll weights, scenario cities and overflow (Slice 2).
+- Brain: road percept, network belief, road planning before founding (Slice 3). **Until then founding is refused at every vertex (no connected vertex), so wilderness expansion is 0.**
+- `hq-geometry --d23` bootstrap metrics, W / dev runs, recordings (Slices 2/4). Start endowment not added (`StartEndowMissing` not introduced).
+- No new `NotConnected` motor status (`BadSite` is used).
+- Behaviour at radius 6 in the wilderness: the D18 tool-yield, provision and food-portion mechanism tests had nothing to act on at r=6 within 3-8 days (no woodcutter, no station built; verified: they pass with radius 10). They now run with an explicit `HRunSpec.HqRadius = 10` (new spec field, not a command-line world option; 0 = sim default). This is a test-condition change, recorded here; the cause (r=6 start areas) is a D23.2 consequence for Phase 3.
+- Full suite and the slow legacy set not run (lead).
+
+## Provisional tuning (D23)
+Road 1 Log + 1 Clay + 120 labour; HQ 1 Log + 1 Clay + 1 Sheep + 1 Hay + 600 labour; `D20.HqDevRadius` 6 (was 10; D20 runs need an explicit 10 to reproduce); `D20.RoadCorridor` 2; `UN2.RoadStepTicks` 4 against `StepTicks` 6; road site expiry = `HqSiteExpireDays` 4.
