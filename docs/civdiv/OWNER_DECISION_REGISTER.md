@@ -342,3 +342,45 @@ D19.13 Finite forage (F) stays a configurable option, not the default, until pro
 - So the 6-faction scenario (30 settlements) is expected to fit on every seed. A seed where it does not fit is a placement or search defect to investigate, not a reason to shrink factions.
 - Space per settlement: up to **30 buildings** (the D19.1 start still uses up to 15; the rest is growth room).
 
+
+## D20: Catan HQ settlement mechanics in the unified sim (owner, 1 Dec 2026, mid-run course correction)
+
+Context: the D19 scenario generator (WP2) picks corners but places BLD-001 halls nearby, registers settlements only in the observer, and lets extractors stand outside any development area. The legacy Catan HQ and territory system (BoardTopology, TerritoryState, HQ, build circle) is not integrated into the unified sim. Completed work from WP0-WP4 stays; the run is not restarted.
+
+**Explicit owner decisions**
+
+D20.1 **HQ count at start.** Every faction starts with one completed settlement HQ in the wilderness scenario. A developed faction starts with five completed HQs.
+
+D20.2 **Where an HQ may stand.** An HQ occupies an exact vertex where three hexes meet. Allowed combinations: 3 land, 2 land + 1 sea, or 1 land + 2 sea. The Catan minimum-distance rule applies between all HQs, whatever their faction.
+
+D20.3 **Development area.**
+- A *completed* HQ unlocks a faction-specific construction radius. An unfinished HQ unlocks nothing.
+- Ordinary buildings, raw extractors included, must be built inside a development area of a completed HQ of the builder's faction.
+
+D20.4 **Building new HQs.** New HQs are built with the same knowledge, placement, materials and labour mechanics as any other building. NPCs decide for themselves when and where to found new settlements; there is no faction AI.
+
+D20.5 **One authoritative system.** Reuse the existing BoardTopology, TerritoryState, HQ and development-radius infrastructure. Do not create a second authoritative settlement system; observer-only settlements do not count as HQs.
+
+D20.6 **Affiliation is not ownership.** A building's faction affiliation does not mean absolute ownership and does not stop outsiders from physical access. Autonomous exchange, possession, cooperation and conflict stay as they are.
+
+D20.7 **The developed scenario is rebuilt on real HQ mechanics.**
+- Per developed faction: 5 connected settlements, 15 adults each, 2-3 adjoining productive hexes, 2 extractors per productive hex where appropriate, about 15 starting buildings with room to grow to about 30, and complementary chains.
+- Development radius, building spacing, collection reach and coastal constraints are chosen together, from deterministic geometry experiments.
+- The 6-faction target stays at 30 settlements (30 completed HQs) and 450 founders, legal on 20/20 test seeds. No silent relaxation.
+
+D20.8 **Priorities after the correction.**
+- Continue: useful hide, leather, wool and cloth chains; food production, preservation and storage; workshop congestion; tool productivity and specialisation; transport and exchange between settlements and factions; household prosperity and reproduction; carrying capacity approaching 600.
+- Functional prehistoric economics comes before catalogue breadth.
+
+D20.9 **Demonstrate expansion and competition:**
+- primitive factions building additional HQs on their own;
+- multiple developed factions running their five-settlement economies;
+- developed against primitive factions;
+- unequal technology and resource access;
+- expansion, abandonment, migration, cooperation and conflict.
+
+No forced warfare, professions, classes, slavery or faction-level intelligence.
+
+D20.10 **Run management.** Opus for the HQ architecture and cognition; Sonnet for geometry experiments, tests and routine work. Keep the legacy regression guarantees, determinism, the twelve controls and generic catalogue interactions. Neural training stays paused. Keep enough time for integration tests, fresh multi-faction recordings and a committed hand-over. Record assumptions and report real incompatibilities.
+
+D20 supersedes D19.1's "central settlement building" wording (it is now a completed HQ on a vertex) and R106(c)/R107 where they conflict.
