@@ -88,12 +88,32 @@ namespace God.Sim.Unified
         {
             at = null; int k = 0;
             foreach (var o in Catalogue.Objects) foreach (var r in o.Interactions) { if (ReferenceEquals(r, find)) return k; if (k == i) { at = r; return k; } k++; }
-            foreach (var b in Catalogue.Buildings) foreach (var r in b.Interactions) { if (ReferenceEquals(r, find)) return k; if (k == i) { at = r; return k; } k++; }
+            foreach (var b in Catalogue.Buildings)
+                for (int j = 0; j < b.Interactions.Count; j++)
+                {
+                    if (Late(b, j)) continue;
+                    var r = b.Interactions[j];
+                    if (ReferenceEquals(r, find)) return k; if (k == i) { at = r; return k; } k++;
+                }
             var x = ConflictRows.EmptyHandStrike;
             if (ReferenceEquals(x, find)) return k;
             if (k == i) { at = x; return k; }
+            k++;
+            // D20: rows added to a building after the index was frozen are numbered after it, so older saves and mind hashes keep theirs
+            foreach (var b in Catalogue.Buildings)
+                for (int j = 0; j < b.Interactions.Count; j++)
+                {
+                    if (!Late(b, j)) continue;
+                    var r = b.Interactions[j];
+                    if (ReferenceEquals(r, find)) return k; if (k == i) { at = r; return k; } k++;
+                }
             return -1;
         }
+
+        /// <summary>D20: the communal hall's construction rows (placement, contributions, labour), after its first five rows.</summary>
+        private static bool Late(BuildingDef b, int j) => b.CatId == HallCat && j >= HallFrozenRows;
+        private const ushort HallCat = 2001;
+        private const int HallFrozenRows = 5;
 
         private static int RecipeIndex(object find)
         {

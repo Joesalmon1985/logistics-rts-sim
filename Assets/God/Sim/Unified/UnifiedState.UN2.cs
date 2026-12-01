@@ -15,6 +15,8 @@ namespace God.Sim.Unified
         /// <summary>The catalogue id the USE matched on and the row's index in the resolver's table (-1 none).</summary>
         public ushort ActionCat;
         public int ActionRow = -1;
+        /// <summary>D20: <see cref="ActionRow"/> in the frozen row numbering (<c>InteractionBook.FrozenIndex</c>), what the hash records (-1: use ActionRow, as saved before D20).</summary>
+        public int ActionRowKey = -1;
         /// <summary>The ticks the action in progress takes in all (progress = total - left).</summary>
         public int ActionTotal;
         /// <summary>The person whose TAKE from this body's carry was resisted last, and when (perceived by this body).</summary>
@@ -25,7 +27,7 @@ namespace God.Sim.Unified
 
         partial void AddToUN2(ref StateHasher h)
         {
-            h.Add(ActionSource); h.Add(ActionDesign | (ActionCat << 16)); h.Add(ActionRow); h.Add(ActionTotal);
+            h.Add(ActionSource); h.Add(ActionDesign | (ActionCat << 16)); h.Add(ActionRowKey >= 0 ? ActionRowKey : ActionRow); h.Add(ActionTotal);
             h.Add(ResistedBy); h.Add(ResistedTick);
         }
 
@@ -33,7 +35,7 @@ namespace God.Sim.Unified
         public void ClearAction()
         {
             ActionKind = Prim.None; ActionTicksLeft = 0; ActionTotal = 0; ActionTarget = TargetRef.None; ActionSlot = 0;
-            ActionSource = 0; ActionDesign = 0; ActionCat = 0; ActionRow = -1; ActionOrigin = ControlOrigin.Policy;
+            ActionSource = 0; ActionDesign = 0; ActionCat = 0; ActionRow = -1; ActionRowKey = -1; ActionOrigin = ControlOrigin.Policy;
         }
     }
 

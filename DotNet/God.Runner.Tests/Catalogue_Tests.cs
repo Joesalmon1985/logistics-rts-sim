@@ -317,7 +317,7 @@ namespace God.Runner.Tests
                 if (row.Source == SourceReq.Tool) { var tool = Cat.Object((ushort)row.SourceArg); Assert.IsNotNull(tool, who); Assert.IsTrue(tool.ToolMultiplier.Count > 0 || tool.StrikeAttack > 0, who); }
                 if (row.TargetCat != 0) Assert.IsTrue(CatId.IsObject(row.TargetCat) || CatId.IsBuilding(row.TargetCat), who);
             }
-            Assert.AreEqual(187, rows); // E1b: +1 waste row (relieve outdoors, Self). E1 tier 1: +5 object rows (meat eat/feed, pick strike, garment wear, stone collect-tool), +27 station rows; S2: +2 bedding fixture rows, +6 contribute-plank rows; S3: +8 feed rows (a food used on another person); S5: +7 dwelling rows (BLD-008: install, occupy, place, 2 contribute, 2 labour)
+            Assert.AreEqual(192, rows); // D20: +5 hall construction rows (BLD-001: place, 2 contribute, 2 labour). E1b: +1 waste row (relieve outdoors, Self). E1 tier 1: +5 object rows (meat eat/feed, pick strike, garment wear, stone collect-tool), +27 station rows; S2: +2 bedding fixture rows, +6 contribute-plank rows; S3: +8 feed rows (a food used on another person); S5: +7 dwelling rows (BLD-008: install, occupy, place, 2 contribute, 2 labour)
             // slots are distinct per (target, source) in the generated tables too
             foreach (var g in all.GroupBy(x => (x.row.TargetKind, x.row.TargetCat)))
             {
@@ -368,11 +368,15 @@ namespace God.Runner.Tests
             }
             Assert.AreEqual(PlacementRule.Coast, Cat.Building(2002).Placement);
             Assert.AreEqual((byte)1, Cat.Building(2005).PlacementArg, "forest"); Assert.AreEqual((byte)4, Cat.Building(2006).PlacementArg, "mountain");
-            // the hall: founder building, storage 40, 12 sleeping spots, integral hearth, fixture slots for 12 mats + 2 benches + 1 chest; no placement rows (cost TBD)
+            // the hall: founder building, storage 40, 12 sleeping spots, integral hearth, fixture slots for 12 mats + 2 benches + 1 chest
             var hall = Cat.Building(2001);
             Assert.AreEqual(40, hall.Levels[0].Storage); Assert.AreEqual(12, hall.Levels[0].SleepSpots); Assert.AreEqual(15, hall.Levels[0].FixtureSlots);
             Assert.IsTrue((hall.Capabilities & Capabilities.Hearth) != 0);
-            Assert.IsFalse(hall.Interactions.Any(i => i.Effects.Any(e => e.Kind == EffectKind.PlaceSite)), "TBD cost stays inactive");
+            // D20 (lead default): the hall is the settlement HQ: placement Settlement (a legal vertex), 8 logs + 4 stone + 1200 labour ticks
+            Assert.AreEqual(PlacementRule.Settlement, hall.Placement);
+            Assert.AreEqual(1200, hall.Levels[0].Labour);
+            CollectionAssert.AreEqual(new[] { (Ware.Log, 8), (Ware.Stone, 4) }, hall.Levels[0].Materials.Select(m => (m.Ware, (int)m.Count)).ToArray());
+            Assert.AreEqual(1, hall.Interactions.Count(i => i.Effects.Any(e => e.Kind == EffectKind.PlaceSite)), "one placement row");
             // the hearth: 1 stone, 120 ticks; cook slot 60 ticks; fish and wood in, cooked fish out; fuel 1 wood per 1,200 ticks; warms within 2 nodes
             var hearth = Cat.Building(2054);
             Assert.AreEqual(120, hearth.Levels[0].Labour); Assert.AreEqual(1, hearth.Levels[0].Materials.Count); Assert.AreEqual(Ware.Stone, hearth.Levels[0].Materials[0].Ware); Assert.AreEqual(1, hearth.Levels[0].Materials[0].Count);

@@ -162,10 +162,11 @@ namespace God.Catalogue
         {
             var d = new Dictionary<string, BuildingDefData>();
 
-            // Communal hall: founder building (cost TBD, so no placement or site rows, F); storage 40, 12 sleeping spots, integral hearth (D9.5 G6)
-            var hall = new BuildingDefData { Founder = true, Placement = "InSettlement" };
+            // Communal hall: founder building; storage 40, 12 sleeping spots, integral hearth (D9.5 G6). D20 (owner default, lead
+            // assumption): it is the settlement HQ, built on a legal vertex (placement Settlement) with 8 logs + 4 stone + 1200 labour ticks
+            var hall = new BuildingDefData { Founder = true, Placement = "Settlement" };
             hall.Capabilities.AddRange(new[] { "Storage", "Sleep", "Fixtures", "Hearth", "Shelter" });
-            hall.Levels.Add(L(1, 0, 40, 12, 15, null, 0));
+            hall.Levels.Add(L(1, 1200, 40, 12, 15, null, 0, Q("Log", 8), Q("Stone", 4)));
             hall.Endowment.AddRange(new[] { "OBJ-093 x12", "OBJ-127 x2", "OBJ-107 x1" });
             hall.Interactions.Add(I("deposit", "Building", "BLD-001", 1, "Any", null, 1, 10, E("Deposit", 0, 0)));
             hall.Interactions.Add(I("install", "Building", "BLD-001", 2, "Any", null, 1, 10, E("Install", 0)));
@@ -173,6 +174,7 @@ namespace God.Catalogue
             hall.Interactions.Add(I("occupy", "Building", "BLD-001", 1, "EmptyHand", null, 1, 100, E("Occupy", 0), E("NeedRelief", "Energy", 120), E("NeedRelief", "Warmth", 40), E("NeedRelief", "Comfort", 30)));
             hall.Interactions.Add(I("cook", "Building", "BLD-001", 2, "EmptyHand", null, 1, 0, E("RecipeWork", 0)));
             hall.Recipes.Add(R(11054, "Cooked fish at the hall hearth", 60, new[] { Q("Fish", 1), Q("Log", 1) }, Q("CookedFish", 1)));
+            Construction(hall, "BLD-001", new[] { "Log", "Stone" }, false);
             d["BLD-001"] = hall;
 
             d["BLD-002"] = Shelter("BLD-002", "Fish", "Coast", null);
@@ -276,7 +278,7 @@ namespace God.Catalogue
             ["OBJ-127"] = "Carpenter recipe: 3 wood; three seats, comfort relief",
             ["OBJ-132"] = "Carpenter recipe: 1 wood; solo play gives fun relief; shared play needs a second person's actions",
             ["OBJ-136"] = "Carpenter recipe: 2 wood + 1 clay; stores up to 20 waste, slot relieve (G8)",
-            ["BLD-001"] = "Founder building: storage 40, 12 sleeping spots, integral hearth, 15 fixture slots; later construction TBD (inactive); the endowment ledger is UN5's (G6)",
+            ["BLD-001"] = "Founder building: storage 40, 12 sleeping spots, integral hearth, 15 fixture slots; D20 (lead default, an assumption): the settlement HQ, built on a legal vertex (placement Settlement) with 8 logs + 4 stone + 1200 labour ticks; the endowment ledger is UN5's (G6)",
             ["BLD-002"] = "Collection shelter L1-L3 for fish; stands on a coast node (G1); 600 / 300 / 600 labour ticks, storage 10/30/60, sleeping spots 2/4/6, radius 2",
             ["BLD-005"] = "Collection shelter L1-L3 for wood; stands on forest; same numbers as the other five",
             ["BLD-006"] = "Collection shelter L1-L3 for stone; stands on mountain; same numbers as the other five",

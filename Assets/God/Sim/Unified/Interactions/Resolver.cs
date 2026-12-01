@@ -199,7 +199,7 @@ namespace God.Sim.Unified
             ticks = InjuredDuration(s, npc, def, ticks);
             ticks = Practice.Duration(s, u, def, r.Cat, ticks); // S4 (H12): a practised activity goes faster
             Motor.Start(s, u, Prim.Use, ticks, c.Target, origin, true, c.SourceLot, c.Slot);
-            u.ActionDesign = c.Design; u.ActionCat = r.Cat; u.ActionRow = row;
+            u.ActionDesign = c.Design; u.ActionCat = r.Cat; u.ActionRow = row; u.ActionRowKey = book.FrozenIndex(row);
             var first = CallOf(npc.Id, in c, origin, def, 0, 0);
             UnifiedHooks.OnInteractionStarted(s, ev, in first);
             return MotorStatus.Accepted;
@@ -266,7 +266,19 @@ namespace God.Sim.Unified
             for (int i = 0; i < keys.Length; i++) keys[i] = Key(rows[i].TargetKind, rows[i].TargetCat);
             _objects = new ReadOnlyArray<ObjectDef>(o); _byWare = new ReadOnlyArray<ObjectDef>(w); _buildings = new ReadOnlyArray<BuildingDef>(b);
             _rows = new ReadOnlyArray<InteractionDef>(rows); _keys = new ReadOnlyArray<int>(keys);
+            // D20: rows added after the index was frozen (the communal hall's construction rows) get frozen numbers after every other row
+            var frozen = new int[rows.Count]; int late = 0;
+            foreach (var r in rows) if (LateRow(r)) late++;
+            int early = 0, lateK = 0;
+            for (int i = 0; i < rows.Count; i++) frozen[i] = LateRow(rows[i]) ? rows.Count - late + lateK++ : early++;
+            _frozen = new ReadOnlyArray<int>(frozen);
         }
+
+        private readonly ReadOnlyArray<int> _frozen;
+        private static bool LateRow(InteractionDef r) => r.TargetCat == 2001 && (r.TargetKind == TargetKind.Placement || r.TargetKind == TargetKind.Site);
+
+        /// <summary>D20: the row's number in the index as it was before rows were added to existing designs (what the state hash records), -1 none.</summary>
+        public int FrozenIndex(int row) => row >= 0 && row < _frozen.Count ? _frozen[row] : row;
 
         private static int Key(TargetKind k, ushort cat) => ((int)k << 16) | cat;
 

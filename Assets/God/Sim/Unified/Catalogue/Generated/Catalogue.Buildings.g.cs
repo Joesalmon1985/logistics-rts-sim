@@ -15,9 +15,9 @@ namespace God.Sim.Unified
                 new BuildingDef(2001,
                     new BuildingLevelDef[]
                     {
-                        new BuildingLevelDef(0, new WareQty[] {  }, 40, 12, 15, Ware.None, 0),
+                        new BuildingLevelDef(1200, new WareQty[] { new WareQty(Ware.Log, 8), new WareQty(Ware.Stone, 4) }, 40, 12, 15, Ware.None, 0),
                     },
-                    PlacementRule.InSettlement, 0,
+                    PlacementRule.Settlement, 0,
                     Capabilities.Storage | Capabilities.Sleep | Capabilities.Fixtures | Capabilities.Hearth | Capabilities.Shelter,
                     new InteractionDef[]
                     {
@@ -35,7 +35,17 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.NeedRelief, (short)3, (short)50, (short)0),
                             new EffectDef(EffectKind.NeedRelief, (short)8, (short)30, (short)0)),
                         new InteractionDef(TargetKind.Building, 2001, 2, SourceReq.EmptyHand, 0, 1, 0,
-                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Placement, 2001, 1, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.PlaceSite, (short)2001, (short)1, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2001, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2001, 1, SourceReq.Ware, (int)Ware.Stone, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Stone, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2001, 1, SourceReq.EmptyHand, 0, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2001, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
                     {
