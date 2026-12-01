@@ -124,3 +124,34 @@ Used counts uses, not units, so Bedding is counted once per use. Sheep led: 88.
 **dev:3,prim:3, 10 days, 900001** (1 worker, 42 s): 261 (225 + 36) → 365 alive, 261 founders alive, 7/15 developed settlements with >= 3 asleep, made 278, used 209.
 
 **Trace** (`trace --scenario dev:3 --seed 900001 --days 30 --brain heuristic --mask 0xFFF --every 20 --compact 1 --max-mb 40 --js`, 2 min 55 s, 26 MB): final hash `1d55fb1d40ad426a`, equal to the runner. `meta.scenario` holds the build report and `meta.spec.scenario` the option. It has not been opened in the viewer.
+
+## WP3 stock-aware economy
+
+Commit 0b10d6f (D19-3). Every mechanism is a heuristic-brain option, off by default, so the unified default pin `6e77f230fca02912` is unchanged. `--econ 1` turns on (a) stock- and room-aware collection, (c) output-bin flow and (d) the siting and site-labour memo; `--preserve 1` turns on (b). Paired runs use the same seeds, flag off vs on (`out/wp3/*.json`); the off arms reproduce the WP2 hashes (dev:3 900001 `1d55fb1d40ad426a`).
+
+**Observer first.** Use:Full split by effect and design (off arms, `stack["Use:Full:..."]`):
+- dev:3: Labour 45,872 (82%), CollectRaw 4,849, Deposit BLD-006 3,307 / BLD-005 1,185 / BLD-053 255 / BLD-051 221 / BLD-002 150.
+- W: Labour 6,847, CollectRaw 6,313, Deposit BLD-006 2,875 / BLD-005 1,887 / BLD-053 431.
+
+The earlier reading ("Use:Full is mostly deposits into full shelters") was wrong for dev:3. Most refusals there are labour on sites whose labour is complete and whose materials are missing. Each new goal-stack frame laboured once more. The memo in (d) now covers this.
+
+| metric | dev:3 off | dev:3 on | W off | W on | P off | P on | target |
+|---|---|---|---|---|---|---|---|
+| fish spoiled / collected | 87.5% (2893/3307) | 79.6% (1469/1846) | 86.3% | 68.2% | 84.7% | 63.2% | <= 40%: **not met** |
+| Use:Full | 56,045 | 8,609 (-85%) | 18,760 | 9,535 (-49%) | 18,190 | 9,602 (-47%) | -50%: met on dev:3, W/P just short |
+| benches_left_full | 2,076 | 1,984 (-4%) | 1,948 | 1,646 (-15%) | 1,975 | 1,132 (-43%) | -50%: **not met** |
+| hides in output bins at end | 48 | 10 | 92 | 1 | 69 | 4 | no pile-up: met (hides are still never used) |
+| siting "searching" findings | 587,378 | 15,274 (-97%) | 343,944 | 13,142 (-96%) | 372,299 | 14,019 (-96%) | -80%: met |
+| stored food / meals eaten | 0.22% | 0.26% | 0.41% | 0.43% | 2.2% | 2.7% | >= 5% under P: **not met** ((b) not run) |
+| alive at end | 2,285 | 2,261 (-1.1%) | 1,536 | 1,520 (-1.0%) | 1,538 | 1,539 | not below -3%: met |
+| distinct made-and-used per seed | 10 9 7 8 | 9 7 7 8 | 8 7 7 8 9 8 6 9 | 8 8 4 7 9 8 7 7 | 7 5 7 9 8 8 6 6 | 7 4 6 7 9 7 7 7 | not lower: **not met** (sums 34/31, 62/58, 56/54) |
+
+**Use:Full that remains (on).**
+- CollectRaw refused because the shelter near the source is full: about 3.8-4.9k.
+- Deposits into full BLD-006/BLD-005: 1.7-2.2k. These are first refusals per person; each person learns only from its own refusals.
+
+**Fish.** Collection for storage falls by 44-73%, and the fixture shows no fish collected to rot. Most fish still collected is fetched by make stacks (obtain frames) and by Collect goals already begun. A collection unit is larger than one recipe's need, so the surplus spoils in a day (FishSpoilDays = 1).
+
+**Output bins.** The output-bin clearing (`wp3_out_bins_cleared`) almost never fires in runs (0-2): RecipeWork is rarely refused Full once joint outputs are taken along (115-243 hides taken). `benches_left_full` counts input benches holding others' goods, which (c) does not address.
+
+**Not done.** (b) preserving value is implemented and covered by the option, but it has no paired run and no fixture.
