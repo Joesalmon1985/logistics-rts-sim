@@ -97,6 +97,20 @@ B. PHASE 2 COMPLETION (owner D22; the main work of the run)
    autonomous demonstration. Autonomous use is Phase 3. A 4-seed catalogue
    audit is never compared with a 20-seed gate.
 
+   TIME BUDGET (owner D24; checklist D24-a to D24-e). Technology buys
+   time. A day is 1,200 ticks.
+   - Early in Phase 2, before or alongside P2-0, build:
+     D24-a, the primitive baseline: maintenance against surplus with no
+       manufactured goods, all twelve needs met, no circular dependency;
+     D24-b, a god-train time-audit report: relief per tick including
+       travel, cost in ticks including inputs and transport, payback,
+       and supported population.
+   - Each tier's acceptance then also needs a recorded positive return,
+     or an explicit non-time benefit (D24-c).
+   - Retunes are provisional and recorded.
+   - The 85/70/55/40/25% stage shares are a hypothesis to measure,
+     never an allocation.
+
    TIERS, in dependency order. Each code mechanic starts with a short Opus
    design; data rows go to Sonnet.
    P2-0 Ware-id widening. Free ids run out after T5: about 66 objects

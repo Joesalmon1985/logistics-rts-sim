@@ -16,6 +16,7 @@ The rest of the 1 Dec run: Phase 1, then Phase 2 tiers with mechanical tests. No
 - The Phase 1 corrections (D23 roads, Catan costs, cities, production accounting) come before the remaining Phase 2 tiers P2-0 to P2-8 (NEXT_RUN_PROMPT).
 - Phase 2 finishes the catalogue under D22's rules: keep dependencies, physical water, wetland reed.
 - Phase 3 is targeted at the D23.9 benchmark: 6 factions × 1 HQ × 72 NPCs bootstrapping across generations.
+- D24: the time-budget and productivity audit (D24-a to D24-e) applies to Phase 2 acceptance (returns and payback) and to the Phase 3 measurements. D24-a and D24-b should start early in Phase 2, so each tier is balanced as it lands.
 
 ## Merged into unity/poc
 - [x] UN0 foundation (unified switch, legacy isolation, goods without title)
@@ -100,6 +101,20 @@ Review evidence (2e7b778, 30 d, 900001-900004; `docs/unification/experiments/REV
   - [ ] D23-d Bootstrapping check: whether a 3-hex start can reach the 4 HQ resources through exchange, cooperation, acquisition, or a limited endowment, with scarcity kept. Measure it on 900001-900020.
   - [ ] D23-e Developed scenarios: 5 connected HQs per faction with completed road networks, 15 NPCs each, and city configurations; dev:6 (30 settlements) legal on 20/20 seeds; building room revalidated at radius 6 / city 10; no silent relaxation.
   - [ ] D23-f The mechanics are reachable by the heuristic (a minimal road-toward-vertex step). Optimisation is Phase 3, and the D23.9 bootstrapping benchmark is the Phase 3 target.
+- [ ] **Time budget and productivity audit (owner D24, 1 Dec evening).** Principle: technology buys time, and the surplus funds investment.
+  - [ ] D24-a Primitive baseline. Measure time per day spent on maintenance against surplus, against 1,200 ticks a day, with no manufactured goods. Assert that all twelve needs can be met at a basic level with no circular dependency. Wilderness seeds 900001-900020.
+  - [ ] D24-b Audit tool (god-train). For each good, building and activity, report:
+    - relief per tick, including travel;
+    - production cost in ticks, including inputs and transport;
+    - productivity before and after;
+    - payback period, including maintenance and replacement;
+    - resource replenishment;
+    - supported population.
+
+    Write the results to a TIME_AUDIT column next to ROW_STATUS.
+  - [ ] D24-c Phase 2 acceptance per row also needs a positive, recorded return, or an explicit non-time benefit: safety, health, reliability or quality of life. Retune rows whose payback is unreasonable, such as the old 1-portion cooked fish at 0.7 relief per tick against foraging's 1.7. Record each retune as provisional.
+  - [ ] D24-d Stage ladder. Add technologies stepwise and measure how the maintenance share moves against the provisional hypothesis: 85, 70, 55, 40 and 25%. This runs through Phase 3 with the heuristic; it is never a hard-coded allocation.
+  - [ ] D24-e Phase 3 metric. Add the maintenance and surplus share per NPC, household and settlement to the D23.9 benchmark measurements.
 - [ ] **D20 course correction (owner, 1 Dec ~10:45; the remaining run is re-sequenced, clock not restarted; run ends about 20:45):**
   1. WP4 is finished and verified (in progress).
   2. **D20-G** geometry experiment (Sonnet, ~0:45): per seed, for development radius r in {6, 8, 10, 12} lattice steps, count legal HQ vertices (3L / 2L+1S / 1L+2S), the HQ maximum under the distance rule, legal building sites in an area, extractor sites within collect reach of the adjoining hexes' raw nodes inside the area, and area overlap. Choose r.

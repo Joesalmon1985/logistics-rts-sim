@@ -532,3 +532,53 @@ Successful factions should expand and outcompete less productive ones through ge
 D23.10 **Unchanged.** No scripted winners, forced conflict, professions or central faction intelligence. The D21 phase order stays.
 
 **Provisional tuning introduced by D23:** road cost, HQ cost, city cost, ordinary radius 6, city radius 10, city production x2, corridor width of the area extension along roads, movement bonus on roads, and any starting endowment chosen for bootstrapping.
+
+## D24: Time budget and productivity audit (owner, 1 Dec 2026, evening)
+
+D24.1 **Principle.** Technology buys time, time enables investment, investment enables prosperity, and prosperity allows population growth and territorial expansion. Industrialisation should be the rational consequence of NPCs pursuing their own needs, never a prescribed behaviour.
+
+D24.2 **Daily time budget.** An NPC has 1,200 ticks per day (SimCalendar.DefaultTicksPerDay). Balance around the time an acceptable standard of living takes:
+
+  T_surplus = T_day - T_maintenance.
+
+Maintenance covers food, water, sleep, sanitation, socialising, travel and care of dependants. Activities that relieve several needs at once count once.
+
+D24.3 **Balancing hypothesis (provisional, not a hard-coded allocation).** Maintenance share of the day by stage:
+
+| Stage | Maintenance share |
+|---|---|
+| Primitive hunter-gatherer | about 85% |
+| Basic tools and shelter | 70% |
+| Established settlement | 55% |
+| Developed city | 40% |
+| Advanced economy | 25% |
+
+NPCs choose freely what to do with the remaining time.
+
+D24.4 **Every catalogue good and building must give a meaningful return relative to its cost.** The return can be:
+- time saved;
+- more relief per tick;
+- reliability;
+- safety, health or quality of life.
+
+The return is measured as a payback period: total investment ticks, including inputs and transport, divided by ticks saved per day, with maintenance and replacement included.
+
+D24.5 **Primitive viability.** A primitive NPC must satisfy all twelve needs at a basic level without manufactured goods. Advanced goods make relief easier, faster or more reliable. They are never a survival prerequisite: no circular dependencies.
+
+D24.6 **Time and productivity audit**, part of Phase 2 (physical costs and benefits) and Phase 3 (whether heuristic NPCs exploit them). For every good, building and activity, measure:
+- need relief per tick;
+- total production cost, including inputs and transport;
+- labour productivity before and after the technology;
+- the payback period;
+- resource availability and replenishment;
+- time spent on personal and family needs;
+- the surplus time available;
+- the additional population the infrastructure sustainably supports.
+
+Test primitive subsistence first, then add technologies one at a time and show measurable improvement.
+
+D24.7 **Cooperation follows from the arithmetic.** Shared provisioning, specialisation by choice, trade and shared childcare should pay through the time budget. They are not assigned. No professions, no central faction intelligence. D21 order, determinism and the existing rules are unchanged.
+
+**Evidence cited by the owner:** D18 cooked-fish relief per tick rose from 0.7 at 1 portion to 4.0 at 6 portions, against basic foraging at 1.7 (earlier D18 measurements, not re-measured on the current world).
+
+**Provisional:** the stage shares in D24.3 and any thresholds derived from them.
