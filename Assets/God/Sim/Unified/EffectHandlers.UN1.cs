@@ -46,7 +46,7 @@ namespace God.Sim.Unified
             var ware = (Ware)place.Ware;
             int idx = HexTypes.ForageIndex(ware);
             int day = (int)SimCalendar.Of(s).Day(s.Tick);
-            int days = idx >= 0 ? s.Tuning.Unification.UN1.ForageSpoilDays[idx] : 3;
+            int days = PhysFx.KeepDays(s, ware, true);
             int lot = Goods.Produce(s, ev, Holder.Carry(npc.Id), ware, 1, day + days, 0, Owner.None, ProduceReason.Foraged, npc.Id, place.Id);
             if (lot == 0) return MotorStatus.NoRoom; // never dropped silently
             UnifiedGoods.SetSource(s, lot, OriginSource.ForagePlace, place.Id);

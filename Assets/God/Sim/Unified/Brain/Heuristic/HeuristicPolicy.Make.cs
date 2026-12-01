@@ -255,6 +255,7 @@ namespace God.Sim.Unified
                 f = f / 2 + FoodBase;
                 v = Max(v, f);
             }
+            if (PreserveSpoiling) { int pv = PreserveValue(w); if (pv > v) { v = pv; PreserveChosen++; } } // D19 WP3 (b)
             return v;
         }
 
@@ -346,6 +347,8 @@ namespace God.Sim.Unified
         private int ForgoneValue(Ware x, int depth)
         {
             var o = InteractionBook.Default.OfWare(x);
+            // D19 WP3 (b): a held surplus that will spoil before it is used is forgone at no cost by preserving it
+            if (PreserveSpoiling && depth == 1 && KeepDaysOf(x) >= 0 && Carried(x) > ExpectedUseBesides(x, Max(KeepDaysOf(x) * DayTicksI, DayTicksI / 2), Ware.None)) return 0;
             if (o != null && o.Nutrition > 0) return o.Nutrition / 2;
             foreach (var pr in Means.Producers(x)) if (pr.Effect != EffectKind.RecipeWork) return RawInputCost;
             if (depth >= 3) return RawInputCost;
@@ -360,6 +363,8 @@ namespace God.Sim.Unified
                 if (m.MakeGaveUp.TryGetValue((int)w, out long gu) && gu > tick) continue;
                 int v = GoodValue(w);
                 if (v <= 0) continue;
+                // D19 WP3 (c): an output already in stock beyond a day's known demand is worth less
+                if (BinFlow && KnownStock(w) > ExpectedUse(w, DayTicksI)) { v = v * StockDiscountPermille / 1000; if (v <= 0) continue; }
                 // E1b: net of what making it uses up (one in hand or waiting is already made)
                 if (NetValuation && Carried(w) == 0) { v -= InputCost(w, 0); if (v <= 0) continue; }
                 // S2b: one in hand needs no recipe (it is installed); one made and waiting at its station, or seen lying in a store,
@@ -487,8 +492,31 @@ namespace God.Sim.Unified
                 step = new HPlanStep { Kind = HStep.UseSelf, Row = wn.Row, Source = w, Effect = EffectKind.Equip, Cost = wn.Row.Ticks, Depth = 0, Why = "put on " + w };
                 return Ex.Step;
             }
+            if (BinFlow && f.Haul != Ware.None)
+            {
+                // D19 WP3 (c): a joint or cleared output taken along: into a store with room for it, else set down
+                var hx = f.Haul;
+                if (hx != w && Carried(hx) > 0 && !StackNeeds(hx)) { StoreOrDrop(hx, out step); return Ex.Step; } // kept until it is no longer carried
+                f.Haul = Ware.None;
+            }
             if (Carried(w) > f.Count)
             {
+                // D19 WP3 (c): the recipe's joint outputs lying at the station are taken along once (a by-product never stays to block the bin)
+                if (BinFlow && !f.Hauled && f.Building != 0)
+                {
+                    f.Hauled = true;
+                    var jx = JointOutputShown(in f);
+                    if (jx != Ware.None && Room(jx) > 0)
+                    {
+                        int jm = _m.FindMem(TargetKind.Building, f.Building);
+                        if (jm >= 0)
+                        {
+                            f.Haul = jx; JointTaken++;
+                            step = new HPlanStep { Kind = HStep.Take, TargetKind = TargetKind.Building, TargetId = f.Building, Node = _m.Memory[jm].Node, Mem = jm, Source = jx, Count = Room(jx), Cost = 10, Why = "take the joint output " + jx };
+                            return Ex.Step;
+                        }
+                    }
+                }
                 // made: a furnishing at the root goes on to be installed (its use); anything else is used by the other intentions
                 if (index == 0 && Means.Furnishing.ContainsKey((int)w)) { f = new HFrame { Kind = HFrameKind.Install, Ware = w, Since = f.Since }; return ExpandInstall(ref f, out step); }
                 return Ex.Done;
@@ -530,6 +558,27 @@ namespace God.Sim.Unified
             var dm = Means.Design(f.Design);
             if (dm == null || dm.WorkInputRow == null || dm.RecipeRow == null) return Ex.Failed;
             int dist = _g.Distance(_p.Node, _m.Memory[sm].Node);
+            if (f.ClearOut)
+            {
+                // D19 WP3 (c): the recipe was refused Full: take what the station made out of its output bin (to a store or the ground)
+                // and work again; with nothing to see there, today's behaviour (take its own back and work elsewhere for a while)
+                f.ClearOut = false;
+                var ox = OutputShown(in f);
+                if (ox != Ware.None)
+                {
+                    int room = Room(ox);
+                    if (room <= 0) { f.ClearOut = true; if (FreeFor(ox, out step)) return Ex.Step; f.ClearOut = false; }
+                    else
+                    {
+                        if (ox != w) f.Haul = ox;
+                        OutBinsCleared++;
+                        step = new HPlanStep { Kind = HStep.Take, TargetKind = TargetKind.Building, TargetId = f.Building, Node = _m.Memory[sm].Node, Mem = sm, Source = ox,
+                            Count = room, Cost = dist * 7 + 10, Why = "clear the output " + ox };
+                        return Ex.Step;
+                    }
+                }
+                f.Clear = true; f.ResetFed(); _m.BenchAvoided[f.Building] = _p.Tick;
+            }
             if (f.Clear || f.Worked)
             {
                 // take back what lies on the bench, or the output that waits
@@ -771,6 +820,7 @@ namespace God.Sim.Unified
                     if (r.Source == SourceReq.Ware && r.SourceArg == (int)q.Ware) { step = UseOf(site, r, q.Ware, dist * 7 + r.Ticks, 1, "contribute " + q.Ware); return Ex.Step; }
                 f.Unneeded |= 1 << i; // no row takes it here
             }
+            if (!f.LabourDone && LabourKnownDone(_m.Memory[site].Id)) f.LabourDone = true; // D19 WP3 (d): it found the labour complete before
             if (!f.LabourDone && d.LabourRow != null) { step = LabourStep(site, d, dist, 1); return Ex.Step; }
             for (int i = 0; i < lv.Materials.Count && i < 30; i++)
             {
@@ -869,7 +919,8 @@ namespace God.Sim.Unified
                         else if (st == MotorStatus.Invalid) { f.Building = 0; f.ResetFed(); }
                         break;
                     case EffectKind.RecipeWork:
-                        if (st == MotorStatus.Accepted) f.Worked = true;
+                        if (st == MotorStatus.Accepted) { f.Worked = true; f.Hauled = false; }
+                        else if (st == MotorStatus.Full && BinFlow && f.Steps <= ClearOutSteps) f.ClearOut = true; // D19 WP3 (c): clear the output bin, then work again
                         else if (st == MotorStatus.NotEnough || st == MotorStatus.NoInteraction || st == MotorStatus.Full)
                         {
                             f.Clear = true; f.ResetFed();
@@ -903,7 +954,12 @@ namespace God.Sim.Unified
             }
             else if (m.LastControl == Prim.Take)
             {
-                if (f.Kind == HFrameKind.Make && f.Cleared != Ware.None)
+                if (f.Kind == HFrameKind.Make && f.Haul != Ware.None && m.LastSource == f.Haul)
+                {
+                    // D19 WP3 (c): a joint or cleared output: what it laid out stays counted; a refused take is not retried
+                    if (st != MotorStatus.Accepted && st != MotorStatus.NotEnough) f.Haul = Ware.None;
+                }
+                else if (f.Kind == HFrameKind.Make && f.Cleared != Ware.None)
                 {
                     // E1b: a leftover taken off the bench: what it laid out itself stays counted
                     if (st != MotorStatus.Accepted && st != MotorStatus.NotEnough) { f.Cleared = Ware.None; f.Steps += 20; }

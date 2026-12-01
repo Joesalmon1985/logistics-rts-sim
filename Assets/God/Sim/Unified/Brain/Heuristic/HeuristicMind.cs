@@ -205,6 +205,10 @@ namespace God.Sim.Unified
         public bool HandsFull;
         /// <summary>E1b: Make: a leftover taken off the bench, to be put away next.</summary>
         public God.Sim.Ware Cleared;
+        /// <summary>D19 WP3 (c): Make: a joint output or a cleared output taken along, to be stored or set down next; the recipe was
+        /// refused Full (clear the output bin before working again); the joint outputs were taken once.</summary>
+        public God.Sim.Ware Haul;
+        public bool ClearOut, Hauled;
         public long Since;
         public int Steps;
 
@@ -356,6 +360,16 @@ namespace God.Sim.Unified
         public int NightPlace = -1, NightCount;
         public long NightDay = -1;
 
+        // ---- D19 WP3: stock-aware economy (empty / zero unless its policy options are on; hashed only when not) ----
+        /// <summary>(a) Per store id * 64 + ware: until when a deposit of that ware there is believed refused (it was refused Full).</summary>
+        public readonly Dictionary<int, long> StoreFull = new Dictionary<int, long>();
+        /// <summary>(d) Per design * 2^20 + anchor node: (tick &lt;&lt; 20) | <see cref="TerrainKnown"/> (low 20 bits) of a failed site search.</summary>
+        public readonly Dictionary<long, long> SiteMiss = new Dictionary<long, long>();
+        /// <summary>(d) Lattice nodes whose terrain it has come to know (counted while the siting memo is on).</summary>
+        public int TerrainKnown;
+        /// <summary>(d) Per site id: when it found the site's labour complete (a USE refused Full), so it brings materials instead.</summary>
+        public readonly Dictionary<int, long> LabourFull = new Dictionary<int, long>();
+
         /// <summary>D16.8: the mind's hash (personality, memory, intention, plan, goal stack and the learned tables, sorted keys).</summary>
         public void AddTo(ref StateHasher h)
         {
@@ -387,7 +401,7 @@ namespace God.Sim.Unified
             {
                 h.Add((int)f.Kind); h.Add((int)f.Ware); h.Add(f.Count); h.Add(f.Design); h.Add(CatalogueRefConverter.IndexOf(f.Recipe)); h.Add(f.Building); h.Add(f.Level);
                 h.Add(f.Fed0); h.Add(f.Fed1); h.Add(f.Fed2); h.Add(f.Fed3); h.Add(f.Unneeded);
-                h.Add((f.Worked ? 1 : 0) | (f.LabourDone ? 2 : 0) | (f.Placed ? 4 : 0) | (f.Clear ? 8 : 0) | (f.HandsFull ? 16 : 0) | ((int)f.Cleared << 8)); h.Add(f.Since); h.Add(f.Steps);
+                h.Add((f.Worked ? 1 : 0) | (f.LabourDone ? 2 : 0) | (f.Placed ? 4 : 0) | (f.Clear ? 8 : 0) | (f.HandsFull ? 16 : 0) | (f.ClearOut ? 32 : 0) | (f.Hauled ? 64 : 0) | ((int)f.Cleared << 8) | ((int)f.Haul << 16)); h.Add(f.Since); h.Add(f.Steps); // WP3 bits: 0 when off
             }
             h.Add((int)StackGoal); h.Add(StackArg); h.Add(LastFrame); h.Add((int)LastSource); h.Add(LastSourceCount); h.Add(CatalogueRefConverter.IndexOf(LastRow));
             AddMap(ref h, ToolableUses); AddMap(ref h, LevelBelief); AddMap(ref h, NoFixtureRoom); AddMap(ref h, MakeGaveUp); AddMap(ref h, TakeMiss);
@@ -414,6 +428,14 @@ namespace God.Sim.Unified
             AddMap(ref h, ThreatenedAt); h.Add(StrikeWhyTarget); h.Add(StrikeWhyCode); h.Add(RetreatFrom); h.Add(RetreatUntil);
             // S6
             h.Add(Crowd); h.Add(SleptNode); h.Add(Frontier); h.Add(FoundDesign); h.Add(FrontierAvoid); h.Add(Home); h.Add(FrontierSince); h.Add(NightPlace); h.Add(NightCount); h.Add(NightDay);
+            // D19 WP3: only when used (the default run's hash is unchanged)
+            if (StoreFull.Count > 0) { h.Add(0x57A3); AddMap(ref h, StoreFull); }
+            if (LabourFull.Count > 0) { h.Add(0x57A5); AddMap(ref h, LabourFull); }
+            if (SiteMiss.Count > 0 || TerrainKnown != 0)
+            {
+                h.Add(0x57A4); h.Add(TerrainKnown);
+                var keys = new List<long>(SiteMiss.Keys); keys.Sort(); h.Add(keys.Count); foreach (long k in keys) { h.Add(k); h.Add(SiteMiss[k]); }
+            }
         }
 
         private static void AddStep(ref StateHasher h, in HPlanStep s)

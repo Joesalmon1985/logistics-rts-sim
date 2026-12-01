@@ -66,8 +66,19 @@ namespace God.Sim.Unified
         /// The spoil day of goods UN3b produces: a perishable legacy food (fish) spoils after the ecology's days; everything else keeps
         /// (-1). Cooked fish keeps too: <c>ObjectDef</c> has no spoil field (recorded in the DEV_LOG).
         /// </summary>
-        public static int SpoilDayOf(GodState s, Ware w) =>
-            Wares.IsFood(w) ? (int)SimCalendar.Of(s).Day(s.Tick) + PopulationModule.SpoilDays(s.Tuning.Ecology, w) : -1;
+        public static int SpoilDayOf(GodState s, Ware w)
+        {
+            int k = KeepDays(s, w, false);
+            return k >= 0 ? (int)SimCalendar.Of(s).Day(s.Tick) + k : -1;
+        }
+
+        /// <summary>D19 WP3: the single source of truth for how many days a ware keeps once produced (-1: it keeps): a foraged unit by
+        /// UN1's per-forage-food days, a collected or made legacy food (fish) by the ecology's days, everything else keeps.</summary>
+        public static int KeepDays(GodState s, Ware w, bool foraged)
+        {
+            if (foraged) { int idx = HexTypes.ForageIndex(w); return idx >= 0 ? s.Tuning.Unification.UN1.ForageSpoilDays[idx] : 3; }
+            return Wares.IsFood(w) ? PopulationModule.SpoilDays(s.Tuning.Ecology, w) : -1;
+        }
 
         public static bool ValidChannel(short a) => a >= 0 && a < NeedChannels.Count;
 

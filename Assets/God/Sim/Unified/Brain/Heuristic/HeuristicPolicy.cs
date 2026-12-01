@@ -34,6 +34,8 @@ namespace God.Sim.Unified
         public readonly SortedDictionary<string, int> Findings = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
         /// <summary>Refused or failed results the brain observed for its own controls ("Use:Full" ...).</summary>
         public readonly SortedDictionary<string, int> Refused = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
+        /// <summary>D19 WP3 observer: USE refused Full, by the planned row's effect and the target's design ("Use:Full:Deposit BLD-006").</summary>
+        public readonly SortedDictionary<string, int> RefusedFull = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
         /// <summary>USE submissions by the planned row's first effect kind.</summary>
         public readonly int[] UsesByEffect = new int[64];
         public long PlanCalls, PlanExpansions;
@@ -164,6 +166,15 @@ namespace God.Sim.Unified
                     else
                     {
                         int i = m.FindMem(m.LastTargetKind, m.LastTargetId);
+                        if (st == MotorStatus.Full)
+                        {
+                            // D19 WP3 (c) observer: Use:Full split by the effect and the target's design (diagnostics, not state)
+                            string fk = "Use:Full:" + m.LastEffect + (i >= 0 && (m.LastTargetKind == TargetKind.Building || m.LastTargetKind == TargetKind.Site) ? " " + CatId.Code((ushort)m.Memory[i].Class) : "");
+                            RefusedFull[fk] = RefusedFull.TryGetValue(fk, out int rf) ? rf + 1 : 1;
+                            if (StockAware && m.LastEffect == EffectKind.Deposit && m.LastSource != Ware.None) NoteStoreFull(m.LastTargetId, m.LastSource, tick); // (a)
+                            if (StockAware && m.LastEffect == EffectKind.CollectRaw && i >= 0) NoteCollectFull(m.Memory[i], tick); // (a): the shelters near it are full
+                            if (SiteMemo && m.LastEffect == EffectKind.Labour && m.LastTargetKind == TargetKind.Site) NoteLabourDone(m.LastTargetId, tick); // (d)
+                        }
                         if (i >= 0)
                         {
                             var e = m.Memory[i];
@@ -204,6 +215,7 @@ namespace God.Sim.Unified
                 int n = _g.Neighbour(here, (p.Facing + k) % 6);
                 if (n < 0) continue;
                 int o = OCells + k * ObsSchema.CellFields;
+                if (SiteMemo && m.Terrain[n] < 0) m.TerrainKnown = (m.TerrainKnown + 1) & 0xFFFFF; // D19 WP3 (d)
                 m.Terrain[n] = (sbyte)_obs[o + 1];
                 if (_obs[o] != 0) m.Passable[n] = 1; else if (m.Passable[n] != 1 || _obs[o + 1] == 0) m.Passable[n] = 2;
             }
@@ -457,7 +469,7 @@ namespace God.Sim.Unified
             }
             // ---- transport what it carries to a store ----
             foreach (var w in Means.RawWares)
-                if (Carried(w) > 0 && !StackNeeds(w)) _cands.Add(new Cand { Goal = HGoal.Collect, Arg = (int)w, Score = 300 + P.Patience / 10 - opportunity });
+                if (Carried(w) > 0 && !StackNeeds(w) && !KeepInHand(w)) _cands.Add(new Cand { Goal = HGoal.Collect, Arg = (int)w, Score = 300 + P.Patience / 10 - opportunity });
             // ---- investment: build a known design ----
             foreach (var d in Means.Designs)
             {
@@ -475,6 +487,7 @@ namespace God.Sim.Unified
                 int v = 140 + P.PreferenceOf(w, Means.RawWares) / 4 + (idx < m.CollectedOf.Length && m.CollectedOf[idx] == 0 ? P.Curiosity / 5 : 0) + MaterialValue(w)
                     + (idx < m.CollectedOf.Length ? Min(PracticeValueCap, m.CollectedOf[idx] * 2) * (500 + P.Patience) / 1500 : 0); // S4 (H12): what it has done often goes faster (practice), so it is worth more to it
                 if (!CollectableKnown(w)) continue;
+                if (CollectNotWorth(w)) continue; // D19 WP3 (a): it would rot unused, or no store it knows has room
                 _cands.Add(new Cand { Goal = HGoal.Collect, Arg = idx, Score = v - opportunity });
             }
             // ---- exploration (curiosity; necessity when water or food is unknown) ----
@@ -633,7 +646,7 @@ namespace God.Sim.Unified
             {
                 bool carriable = CatalogueMeans.Weight(d.Collects) <= _cap || Means.LedWares.Contains(d.Collects); // P1: a led animal walks
                 if (!carriable) Finding("Build " + CatId.Code(d.Design) + ": its collected ware " + d.Collects + " weighs " + CatalogueMeans.Weight(d.Collects) + ", more than a person carries (" + _cap + "): collection impossible, shelter value only");
-                else v += 120 + m.P.PreferenceOf(d.Collects, Means.RawWares) / 4 + MaterialValue(d.Collects);
+                else if (!(StockAware && WouldRot(d.Collects))) v += 120 + m.P.PreferenceOf(d.Collects, Means.RawWares) / 4 + MaterialValue(d.Collects); // D19 WP3 (a): not for a ware that would rot unused
                 // a raw node of its ware must be known to place it next to
                 if (!RawKnown(d.Collects)) return site ? 200 : 0;
             }
@@ -1065,6 +1078,7 @@ namespace God.Sim.Unified
                 if (x.Kind != TargetKind.Building || x.AvoidUntil > _p.Tick) continue;
                 var d = Means.Design((ushort)x.Class);
                 if (d == null || d.DepositRow == null || d.Storage <= 0) continue;
+                if (KnownFull(x.Id, w)) continue; // D19 WP3 (a): refused full for this ware lately: another store with room
                 int c = _g.Distance(_p.Node, x.Node) * 7 + (d.Collects == w ? 0 : 40);
                 if (c < bc) { bc = c; best = i; }
             }
@@ -1105,13 +1119,14 @@ namespace God.Sim.Unified
                     foreach (var r in d.ContributeRows)
                         if (r.Source == SourceReq.Ware && r.SourceArg == (int)q.Ware) { step = UseOf(site, r, q.Ware, sc * 7 + r.Ticks, depth, "contribute " + q.Ware); return true; }
                 }
-                if (mem[site].LastRefusal == (byte)MotorStatus.Full && d.Materials.Count > 0)
+                if ((mem[site].LastRefusal == (byte)MotorStatus.Full || LabourKnownDone(mem[site].Id)) && d.Materials.Count > 0)
                 {
                     // labour is done: the materials are what is missing
                     foreach (var q in d.Materials) if (depth < MaxDepth && PlanWare(q.Ware, depth + 1, out var ms)) { step = ms; return true; }
                     return false;
                 }
                 if (d.LabourRow == null) { Finding("Build " + CatId.Code(design) + ": no empty-hand labour row"); return false; }
+                if (LabourKnownDone(mem[site].Id)) return false; // D19 WP3 (d): its labour is complete (its own refusal): the materials are missing
                 step = LabourStep(site, d, sc, depth);
                 return true;
             }
@@ -1119,6 +1134,7 @@ namespace God.Sim.Unified
             int anchor = anchorNode;
             int radius = d.Collects != Ware.None ? d.Radius : d.Rule == PlacementRule.InSettlement ? SettleRadius : 3;
             int best = -1, bc = int.MaxValue;
+            bool memoSkipped = false, searched = false;
             if (anchor < 0 && d.Collects != Ware.None)
             {
                 // S1: every remembered source of the ware is a possible anchor (nearest first), not only the nearest one
@@ -1127,17 +1143,26 @@ namespace God.Sim.Unified
                 foreach (var x in mem) if (x.Kind == TargetKind.RawNode && x.Class == cls && x.AvoidUntil <= _p.Tick) { int dd = _g.Distance(_p.Node, x.Node); _anchors.Add(dd * 100000 + x.Node); if (dd < bd) { bd = dd; anchor = x.Node; } }
                 if (anchor < 0) return false;
                 _anchors.Sort();
-                for (int a = 0; a < _anchors.Count && a < MaxAnchors && best < 0; a++) best = SiteNear(d, _anchors[a] % 100000, radius, ref bc);
+                for (int a = 0; a < _anchors.Count && a < MaxAnchors && best < 0; a++)
+                {
+                    int an = _anchors[a] % 100000;
+                    if (SiteMissFresh(design, an)) { memoSkipped = true; continue; } // D19 WP3 (d)
+                    searched = true;
+                    best = SiteNear(d, an, radius, ref bc);
+                    if (best < 0) NoteSiteMiss(design, an);
+                }
             }
             else
             {
                 _anchors.Clear();
                 if (anchor < 0) anchor = _p.Node;
-                best = SiteNear(d, anchor, radius, ref bc);
+                if (SiteMissFresh(design, anchor)) memoSkipped = true; // D19 WP3 (d)
+                else { searched = true; best = SiteNear(d, anchor, radius, ref bc); if (best < 0) NoteSiteMiss(design, anchor); }
             }
             if (best < 0)
             {
-                Finding("Build " + CatId.Code(design) + ": no remembered node satisfies its placement rule near the source (searching)");
+                if (memoSkipped && !searched) SiteMemoHits++; // D19 WP3 (d): nothing new seen near its anchors: look around without searching again
+                else Finding("Build " + CatId.Code(design) + ": no remembered node satisfies its placement rule near the source (searching)");
                 int n0 = _m.SiteSearch.TryGetValue(design, out int q) ? q + 1 : 1;
                 _m.SiteSearch[design] = n0;
                 if (n0 > SearchBudget + _m.P.Patience / 10)
