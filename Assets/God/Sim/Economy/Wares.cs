@@ -93,12 +93,22 @@ namespace God.Sim
         RawMeat = 98,         // OBJ-053
         Hide = 99,            // OBJ-055
         Wool = 100,           // OBJ-056
+        Reed = 95,            // OBJ-031 (Phase 2 T1)
+        Charcoal = 96,        // OBJ-051 (Phase 2 T1)
         StonePick = 102,      // OBJ-070 (u)
         // ---- Phase 2 (D21.2): staged rows activated, at the R88 ids ----
         PaintingEasel = 104,  // OBJ-085 (u)
         HideBall = 106,       // OBJ-090 (u)
         Drum = 128,           // OBJ-124 (u)
         CleaningCloth = 137,  // OBJ-138 (u)
+        // ---- Phase 2 T1/T2 ----
+        MemorialStone = 121,  // OBJ-115 (u)
+        Pigment = 126,        // OBJ-122
+        WallArt = 127,        // OBJ-123 (u)
+        TargetGame = 129,     // OBJ-125 (u)
+        StoryCircle = 132,    // OBJ-131 (u)
+        WastePit = 134,       // OBJ-134 (u)
+        Blackwood = 138,      // OBJ-004 (no R88 id: the first free)
     }
 
     /// <summary>How urgently a consumer wants one input ware. Stop means it asks for none.</summary>
@@ -146,6 +156,7 @@ namespace God.Sim
                 case Ware.Axe: case Ware.Sheep: case Ware.Bed: case Ware.Stool: case Ware.Bench: case Ware.Toy: case Ware.CarvedOrnament:
                 case Ware.StorageChest: case Ware.Cradle: case Ware.Latrine: case Ware.StoneHammer: case Ware.SleepingMat: case Ware.StonePick:
                 case Ware.PaintingEasel: case Ware.HideBall: case Ware.Drum: case Ware.CleaningCloth:
+                case Ware.MemorialStone: case Ware.WallArt: case Ware.TargetGame: case Ware.StoryCircle: case Ware.WastePit:
                     return true;
                 default: return false;
             }
@@ -233,6 +244,15 @@ namespace God.Sim
                 case Ware.HideBall: return "hide ball";
                 case Ware.Drum: return "drum";
                 case Ware.CleaningCloth: return "cleaning cloth";
+                case Ware.Reed: return "reed";
+                case Ware.Charcoal: return "charcoal";
+                case Ware.Blackwood: return "blackwood";
+                case Ware.Pigment: return "pigment";
+                case Ware.WallArt: return "wall art";
+                case Ware.TargetGame: return "target game";
+                case Ware.StoryCircle: return "story circle";
+                case Ware.WastePit: return "waste pit";
+                case Ware.MemorialStone: return "memorial stone";
                 default: return "none";
             }
         }

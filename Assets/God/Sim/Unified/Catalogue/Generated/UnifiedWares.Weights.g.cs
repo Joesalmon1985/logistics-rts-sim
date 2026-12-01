@@ -34,14 +34,23 @@ namespace God.Sim.Unified
                 case Ware.StoneHammer: weight = 3; break;
                 case Ware.SleepingMat: weight = 3; break;
                 case Ware.Meat: weight = 1; break;
+                case Ware.Reed: weight = 1; break;
+                case Ware.Charcoal: weight = 2; break;
                 case Ware.RawMeat: weight = 2; break;
                 case Ware.Hide: weight = 2; break;
                 case Ware.Wool: weight = 1; break;
                 case Ware.StonePick: weight = 3; break;
                 case Ware.PaintingEasel: weight = 4; break;
                 case Ware.HideBall: weight = 1; break;
+                case Ware.MemorialStone: weight = 15; break;
+                case Ware.Pigment: weight = 1; break;
+                case Ware.WallArt: weight = 2; break;
                 case Ware.Drum: weight = 3; break;
+                case Ware.TargetGame: weight = 8; break;
+                case Ware.StoryCircle: weight = 15; break;
+                case Ware.WastePit: weight = 15; break;
                 case Ware.CleaningCloth: weight = 1; break;
+                case Ware.Blackwood: weight = 3; break;
             }
         }
     }

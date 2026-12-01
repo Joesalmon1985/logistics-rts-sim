@@ -2,7 +2,7 @@ id,cat_id,name,kind,stage,status,fix
 OBJ-001,1001,Battle axe,object,Later,deferred,H
 OBJ-002,1002,Heavy battle axe,object,Later,deferred,H
 OBJ-003,1003,Beer,object,Later,deferred,
-OBJ-004,1004,Blackwood,object,Later,deferred,
+OBJ-004,1004,Blackwood,object,Later,implemented,
 OBJ-005,1005,Bread paddle,object,Later,deferred,F
 OBJ-006,1006,Broad axe,object,Later,deferred,H
 OBJ-007,1007,Bronze axe,object,Later,deferred,H
@@ -15,7 +15,7 @@ OBJ-013,1013,Fishing rod,object,Later,deferred,E
 OBJ-014,1014,Gold,object,Later,deferred,
 OBJ-015,1015,Gold ore,object,Later,deferred,F
 OBJ-016,1016,Stone,object,UA-initial,implemented,F
-OBJ-017,1017,Mortar,object,UB,staged,F
+OBJ-017,1017,Mortar,object,UB,implemented,F
 OBJ-018,1018,Hammer,object,Later,deferred,E
 OBJ-019,1019,Helmet,object,Later,deferred,H
 OBJ-020,1020,Hunting spear,object,Later,deferred,E
@@ -29,7 +29,7 @@ OBJ-027,1027,Meat,object,UB,implemented,C
 OBJ-028,1028,Pick,object,Later,deferred,E
 OBJ-029,1029,Bread,object,Later,deferred,C
 OBJ-030,1030,Ration,object,Later,deferred,C
-OBJ-031,1031,Reed,object,UB,staged,
+OBJ-031,1031,Reed,object,UB,implemented,
 OBJ-032,1032,Scythe,object,Later,deferred,E
 OBJ-033,1033,Sharp axe,object,Later,deferred,H
 OBJ-034,1034,Shovel,object,Later,deferred,E
@@ -49,7 +49,7 @@ OBJ-047,1047,Rabbit,object,UA-initial,implemented,C
 OBJ-048,1048,Wild vegetables,object,UA-initial,implemented,C
 OBJ-049,1049,Cactus fruit,object,UA-initial,implemented,C
 OBJ-050,1050,Seaweed,object,UA-initial,implemented,C
-OBJ-051,1051,Charcoal,object,UB,staged,
+OBJ-051,1051,Charcoal,object,UB,implemented,
 OBJ-052,1052,Wheat seed,object,UB,staged,F
 OBJ-053,1053,Raw meat,object,UB,implemented,F
 OBJ-054,1054,Cooked fish,object,UA-initial,implemented,C
@@ -113,26 +113,26 @@ OBJ-111,1111,Food stall,object,Later,deferred,C
 OBJ-112,1112,Water feature,object,Later,deferred,G
 OBJ-113,1113,Waste basket,object,UB,staged,A
 OBJ-114,1114,Waste,object,UA-initial,implemented,E
-OBJ-115,1115,Memorial stone,object,UB,staged,
+OBJ-115,1115,Memorial stone,object,UB,implemented,
 OBJ-116,1116,Potted plant,object,Later,deferred,
 OBJ-117,1117,Climbing frame,object,UB,staged,
 OBJ-118,1118,Medicine box,object,UB,staged,A
 OBJ-119,1119,Toy cart,object,UB,staged,
 OBJ-120,1120,Unusual plant,object,Later,deferred,
 OBJ-121,1121,Notice board,object,UB,staged,E
-OBJ-122,1122,Pigment,object,UB,staged,
-OBJ-123,1123,Wall art,object,UB,staged,
+OBJ-122,1122,Pigment,object,UB,implemented,
+OBJ-123,1123,Wall art,object,UB,implemented,
 OBJ-124,1124,Drum,object,UB,implemented,
-OBJ-125,1125,Target game,object,UB,staged,
+OBJ-125,1125,Target game,object,UB,implemented,
 OBJ-126,1126,Cool storage chest,object,UB,staged,AG
 OBJ-127,1127,Bench,object,UA-initial,implemented,
 OBJ-128,1128,Fire warning station,object,Later,deferred,IG
 OBJ-129,1129,Bathing pool,object,Later,deferred,
 OBJ-130,1130,Message token,object,UB,staged,E
-OBJ-131,1131,Story circle,object,UB,staged,
+OBJ-131,1131,Story circle,object,UB,implemented,
 OBJ-132,1132,Toy,object,UA-initial,implemented,
 OBJ-133,1133,Toy box,object,UB,staged,A
-OBJ-134,1134,Waste pit,object,UB,staged,
+OBJ-134,1134,Waste pit,object,UB,implemented,
 OBJ-135,1135,Training stone,object,UB,staged,
 OBJ-136,1136,Latrine,object,UA-initial,implemented,A
 OBJ-137,1137,Water jug,object,UB,staged,
@@ -150,18 +150,18 @@ BLD-010,2010,Well,building,UA-initial,implemented,E
 BLD-011,2011,Bakery,building,Later,deferred,
 BLD-012,2012,Barracks,building,Later,deferred,BH
 BLD-013,2013,Barrier,building,Later,deferred,H
-BLD-014,2014,Charcoal Kiln,building,UB,staged,
+BLD-014,2014,Charcoal Kiln,building,UB,implemented,
 BLD-015,2015,Ferry Yard,building,Later,deferred,
-BLD-016,2016,Lime Kiln,building,UB,staged,
+BLD-016,2016,Lime Kiln,building,UB,implemented,
 BLD-017,2017,Metal Workshop,building,Later,deferred,FG
 BLD-018,2018,Micro Brewery,building,Later,deferred,
-BLD-019,2019,Reed Yard,building,UB,staged,
+BLD-019,2019,Reed Yard,building,UB,implemented,
 BLD-020,2020,Shipyard,building,Later,deferred,
 BLD-021,2021,Smelting Works,building,Later,deferred,
 BLD-022,2022,Tavern,building,Later,deferred,BF
 BLD-023,2023,Tower,building,Later,deferred,H
 BLD-024,2024,Warehouse,building,Later,deferred,A
-BLD-025,2025,Wood Hardener,building,UB,staged,
+BLD-025,2025,Wood Hardener,building,UB,implemented,
 BLD-026,2026,Ax Workshop,building,Later,deferred,F
 BLD-027,2027,Big Inn,building,Later,deferred,BF
 BLD-028,2028,Brewery,building,Later,deferred,F
@@ -193,7 +193,7 @@ BLD-053,2053,Hay gatherer's shelter,building,UA-initial,implemented,FG
 BLD-054,2054,Primitive hearth,building,UA-initial,implemented,G
 BLD-055,2055,Carpenter,building,UA-initial,implemented,G
 BLD-056,2056,Pottery,building,UB,staged,G
-BLD-057,2057,Stone workshop,building,UB,staged,G
+BLD-057,2057,Stone workshop,building,UB,implemented,G
 BLD-058,2058,Sheep pen,building,UB,implemented,FG
 BLD-059,2059,Tannery,building,UB,implemented,
 BLD-060,2060,Copper Mine,building,Later,deferred,

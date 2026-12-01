@@ -94,3 +94,60 @@ Regenerated with `god-train row-status --run out/p2/dev3_t3.json`. The autonomou
 - **Reed OBJ-031** (ware 95): reed yard BLD-019, 1031, 1 hay -> 2 in 300 ticks (provisional). Weaving mill 11008: 2 reed -> 1 cloth.
 - **Seed plot BLD-064 / Wheat seed OBJ-052:** defer to T5. The seed's only sink is the Farm.
 - Then T2 (pottery BLD-056, stone workshop BLD-057, wall art once pigment exists). The mechanical test covers every new row without new code.
+---
+
+# T1 and T2 batch (one regenerate/re-pin), 1 Dec 2026
+
+CatalogueHash b44f4c60... -> 8ce2603a0f6ebecbfa659c31d37dda00900241e1f6f80033cf49134f7ecd0513 (full hash; the earlier rows show the 8-character prefix, 8ce2603a).
+
+## Rows activated
+| row | change |
+|---|---|
+| OBJ-051 Charcoal (ware 96) | hearth 1051: 2 log -> 1; charcoal kiln 11051: 2 log -> 1 |
+| OBJ-017 Mortar (legacy ware 12) | hearth 1017: 1 stone + 1 charcoal -> 1; lime kiln 11017: 2 stone + 1 charcoal -> 2; water dropped (no carry mechanic) |
+| OBJ-004 Blackwood (ware 138, free block; no R88 id existed) | wood hardener BLD-025 1004: 2 log + 1 charcoal -> 1; BLD-025 cost 1 stone + 3 log + 240 labour |
+| OBJ-031 Reed (ware 95) | reed yard BLD-019 1031: 1 hay -> 2 reed, 300 ticks (provisional); cost 2 stone + 5 log + 300 labour; weaving mill 11008: 2 reed -> 1 cloth |
+| BLD-016 Lime kiln | cost 1 blackwood + 2 stone + 4 log + 300 labour |
+| BLD-014 Charcoal kiln | cost 2 mortar + 3 log + 2 reed + 300 labour |
+| BLD-057 Stone workshop | cost 2 log + 2 stone + 300 labour; recipes below |
+| OBJ-122 Pigment (126) | stone workshop 1122: 1 clay + 1 charcoal -> 1 |
+| OBJ-123 Wall art (127, unique) | carpenter 1123: 1 cloth + 1 pigment -> 1; Room 200 held or installed |
+| OBJ-125 Target game (129, unique) | 1125: 2 stone + 1 log; installed: Fun 300 + Social 100 |
+| OBJ-131 Story circle (132, unique) | 1131: 3 stone; installed: Fun 200 + Social 200 |
+| OBJ-115 Memorial stone (121, unique) | 1115: 2 stone; installed: Social 100 + Room 100 |
+| OBJ-134 Waste pit (134, unique) | 1134: 2 stone + 1 clay; installed Relieve Bladder, 30 waste held |
+
+Counts: objects/buildings/recipes 45/15/32 -> 55/20/45; active rows 60 -> 75; interaction rows 200 -> 248. PersonalCount and UnifiedLast unchanged (new ids 95, 96, 121, 126, 127, 129, 132, 134, 138 are all inside the unified block).
+
+## Left staged, with reasons (rows' `reason` fields say the same)
+- BLD-056 Pottery, OBJ-064 Pottery, OBJ-065 Brick: no active consumer (potted plants, jug, basins need containers or live plants; no building takes brick).
+- OBJ-066 Building block: no consumer. OBJ-109 Grinding stone: needs wheat/flour (T5). OBJ-135 Training stone: no training mechanic, and its 2 stone recipe equals the memorial stone's at one bench.
+- OBJ-100 Infusion pot (needs infusion, T5), OBJ-104 Wash basin and OBJ-137 Water jug (container fill/pour; a kept jug relieving Thirst would be an unlimited well).
+- OBJ-086, 099, 112, 116, 120, 129 stay deferred as before (fish/plants/water features/sun marker/bathing pool).
+- Seed plot BLD-064 and Wheat seed OBJ-052: T5.
+
+## Pins
+| pin | old (T3) | new |
+|---|---|---|
+| default 2d (`PinnedDefault2dValue`) | a8309581db5dce65 | a2f55762abe187a3 |
+| `--hq 0` (`PinnedPreHq2dValue`) | ec262d3142a7bb3e | 92453e6c83fbb6c6 |
+| OldDefault (`PinnedOldDefault2dValue`) | a60bcf3f13def283 | 87251ac12d858c98 |
+
+Flags unchanged; only catalogue content moved them. Other pins updated in Catalogue_Tests.cs: objects/buildings/recipes 55/20/45, active 75, rows 248, hearth recipes 4, carpenter recipes 18 (+1123), report stage table, NeedReliefCoverage also removes the waste pit's Relieve row. UN0FoundationTests unique list + the five new unique wares.
+
+## Paired check: dev:3, 30 days, seeds 900001-900004 (out/p2/dev3_t12.json, not committed)
+Alive d30 T3 -> T1/T2: 513->507, 490->501, 505->530, 539->535. Starvation deaths 17 (T3 runs 15+...) roughly unchanged. The heuristic hearth now makes charcoal (1/6/2/2 per seed, used nowhere yet: its sinks need kilns, blackwood and pigment buildings the brain does not build). Reed, mortar, blackwood, pigment, wall art and the stone fixtures stay at 0. Not significant; demand is Phase 3.
+
+## Tests that ran
+- check-game-compile: 0 errors.
+- Catalogue*, CatalogueMechanicsTests (now covers every new row), E1, D18, D19*, D20, WP3, WP4, HeuristicBrain, PolicyRun, S6, S7: pass after re-pin (213 pass in the first run with 5 expected pin failures; the pinned D18/D19/D20/WP4 group 37/37 after re-pin).
+- God.Sim.Tests UN0Foundation (Wares_LayoutNeutral), FloatingPointStability, Rng: 35 pass.
+- Legacy neutrality set (C1, C3, F1Neutrality, M5Neutrality, Demog*, M4LifeCycle, SmokeParity): 40/40 pass in 12 m 25 s; legacy pins byte-identical (the five re-pinned unified tests passed separately).
+- No full suite.
+
+## Owner questions (provisional values)
+1. Reed yard: 1 hay -> 2 reed, 300 ticks, in a settlement (no wetland placement). Keep?
+2. Wood hardener, lime kiln, charcoal kiln, reed yard, stone workshop construction labour (240-300 ticks) are lead defaults. Keep?
+3. Charcoal 2 log -> 1 and mortar 1 stone + 1 charcoal -> 1 at the hearth: workbook ratios, water dropped. Keep the water drop?
+4. Relief values of wall art 200, target game 300+100, story circle 200+200, memorial stone 100+100, waste pit capacity 30 are lead defaults.
+5. Blackwood ware id 138 (not an R88 id). Keep?

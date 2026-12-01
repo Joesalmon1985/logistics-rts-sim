@@ -730,8 +730,19 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs charcoal (outside the UA closure)",
+      "status": "implemented",
+      "reason": "Phase 2 (D21.2): wood hardener 2 log + 1 charcoal -> 1; ware id 138 (the first free id after the R88 block); the lime kiln material [Phase 2 (D21.2): stage Later row activated; no reserved ware id existed, so 138 from the free block, UnifiedLast stays 159]",
+      "def": {
+        "ware": "Blackwood",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Material",
         "source": "Wood Hardener: 2 wood + 1 charcoal → 1",
@@ -1124,10 +1135,25 @@
       "fix": [
         "F"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs charcoal (outside the UA closure); corrections F to apply before activation",
+      "fixApplied": [
+        "F"
+      ],
+      "corrections": [
+        "F: Phase 2 (D21.2): the water of the workbook recipes is dropped (water has no carry mechanic); legacy ware 12 reused"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 (D21.2): hearth 1 stone + 1 charcoal -> 1, lime kiln 2 stone + 1 charcoal -> 2 (water dropped); the charcoal kiln material",
+      "def": {
+        "ware": "Mortar",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Material",
         "source": "Primitive hearth: 1 stone + 1 water + 1 charcoal → 1\nLime Kiln: 2 stone + 1 water + 1 charcoal → 2\nLime Kiln: 2 stone + 1 water + 1 coal → 2",
@@ -1535,8 +1561,19 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs wetland cultivation (outside the UA closure)",
+      "status": "implemented",
+      "reason": "Phase 2 (D21.2): reed yard 1 hay -> 2 (provisional); input of cloth at the weaving mill, material of the charcoal kiln",
+      "def": {
+        "ware": "Reed",
+        "weight": 1,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Material",
         "source": "Reed Yard: Wetland cultivation → 2",
@@ -2558,8 +2595,19 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier",
+      "status": "implemented",
+      "reason": "Phase 2 (D21.2): hearth or charcoal kiln 2 log -> 1; input of blackwood, mortar and pigment",
+      "def": {
+        "ware": "Charcoal",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Fuel",
         "source": "Primitive hearth: 2 wood → 1\nCharcoal Kiln: 2 wood → 1",
@@ -2944,7 +2992,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier",
+      "reason": "UB: stays staged (Phase 2 T2): the pottery station is not active; its only consumers are potted plants and the water jug (live plants, container fill)",
       "workbook": {
         "type": "Material",
         "source": "Pottery: 2 clay + 1 wood → 1",
@@ -2965,7 +3013,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "staged",
-      "reason": "UB: needs charcoal (outside the UA closure)",
+      "reason": "UB: stays staged (Phase 2 T2): no active consumer of brick (no building takes it); wait for walls or storage buildings",
       "workbook": {
         "type": "Material",
         "source": "Pottery: 2 clay + 1 charcoal → 2",
@@ -2986,7 +3034,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier",
+      "reason": "UB: stays staged (Phase 2 T2): no active consumer of the building block",
       "workbook": {
         "type": "Material",
         "source": "Stone workshop: 2 stone → 1",
@@ -4373,7 +4421,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "staged",
-      "reason": "UB: needs charcoal (outside the UA closure)",
+      "reason": "UB: stays staged (Phase 2 T2): needs herbal infusion (T5) and the pottery station",
       "workbook": {
         "type": "Furnishing",
         "source": "Pottery: 2 clay + 1 charcoal → 1",
@@ -4515,7 +4563,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "staged",
-      "reason": "UB: needs charcoal (outside the UA closure)",
+      "reason": "UB: stays staged (Phase 2 T2): needs supplied water in a container (fill and pour do not exist) and the pottery station",
       "workbook": {
         "type": "Furnishing",
         "source": "Pottery: 2 clay + 1 charcoal → 1",
@@ -4737,7 +4785,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier",
+      "reason": "UB: stays staged (Phase 2 T2): grinding needs wheat and flour (T5 food chain)",
       "workbook": {
         "type": "Furnishing",
         "source": "Stone workshop: 2 stone → 1",
@@ -4927,8 +4975,56 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier",
+      "status": "implemented",
+      "reason": "Phase 2 (D21.2): stone workshop 2 stone -> 1; installed, standing at it relieves Social 100 and Room 100 (provisional; the identity record is not modelled)",
+      "def": {
+        "ware": "MemorialStone",
+        "weight": 15,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "remember-installed",
+            "target": "Fixture",
+            "targetCat": "OBJ-115",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 60,
+            "effects": [
+              {
+                "kind": "NeedRelief",
+                "a": "Social",
+                "b": 100
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Room",
+                "b": 100
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-115",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Fixture",
         "source": "Stone workshop: 2 stone → 1",
@@ -5078,8 +5174,19 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs charcoal (outside the UA closure)",
+      "status": "implemented",
+      "reason": "Phase 2 (D21.2): stone workshop 1 clay + 1 charcoal -> 1; input of wall art",
+      "def": {
+        "ware": "Pigment",
+        "weight": 1,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Material",
         "source": "Stone workshop: 1 clay + 1 charcoal → 1",
@@ -5099,8 +5206,67 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs cloth, pigment (outside the UA closure)",
+      "status": "implemented",
+      "reason": "Phase 2 (D21.2): carpenter 1 cloth + 1 pigment -> 1; looking at it, held or hung, relieves Room 200 (provisional)",
+      "def": {
+        "ware": "WallArt",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "admire",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "WallArt",
+            "reach": 0,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "NeedRelief",
+                "a": "Room",
+                "b": 200
+              }
+            ]
+          },
+          {
+            "name": "admire-installed",
+            "target": "Fixture",
+            "targetCat": "OBJ-123",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "NeedRelief",
+                "a": "Room",
+                "b": 200
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-123",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Portable good",
         "source": "Carpenter: 1 cloth + 1 pigment → 1",
@@ -5169,8 +5335,56 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier",
+      "status": "implemented",
+      "reason": "Phase 2 (D21.2): stone workshop 2 stone + 1 log -> 1; installed, a round of the game relieves Fun 300 and Social 100 (provisional)",
+      "def": {
+        "ware": "TargetGame",
+        "weight": 8,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "play-installed",
+            "target": "Fixture",
+            "targetCat": "OBJ-125",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 60,
+            "effects": [
+              {
+                "kind": "NeedRelief",
+                "a": "Fun",
+                "b": 300
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Social",
+                "b": 100
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-125",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Fixture",
         "source": "Stone workshop: 2 stone + 1 wood → 1",
@@ -5354,8 +5568,56 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier",
+      "status": "implemented",
+      "reason": "Phase 2 (D21.2): stone workshop 3 stone -> 1; installed, sitting in the circle relieves Fun 200 and Social 200 (provisional; stories and music are not modelled)",
+      "def": {
+        "ware": "StoryCircle",
+        "weight": 15,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "sit-installed",
+            "target": "Fixture",
+            "targetCat": "OBJ-131",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 60,
+            "effects": [
+              {
+                "kind": "NeedRelief",
+                "a": "Fun",
+                "b": 200
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Social",
+                "b": 200
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-131",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Fixture",
         "source": "Stone workshop: 3 stone → 1",
@@ -5447,8 +5709,52 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier",
+      "status": "implemented",
+      "reason": "Phase 2 (D21.2): stone workshop 2 stone + 1 clay -> 1; installed, it takes waste like a latrine: Bladder relieved, up to 30 waste held (provisional)",
+      "def": {
+        "ware": "WastePit",
+        "weight": 15,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "relieve",
+            "target": "Fixture",
+            "targetCat": "OBJ-134",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Relieve",
+                "a": "Bladder",
+                "b": 1000,
+                "c": 30
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-134",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Fixture",
         "source": "Stone workshop: 2 stone + 1 clay → 1",
@@ -5469,7 +5775,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier",
+      "reason": "UB: stays staged (Phase 2 T2): a training effect (fatigue for skill) has no mechanic; its 2 stone recipe also equals the memorial stone recipe at one bench",
       "workbook": {
         "type": "Furnishing",
         "source": "Stone workshop: 2 stone → 1",
@@ -5561,7 +5867,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "staged",
-      "reason": "UB: needs charcoal (outside the UA closure)",
+      "reason": "UB: stays staged (Phase 2 T2): carries water with a finite capacity: container fill and pour do not exist, and a kept jug that relieves Thirst would be an unlimited well",
       "workbook": {
         "type": "Portable good",
         "source": "Pottery: 1 clay + 1 charcoal → 1",
@@ -7455,8 +7761,190 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs mortar, reed (outside the UA closure); reed and seed are UB (G7)",
+      "status": "implemented",
+      "reason": "Phase 2 (D21.2): charcoal kiln 2 mortar + 3 log + 2 reed + 300 labour; 2 log -> 1 charcoal (the same ratio as the hearth, a dedicated station)",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Workstation"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Mortar",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 3
+              },
+              {
+                "ware": "Reed",
+                "count": 2
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-014",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-014",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-mortar",
+            "target": "Site",
+            "targetCat": "BLD-014",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Mortar",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Mortar",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-014",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-reed",
+            "target": "Site",
+            "targetCat": "BLD-014",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Reed",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Reed",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-014",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-014",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-014",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-014",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 11051,
+            "name": "Charcoal (kiln)",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 2
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "2 mortar + 3 wood + 2 reed",
         "upgradeFrom": "",
@@ -7497,8 +7985,194 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs blackwood (outside the UA closure)",
+      "status": "implemented",
+      "reason": "Phase 2 (D21.2): lime kiln 1 blackwood + 2 stone + 4 log + 300 labour; 2 stone + 1 charcoal -> 2 mortar (the water of the workbook recipe dropped: it cannot be carried)",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Workstation"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Blackwood",
+                "count": 1
+              },
+              {
+                "ware": "Stone",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 4
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-016",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-016",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-blackwood",
+            "target": "Site",
+            "targetCat": "BLD-016",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Blackwood",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Blackwood",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-016",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-016",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-016",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-016",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-016",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-016",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 11017,
+            "name": "Mortar (lime kiln)",
+            "inputs": [
+              {
+                "ware": "Stone",
+                "count": 2
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Mortar",
+                "count": 2
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "1 blackwood + 2 stone + 4 wood",
         "upgradeFrom": "",
@@ -7563,8 +8237,169 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier",
+      "status": "implemented",
+      "reason": "Phase 2 (D21.2): reed yard 2 stone + 5 log + 300 labour; 1 hay -> 2 reed in 300 ticks (provisional: growth modelled as labour, no wetland terrain)",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Workstation"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Stone",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 5
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-019",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-019",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-019",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-019",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-019",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-019",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-019",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-019",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 1031,
+            "name": "Reed",
+            "inputs": [
+              {
+                "ware": "Hay",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Reed",
+                "count": 2
+              }
+            ],
+            "labourTicks": 300,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "2 stone + 5 wood",
         "upgradeFrom": "",
@@ -7696,8 +8531,173 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier",
+      "status": "implemented",
+      "reason": "Phase 2 (D21.2): wood hardener 1 stone + 3 log + 240 labour (provisional labour); 2 log + 1 charcoal -> 1 blackwood",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Workstation"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 240,
+            "materials": [
+              {
+                "ware": "Stone",
+                "count": 1
+              },
+              {
+                "ware": "Log",
+                "count": 3
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-025",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-025",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-025",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-025",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-025",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-025",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-025",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-025",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 1004,
+            "name": "Blackwood",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 2
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Blackwood",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "1 stone + 3 wood",
         "upgradeFrom": "",
@@ -7996,7 +8996,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "E1: weaving mill 2 stone + 5 wood + 300 labour (default E1-1: the 2 reed of the cost wait for reed): 2 wool -> 1 cloth",
+      "reason": "E1: weaving mill 2 stone + 5 wood + 300 labour (default E1-1: the 2 reed of the cost wait for reed): 2 wool -> 1 cloth; Phase 2 (D21.2): the reed recipe 2 reed -> 1 cloth",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -8171,6 +9171,24 @@
               }
             ],
             "labourTicks": 45,
+            "toolBonus": 0
+          },
+          {
+            "id": 11008,
+            "name": "Cloth (reed)",
+            "inputs": [
+              {
+                "ware": "Reed",
+                "count": 2
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Cloth",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
             "toolBonus": 0
           }
         ],
@@ -9362,7 +10380,7 @@
         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
       ],
       "status": "implemented",
-      "reason": "Primitive hearth: 1 stone + 120 ticks; cooked fish only in UA (meat, charcoal, mortar, infusion, flour are UB); fuel 1 wood per 1,200 ticks, warms within 2 nodes",
+      "reason": "Primitive hearth: 1 stone + 120 ticks; cooked fish only in UA (meat, charcoal, mortar, infusion, flour are UB); fuel 1 wood per 1,200 ticks, warms within 2 nodes; Phase 2 (D21.2): also charcoal (2 log -> 1) and mortar (1 stone + 1 charcoal -> 1), the water of the workbook recipe dropped",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -9544,6 +10562,46 @@
             ],
             "labourTicks": 60,
             "toolBonus": 0
+          },
+          {
+            "id": 1051,
+            "name": "Charcoal",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 2
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
+          },
+          {
+            "id": 1017,
+            "name": "Mortar",
+            "inputs": [
+              {
+                "ware": "Stone",
+                "count": 1
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Mortar",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
           }
         ],
         "endowment": []
@@ -9574,7 +10632,7 @@
         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
       ],
       "status": "implemented",
-      "reason": "Carpenter: 3 wood + 1 stone; the twelve UA products are separate recipes; the other products are UB or Later; E1b: recipes of one station must take different inputs (what lies on the bench decides the product): toy 1 plank, carved ornament 1 wood + 1 plank, stone pick 1 plank + 1 stone (each took the same inputs as an earlier recipe and could never be made)",
+      "reason": "Carpenter: 3 wood + 1 stone; the twelve UA products are separate recipes; the other products are UB or Later; E1b: recipes of one station must take different inputs (what lies on the bench decides the product): toy 1 plank, carved ornament 1 wood + 1 plank, stone pick 1 plank + 1 stone (each took the same inputs as an earlier recipe and could never be made); Phase 2 (D21.2): wall art 1 cloth + 1 pigment",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -10064,6 +11122,28 @@
             ],
             "labourTicks": 150,
             "toolBonus": 0
+          },
+          {
+            "id": 1123,
+            "name": "Wall art",
+            "inputs": [
+              {
+                "ware": "Cloth",
+                "count": 1
+              },
+              {
+                "ware": "Pigment",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "WallArt",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
           }
         ],
         "endowment": []
@@ -10090,7 +11170,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier; corrections G to apply before activation",
+      "reason": "UB: stays staged in Phase 2 T2: its products have no sink without a mechanic that does not exist (pottery and brick have no consumer; basin, jug, pot, feature, plant need water fill and pour, infusion or living plants)",
       "workbook": {
         "cost": "3 wood + 2 clay",
         "upgradeFrom": "",
@@ -10110,10 +11190,259 @@
       "fix": [
         "G"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier; corrections G to apply before activation",
+      "fixApplied": [
+        "G"
+      ],
+      "corrections": [
+        "G: Phase 2 (D21.2): the listed furnishings that need no new mechanic are craft options here; the rest stay staged"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 (D21.2): stone workshop 2 log + 2 stone + 300 labour; pigment, target game, story circle, waste pit, memorial stone (building block, grinding stone, training stone, sun marker, bathing pool stay unmade: no consumer, or a grinding, training or water mechanic is missing)",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Workstation"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Log",
+                "count": 2
+              },
+              {
+                "ware": "Stone",
+                "count": 2
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-057",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-057",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-057",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-057",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-057",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-057",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-057",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-057",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 1122,
+            "name": "Pigment",
+            "inputs": [
+              {
+                "ware": "Clay",
+                "count": 1
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Pigment",
+                "count": 1
+              }
+            ],
+            "labourTicks": 60,
+            "toolBonus": 0
+          },
+          {
+            "id": 1125,
+            "name": "Target game",
+            "inputs": [
+              {
+                "ware": "Stone",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "TargetGame",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
+          },
+          {
+            "id": 1131,
+            "name": "Story circle",
+            "inputs": [
+              {
+                "ware": "Stone",
+                "count": 3
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "StoryCircle",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 1134,
+            "name": "Waste pit",
+            "inputs": [
+              {
+                "ware": "Stone",
+                "count": 2
+              },
+              {
+                "ware": "Clay",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "WastePit",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 1115,
+            "name": "Memorial stone",
+            "inputs": [
+              {
+                "ware": "Stone",
+                "count": 2
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "MemorialStone",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "2 wood + 2 stone",
         "upgradeFrom": "",

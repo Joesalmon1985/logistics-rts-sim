@@ -11,6 +11,12 @@ namespace God.Sim.Unified
         {
             table = new ObjectDef[]
             {
+                // OBJ-004 Blackwood
+                new ObjectDef(1004, Ware.Blackwood, false, 3, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                    }),
                 // OBJ-008 Cloth
                 new ObjectDef(1008, Ware.Cloth, false, 1, 0, 0, 0,
                     new ToolMul[] {  },
@@ -35,6 +41,12 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.RawNode, 1016, 1, SourceReq.Tool, 1070, 1, 90,
                             new EffectDef(EffectKind.CollectRaw, (short)Ware.Stone, (short)1, (short)2006))
                     }),
+                // OBJ-017 Mortar
+                new ObjectDef(1017, Ware.Mortar, false, 3, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                    }),
                 // OBJ-024 Wood
                 new ObjectDef(1024, Ware.Log, false, 3, 0, 0, 0,
                     new ToolMul[] {  },
@@ -54,6 +66,12 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Npc, 0, 1, SourceReq.Ware, (int)Ware.Meat, 1, 20,
                             new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0))
+                    }),
+                // OBJ-031 Reed
+                new ObjectDef(1031, Ware.Reed, false, 1, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
                     }),
                 // OBJ-039 Water
                 new ObjectDef(1039, Ware.Water, false, 1, 0, 0, 0,
@@ -172,6 +190,12 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Npc, 0, 1, SourceReq.Ware, (int)Ware.Seaweed, 1, 20,
                             new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0))
+                    }),
+                // OBJ-051 Charcoal
+                new ObjectDef(1051, Ware.Charcoal, false, 2, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
                     }),
                 // OBJ-053 Raw meat
                 new ObjectDef(1053, Ware.RawMeat, false, 2, 0, 0, 0,
@@ -393,6 +417,35 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Self, 0, 3, SourceReq.EmptyHand, 0, 0, 30,
                             new EffectDef(EffectKind.Relieve, (short)7, (short)1000, (short)0))
                     }),
+                // OBJ-115 Memorial stone
+                new ObjectDef(1115, Ware.MemorialStone, true, 15, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Fixture, 1115, 1, SourceReq.EmptyHand, 0, 1, 60,
+                            new EffectDef(EffectKind.NeedRelief, (short)8, (short)100, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)11, (short)100, (short)0)),
+                        new InteractionDef(TargetKind.Fixture, 1115, 2, SourceReq.EmptyHand, 0, 1, 15,
+                            new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0))
+                    }),
+                // OBJ-122 Pigment
+                new ObjectDef(1122, Ware.Pigment, false, 1, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                    }),
+                // OBJ-123 Wall art
+                new ObjectDef(1123, Ware.WallArt, true, 2, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.WallArt, 0, 30,
+                            new EffectDef(EffectKind.NeedRelief, (short)11, (short)200, (short)0)),
+                        new InteractionDef(TargetKind.Fixture, 1123, 1, SourceReq.EmptyHand, 0, 1, 30,
+                            new EffectDef(EffectKind.NeedRelief, (short)11, (short)200, (short)0)),
+                        new InteractionDef(TargetKind.Fixture, 1123, 2, SourceReq.EmptyHand, 0, 1, 15,
+                            new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0))
+                    }),
                 // OBJ-124 Drum
                 new ObjectDef(1124, Ware.Drum, true, 3, 0, 0, 0,
                     new ToolMul[] {  },
@@ -400,6 +453,17 @@ namespace God.Sim.Unified
                     {
                         new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.Drum, 0, 60,
                             new EffectDef(EffectKind.Play, (short)400, (short)0, (short)0))
+                    }),
+                // OBJ-125 Target game
+                new ObjectDef(1125, Ware.TargetGame, true, 8, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Fixture, 1125, 1, SourceReq.EmptyHand, 0, 1, 60,
+                            new EffectDef(EffectKind.NeedRelief, (short)9, (short)300, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)8, (short)100, (short)0)),
+                        new InteractionDef(TargetKind.Fixture, 1125, 2, SourceReq.EmptyHand, 0, 1, 15,
+                            new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0))
                     }),
                 // OBJ-127 Bench
                 new ObjectDef(1127, Ware.Bench, true, 10, 0, 0, 0,
@@ -412,6 +476,17 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Fixture, 1127, 2, SourceReq.EmptyHand, 0, 1, 15,
                             new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0))
                     }),
+                // OBJ-131 Story circle
+                new ObjectDef(1131, Ware.StoryCircle, true, 15, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Fixture, 1131, 1, SourceReq.EmptyHand, 0, 1, 60,
+                            new EffectDef(EffectKind.NeedRelief, (short)9, (short)200, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)8, (short)200, (short)0)),
+                        new InteractionDef(TargetKind.Fixture, 1131, 2, SourceReq.EmptyHand, 0, 1, 15,
+                            new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0))
+                    }),
                 // OBJ-132 Toy
                 new ObjectDef(1132, Ware.Toy, true, 1, 0, 0, 0,
                     new ToolMul[] {  },
@@ -419,6 +494,16 @@ namespace God.Sim.Unified
                     {
                         new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.Toy, 0, 60,
                             new EffectDef(EffectKind.Play, (short)300, (short)0, (short)0))
+                    }),
+                // OBJ-134 Waste pit
+                new ObjectDef(1134, Ware.WastePit, true, 15, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Fixture, 1134, 3, SourceReq.EmptyHand, 0, 1, 30,
+                            new EffectDef(EffectKind.Relieve, (short)7, (short)1000, (short)30)),
+                        new InteractionDef(TargetKind.Fixture, 1134, 2, SourceReq.EmptyHand, 0, 1, 15,
+                            new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0))
                     }),
                 // OBJ-136 Latrine
                 new ObjectDef(1136, Ware.Latrine, true, 15, 0, 0, 0,
