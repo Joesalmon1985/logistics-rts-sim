@@ -440,6 +440,24 @@ namespace God.Runner.Tests
             StringAssert.Contains("Toy", e[0]); StringAssert.Contains("Planks", e[0]);
         }
 
+        // ---------- Phase 2 (D21.2) ----------
+        [Test]
+        public void Catalogue_EveryActiveObjectHasASourceAndAUse()
+        {
+            var d = Doc();
+            Assert.IsEmpty(Audits.SourceSink(d));
+            // an active object nothing makes, or nothing uses, is reported
+            var bad = Store.Clone(d);
+            var carp = bad.Buildings.First(b => b.Id == "BLD-055").Def.Recipes;
+            carp.RemoveAll(r => r.Name == "Toy");
+            var e = Audits.SourceSink(bad);
+            Assert.AreEqual(1, e.Count, string.Join("; ", e)); StringAssert.Contains("OBJ-132", e[0]); StringAssert.Contains("nothing makes", e[0]);
+            bad = Store.Clone(d);
+            bad.Objects.First(o => o.Id == "OBJ-132").Def.Interactions.Clear();
+            e = Audits.SourceSink(bad);
+            Assert.AreEqual(1, e.Count, string.Join("; ", e)); StringAssert.Contains("nothing uses", e[0]);
+        }
+
         // ---------- T12 ----------
         [Test]
         public void Catalogue_NeedReliefCoverage()

@@ -222,6 +222,40 @@ namespace God.Catalogue
             return e;
         }
 
+        static readonly HashSet<string> SourceKinds = new HashSet<string> { "CollectRaw", "Herd", "Forage", "DrinkWash" };
+        static readonly HashSet<string> UseKinds = new HashSet<string> { "Eat", "Treat", "Equip", "Play", "NeedRelief", "Occupy", "Relieve", "Strike", "Deposit", "DrinkWash" };
+
+        /// <summary>
+        /// Phase 2 (D21.2): every active object has a physical source (an active station's recipe output, a collect, herd, forage or
+        /// water row, a by-product, or the founders' endowment) and a sink or use (an active recipe input, a building material, a
+        /// building row that takes it, a use row of its own: eat, treat, wear, play, relief, occupy, relieve, strike, deposit, drink;
+        /// or a tool multiplier).
+        /// </summary>
+        public static List<string> SourceSink(CatalogueDoc d)
+        {
+            var e = new List<string>();
+            var objs = Rows.ActiveObjects(d).ToList();
+            var bld = Rows.ActiveBuildings(d).ToList();
+            var outs = new HashSet<string>(bld.SelectMany(b => b.Def.Recipes).SelectMany(r => r.Outputs).Select(q => q.Ware));
+            var ins = new HashSet<string>(bld.SelectMany(b => b.Def.Recipes).SelectMany(r => r.Inputs).Select(q => q.Ware));
+            ins.UnionWith(bld.SelectMany(b => b.Def.Levels).SelectMany(l => l.Materials).Select(q => q.Ware));
+            ins.UnionWith(bld.SelectMany(b => b.Def.Interactions).Where(i => i.Source == "Ware" && i.SourceArg != null).Select(i => i.SourceArg.ToString()));
+            // a ware another object's row takes (waste into a latrine) is used there
+            ins.UnionWith(objs.SelectMany(o => o.Def.Interactions).Where(i => i.Source == "Ware" && i.SourceArg != null).Select(i => i.SourceArg.ToString()));
+            var endow = new HashSet<string>(bld.SelectMany(b => b.Def.Endowment ?? new List<string>()));
+            foreach (var o in objs)
+            {
+                var od = o.Def;
+                bool src = outs.Contains(od.Ware) || od.ByproductOf != null || od.EndowmentOnly || endow.Contains(od.Ware) || endow.Contains(o.Id)
+                           || od.Interactions.Any(i => i.Effects.Count > 0 && SourceKinds.Contains(i.Effects[0].Kind));
+                bool use = ins.Contains(od.Ware) || od.ToolMultipliers.Count > 0
+                           || od.Interactions.Any(i => i.Effects.Any(x => UseKinds.Contains(x.Kind)));
+                if (!src) e.Add(o.Id + " " + o.Name + ": active but nothing makes, collects or yields it");
+                if (!use) e.Add(o.Id + " " + o.Name + ": active but nothing uses or consumes it");
+            }
+            return e;
+        }
+
         // ---------- cycles and bootstrap ----------
         static readonly HashSet<string> RootRoles = new HashSet<string> { "raw", "forage", "water", "remedy", "endowment" };
 

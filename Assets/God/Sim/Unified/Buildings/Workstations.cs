@@ -23,6 +23,9 @@ namespace God.Sim.Unified
         {
             var def = Buildings.DefOf(s, b);
             if (def == null) return null;
+            // Phase 2: a design that names a recipe id exactly selects that recipe, even when an earlier recipe of the station makes
+            // the same output (10000 k + CatId); the brain's work USE names no design (the bench decides), so its runs are unchanged
+            if (effectA == 0 && design != 0) foreach (var r in def.Recipes) if (r.Id == design) return r;
             foreach (var r in def.Recipes)
             {
                 if (effectA != 0) { if (r.Id == (ushort)effectA) return r; continue; }
