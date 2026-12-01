@@ -252,6 +252,18 @@ namespace God.Sim
             return r;
         }
 
+        /// <summary>
+        /// D23: a completed unified road along a hex edge: the legacy <see cref="Road"/> record with no flags (FlagA = FlagB = 0) over the
+        /// edge's nodes (corner to corner), its interior nodes marked in <see cref="TerritoryState.NodeRoad"/>; emits <see cref="RoadBuilt"/>.
+        /// No checks: the caller checked the edge (<c>RoadRules</c>). The legacy flag paths are untouched.
+        /// </summary>
+        public static Road AddEdgeRoad(GodState s, Faction f, int[] nodes, EventBuffer ev)
+        {
+            var road = AddRoad(s.Territory, f, 0, 0, (int[])nodes.Clone());
+            ev?.Add(new RoadBuilt { Faction = f, RoadId = road.Id });
+            return road;
+        }
+
         private static Road AddRoad(TerritoryState t, Faction f, int flagA, int flagB, int[] nodes)
         {
             var road = new Road { Id = t.NextId++, Faction = f, FlagA = flagA, FlagB = flagB, Nodes = nodes };

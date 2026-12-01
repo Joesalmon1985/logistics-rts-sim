@@ -15,7 +15,7 @@ namespace God.Sim.Unified
                 new BuildingDef(2001,
                     new BuildingLevelDef[]
                     {
-                        new BuildingLevelDef(1200, new WareQty[] { new WareQty(Ware.Log, 8), new WareQty(Ware.Stone, 4) }, 40, 12, 15, Ware.None, 0),
+                        new BuildingLevelDef(600, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Clay, 1), new WareQty(Ware.Sheep, 1), new WareQty(Ware.Hay, 1) }, 40, 12, 15, Ware.None, 0),
                     },
                     PlacementRule.Settlement, 0,
                     Capabilities.Storage | Capabilities.Sleep | Capabilities.Fixtures | Capabilities.Hearth | Capabilities.Shelter,
@@ -45,7 +45,13 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Site, 2001, 1, SourceReq.EmptyHand, 0, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2001, 1, SourceReq.Tool, 1068, 1, 30,
-                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2001, 1, SourceReq.Ware, (int)Ware.Clay, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Clay, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2001, 1, SourceReq.Ware, (int)Ware.Sheep, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Sheep, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2001, 1, SourceReq.Ware, (int)Ware.Hay, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Hay, (short)0, (short)0))
                     },
                     new RecipeDef[]
                     {
@@ -869,6 +875,30 @@ namespace God.Sim.Unified
                         new RecipeDef(1090, 2059, new WareQty[] { new WareQty(Ware.Leather, 1), new WareQty(Ware.Hay, 1) }, new WareQty[] { new WareQty(Ware.HideBall, 1) }, 60, 0), // Hide ball
                         new RecipeDef(1081, 2059, new WareQty[] { new WareQty(Ware.Plank, 1), new WareQty(Ware.Leather, 1) }, new WareQty[] { new WareQty(Ware.SmallShield, 1) }, 120, 0), // Small shield
                         new RecipeDef(1079, 2059, new WareQty[] { new WareQty(Ware.Leather, 1), new WareQty(Ware.Cloth, 1) }, new WareQty[] { new WareQty(Ware.Sling, 1) }, 90, 0), // Sling
+                    }),
+                // BLD-063 Road
+                new BuildingDef(2063,
+                    new BuildingLevelDef[]
+                    {
+                        new BuildingLevelDef(120, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Clay, 1) }, 0, 0, 0, Ware.None, 0),
+                    },
+                    PlacementRule.Road, 0,
+                    Capabilities.None,
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Placement, 2063, 1, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.PlaceSite, (short)2063, (short)1, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2063, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2063, 1, SourceReq.Ware, (int)Ware.Clay, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Clay, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2063, 1, SourceReq.EmptyHand, 0, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2063, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
+                    },
+                    new RecipeDef[]
+                    {
                     }),
                 // BLD-064 Seed plot
                 new BuildingDef(2064,

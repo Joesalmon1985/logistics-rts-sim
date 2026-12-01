@@ -74,6 +74,9 @@ namespace God.Train.Heuristic
         public int Paternity = 1, Nurse = 1;
         /// <summary>D20: 1 (runner default) = Catan HQ mechanics (D20.HqMode 1); 0 = the D19 default before D20.</summary>
         public int Hq = 1;
+        /// <summary>D23: the HQ development radius for this run (0: the sim default, 6 since D23.2); tests of other mechanisms that need the
+        /// pre-D23 start areas set 10. Not a world option of the parsed command line.</summary>
+        public int HqRadius;
         /// <summary>D19.4 experiment knobs: --bond-threshold ticks (0 = UN5 default) and --encounter-night 0|1 (-1 = UN5 default).</summary>
         public int BondThreshold, EncounterNightOnly = -1, BondSleep;
         /// <summary>D19 WP2: the starting scenario (<c>--scenario dev:N[,prim:M]</c>); null = today's wilderness start (byte-identical).</summary>
@@ -201,6 +204,7 @@ namespace God.Train.Heuristic
             if (spec.BondSleep > 0) tuning.Unification.UN5.BondSleepPermille = spec.BondSleep;
             if (spec.Nurse != 0) tuning.Unification.UN5.NurseEvery = NurseEveryTicks; // D19.5 (R109 default; 0: off)
             if (spec.Hq != 0) tuning.Unification.D20.HqMode = 1; // D20 (R110 runner default; 0: the D19 default)
+            if (spec.HqRadius > 0) tuning.Unification.D20.HqDevRadius = spec.HqRadius; // D23: an explicit radius (tests)
         }
 
         /// <summary>D19.5: how often a carer nurses a thirsty infant when <c>--nurse 1</c> (ticks).</summary>
@@ -236,7 +240,7 @@ namespace God.Train.Heuristic
             var n = s.Population.Find(id);
             if (spec.Designs && n.Stage == LifeStage.Adult && spec.KnowDesigns(id))
                 foreach (var d in Catalogue.Buildings)
-                    if (d.Levels.Count > 0 && (d.Levels[0].CollectWare != Ware.None || spec.AllDesigns && HasPlaceRow(d)) && (d.Placement != PlacementRule.Settlement || s.Tuning.Unification.D20.HqMode != 0)) Knowledge.Learn(s.Unification.PersonOf(id).Brain, KnowledgeKind.Design, CatId.Row(d.CatId));
+                    if (d.Levels.Count > 0 && (d.Levels[0].CollectWare != Ware.None || spec.AllDesigns && HasPlaceRow(d)) && (d.Placement != PlacementRule.Settlement && d.Placement != PlacementRule.Road || s.Tuning.Unification.D20.HqMode != 0)) Knowledge.Learn(s.Unification.PersonOf(id).Brain, KnowledgeKind.Design, CatId.Row(d.CatId));
             if (spec.Designs && n.Stage == LifeStage.Adult && spec.KnowRecipes(id)) UnifiedLife.KnowAllRecipes(s.Unification.PersonOf(id).Brain); // S3: recipes are knowledge (children learn them by watching)
             if (spec.GearOf(id)) // D18.6 arm: founder gear, made like a crafted lot (no owner, no use limit), carried from tick 0
                 foreach (var gw in GearList(spec.GearWares)) Goods.Produce(s, null, Holder.Carry(id), gw, 1, -1, 0, Owner.None, ProduceReason.Founder, id, 0);

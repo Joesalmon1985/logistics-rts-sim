@@ -153,7 +153,7 @@ namespace God.Train.Trace
                             Ev("place", sp.Founder, sp.Site, sp.Design, sp.Level); break;
                         case SiteCompleted sc:
                             if (structs.TryGetValue(sc.Site, out var sr)) { sr.Building = sc.Building; sr.Done = e.Tick; }
-                            buildings[sc.Building] = new StructRec { Id = sc.Building, Design = sc.Design, Level = sc.Level, X = g.X(sc.Node), Z = g.Z(sc.Node), Placed = structs.TryGetValue(sc.Site, out var sr2) ? sr2.Placed : e.Tick, Done = e.Tick, Founder = sc.Founder, Site = sc.Site };
+                            if (sc.Building != 0) buildings[sc.Building] = new StructRec { Id = sc.Building, Design = sc.Design, Level = sc.Level, X = g.X(sc.Node), Z = g.Z(sc.Node), Placed = structs.TryGetValue(sc.Site, out var sr2) ? sr2.Placed : e.Tick, Done = e.Tick, Founder = sc.Founder, Site = sc.Site };
                             Ev("done", sc.Founder, sc.Building, sc.Design, sc.Level);
                             if (sc.Level > 1) Ev("upg", sc.Founder, sc.Building, sc.Design, sc.Level);
                             break;

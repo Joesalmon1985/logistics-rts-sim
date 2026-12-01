@@ -134,7 +134,7 @@ namespace God.Train.Env
                 if (cfg.Spec != null && cfg.BrainKind == God.Sim.Unified.BrainKind.Heuristic) God.Train.Heuristic.HeuristicRun.GrantStart(cfg.Spec, s, id);
                 else if (cfg.Designs && n.Stage == LifeStage.Adult)
                     foreach (var d in God.Sim.Unified.Catalogue.Buildings)
-                        if (IsL1CollectionShelter(d) || cfg.BrainKind == God.Sim.Unified.BrainKind.Heuristic && HasPlaceRow(d)) Knowledge.Learn(s.Unification.PersonOf(id).Brain, KnowledgeKind.Design, CatId.Row(d.CatId));
+                        if (IsL1CollectionShelter(d) || cfg.BrainKind == God.Sim.Unified.BrainKind.Heuristic && HasPlaceRow(d) && (d.Placement != God.Sim.Unified.PlacementRule.Road || s.Tuning.Unification.D20.HqMode != 0)) Knowledge.Learn(s.Unification.PersonOf(id).Brain, KnowledgeKind.Design, CatId.Row(d.CatId));
                 if (cfg.Spec == null && cfg.Designs && n.Stage == LifeStage.Adult && cfg.BrainKind == God.Sim.Unified.BrainKind.Heuristic) UnifiedLife.KnowAllRecipes(s.Unification.PersonOf(id).Brain); // S3: recipes are knowledge
                 _visited[id] = new HashSet<int> { n.Node };
             }

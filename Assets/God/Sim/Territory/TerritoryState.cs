@@ -127,6 +127,8 @@ namespace God.Sim
         /// <summary>M0: the shared grid and topology are looked up once per state (the caches take a lock), never saved.</summary>
         [JsonIgnore] public NodeGrid Grid => _grid ?? (_grid = NodeGrid.Get(Radius, Shape));
         [JsonIgnore] public BoardTopology Topology => _topology ?? (_topology = BoardTopology.Get(Radius, Shape));
+        /// <summary>D23: the unified road geometry (hex edge to lattice nodes), derived once per state, never saved or hashed.</summary>
+        [JsonIgnore] public God.Sim.Unified.RoadGeometry RoadGeometryCache;
         private NodeGrid _grid;
         private BoardTopology _topology;
 

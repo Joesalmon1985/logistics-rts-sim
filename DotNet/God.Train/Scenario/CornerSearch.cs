@@ -126,6 +126,14 @@ namespace God.Train.Scenario
             return list;
         }
 
+        /// <summary>D23: the middle corner of a corner-distance-2 link whose two hex edges both pass <paramref name="edgeOk"/> (ascending), else -1.</summary>
+        public static int Middle(BoardTopology topo, int a, int b, Func<int, int, bool> edgeOk)
+        {
+            foreach (int o in topo.CornerNeighbours(a))
+                if (o != b && topo.CornerNeighbours(o).Contains(b) && (edgeOk == null || edgeOk(a, o) && edgeOk(o, b))) return o;
+            return -1;
+        }
+
         public sealed class Result
         {
             public List<int>[] Groups; // candidate corners per faction (placed ones; a failed search keeps its best partial)
@@ -133,7 +141,8 @@ namespace God.Train.Scenario
         }
 
         /// <summary>Chooses <paramref name="factions"/> connected groups of <paramref name="size"/> corners.</summary>
-        public static Result Choose(BoardTopology topo, List<CornerCand> cands, int factions, int size = ScenarioSpec.SettlementsPerFaction, long budget = 200000)
+        /// D23: <paramref name="edgeOk"/> (when given) keeps only links whose two hex edges can carry a road (corner a, corner b).
+        public static Result Choose(BoardTopology topo, List<CornerCand> cands, int factions, int size = ScenarioSpec.SettlementsPerFaction, long budget = 200000, Func<int, int, bool> edgeOk = null)
         {
             var res = new Result { Candidates = cands.Count, ClassA = cands.Count(c => c.Colour == 0), ClassB = cands.Count(c => c.Colour == 1) };
             if (factions <= 0) { res.Ok = true; res.Groups = new List<int>[0]; res.Mode = "none"; return res; }
@@ -141,7 +150,7 @@ namespace God.Train.Scenario
             foreach (var mode in new[] { "mixed", "class0", "class1" })
             {
                 var sub = mode == "mixed" ? cands : cands.Where(c => c.Colour == (mode == "class0" ? 0 : 1)).ToList();
-                var r = new Dfs(topo, sub, factions, size, budget).Run();
+                var r = new Dfs(topo, sub, factions, size, budget, edgeOk).Run();
                 r.Mode = mode; r.Candidates = res.Candidates; r.ClassA = res.ClassA; r.ClassB = res.ClassB;
                 if (best != null) { r.Expansions += best.Expansions; r.Backtracks += best.Backtracks; }
                 if (r.Ok) return r;
@@ -163,7 +172,7 @@ namespace God.Train.Scenario
             long _exp, _back; bool _out;
             List<int>[] _bestGroups; int _bestPlaced = -1;
 
-            public Dfs(BoardTopology topo, List<CornerCand> cands, int factions, int size, long budget)
+            public Dfs(BoardTopology topo, List<CornerCand> cands, int factions, int size, long budget, Func<int, int, bool> edgeOk)
             {
                 _topo = topo; _c = cands.OrderBy(x => x.Corner).ToList(); _f = factions; _size = size; _budget = budget;
                 int n = _c.Count; _owner = new int[n]; _block = new int[n];
@@ -176,7 +185,7 @@ namespace God.Train.Scenario
                     foreach (int o in topo.CornerNeighbours(_c[i].Corner))
                     {
                         if (idx.TryGetValue(o, out int oi)) a.Add(oi);
-                        foreach (int p in topo.CornerNeighbours(o)) if (p != _c[i].Corner && idx.TryGetValue(p, out int pi) && topo.CornerDistance(_c[i].Corner, p) == 2) t.Add(pi);
+                        foreach (int p in topo.CornerNeighbours(o)) if (p != _c[i].Corner && idx.TryGetValue(p, out int pi) && topo.CornerDistance(_c[i].Corner, p) == 2 && (edgeOk == null || edgeOk(_c[i].Corner, o) && edgeOk(o, p))) t.Add(pi);
                     }
                     _adj[i] = a.ToList(); _two[i] = t.ToList();
                 }

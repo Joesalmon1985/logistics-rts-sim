@@ -72,6 +72,18 @@ namespace God.Train.Scenario
                 o.WriteLine($"  dev:{n}{(prim > 0 ? ",prim:" + prim : "")}  {fit}/{rs.Count}");
                 foot["dev" + n] = fit + "/" + rs.Count;
             }
+            // D23: roads, connection, buildings per settlement, extractors per productive hex
+            foreach (int n in counts)
+            {
+                var rs = rows.Where(d => (int)d["developed_factions"] == n).ToList();
+                var ss = rs.SelectMany(d => (List<Dictionary<string, object>>)d["settlements"]).ToList();
+                var bs = ss.Select(x => (int)x["buildings"]).ToList();
+                var ex = ss.SelectMany(x => (List<int>)x["extractors_per_hex"]).ToList();
+                int hqs = rs.Sum(d => (int)d["hqs_completed_dev"]), founders = rs.Sum(d => (int)d["founders_adult"]);
+                o.WriteLine($"  dev:{n} D23: HQs {hqs} ({(rs.Count > 0 ? hqs / (double)rs.Count : 0):0.0}/seed), adult founders {founders} ({(rs.Count > 0 ? founders / (double)rs.Count : 0):0.0}/seed), roads {rs.Sum(d => (int)d["roads_dev"])}, seeds with every network connected {rs.Count(d => (int)d["networks_connected"] == n)}/{rs.Count}, roads at foreign HQ {rs.Sum(d => (int)d["roads_at_foreign_hq"])}, buildings on roads {rs.Sum(d => (int)d["buildings_on_roads"])}, outside area {rs.Sum(d => (int)d["buildings_outside_area"])}");
+                if (bs.Count > 0) o.WriteLine($"    buildings per settlement min {bs.Min()} mean {bs.Average():0.0}, short of 15: {bs.Count(b => b < 15)}/{bs.Count}; corridor buildings {ss.Sum(x => (int)x["corridor_buildings"])}; room (r) min {ss.Min(x => (int)x["room"])} median {ss.Select(x => (int)x["room"]).OrderBy(v => v).ElementAt(ss.Count / 2)}");
+                if (ex.Count > 0) o.WriteLine($"    extractors per productive hex: mean {ex.Average():0.00}, =2 {100.0 * ex.Count(v => v >= 2) / ex.Count:0}%, =1 {100.0 * ex.Count(v => v == 1) / ex.Count:0}%, =0 {100.0 * ex.Count(v => v == 0) / ex.Count:0}%");
+            }
             o.WriteLine($"  {sw.Elapsed.TotalSeconds:0.0} s");
             if (a.TryGetValue("json", out var jf))
                 System.IO.File.WriteAllText(jf, Newtonsoft.Json.JsonConvert.SerializeObject(new Dictionary<string, object> { ["fits"] = foot, ["rows"] = rows }, Newtonsoft.Json.Formatting.Indented));

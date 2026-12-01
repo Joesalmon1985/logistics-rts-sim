@@ -6901,7 +6901,7 @@
         "F: alternatives are separate recipes; TBD costs stay inactive; L2 and L3 numbers are configurable defaults"
       ],
       "status": "implemented",
-      "reason": "Founder building: storage 40, 12 sleeping spots, integral hearth, 15 fixture slots; D20 (lead default, an assumption): the settlement HQ, built on a legal vertex (placement Settlement) with 8 logs + 4 stone + 1200 labour ticks; the endowment ledger is UN5's (G6); E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
+      "reason": "Founder building: storage 40, 12 sleeping spots, integral hearth, 15 fixture slots; D20: the settlement HQ, built on a legal vertex (placement Settlement); D23.1 (provisional): 1 log + 1 clay + 1 sheep + 1 hay + 600 labour ticks, and the vertex must be reached by a completed own road; the endowment ledger is UN5's (G6); E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
       "def": {
         "founder": true,
         "placement": "Settlement",
@@ -6915,15 +6915,23 @@
         "levels": [
           {
             "level": 1,
-            "labour": 1200,
+            "labour": 600,
             "materials": [
               {
                 "ware": "Log",
-                "count": 8
+                "count": 1
               },
               {
-                "ware": "Stone",
-                "count": 4
+                "ware": "Clay",
+                "count": 1
+              },
+              {
+                "ware": "Sheep",
+                "count": 1
+              },
+              {
+                "ware": "Hay",
+                "count": 1
               }
             ],
             "storage": 40,
@@ -7115,6 +7123,57 @@
               {
                 "kind": "Labour",
                 "a": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-clay",
+            "target": "Site",
+            "targetCat": "BLD-001",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Clay",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Clay",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-sheep",
+            "target": "Site",
+            "targetCat": "BLD-001",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Sheep",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Sheep",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-hay",
+            "target": "Site",
+            "targetCat": "BLD-001",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Hay",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Hay",
+                "b": 0
               }
             ]
           }
@@ -14244,10 +14303,124 @@
       "fix": [
         "F"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: cost TBD stays inactive until set (F); corrections F to apply before activation",
+      "fixApplied": [
+        "F"
+      ],
+      "corrections": [
+        "D23.4: a road runs along one hex edge and connects to its faction's HQ or road network; one representation, the territory road record; cost provisional"
+      ],
+      "status": "implemented",
+      "reason": "D23.4 (provisional cost): road on a hex edge, 1 log + 1 clay + 120 labour ticks; legal when one end corner is in the placer's network (completed own HQs and roads; a foreign HQ corner blocks); completed it is a territory road record (no building): steps along it take 4 ticks against 6 and the development area extends 2 steps round it; an unfinished road gives nothing",
+      "def": {
+        "founder": false,
+        "placement": "Road",
+        "capabilities": [],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 120,
+            "materials": [
+              {
+                "ware": "Log",
+                "count": 1
+              },
+              {
+                "ware": "Clay",
+                "count": 1
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-063",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-063",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-063",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-clay",
+            "target": "Site",
+            "targetCat": "BLD-063",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Clay",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Clay",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-063",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-063",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [],
+        "endowment": []
+      },
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "",

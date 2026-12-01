@@ -68,8 +68,10 @@ namespace God.Sim.Unified
             return MotorStatus.Accepted;
         }
 
-        /// <summary>The development-area part: a node inside a completed HQ area of the faction.</summary>
-        public static bool InArea(GodState s, int faction, int node) => faction >= 0 && s.Territory.InDevArea((Faction)faction, node, Radius(s));
+        /// <summary>The development-area part: a node inside a completed HQ area of the faction, or (D23.4) within
+        /// <see cref="D20Tuning.RoadCorridor"/> steps of a node of a completed own road (the corridor).</summary>
+        public static bool InArea(GodState s, int faction, int node) =>
+            faction >= 0 && (s.Territory.InDevArea((Faction)faction, node, Radius(s)) || RoadRules.InCorridor(s, faction, node, s.Tuning.Unification.D20.RoadCorridor));
 
         /// <summary>
         /// The hall standing on each completed start HQ (game start, HqMode 1): BLD-001 on the HQ node, bound to it (<c>Building.Hq</c>) and
@@ -110,7 +112,8 @@ namespace God.Sim.Unified
             for (int i = 0; i < u.Sites.Count; i++)
             {
                 var x = u.Sites[i];
-                if (x.Hq == 0 || x.UpgradeOf != 0 || s.Tick - x.LastWork < (long)days * dayTicks) continue;
+                bool road = x.Hq == 0 && RoadRules.IsRoad(s, x.Design); // D23: an idle road site expires the same way
+                if (x.Hq == 0 && !road || x.UpgradeOf != 0 || s.Tick - x.LastWork < (long)days * dayTicks) continue;
                 var bin = Goods.BinById(s.Population, x.Bin);
                 if (bin != null)
                     for (int k = bin.Lots.Count - 1; k >= 0; k--)
@@ -119,9 +122,9 @@ namespace God.Sim.Unified
                         if (!l.Empty) Goods.Move(s, ev, Holder.Bin(x.Bin), l.Id, l.Count, Holder.Ground(x.Node), MoveReason.Drop, 0);
                     }
                 if (Buildings.Units(s, x.Bin) == 0) Goods.RemoveBin(s, x.Bin);
-                TerritoryRules.RemoveHq(s, x.Hq);
+                if (!road) TerritoryRules.RemoveHq(s, x.Hq);
                 u.Sites.RemoveAt(i); i--;
-                u.HqSitesExpired++;
+                if (!road) u.HqSitesExpired++;
                 u.Index.Reset();
             }
         }

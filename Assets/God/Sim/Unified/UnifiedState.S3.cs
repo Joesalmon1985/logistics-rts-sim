@@ -111,7 +111,8 @@ namespace God.Sim.Unified
         }
 
         /// <summary>D20: the communal hall's construction rows (placement, contributions, labour), after its first five rows.</summary>
-        private static bool Late(BuildingDef b, int j) => b.CatId == HallCat && j >= HallFrozenRows;
+        private static bool Late(BuildingDef b, int j) => b.CatId == HallCat && j >= HallFrozenRows || b.CatId == RoadCat; // D23: every road row is late
+        private const ushort RoadCat = 2063;
         private const ushort HallCat = 2001;
         private const int HallFrozenRows = 5;
 

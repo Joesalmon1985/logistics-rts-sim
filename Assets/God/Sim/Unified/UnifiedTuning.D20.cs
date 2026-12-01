@@ -12,8 +12,12 @@ namespace God.Sim.Unified
         /// other level-1 site must lie inside a completed own-faction area (upgrades anywhere); world generation keeps every legal vertex
         /// and its neighbours free of features; each start HQ gets a hall. 0 = the S2 settlement rule (today).</summary>
         public int HqMode;
-        /// <summary>R110: the development radius of a completed HQ (lattice steps, Euclidean circle as the build circle).</summary>
-        public int HqDevRadius = 10;
+        /// <summary>R110: the development radius of a completed HQ (lattice steps, Euclidean circle as the build circle). D23.2 (owner,
+        /// provisional): 6 for an ordinary HQ (was 10).</summary>
+        public int HqDevRadius = 6;
+        /// <summary>D23.4 (provisional): a completed own road extends the development area to every node within this many lattice steps
+        /// of one of its nodes (the corridor; 2 gives five lanes along the edge). Unfinished roads extend nothing.</summary>
+        public int RoadCorridor = 2;
         /// <summary>D20 owner default (lead): an unfinished HQ site with no labour or material for this many days is removed (its
         /// bin spills on the ground), so a stale site cannot block a vertex forever. 0 = never.</summary>
         public int HqSiteExpireDays = 4;

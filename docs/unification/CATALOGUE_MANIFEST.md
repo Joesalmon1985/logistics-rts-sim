@@ -268,7 +268,7 @@ Columns: ID; WB row; name; build/upgrade cost; upgrade from; produces / enables;
 | BLD-060 | 64 | Copper Mine | 4 wood + 2 stone | - | 1 copper ore | As required / space allows | Later |  | deferred |
 | BLD-061 | 65 | Primitive forge | 3 stone + 2 clay | - | 1 iron; 1 cooking grate | As required / space allows | Later | G | deferred |
 | BLD-062 | 66 | Settlement | TBD | - | Catan vertex and development area | As required / space allows | UB | AF | staged |
-| BLD-063 | 67 | Road | TBD | - | Between settlement sites; improves walking | As required / space allows | UB | F | staged |
+| BLD-063 | 67 | Road | TBD | - | Between settlement sites; improves walking | As required / space allows | UB | F | implemented |
 | BLD-064 | 68 | Seed plot | 2 wood | - | 1 wheat seed | As required / space allows | UB | E | implemented |
 | BLD-065 | 69 | Tin Mine | 4 wood + 2 stone | - | 1 tin ore | As required / space allows | Later |  | deferred |
 

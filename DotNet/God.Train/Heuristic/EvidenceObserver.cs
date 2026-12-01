@@ -188,7 +188,7 @@ namespace God.Train.Heuristic
                     else Add(_tool, "unattributed_use_full_refusals");
                     break;
                 }
-                case SiteCompleted sc: Rec(sc.Building, sc.Design, tick); break;
+                case SiteCompleted sc: if (sc.Building != 0) Rec(sc.Building, sc.Design, tick); break; // D23: a road completes no building
             }
         }
 

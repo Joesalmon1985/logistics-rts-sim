@@ -480,6 +480,7 @@ namespace God.Sim.Unified
             {
                 if (d.PlaceRow == null || !Knowledge.KnowsDesign(_b, d.Design)) continue;
                 if (d.Rule == PlacementRule.Settlement) continue; // D20: an HQ is founded (crowding), not an investment
+                if (d.Rule == PlacementRule.Road) continue; // D23: road planning is the brain's Slice 3 (a road serves founding, not this score)
                 if (m.GaveUpUntil.TryGetValue(d.Design, out long gu) && gu > tick) continue;
                 int v = InvestmentValue(d, night);
                 if (v <= 0) continue;

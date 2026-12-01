@@ -59,9 +59,11 @@ namespace God.Sim.Unified
             var def = u.Book.Building(design);
             if (def == null || def.Levels.Count == 0) return MotorStatus.NoInteraction;
             bool hq = HqRules.On(s);
-            if (def.Placement == PlacementRule.Road || def.Placement == PlacementRule.Settlement && !hq) return MotorStatus.Disabled;
+            if (def.Placement == PlacementRule.Road) return hq ? RoadRules.RoadStatus(s, faction, node) : MotorStatus.Disabled; // D23.4: a road on a hex edge
+            if (def.Placement == PlacementRule.Settlement && !hq) return MotorStatus.Disabled;
             var g = s.Territory.Grid;
             if (!g.IsValid(node) || !g.IsLand(node) || !u.Index.Walkable(s, node)) return MotorStatus.BadSite;
+            if (hq && RoadRules.OnRoad(s, node)) return MotorStatus.Occupied; // D23: nothing is built on a road or a road site
             switch (def.Placement)
             {
                 case PlacementRule.Coast: if (!UnifiedBoard.IsCoast(g, node)) return MotorStatus.BadSite; break;
@@ -72,7 +74,12 @@ namespace God.Sim.Unified
                     break;
                 }
                 case PlacementRule.InSettlement: if (!hq && !UnifiedHooks.DevelopmentArea(s, node)) return MotorStatus.BadSite; break;
-                case PlacementRule.Settlement: { var vs = HqRules.VertexStatus(s, node); if (vs != MotorStatus.Accepted) return vs; break; }
+                case PlacementRule.Settlement:
+                {
+                    var vs = HqRules.VertexStatus(s, node); if (vs != MotorStatus.Accepted) return vs;
+                    if (faction >= 0 && !RoadRules.Connected(s, faction, HqRules.VertexAt(s, node))) return MotorStatus.BadSite; // D23.4: a completed own road reaches it
+                    break;
+                }
             }
             if (hq && def.Placement != PlacementRule.Settlement && faction >= 0 && !HqRules.InArea(s, faction, node)) return MotorStatus.BadSite; // D20.3
             var ix = u.Index;
@@ -90,6 +97,7 @@ namespace God.Sim.Unified
         {
             var u = s.Unification;
             var lv = u.Book.Building(design).Levels[0];
+            if (u.Book.Building(design).Placement == PlacementRule.Road) { int mid = RoadRules.Midpoint(s, RoadRules.EdgeAt(s, node)); if (mid >= 0) node = mid; } // D23: a road site stands on its edge's midpoint
             var x = new ConstructionSite
             {
                 Id = u.NextSiteId++, Design = design, Level = 1, Node = node, Facing = facing,
@@ -212,6 +220,14 @@ namespace God.Sim.Unified
             var u = s.Unification;
             if (Buildings.Units(s, x.Bin) == 0) Goods.RemoveBin(s, x.Bin);
             u.Sites.Remove(x);
+            if (x.UpgradeOf == 0 && RoadRules.IsRoad(s, x.Design))
+            {
+                // D23.4: a road is a territory road record on its edge, not a unified building (nothing blocks walking)
+                RoadRules.Complete(s, ev, x);
+                u.Index.Reset();
+                ev?.Add(new SiteCompleted { Building = 0, Site = x.Id, Design = x.Design, Level = x.Level, Node = x.Node, Founder = x.Founder, Contributors = x.Contributors.Count, Origin = origin });
+                return true;
+            }
             Building b;
             if (x.UpgradeOf != 0 && (b = Buildings.ById(u, x.UpgradeOf)) != null)
             {

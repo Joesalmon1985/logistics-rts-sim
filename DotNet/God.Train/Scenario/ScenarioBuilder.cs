@@ -32,6 +32,9 @@ namespace God.Train.Scenario
         public SortedDictionary<string, int> Rejects = new SortedDictionary<string, int>(StringComparer.Ordinal);
         public List<SettlementPlan> Settlements = new List<SettlementPlan>();
         public bool AllLegal = true;
+        /// <summary>D23: the completed roads the builder made (faction, road id, hex edge), and the link predicate it used.</summary>
+        public List<(int faction, int road, int edge)> Roads = new List<(int, int, int)>();
+        public Func<int, int, bool> EdgeOk;
         public List<string> Problems = new List<string>();
         public int Placed => Settlements.Count;
         public bool Fits => Placed == Needed && Settlements.All(x => x.Founders.Count == ScenarioSpec.FoundersPerSettlement);
@@ -61,6 +64,7 @@ namespace God.Train.Scenario
                 ["intra_corner_distance_min"] = intra.Count > 0 ? intra.Min() : 0, ["intra_corner_distance_max"] = intra.Count > 0 ? intra.Max() : 0,
                 ["inter_corner_distance_min"] = inter == int.MaxValue ? -1 : inter, ["shared_hexes"] = myHex.Count(otherHex.Contains),
                 ["processors"] = procs, ["founders"] = mine.Sum(x => x.Founders.Count), ["buildings"] = mine.Sum(x => x.Buildings.Count),
+                ["roads"] = Roads.Count(r => r.faction == f), ["network_connected"] = NetworkConnected(s, f),
             };
         }
 
@@ -70,6 +74,7 @@ namespace God.Train.Scenario
             ["hexes"] = x.Cand.AllHexes.Select(h => s.Unification.HexKinds[h].ToString()).ToList(), ["resources"] = x.Resources,
             ["raw"] = x.Cand.Wares.Select(w => w.ToString()).ToList(), ["room"] = x.Room, ["buildings"] = x.Buildings.Count,
             ["designs"] = x.Buildings.Select(b => CatId.Code(b.cat)).ToList(), ["extractor_hall_distances"] = x.ExtractorDistances,
+            ["corridor_buildings"] = HqRules.On(s) ? x.Buildings.Count(b => !s.Territory.Grid.InCircle(x.Hall, b.node, HqRules.Radius(s))) : 0,
             ["water_points_cleared"] = x.WaterCleared, ["founders"] = x.Founders.Count, ["hq_id"] = x.HqId, ["extractors_per_hex"] = x.ExtractorsPerHex,
             ["fresh_water_distance"] = s.Unification.WaterPoints.Where(w => w.Fresh).Select(w => s.Territory.Grid.Distance(w.Node, x.Hall)).DefaultIfEmpty(-1).Min(),
         };
@@ -83,8 +88,50 @@ namespace God.Train.Scenario
             ["factions"] = Enumerable.Range(0, Spec.Dev).Select(f => Faction(s, f)).ToList(),
             ["hq_mode"] = s.Tuning.Unification.D20.HqMode, ["hqs_completed_dev"] = s.Territory.Hqs.Count(h => !h.Site && (int)h.Faction < Spec.Dev),
             ["hqs_completed_all"] = s.Territory.Hqs.Count(h => !h.Site), ["buildings_outside_area"] = OutsideArea(s),
+            ["roads_dev"] = Roads.Count, ["networks_connected"] = Enumerable.Range(0, Spec.Dev).Count(f => NetworkConnected(s, f)),
+            ["roads_at_foreign_hq"] = RoadsAtForeignHq(s), ["buildings_on_roads"] = OnRoads(s),
             ["settlements"] = Settlements.Select(x => Settlement(s, x)).ToList(),
         };
+
+        /// <summary>D23: every placed HQ of the faction is in its road network (BFS from its completed HQs over its completed roads) and the
+        /// network from any one of them reaches all (one component: the roads alone connect them).</summary>
+        public bool NetworkConnected(GodState s, int f)
+        {
+            var mine = Settlements.Where(x => x.Faction == f && x.HqId != 0).ToList();
+            if (mine.Count == 0) return false;
+            var topo = s.Board.Topology;
+            // BFS from the first HQ's corner over the faction's completed roads only
+            var seen = new HashSet<int> { mine[0].Corner }; var q = new Queue<int>(); q.Enqueue(mine[0].Corner);
+            while (q.Count > 0)
+            {
+                int c = q.Dequeue();
+                if (RoadRules.ForeignHq(s, f, c)) continue;
+                foreach (int e in topo.CornerHexEdges(c))
+                {
+                    var r = RoadRules.RoadOn(s, e);
+                    if (r == null || (int)r.Faction != f) continue;
+                    int o = topo.HexEdgeCornerA(e) == c ? topo.HexEdgeCornerB(e) : topo.HexEdgeCornerA(e);
+                    if (seen.Add(o)) q.Enqueue(o);
+                }
+            }
+            return mine.All(x => seen.Contains(x.Corner) && RoadRules.Connected(s, f, x.Corner));
+        }
+
+        /// <summary>D23: completed roads with an end corner holding another faction's HQ (must be 0).</summary>
+        public int RoadsAtForeignHq(GodState s)
+        {
+            int n = 0;
+            foreach (var r in Roads) { RoadRules.Corners(s, r.edge, out int a, out int b); if (RoadRules.ForeignHq(s, r.faction, a) || RoadRules.ForeignHq(s, r.faction, b)) n++; }
+            return n;
+        }
+
+        /// <summary>D23: buildings of the developed settlements standing on a road node (must be 0).</summary>
+        public int OnRoads(GodState s)
+        {
+            int n = 0;
+            foreach (var x in Settlements) foreach (var b in x.Buildings) if (RoadRules.OnRoad(s, b.node)) n++;
+            return n;
+        }
 
         /// <summary>D20: buildings of the developed settlements (halls excepted) that do not stand in a completed HQ area of their faction.</summary>
         public int OutsideArea(GodState s)
@@ -162,7 +209,10 @@ namespace God.Train.Scenario
             foreach (var hq in s.Territory.Hqs) if ((int)hq.Faction >= sc.Dev && (int)hq.Faction < sc.Total) blocked.Add(hq.Corner);
             var cands = CornerSearch.Candidates(s, blocked, out int land, rep.Rejects);
             rep.LandCorners = land;
-            rep.Search = CornerSearch.Choose(topo, cands, sc.Dev);
+            Func<int, int, bool> edgeOk = null;
+            if (hqm) edgeOk = (a, b) => { int e = topo.HexEdgeBetween(a, b); return e >= 0 && RoadRules.LandEdge(s, e); }; // D23: links must carry roads
+            rep.EdgeOk = edgeOk;
+            rep.Search = CornerSearch.Choose(topo, cands, sc.Dev, edgeOk: edgeOk);
             var byCorner = cands.ToDictionary(c => c.Corner);
             for (int f = 0; f < sc.Dev; f++)
             {
@@ -171,20 +221,13 @@ namespace God.Train.Scenario
             }
             if (rep.Placed < rep.Needed) rep.Problems.Add("placed " + rep.Placed + " of " + rep.Needed + " settlements");
 
-            // 1. halls: D20: a completed HQ and its hall exactly on the vertex (the sim's Settlement rule); before D20 the free node nearest the corner
+            // 1. halls: D20: a completed HQ and its hall exactly on the vertex (the sim's Settlement rule); before D20 the free node nearest the corner.
+            // D23: per developed faction the lowest corner's HQ is put down as a start HQ; then a spanning tree of the group's links (BFS from
+            // it, ascending corners) builds two completed roads per link (RoadRules legality) and the next HQ (its vertex now connected).
+            if (hqm) for (int f = 0; f < sc.Dev; f++) BuildNetwork(s, rep, f);
             foreach (var x in rep.Settlements)
             {
-                if (hqm)
-                {
-                    var st = Sites.SiteStatus(s, Hall, x.Cand.Node, x.Faction);
-                    if (st != MotorStatus.Accepted) { rep.Problems.Add("HQ at corner " + x.Corner + ": " + st); rep.AllLegal = false; continue; }
-                    var hq = TerritoryRules.AddHqNoFlag(s, (Faction)x.Faction, x.Corner, null, false);
-                    var hb = Buildings.Create(s, null, Hall, 1, x.Cand.Node, 0, 0, null, s.Tick);
-                    hb.Faction = x.Faction; hb.Hq = hq.Id;
-                    u.Index.Reset();
-                    x.Hall = x.Cand.Node; x.HallId = hb.Id; x.HqId = hq.Id; x.Buildings.Add((Hall, x.Hall, hb.Id, 0));
-                    continue;
-                }
+                if (hqm) continue;
                 int node = CornerSearch.Within(g, x.Cand.Node, 3).FirstOrDefault(n => CornerSearch.Free(s, n), -1);
                 if (node < 0) { rep.Problems.Add("no hall node at corner " + x.Corner); rep.AllLegal = false; continue; }
                 var b = Buildings.Create(s, null, Hall, 1, node, 0, 0, null, s.Tick);
@@ -197,7 +240,6 @@ namespace God.Train.Scenario
                 var groups = x.Cand.LandHexes.Select(h => new List<int> { h }).ToList();
                 if (x.Cand.SeaHexes.Count > 0) groups.Add(new List<int>(x.Cand.SeaHexes));
                 if (x.HallId == 0) continue;
-                int hr = HqRules.Radius(s);
                 foreach (var hexes in groups)
                 {
                     var ware = HexTypes.RawOf(u.HexKinds[hexes[0]]);
@@ -214,7 +256,7 @@ namespace God.Train.Scenario
                             foreach (int n in CornerSearch.Within(g, rn.Node, radius))
                             {
                                 if (!seen.Add(n) || !World.RuleFits(s, def, n) || !CornerSearch.Free(s, n, ignoreWater: true)) continue;
-                                if (hqm && !g.InCircle(x.Hall, n, hr)) continue; // D20.3: inside this settlement's development area
+                                if (hqm && (!HqRules.InArea(s, x.Faction, n) || Nearest(s, rep, x.Faction, n) != x || RoadRules.OnRoad(s, n))) continue; // D20.3 / D23: in the faction's area (corridors too), nearest this settlement, off the roads
                                 var wp = World.WaterAt(u, n);
                                 int fresh = raws.Count(r2 => g.Distance(r2.Node, n) <= radius && !served.Contains(r2.Id)) > 0 ? 0 : 1;
                                 var key = (g.Distance(n, x.Hall), fresh, wp == null ? 0 : wp.Fresh ? 2 : 1, n);
@@ -275,6 +317,75 @@ namespace God.Train.Scenario
             return rep;
         }
 
+        /// <summary>D23: the faction's settlement whose hall is nearest the node (ties: the lower index), or null.</summary>
+        public static SettlementPlan Nearest(GodState s, ScenarioReport rep, int f, int node)
+        {
+            var g = s.Territory.Grid; SettlementPlan best = null; int bd = int.MaxValue;
+            foreach (var x in rep.Settlements)
+            {
+                if (x.Faction != f || x.HallId == 0) continue;
+                int d = g.Distance(node, x.Hall);
+                if (d < bd) { bd = d; best = x; }
+            }
+            return best;
+        }
+
+        /// <summary>D23: puts down one settlement's completed HQ and hall through the sim's Settlement rule (<paramref name="faction"/> -1: no
+        /// road connection needed, the faction's root as a start HQ).</summary>
+        static bool PlaceHall(GodState s, ScenarioReport rep, SettlementPlan x, int faction)
+        {
+            var u = s.Unification;
+            var st = Sites.SiteStatus(s, Hall, x.Cand.Node, faction);
+            if (st != MotorStatus.Accepted) { rep.Problems.Add("HQ at corner " + x.Corner + ": " + st); rep.AllLegal = false; return false; }
+            var hq = TerritoryRules.AddHqNoFlag(s, (Faction)x.Faction, x.Corner, null, false);
+            var hb = Buildings.Create(s, null, Hall, 1, x.Cand.Node, 0, 0, null, s.Tick);
+            hb.Faction = x.Faction; hb.Hq = hq.Id;
+            u.Index.Reset();
+            x.Hall = x.Cand.Node; x.HallId = hb.Id; x.HqId = hq.Id; x.Buildings.Add((Hall, x.Hall, hb.Id, 0));
+            return true;
+        }
+
+        /// <summary>D23: one completed road on the hex edge between two corners for the faction, checked by the sim's road rule.</summary>
+        static bool PlaceRoad(GodState s, ScenarioReport rep, int f, int a, int b)
+        {
+            int e = s.Board.Topology.HexEdgeBetween(a, b);
+            if (e < 0) { rep.Problems.Add("no hex edge " + a + "-" + b); rep.AllLegal = false; return false; }
+            var have = RoadRules.RoadOn(s, e);
+            if (have != null && (int)have.Faction == f) return true; // two links of the tree share this edge
+            var st = RoadRules.RoadStatus(s, f, RoadRules.Midpoint(s, e));
+            if (st != MotorStatus.Accepted) { rep.Problems.Add("road " + a + "-" + b + " of faction " + f + ": " + st); rep.AllLegal = false; return false; }
+            var r = TerritoryRules.AddEdgeRoad(s, (Faction)f, RoadRules.EdgeNodes(s, e), null);
+            rep.Roads.Add((f, r.Id, e));
+            s.Unification.Index.Reset();
+            return true;
+        }
+
+        /// <summary>D23: a developed faction's HQs and their road network: the lowest corner first (no road needed), then BFS over the
+        /// group's corner-distance-2 links in ascending corner order, two roads per link, then the HQ at the far end.</summary>
+        static void BuildNetwork(GodState s, ScenarioReport rep, int f)
+        {
+            var topo = s.Board.Topology;
+            var mine = rep.Settlements.Where(x => x.Faction == f).OrderBy(x => x.Corner).ToList();
+            if (mine.Count == 0) return;
+            if (!PlaceHall(s, rep, mine[0], -1)) return;
+            var done = new HashSet<int> { mine[0].Corner };
+            var q = new Queue<SettlementPlan>(); q.Enqueue(mine[0]);
+            while (q.Count > 0)
+            {
+                var x = q.Dequeue();
+                foreach (var y in mine)
+                {
+                    if (done.Contains(y.Corner) || topo.CornerDistance(x.Corner, y.Corner) != 2) continue;
+                    int m = CornerSearch.Middle(topo, x.Corner, y.Corner, rep.EdgeOk);
+                    if (m < 0) continue;
+                    if (!PlaceRoad(s, rep, f, x.Corner, m) || !PlaceRoad(s, rep, f, m, y.Corner)) continue;
+                    done.Add(y.Corner);
+                    if (PlaceHall(s, rep, y, f)) q.Enqueue(y);
+                }
+            }
+            foreach (var y in mine) if (!done.Contains(y.Corner)) { rep.Problems.Add("settlement at corner " + y.Corner + " not connected by road"); rep.AllLegal = false; }
+        }
+
         /// <summary>Distinct recipe inputs of a processor that are raw wares collected at the settlement's own hexes.</summary>
         public static int Affinity(GodState s, ushort cat, SettlementPlan x)
         {
@@ -320,9 +431,10 @@ namespace God.Train.Scenario
         {
             if (x.HallId == 0) return false;
             var g = s.Territory.Grid; bool hqm = HqRules.On(s); int r = hqm ? HqRules.Radius(s) : s.Tuning.Unification.UN5.SettlementRadius;
-            foreach (int n in CornerSearch.Within(g, x.Hall, r))
+            int reach = hqm ? Math.Max(r, RoadGeometry.Steps + s.Tuning.Unification.D20.RoadCorridor) : r; // D23: the corridors of its roads too
+            foreach (int n in CornerSearch.Within(g, x.Hall, reach))
             {
-                if (hqm && (!g.InCircle(x.Hall, n, r) || g.Distance(n, x.Hall) <= 1)) continue; // D20: in this HQ's area, the hall's ring kept free
+                if (hqm && (!HqRules.InArea(s, x.Faction, n) || g.Distance(n, x.Hall) <= 1 || Nearest(s, rep, x.Faction, n) != x)) continue; // D20/D23: in the faction's area (circle or corridor) nearest this HQ, the hall's ring kept free
                 if (Sites.SiteStatus(s, cat, n, hqm ? x.Faction : -1) == MotorStatus.Accepted) return Place(s, rep, x, cat, n);
             }
             if (cat != Dwelling) rep.Problems.Add("no room for " + CatId.Code(cat) + " in settlement " + x.Faction + "/" + x.Index);
