@@ -250,3 +250,11 @@ The chains produce timber, meat and hide, and cooked fish. Leather, wool and clo
   - No brain fixture test of founding; the 30-day runs above are the only evidence.
   - No 120-day or 6x15 runs.
   - SettlementObserver still clusters buildings within `UN5.SettlementRadius` (6) for its measurements. Its home settlements are the real HQ nodes.
+
+## W 120 d validation of the HQ default (lead, 1 Dec)
+Run: `god-train heuristic` with the default world (HQ on, encounter paternity, nurse), 120 days, seeds 900001-900020. Output `out/cpB/W120hq.json` (not committed). Code at 40bd8c0, before the Phase 2 rows.
+- Gates, seeds met out of 20: S2 18, S3 20, S4 20, S5 3, S6 2.
+- Alive at end: 383.8 mean per seed (72 founders; range 282-515). The same world with `--hq 0` had 462 (R111), so the HQ default costs about 17% of the population at d120. This is not explained yet. Candidates: building is confined inside the development areas, and founding labour is spent on HQs.
+- Founding: 9,805 HQ choices; 2,188 HQ sites placed and 105 completed, about 5 per seed. 5,392 joins of an existing HQ.
+- Deaths: old age 5,995, exposure 152, childbirth 85, starvation 78, disease 12, thirst 12, wound 4, accident 2.
+- Kin defence landed on few seeds (peace is valid, D19.7).
