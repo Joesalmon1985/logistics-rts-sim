@@ -434,3 +434,35 @@ D21.7 **For the rest of the 1 Dec run.**
 How D21 relates to earlier sets:
 - D21 reorders D17 (E1-E6) and D19/D20 without cancelling them. D17.1 (full catalogue) becomes Phase 2, with the "autonomous demonstration" column moved to Phase 3.
 - The D19 economic work (WP3-WP5) and the D19/D20 competition matrix belong to Phase 3.
+
+## D22: Phase 2 completion rules (owner, 1 Dec 2026, evening)
+
+D22.1 **Scope.** Complete all 138 goods and 65 building rows mechanically, in dependency order, using the generic test framework (CatalogueMechanicsTests, Audits.SourceSink, ROW_STATUS). The next run is prepared mainly around finishing Phase 2.
+
+D22.2 **Generic physical mechanics.** Implement them where rows need them, in particular:
+- containers and water transport;
+- agriculture;
+- roads and transport;
+- equipment;
+- ranged combat;
+- training.
+
+D22.3 **Keep resource dependencies.**
+- A meaningful dependency is not removed permanently just to make implementation easier.
+- Reed must come from wetlands. The 1 Dec reed yard (1 hay -> 2 reed, in a settlement) is an interim stand-in and must be corrected.
+- Once containers exist, water-dependent recipes use physically accounted water. The charcoal and mortar recipes that dropped water are interim.
+
+D22.4 **HQ cost kept, provisionally** (Log 8, Stone 4, 1,200 labour). Poor local access to wood and stone should drive exchange and cooperation; it is not, by itself, a reason to make construction cheaper. The low HQ completion rate (W 120 d: 2,188 placed, 105 completed) is recorded for Phase 3 investigation.
+
+D22.5 **Settlement measurement.** Audit settlement observers and gates against the authoritative HQ system and development radius, not only the old building-cluster observer. The S6 drop from 20/20 to 2/20 under HQ mode is the first case.
+
+D22.6 **Scenarios.** Newly implemented buildings must be usable in developed multi-faction starting scenarios.
+
+D22.7 **Keep three things separate:**
+- mechanical completeness;
+- planner support;
+- autonomous demonstration.
+
+Four-seed catalogue audits are not compared directly with twenty-seed broad acceptance gates.
+
+D22.8 D21 sequencing, determinism, legacy neutrality and the sequential-agent rules are unchanged. Neural training stays paused. Substantial Phase 3 heuristic optimisation does not start in the 1 Dec run.
