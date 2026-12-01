@@ -63,30 +63,113 @@ WORK, in order
 A. Lead start (0:20): Release build, check-game-compile.ps1 (0 errors),
    the D18 pin tests. If the last full suite is older than HEAD, run it once
    with output to out/suite_start.txt and nothing else running.
-B. Phase 2, remaining tiers (one catalogue editor at a time; one batch =
-   format/generate/validate/report/manifest-status, row-status, re-pin
-   once, compile, targeted tests, then the slow legacy neutrality set
-   C1, C3, F1Neutrality, M5Neutrality, Demog*, M4LifeCycle, SmokeParity
-   (about 1 h, run by the lead in the background) ):
-   - T5 food chain, if PHASE2_REPORT has no T5 section;
-   - T2 leftovers (pottery/brick sinks, building block) by giving them uses
-     in building costs or recipes;
-   - T6 code mechanics, each a small Opus design first: container fill and
-     pour (jug, wash basin), spoilage slowing (cool chest), ranged strike,
-     tool bonus on RecipeWork, information artefacts, alarms;
-   - ware-id widening (ledger layout change, Wares_LayoutNeutral) before
-     the remaining rows;
-   - T7 military, T8 metallurgy and mines (finite deposits) last.
-   Phase 2 is done when ROW_STATUS shows every row defined, reachable and
-   mechanical, or staged with an owner-accepted reason.
-C. Open findings to carry into Phase 3 (do not fix in Phase 2 unless a
-   mechanic is wrong):
-   - S6 settlement gate 2/20 with HQ mode (was 20/20): check first whether
-     the S6 observer's settlement criterion misses HQ-founded settlements.
+B. PHASE 2 COMPLETION (owner D22; the main work of the run)
+   Coverage at hand-over: see "State at hand-over" below and
+   docs/unification/catalogue/ROW_STATUS.md.
+
+   ONE BATCH (one catalogue editor at a time):
+   1. Edit catalogue.json.
+   2. Run God.Catalogue format, generate, validate, report and
+      manifest-status.
+   3. Run god-train row-status.
+   4. Re-pin the three D18 pins once, recording old -> new.
+   5. Compile and run the targeted tests (Catalogue*, CatalogueMechanics,
+      E1, D18, D19*, D20, WP3, WP4; God.Sim UN0Foundation,
+      FloatingPointStability, Rng).
+   6. The lead runs the slow set in the background (about 1 h): legacy
+      neutrality (C1, C3, F1Neutrality, M5Neutrality, Demog*, M4LifeCycle,
+      SmokeParity) plus HeuristicBrain, PolicyRun, S6, S7.
+   7. Commit, then append a section to PHASE2_REPORT.md.
+   Batch tiers so that the slow run is paid once per tier.
+
+   MECHANICAL ACCEPTANCE, per row:
+   - its CatalogueMechanicsTests case passes: recipe outputs made and inputs
+     spent; use or relief, wear, tool or fixture effect verified; building
+     placed, contributed, laboured and completed;
+   - Audits.SourceSink is clean;
+   - the coverage test fails on any uncovered row kind;
+   - for a new code mechanic, its own fixture tests plus the
+     legacy-neutrality set;
+   - for a new building (D22.6), it can be placed by ScenarioBuilder in a
+     developed scenario: add a scenario option or test that places it
+     inside an HQ area and completes it.
+   Keep three columns separate (D22.7): mechanical, planner support,
+   autonomous demonstration. Autonomous use is Phase 3. A 4-seed catalogue
+   audit is never compared with a 20-seed gate.
+
+   TIERS, in dependency order. Each code mechanic starts with a short Opus
+   design; data rows go to Sonnet.
+   P2-0 Ware-id widening. Free ids run out after T5: about 66 objects
+        remain and only ids up to 159 exist. This is a ledger layout change
+        behind Wares_LayoutNeutral (legacy byte-identical). Do it first.
+   P2-1 Dependency corrections (D22.3).
+        - Reed: a wetland raw node/collection (or a reed yard with a
+          Terrain wetland rule) replaces 1 hay -> 2 reed.
+        - Restore water inputs (charcoal, mortar) once P2-2 exists.
+   P2-2 Containers and water transport (code).
+        - Mechanic: fill a container at a water point, carry it, pour or
+          use the water as a recipe input or a drink, with the accounting
+          kept. A kept jug is NOT an unlimited well.
+        - Rows: water jug 137, wash basin 104, infusion pot 100, herbal
+          infusion 101, kitchen tools 023, cooking grate 089, pottery
+          BLD-056 with pottery 064, brick 065 (give brick and pottery
+          consumers, e.g. building costs), building block 066 (a
+          construction input).
+   P2-3 Agriculture (code: planting, growth over days, harvest; fields
+        hex rule). Skip whatever T5 already did.
+        - Seed plot 064, wheat seed 052, farm 033, wheat 040, scythe 032.
+        - Grinding stone 109, flour 110, bakery 011, bread 029, bread
+          paddle 005.
+        - Micro brewery 018 beer 003, brewery 028 strong beer 036.
+        - Tavern 022 ration 030, inn 029 snack 035, big inn 027 meal 026.
+        - Cattle farm 032 cattle 072, gamekeeper 003, ranger 007.
+        - Potted plant 116, unusual plant 120, fish basin 086 and living
+          fish 087 (live stock), water feature 112, bathing pool 129.
+   P2-4 Equipment and tools (code).
+        - The tool bonus on RecipeWork: today Resolver.Duration applies a
+          tool only to a row's first effect kind.
+        - Rows: wood tongs 071, fire tongs 011, hammer 018, pick 028,
+          shovel 034, felling, sharp and broad axe 010/033/006, fishing rod
+          013, hunting spear 020.
+        - Worn slots beyond one, if needed (helmet vs armour).
+   P2-5 Roads, transport and logistics (code).
+        - Mechanics: road speed and road placement; carts and transport;
+          ferry and ship crossing.
+        - Rows: road 063, warehouse 024, market 036, settlement 062 (decide
+          its relation to the BLD-001 HQ), ferry yard 015 / ferry 073,
+          shipyard 020 / ship 074, port 050.
+   P2-6 Mining and metallurgy (code: finite deposits, mine depth levels).
+        - Coal 009; ores 015, 022, 057, 059; metals 014, 021, 058, 060,
+          061, 062.
+        - Mines 040-049, 060, 065, and granite 042.
+        - Primitive forge 061, smelting works 021, metal workshop 017,
+          ax workshop 026, helm smithy 035.
+   P2-7 Ranged combat, training and military (code).
+        - Mechanics: ranged strike to replace the reach approximation of
+          sling and bow; training as a skill or effect mechanic.
+        - Rows: training stone 135; weapons 001, 002, 007, 037, 038, 076,
+          077; armour 019, 025, 080, 082.
+        - Buildings: sentry 009, barracks 012, barrier 013, tower 023, war
+          mill 030, battle arena 031, training camp 037, fortress 034,
+          citadel 039 (check against the legacy HQ/Citadel record).
+   P2-8 Alarms and information.
+        - Rattle alarm 096, fire warning station 128, sun marker 099.
+        - Information artefacts beyond stored lots (tally and message
+          tokens).
+   Phase 2 is done when every one of the 138 + 65 rows is mechanical in
+   ROW_STATUS, or staged with an owner-accepted reason.
+
+C. Open findings recorded for Phase 3 (do not optimise the heuristic in
+   Phase 2):
+   - Settlement measurement (D22.5): audit the S6 observer and the gates
+     against the authoritative HQ system and radius. With HQ mode, S6 is
+     2/20 at W 120 d (it was 20/20).
+   - Low HQ completion (D22.4): 2,188 placed, 105 completed over 20 seeds.
+     HQ cost stays (Log 8, Stone 4, 1,200 labour). Scarce wood and stone
+     should lead to exchange and cooperation, not cheaper building.
    - HQ mode costs about 17% of alive at d120 (384 vs 462).
-   - Expansion is limited by logs (a woodcutter must stand inside the own
-     area).
-   - Most activated rows are not made by the heuristic (kilns not built).
+   - Most rows activated in Phase 2 are not yet made by the heuristic (no
+     kilns are built). This is planner and autonomy work for Phase 3.
 D. Hand-over (0:45): tick only what is met; DEV_LOG record with "Resume
    here"; register (owner decisions only); LEAD_RULINGS; this prompt's
    "State at hand-over"; memory; commit and push.
