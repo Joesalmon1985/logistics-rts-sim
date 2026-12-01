@@ -14,9 +14,14 @@ namespace God.Runner.Tests
     [Parallelizable(ParallelScope.None)]
     public class D18Tests
     {
-        /// <summary>The default run (6 tribes of 12, mask 0xFFF, 2 days, seed 900001) as built before the D18 options and counters (5b4659e).</summary>
+        /// <summary>The default run (6 tribes of 12, mask 0xFFF, 2 days, seed 900001). Re-pinned once by WP4 (R106(d), R109): old
+        /// <c>6e77f230fca02912</c> (the run before D18, 5b4659e, kept by <see cref="PinnedOldDefault2dValue"/>) -> new <c>8245ff6ccbe1a037</c>
+        /// (P, the WP3 econ mechanisms, paternity by encounter and nursing on by default).</summary>
         const ulong PinnedDefault2d = PinnedDefault2dValue;
-        public const ulong PinnedDefault2dValue = 0x6e77f230fca02912UL;
+        public const ulong PinnedDefault2dValue = 0x8245ff6ccbe1a037UL;
+        /// <summary>WP4 (R109): the default before the re-pin, still reproduced by <c>HRunSpec.OldDefault()</c> (--econ 0 --provision 0
+        /// --food-portions 1 --lean-reserve 0 --paternity 0 --nurse 0).</summary>
+        public const ulong PinnedOldDefault2dValue = 0x6e77f230fca02912UL;
 
         [Test]
         public void D18_DefaultSpec_ReproducesThePinnedHash()
@@ -81,10 +86,12 @@ namespace God.Runner.Tests
         [Test]
         public void D18_Provision_IsAnOption_AndMeasured()
         {
-            var o = HeuristicRun.D18Options(new Dictionary<string, string> { ["provision"] = "1" });
-            Assert.IsFalse(o.D18Default); Assert.AreEqual(1, o.Provision);
-            var r = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 8 }.WorldFrom(o));
-            Assert.That(r.Hash, Is.Not.EqualTo(HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 8 }).Hash), "keeping and taking stored food changes the run");
+            // WP4 (R109): provision is on by default; --provision 0 turns it off
+            var o = HeuristicRun.D18Options(new Dictionary<string, string> { ["provision"] = "0" });
+            Assert.IsFalse(o.D18Default); Assert.AreEqual(0, o.Provision);
+            Assert.AreEqual(1, HeuristicRun.D18Options(new Dictionary<string, string>()).Provision, "on by default");
+            var r = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 8 });
+            Assert.That(r.Hash, Is.Not.EqualTo(HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 8 }.WorldFrom(o)).Hash), "keeping and taking stored food changes the run");
             var geo = (List<Dictionary<string, object>>)r.Food["geography_r6"];
             Assert.AreEqual(6, geo.Count, "one row per start hall");
         }

@@ -40,14 +40,17 @@ namespace God.Runner.Tests
         [Test]
         public void WP3_Options_ParseAndAreOffByDefault()
         {
+            // WP4 (R109): econ is a runner default (the policy's own fields stay off); preserve stays an option
             var o = HeuristicRun.D18Options(new Dictionary<string, string>());
-            Assert.AreEqual(0, o.Econ); Assert.AreEqual(0, o.Preserve); Assert.IsTrue(o.D18Default);
-            var on = HeuristicRun.D18Options(new Dictionary<string, string> { ["econ"] = "1", ["preserve"] = "1" });
-            Assert.AreEqual(1, on.Econ); Assert.AreEqual(1, on.Preserve); Assert.IsFalse(on.D18Default, "an econ run is not today's run");
+            Assert.AreEqual(1, o.Econ); Assert.AreEqual(0, o.Preserve); Assert.IsTrue(o.D18Default);
+            var on = HeuristicRun.D18Options(new Dictionary<string, string> { ["econ"] = "0", ["preserve"] = "1" });
+            Assert.AreEqual(0, on.Econ); Assert.AreEqual(1, on.Preserve); Assert.IsFalse(on.D18Default, "an econ-off run is not the default run");
             var p = new HeuristicPolicy();
-            Assert.IsFalse(p.StockAware || p.BinFlow || p.SiteMemo || p.PreserveSpoiling, "every WP3 mechanism is off by default until WP4");
-            HeuristicRun.ApplyBrain(new HRunSpec { Econ = 1 }, p);
+            Assert.IsFalse(p.StockAware || p.BinFlow || p.SiteMemo || p.PreserveSpoiling, "the policy's own fields are off; the runner turns them on");
+            HeuristicRun.ApplyBrain(new HRunSpec(), p);
             Assert.IsTrue(p.StockAware && p.BinFlow && p.SiteMemo); Assert.IsFalse(p.PreserveSpoiling);
+            HeuristicRun.ApplyBrain(new HRunSpec { Econ = 0 }, p);
+            Assert.IsFalse(p.StockAware || p.BinFlow || p.SiteMemo, "--econ 0 turns them off");
         }
 
         [Test]
@@ -138,7 +141,7 @@ namespace God.Runner.Tests
         [Test]
         public void WP3_EconRun_MemoCounts_SaveLoadEqual_Deterministic()
         {
-            var off = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 2 });
+            var off = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 2, Econ = 0 }); // WP4: econ is the default; off is --econ 0
             var on = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 2, Econ = 1, SaveDay = 1 });
             var again = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 2, Econ = 1 });
             Assert.AreEqual(on.Hash, again.Hash, "deterministic");

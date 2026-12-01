@@ -44,7 +44,7 @@ namespace God.Train.Heuristic
         /// nutrition of processed foods (permille of catalogue, 1000 = today).</summary>
         public int ToolYield, MadeFood = 1000;
         /// <summary>D18 / D15.4: portions per processed-food recipe output (1 = today) and the lean-season foresight reserve of the brain (0 = off).</summary>
-        public int FoodPortions = 1, LeanReserve;
+        public int FoodPortions = 6, LeanReserve = 2; // R108 / D19.12: P is the unified default (--food-portions 1 --lean-reserve 0: the old default)
         /// <summary>D18 prosperity to children: --mate-home N (edges walked at night back to where one's company sleeps; 0 = off, today).</summary>
         public int MateHome;
         /// <summary>D18 prosperity to children: --kin-food 0|1 (a parent fetches stored or made food for its infant and keeps a portion for it; 0 = off, today).</summary>
@@ -55,7 +55,7 @@ namespace God.Train.Heuristic
         public int SurplusOffers, TradeReach = 4, TradeValue;
         /// <summary>D18 storage (heuristic brain option, 0 = today): 1 keeps processed food beyond the hand reserve in a store and takes
         /// food seen in a store to eat (<c>HeuristicPolicy.Provision</c>).</summary>
-        public int Provision;
+        public int Provision = 1; // R108 / D19.12: P is the unified default (--provision 0: the old default)
         /// <summary>Founder gear: 1 in N founders (founder id % N == 0) starts carrying one of each <see cref="GearWares"/> (0 = none).</summary>
         public int GearEvery;
         public string GearWares = "Spear,StoneHammer";
@@ -66,8 +66,12 @@ namespace God.Train.Heuristic
         /// <summary>Personality: experiment-only archetype mix (1 = hawk/dove/retaliator), spread and population-wide offsets (default none).</summary>
         public PersonalityOptions Personality;
         /// <summary>D19 WP3: --econ 0|1 turns on the stock-aware economy of the heuristic brain (stock- and room-aware collection, output-bin
-        /// flow, the siting memo); --preserve 0|1 its preserving value. 0 = today (WP4 flips the defaults and re-pins).</summary>
-        public int Econ, Preserve;
+        /// flow, the siting memo); --preserve 0|1 its preserving value. WP4 (R109): econ defaults to 1 (--econ 0: the old default); preserve stays 0.</summary>
+        public int Econ = 1, Preserve;
+        /// <summary>D19.4 / D19.5 (WP4, R109): --paternity 0|1 (1: the father is the mother's encounter partner, a bonded man asleep in the same
+        /// building at night; 0: yesterday's closest man, the old default) and --nurse 0|1 (1: an infant drinks through its carer, charged to
+        /// the carer's thirst and a mother's hunger; 0: the old default).</summary>
+        public int Paternity = 1, Nurse = 1;
         /// <summary>D19 WP2: the starting scenario (<c>--scenario dev:N[,prim:M]</c>); null = today's wilderness start (byte-identical).</summary>
         public God.Train.Scenario.ScenarioSpec Scenario;
         /// <summary>Whether founder <paramref name="id"/> is treated by the gear or knowledge option.</summary>
@@ -77,8 +81,10 @@ namespace God.Train.Heuristic
         public bool KnowDesigns(int id) => KnowWhat == "recipes" || KnowsAtStart(id);
         /// <summary>True when every D18.6 option is at its default (the run is today's run).</summary>
         /// <summary>Copies the world-economy options (D18.2 onwards) from <paramref name="o"/> (the command line's parsed options).</summary>
-        public HRunSpec WorldFrom(HRunSpec o) { ForageStock = o.ForageStock; ForageRegenPerDay = o.ForageRegenPerDay; LeanDays = o.LeanDays; LeanPermille = o.LeanPermille; BareRest = o.BareRest; ToolYield = o.ToolYield; MadeFood = o.MadeFood; Provision = o.Provision; FoodPortions = o.FoodPortions; LeanReserve = o.LeanReserve; MateHome = o.MateHome; KinFood = o.KinFood; SurvivalFirst = o.SurvivalFirst; SurplusOffers = o.SurplusOffers; TradeReach = o.TradeReach; TradeValue = o.TradeValue; Econ = o.Econ; Preserve = o.Preserve; return this; }
-        public bool D18Default => ForagePlaces == 0 && ForageStock == 0 && ForageRegenPerDay == 0 && LeanDays == 0 && ToolYield == 0 && MadeFood == 1000 && Provision == 0 && FoodPortions == 1 && LeanReserve == 0 && MateHome == 0 && KinFood == 0 && SurvivalFirst == 0 && SurplusOffers == 0 && TradeReach == 4 && TradeValue == 0 && GearEvery == 0 && KnowEvery <= 1 && Personality.IsDefault && Econ == 0 && Preserve == 0;
+        public HRunSpec WorldFrom(HRunSpec o) { ForageStock = o.ForageStock; ForageRegenPerDay = o.ForageRegenPerDay; LeanDays = o.LeanDays; LeanPermille = o.LeanPermille; BareRest = o.BareRest; ToolYield = o.ToolYield; MadeFood = o.MadeFood; Provision = o.Provision; FoodPortions = o.FoodPortions; LeanReserve = o.LeanReserve; MateHome = o.MateHome; KinFood = o.KinFood; SurvivalFirst = o.SurvivalFirst; SurplusOffers = o.SurplusOffers; TradeReach = o.TradeReach; TradeValue = o.TradeValue; Econ = o.Econ; Preserve = o.Preserve; Paternity = o.Paternity; Nurse = o.Nurse; return this; }
+        public bool D18Default => ForagePlaces == 0 && ForageStock == 0 && ForageRegenPerDay == 0 && LeanDays == 0 && ToolYield == 0 && MadeFood == 1000 && Provision == 1 && FoodPortions == 6 && LeanReserve == 2 && MateHome == 0 && KinFood == 0 && SurvivalFirst == 0 && SurplusOffers == 0 && TradeReach == 4 && TradeValue == 0 && GearEvery == 0 && KnowEvery <= 1 && Personality.IsDefault && Econ == 1 && Preserve == 0 && Paternity == 1 && Nurse == 1;
+        /// <summary>WP4 (R109): the unified heuristic default before the re-pin (pinned 6e77f230fca02912): P, econ, paternity and nursing off.</summary>
+        public HRunSpec OldDefault() { Provision = 0; FoodPortions = 1; LeanReserve = 0; Econ = 0; Paternity = 0; Nurse = 0; return this; }
     }
 
     public sealed class HRunResult
@@ -185,7 +191,12 @@ namespace God.Train.Heuristic
             tuning.Unification.D18.MadeFoodPortions = spec.FoodPortions; // D18 / D15.4 arm (1: today)
             if (spec.ForageStock > 0) { var d18t = tuning.Unification.D18; d18t.ForageStock = spec.ForageStock; d18t.ForageRegenPerDay = spec.ForageRegenPerDay; d18t.LeanDays = spec.LeanDays; d18t.LeanRegenPermille = spec.LeanPermille; } // D18.2 arm
             if (spec.KnowWhat != "recipes" && spec.KnowWhat != "designs" && spec.KnowWhat != "both") throw new ArgumentException("--know-what: recipes, designs or both");
+            if (spec.Paternity != 0) tuning.Unification.UN5.Paternity = 1; // D19.4 (R109 default; 0: yesterday's closest man)
+            if (spec.Nurse != 0) tuning.Unification.UN5.NurseEvery = NurseEveryTicks; // D19.5 (R109 default; 0: off)
         }
+
+        /// <summary>D19.5: how often a carer nurses a thirsty infant when <c>--nurse 1</c> (ticks).</summary>
+        public const int NurseEveryTicks = 30;
 
         /// <summary>Shared: the options of the heuristic brain (no-op for another brain).</summary>
         public static void ApplyBrain(HRunSpec spec, HeuristicPolicy heur)
@@ -681,6 +692,7 @@ namespace God.Train.Heuristic
                 foreach (var kv in heur.Findings) res.Findings[kv.Key] = kv.Value;
                 for (int k = 0; k < heur.UsesByEffect.Length; k++) if (heur.UsesByEffect[k] > 0) res.Interactions["submitted:" + (EffectKind)k] = heur.UsesByEffect[k];
                 res.Stack["make_candidates"] = heur.MakeCandidates; res.Stack["upgrade_candidates"] = heur.UpgradeCandidates; res.Stack["stack_steps"] = heur.StackSteps;
+                { var us = sim.State.Unification; res.Family["encounters"] = us.Encounters; res.Family["encounter_conceptions"] = us.EncounterConceptions; res.Family["nurse_events"] = us.NurseEvents; res.Family["nurse_thirst_given"] = us.NurseGiven; res.Family["nurse_thirst_charged"] = us.NurseChargedThirst; res.Family["nurse_hunger_charged"] = us.NurseChargedHunger; } // D19.4 / D19.5
                 res.Family["care_feeds_planned"] = heur.CareFeeds; res.Family["company_steps"] = heur.CompanyChosen;
                 res.Family["housing_build_candidates"] = heur.HousingBuildCands; res.Family["nights_slept_outside"] = heur.SleptOutside; res.Family["roof_full_refusals"] = heur.RoofFull; // S5 Part A
                 res.Family["found_chosen"] = heur.FoundChosen; res.Family["found_walk_steps"] = heur.FoundSteps; res.Family["found_place_steps"] = heur.FoundBuilt; res.Family["found_settled"] = heur.FoundSettled; res.Family["found_abandoned"] = heur.FoundAbandoned; // S6
@@ -1082,7 +1094,7 @@ namespace God.Train.Heuristic
         public static HRunSpec D18Options(Dictionary<string, string> a)
         {
             int I(string k, int def) => a.TryGetValue(k, out var v) ? int.Parse(v, System.Globalization.CultureInfo.InvariantCulture) : def;
-            var o = new HRunSpec { ForagePlaces = I("forage-places", 0), ForageStock = I("forage-stock", 0), ForageRegenPerDay = I("forage-regen", 0), LeanDays = I("lean-days", 0), LeanPermille = I("lean-regen", 1000), BareRest = I("bare-rest", 1200), ToolYield = I("tool-yield", 0), MadeFood = I("made-food", 1000), Provision = I("provision", 0), FoodPortions = I("food-portions", 1), LeanReserve = I("lean-reserve", 0), MateHome = I("mate-home", 0), KinFood = I("kin-food", 0), SurvivalFirst = I("survival-first", 0), SurplusOffers = I("surplus-offers", 0), TradeReach = I("trade-reach", 4), TradeValue = I("trade-value", 0), GearEvery = I("gear-every", 0), KnowEvery = I("know-every", 1), Econ = I("econ", 0), Preserve = I("preserve", 0) };
+            var o = new HRunSpec { ForagePlaces = I("forage-places", 0), ForageStock = I("forage-stock", 0), ForageRegenPerDay = I("forage-regen", 0), LeanDays = I("lean-days", 0), LeanPermille = I("lean-regen", 1000), BareRest = I("bare-rest", 1200), ToolYield = I("tool-yield", 0), MadeFood = I("made-food", 1000), Provision = I("provision", 1), FoodPortions = I("food-portions", 6), LeanReserve = I("lean-reserve", 2), MateHome = I("mate-home", 0), KinFood = I("kin-food", 0), SurvivalFirst = I("survival-first", 0), SurplusOffers = I("surplus-offers", 0), TradeReach = I("trade-reach", 4), TradeValue = I("trade-value", 0), GearEvery = I("gear-every", 0), KnowEvery = I("know-every", 1), Econ = I("econ", 1), Preserve = I("preserve", 0), Paternity = I("paternity", 1), Nurse = I("nurse", 1) };
             if (a.TryGetValue("gear-wares", out var gw)) o.GearWares = gw;
             GearList(o.GearWares);
             if (a.TryGetValue("know-what", out var kw)) o.KnowWhat = kw;
@@ -1099,7 +1111,7 @@ namespace God.Train.Heuristic
 
         public static Dictionary<string, object> D18Describe(HRunSpec o) => new Dictionary<string, object>
         {
-            ["default"] = o.D18Default, ["forage_places_per_hex"] = o.ForagePlaces > 0 ? o.ForagePlaces : new SimTuning().Unification.UN1.ForagePlacesPerHex, ["forage_stock"] = o.ForageStock, ["forage_regen_per_day"] = o.ForageRegenPerDay, ["lean_days"] = o.LeanDays, ["lean_regen_permille"] = o.LeanPermille, ["bare_rest_ticks"] = o.BareRest, ["tool_yield_permille"] = o.ToolYield, ["made_food_nutrition_permille"] = o.MadeFood, ["provision"] = o.Provision, ["food_portions"] = o.FoodPortions, ["lean_reserve"] = o.LeanReserve, ["mate_home"] = o.MateHome, ["kin_food"] = o.KinFood, ["survival_first"] = o.SurvivalFirst, ["surplus_offers"] = o.SurplusOffers, ["trade_reach"] = o.TradeReach, ["trade_value_by_needs"] = o.TradeValue, ["econ"] = o.Econ, ["preserve"] = o.Preserve,
+            ["default"] = o.D18Default, ["forage_places_per_hex"] = o.ForagePlaces > 0 ? o.ForagePlaces : new SimTuning().Unification.UN1.ForagePlacesPerHex, ["forage_stock"] = o.ForageStock, ["forage_regen_per_day"] = o.ForageRegenPerDay, ["lean_days"] = o.LeanDays, ["lean_regen_permille"] = o.LeanPermille, ["bare_rest_ticks"] = o.BareRest, ["tool_yield_permille"] = o.ToolYield, ["made_food_nutrition_permille"] = o.MadeFood, ["provision"] = o.Provision, ["food_portions"] = o.FoodPortions, ["lean_reserve"] = o.LeanReserve, ["mate_home"] = o.MateHome, ["kin_food"] = o.KinFood, ["survival_first"] = o.SurvivalFirst, ["surplus_offers"] = o.SurplusOffers, ["trade_reach"] = o.TradeReach, ["trade_value_by_needs"] = o.TradeValue, ["econ"] = o.Econ, ["preserve"] = o.Preserve, ["paternity"] = o.Paternity, ["nurse"] = o.Nurse,
             ["gear_every"] = o.GearEvery, ["gear_wares"] = o.GearWares, ["know_every"] = o.KnowEvery, ["know_what"] = o.KnowWhat,
             ["archetypes"] = o.Personality.Archetypes, ["pers_spread_permille"] = o.Personality.SpreadPermille,
             ["pers_offsets"] = new Dictionary<string, int> { ["aggression"] = o.Personality.Aggression, ["riskaversion"] = o.Personality.RiskAversion, ["reciprocity"] = o.Personality.Reciprocity, ["forgiveness"] = o.Personality.Forgiveness, ["sociability"] = o.Personality.Sociability, ["curiosity"] = o.Personality.Curiosity, ["nurturing"] = o.Personality.Nurturing, ["patience"] = o.Personality.Patience, ["trust"] = o.Personality.Trust },
