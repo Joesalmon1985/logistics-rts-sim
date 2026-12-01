@@ -41,8 +41,10 @@ ARCHITECTURE FACTS (checked 30 Nov; verify, don't re-derive)
   pastures 6, fields 6, desert 3); hex edge 60. Faction starts are chosen by
   StartCorners.Pick (Assets/God/Sim/Factions/FactionRules.cs): legal land
   corners touching 3 land hexes, farthest-point sampling, Catan distance
-  rule >= 2 (Topo.CornerDistance). 30 settlements on 30 land hexes is tight:
-  measure, don't assume.
+  rule >= 2 (Topo.CornerDistance). D19.14: about 80 land corners; a rough
+  search fits 39 settlements (coastal corners count the sea as fishing
+  ground), so 30 must fit on every seed. A miss is a placement defect.
+  Settlement space allows up to 30 buildings (start with up to 15).
 - Functional buildings (ROW_STATUS):
   - collection shelters BLD-002 fish, 005 log, 006 stone, 051 clay,
     052 sheep, 053 hay;
@@ -127,8 +129,8 @@ WP2 Developed starts (Opus, 2:45, <=4M tokens) - checklist D19-2, the run's cent
   - W byte-identical (pin);
   - scenario-check table for 1/2/3/6 on 900001-900020;
   - D1/D2/D3 built on >= 18/20 seeds;
-  - D6 built where it fits, with the shrink rule of R106(b) and the
-    per-seed fit reported;
+  - D6 (30 settlements) built on 20/20 seeds, and the per-seed
+    corner/hex table reported;
   - D3 30 d on 4 seeds: deterministic repeat, alive d30 >= 90% of start,
     every settlement occupied at d30, chains producing;
   - a D3 30 d recording that opens in the viewer.
@@ -225,7 +227,7 @@ WP6 Competition matrix, validation, recordings (Sonnet runs, lead analysis; 1:45
   - D3 mixed personalities (--archetypes);
   - D3 + 3 primitive;
   - D3 + F (scarcity);
-  - D6 where it fits.
+  - D6 equal (30 settlements).
 - Report:
   - trade and hand-overs;
   - threat-backed acquisition (yielded_under_threat, threaten/strike)
@@ -237,7 +239,7 @@ WP6 Competition matrix, validation, recordings (Sonnet runs, lead analysis; 1:45
   - faction size trajectories;
   - 4 biographies (productive, cooperative, aggressive, subsistence).
 - Recordings (verify each opens in tools/replay-viewer): D3 60 d,
-  D6 60 d (or the largest that fits), D3 + primitive 60 d.
+  D6 60 d, D3 + primitive 60 d.
 - Final validation: W 120 d on 900001-900020 (gates) and one D3 120 d.
 - Write docs/unification/experiments/D19_REPORT.md (the only new report).
 

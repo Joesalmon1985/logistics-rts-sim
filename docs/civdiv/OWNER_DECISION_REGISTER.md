@@ -260,7 +260,7 @@ D19.1 Starting scenarios. Configurable *developed* starts sit beside the existin
 - Sizes: 1 faction (75 NPCs, 5 settlements; a diagnostic control), 2 (150, 10), 3 (225, 15), 6 (450, 30). The multi-faction scenarios are the objective.
 - Developed and primitive factions can be mixed.
 - Use the currently functional buildings first and extend as the catalogue grows.
-- Placement feasibility, resource distribution, spacing, throughput and transport distance are measured per seed. Do not assume every seed fits the maximum.
+- Placement feasibility, resource distribution, spacing, throughput and transport distance are measured per seed. Do not assume every seed fits the maximum (superseded by D19.14: 30 settlements are expected to fit on every seed).
 - Not allowed: assigned professions, automatic faction inventories, scripted production orders, mandatory trade routes or absolute ownership.
 
 D19.2 Make the economy work. Resolve the measured blockers:
@@ -333,4 +333,12 @@ D19.13 Finite forage (F) stays a configurable option, not the default, until pro
 **Open (owner to answer; defaults in force)**
 - R105: perception priority for a needed fixed source. Default: percept unchanged.
 - Scout's Hut as dwelling (S5-1), population limit wording (S7-2), E1-1/E1-3/E1-5, R83, V2/V3 labels: unchanged.
-- How the D19.1 settlement count shrinks when a seed cannot fit it. Default: fewer settlements per faction (never a relaxed distance rule), recorded per seed.
+- (Answered 1 Dec, D19.14: 30 settlements must fit; no shrink rule.)
+
+**D19.14 Settlement capacity (owner, 1 Dec 2026).** This corrects the 30 Nov plan, which wrongly treated 30 settlements as tight.
+- Settlements stand on corner nodes. The island has about 80 distinct land corners, and the Catan distance rule (no settlement on a corner next to another settlement's corner) still leaves room for 30 settlements.
+- Expected capacity: at least 20 with inefficient placement, about 40 with efficient placement.
+- Lead check on seed 900001: 80 land corners (42 touch 3 land hexes, 16 touch 2, 22 touch 1). A rough, non-optimal search under the distance rule fits 39 when a coastal corner counts the sea as its fishing resource, and 27 when both resource hexes must be land.
+- So the 6-faction scenario (30 settlements) is expected to fit on every seed. A seed where it does not fit is a placement or search defect to investigate, not a reason to shrink factions.
+- Space per settlement: up to **30 buildings** (the D19.1 start still uses up to 15; the rest is growth room).
+
