@@ -337,7 +337,7 @@ namespace God.Sim.Tests
             Assert.AreEqual(1, (int)Ware.Log); Assert.AreEqual(20, (int)Ware.Axe); Assert.AreEqual(27, (int)Ware.LightArmour); Assert.AreEqual(31, (int)Ware.Nightshade); Assert.AreEqual(32, (int)Ware.Herbs);
             Assert.AreEqual(72, (int)Ware.Mushroom); Assert.AreEqual(79, (int)Ware.Sheep); Assert.AreEqual(93, (int)Ware.SleepingMat);
             Assert.IsFalse(Enum.GetValues(typeof(Ware)).Cast<int>().Any(w => w >= 33 && w <= 71), "33-71 stay free (industry 40-71)");
-            var unique = new[] { Ware.Axe, Ware.Sheep, Ware.Bed, Ware.Stool, Ware.Bench, Ware.Toy, Ware.CarvedOrnament, Ware.StorageChest, Ware.Cradle, Ware.Latrine, Ware.StoneHammer, Ware.SleepingMat, Ware.StonePick }; // E1: + the stone pick
+            var unique = new[] { Ware.Axe, Ware.Sheep, Ware.Bed, Ware.Stool, Ware.Bench, Ware.Toy, Ware.CarvedOrnament, Ware.StorageChest, Ware.Cradle, Ware.Latrine, Ware.StoneHammer, Ware.SleepingMat, Ware.StonePick, Ware.PaintingEasel, Ware.HideBall, Ware.Drum, Ware.CleaningCloth }; // E1: + the stone pick; Phase 2 T3: + painting board, hide ball, drum, cleaning cloth
             foreach (Ware w in Enum.GetValues(typeof(Ware)))
             {
                 Assert.AreEqual(unique.Contains(w), Wares.IsUnique(w), w.ToString());

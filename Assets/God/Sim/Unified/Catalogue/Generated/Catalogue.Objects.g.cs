@@ -249,13 +249,37 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Self, 0, 3, SourceReq.Ware, (int)Ware.Herbs, 0, 60,
                             new EffectDef(EffectKind.Treat, (short)4, (short)500, (short)1))
                     }),
+                // OBJ-078 Bow
+                new ObjectDef(1078, Ware.Bow, false, 2, 0, 3, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Npc, 0, 3, SourceReq.Ware, (int)Ware.Bow, 3, 15,
+                            new EffectDef(EffectKind.Strike, (short)3, (short)100, (short)0))
+                    }),
+                // OBJ-079 Sling
+                new ObjectDef(1079, Ware.Sling, false, 1, 0, 2, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Npc, 0, 3, SourceReq.Ware, (int)Ware.Sling, 2, 15,
+                            new EffectDef(EffectKind.Strike, (short)2, (short)100, (short)0))
+                    }),
+                // OBJ-081 Small shield
+                new ObjectDef(1081, Ware.SmallShield, false, 3, 0, 0, 2,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.SmallShield, 0, 20,
+                            new EffectDef(EffectKind.Equip, (short)3, (short)0, (short)0))
+                    }),
                 // OBJ-083 Light armour
                 new ObjectDef(1083, Ware.LightArmour, false, 2, 0, 0, 1,
                     new ToolMul[] {  },
                     new InteractionDef[]
                     {
                         new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.LightArmour, 0, 30,
-                            new EffectDef(EffectKind.Equip, (short)2, (short)500, (short)0))
+                            new EffectDef(EffectKind.Equip, (short)2, (short)800, (short)0))
                     }),
                 // OBJ-084 Bedding
                 new ObjectDef(1084, Ware.Bedding, false, 2, 0, 0, 0,
@@ -269,6 +293,24 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Fixture, 1084, 2, SourceReq.EmptyHand, 0, 1, 15,
                             new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0))
                     }),
+                // OBJ-085 Painting board / easel
+                new ObjectDef(1085, Ware.PaintingEasel, true, 4, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Fixture, 1085, 1, SourceReq.EmptyHand, 0, 1, 30,
+                            new EffectDef(EffectKind.NeedRelief, (short)11, (short)200, (short)0)),
+                        new InteractionDef(TargetKind.Fixture, 1085, 2, SourceReq.EmptyHand, 0, 1, 15,
+                            new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0))
+                    }),
+                // OBJ-090 Hide ball
+                new ObjectDef(1090, Ware.HideBall, true, 1, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.HideBall, 0, 60,
+                            new EffectDef(EffectKind.Play, (short)350, (short)0, (short)0))
+                    }),
                 // OBJ-092 Bed
                 new ObjectDef(1092, Ware.Bed, true, 12, 0, 0, 0,
                     new ToolMul[] {  },
@@ -281,15 +323,16 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Fixture, 1092, 2, SourceReq.EmptyHand, 0, 1, 15,
                             new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0))
                     }),
-                // OBJ-093 Sleeping mat (endowment only)
+                // OBJ-093 Sleeping mat
                 new ObjectDef(1093, Ware.SleepingMat, true, 3, 0, 0, 0,
                     new ToolMul[] {  },
                     new InteractionDef[]
                     {
                         new InteractionDef(TargetKind.Fixture, 1093, 1, SourceReq.EmptyHand, 0, 1, 100,
                             new EffectDef(EffectKind.Occupy, (short)1, (short)0, (short)0),
-                            new EffectDef(EffectKind.NeedRelief, (short)1, (short)200, (short)0),
-                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)100, (short)0)),
+                            new EffectDef(EffectKind.NeedRelief, (short)1, (short)300, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)10, (short)150, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)2, (short)60, (short)0)),
                         new InteractionDef(TargetKind.Fixture, 1093, 2, SourceReq.EmptyHand, 0, 1, 15,
                             new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0))
                     }),
@@ -350,6 +393,14 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Self, 0, 3, SourceReq.EmptyHand, 0, 0, 30,
                             new EffectDef(EffectKind.Relieve, (short)7, (short)1000, (short)0))
                     }),
+                // OBJ-124 Drum
+                new ObjectDef(1124, Ware.Drum, true, 3, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.Drum, 0, 60,
+                            new EffectDef(EffectKind.Play, (short)400, (short)0, (short)0))
+                    }),
                 // OBJ-127 Bench
                 new ObjectDef(1127, Ware.Bench, true, 10, 0, 0, 0,
                     new ToolMul[] {  },
@@ -378,6 +429,14 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.Relieve, (short)7, (short)1000, (short)20)),
                         new InteractionDef(TargetKind.Fixture, 1136, 2, SourceReq.EmptyHand, 0, 1, 15,
                             new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0))
+                    }),
+                // OBJ-138 Cleaning cloth
+                new ObjectDef(1138, Ware.CleaningCloth, true, 1, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.CleaningCloth, 0, 30,
+                            new EffectDef(EffectKind.NeedRelief, (short)6, (short)200, (short)0))
                     }),
             };
         }

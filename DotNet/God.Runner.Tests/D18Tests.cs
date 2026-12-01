@@ -19,12 +19,12 @@ namespace God.Runner.Tests
         /// (P, the WP3 econ mechanisms, paternity by encounter and nursing on by default). Re-pinned once by D20 (R110): -> <c>808eaec4b3a34c40</c>
         /// (Catan HQ mechanics on by default, <c>--hq 1</c>); the WP4 value is kept by <see cref="PinnedPreHq2dValue"/> (<c>--hq 0</c>).</summary>
         const ulong PinnedDefault2d = PinnedDefault2dValue;
-        public const ulong PinnedDefault2dValue = 0x808eaec4b3a34c40UL;
+        public const ulong PinnedDefault2dValue = 0xa8309581db5dce65UL; // Phase 2 T3 (D21.2, catalogue content): 808eaec4b3a34c40 -> a8309581db5dce65
         /// <summary>WP4 (R109): the default before the re-pin, still reproduced by <c>HRunSpec.OldDefault()</c> (--econ 0 --provision 0
         /// --food-portions 1 --lean-reserve 0 --paternity 0 --nurse 0).</summary>
-        public const ulong PinnedOldDefault2dValue = 0x6e77f230fca02912UL;
+        public const ulong PinnedOldDefault2dValue = 0xa60bcf3f13def283UL; // Phase 2 T3 (catalogue content, same flags): 6e77f230fca02912 -> a60bcf3f13def283
         /// <summary>D20: the WP4 default before the D20 re-pin (HQ mechanics off), still reproduced by <c>--hq 0</c>.</summary>
-        public const ulong PinnedPreHq2dValue = 0xff9992cef4c0a7baUL;
+        public const ulong PinnedPreHq2dValue = 0xec262d3142a7bb3eUL; // Phase 2 T3 (catalogue content, same flags): ff9992cef4c0a7ba -> ec262d3142a7bb3e
 
         [Test]
         public void D18_DefaultSpec_ReproducesThePinnedHash()

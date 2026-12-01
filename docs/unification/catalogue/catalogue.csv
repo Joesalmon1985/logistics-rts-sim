@@ -76,22 +76,22 @@ OBJ-074,1074,Ship,object,Later,deferred,I
 OBJ-075,1075,Herbs,object,UA-initial,implemented,D
 OBJ-076,1076,Sword,object,Later,deferred,H
 OBJ-077,1077,Spear,object,Later,deferred,H
-OBJ-078,1078,Bow,object,UB,staged,F
-OBJ-079,1079,Sling,object,UB,staged,F
+OBJ-078,1078,Bow,object,UB,implemented,F
+OBJ-079,1079,Sling,object,UB,implemented,F
 OBJ-080,1080,Big shield,object,Later,deferred,F
-OBJ-081,1081,Small shield,object,UB,staged,F
+OBJ-081,1081,Small shield,object,UB,implemented,F
 OBJ-082,1082,Breastplate,object,Later,deferred,H
 OBJ-083,1083,Light armour,object,UB,implemented,F
 OBJ-084,1084,Bedding,object,UA-initial,implemented,
-OBJ-085,1085,Painting board / easel,object,UB,staged,G
+OBJ-085,1085,Painting board / easel,object,UB,implemented,G
 OBJ-086,1086,Fish basin,object,Later,deferred,
 OBJ-087,1087,Living display fish,object,Later,deferred,F
 OBJ-088,1088,Drink counter,object,UB,staged,E
 OBJ-089,1089,Cooking grate,object,Later,deferred,
-OBJ-090,1090,Hide ball,object,UB,staged,
+OBJ-090,1090,Hide ball,object,UB,implemented,
 OBJ-091,1091,Hoop / ball target,object,UB,staged,G
 OBJ-092,1092,Bed,object,UA-initial,implemented,A
-OBJ-093,1093,Sleeping mat,object,UB,staged,AG
+OBJ-093,1093,Sleeping mat,object,UB,implemented,AG
 OBJ-094,1094,Tally token,object,UB,staged,C
 OBJ-095,1095,Record rack,object,UB,staged,E
 OBJ-096,1096,Rattle alarm,object,UB,staged,
@@ -122,7 +122,7 @@ OBJ-120,1120,Unusual plant,object,Later,deferred,
 OBJ-121,1121,Notice board,object,UB,staged,E
 OBJ-122,1122,Pigment,object,UB,staged,
 OBJ-123,1123,Wall art,object,UB,staged,
-OBJ-124,1124,Drum,object,UB,staged,
+OBJ-124,1124,Drum,object,UB,implemented,
 OBJ-125,1125,Target game,object,UB,staged,
 OBJ-126,1126,Cool storage chest,object,UB,staged,AG
 OBJ-127,1127,Bench,object,UA-initial,implemented,
@@ -136,7 +136,7 @@ OBJ-134,1134,Waste pit,object,UB,staged,
 OBJ-135,1135,Training stone,object,UB,staged,
 OBJ-136,1136,Latrine,object,UA-initial,implemented,A
 OBJ-137,1137,Water jug,object,UB,staged,
-OBJ-138,1138,Cleaning cloth,object,UB,staged,
+OBJ-138,1138,Cleaning cloth,object,UB,implemented,
 BLD-001,2001,Communal hall,building,UA-initial,implemented,AF
 BLD-002,2002,Fisher's shelter,building,UA-initial,implemented,FG
 BLD-003,2003,Gamekeeper's Hut,building,Later,deferred,E

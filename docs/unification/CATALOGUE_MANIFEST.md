@@ -138,22 +138,22 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-075 | 79 | Herbs | Medical supply | No building: Root habitat -> 1 | USE on injured NPC / self | Treatment subject to knowledge and consent [Pain / Health] | UA-initial | D | implemented |
 | OBJ-076 | 80 | Sword | Equipment | Metal Workshop: 2 iron + 1 wood -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | H | deferred |
 | OBJ-077 | 81 | Spear | Equipment | Metal Workshop: 1 wood + 1 iron -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | H | deferred |
-| OBJ-078 | 82 | Bow | Equipment | Metal Workshop: 2 wood + 1 cloth -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | UB | F | staged |
-| OBJ-079 | 83 | Sling | Equipment | Metal Workshop: 1 leather + 1 cloth -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | UB | F | staged |
+| OBJ-078 | 82 | Bow | Equipment | Metal Workshop: 2 wood + 1 cloth -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | UB | F | implemented |
+| OBJ-079 | 83 | Sling | Equipment | Metal Workshop: 1 leather + 1 cloth -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | UB | F | implemented |
 | OBJ-080 | 84 | Big shield | Equipment | Metal Workshop: 2 planks + 1 iron -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | F | deferred |
-| OBJ-081 | 85 | Small shield | Equipment | Metal Workshop: 1 planks + 1 leather -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | UB | F | staged |
+| OBJ-081 | 85 | Small shield | Equipment | Metal Workshop: 1 planks + 1 leather -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | UB | F | implemented |
 | OBJ-082 | 86 | Breastplate | Equipment | Metal Workshop: 3 iron + 1 leather -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | H | deferred |
 | OBJ-083 | 87 | Light armour | Equipment | Metal Workshop: 2 cloth + 1 leather -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | UB | F | implemented |
 | OBJ-084 | 88 | Bedding | Material | Carpenter: 2 hay -> 1 | input |  | UA-initial |  | implemented |
-| OBJ-085 | 89 | Painting board / easel | Furnishing | Carpenter: 2 wood + 1 cloth -> 1 | install+use | Supports art creation using pigment [Fun] | UB | G | staged |
+| OBJ-085 | 89 | Painting board / easel | Furnishing | Carpenter: 2 wood + 1 cloth -> 1 | install+use | Supports art creation using pigment [Fun] | UB | G | implemented |
 | OBJ-086 | 90 | Fish basin | Furnishing | Pottery: 3 clay + 1 charcoal -> 1 | install+use | Display living fish; requires water and animal care [Fun; Room] | Later |  | deferred |
 | OBJ-087 | 91 | Living display fish | Living animal | Fisher's shelter (capture route TBD) [route TBD] | USE / place in fish basin | Keep a separately tracked live fish; not an edible fish lot at same time [Fun] | Later | F | deferred |
 | OBJ-088 | 92 | Drink counter | Furnishing | Carpenter: 3 planks -> 1 | install+use | Supports serving stored drinks [Social; Thirst] | UB | E | staged |
 | OBJ-089 | 93 | Cooking grate | Furnishing | Primitive forge: 2 iron -> 1 | install+use | Supports food cooking over hearth [Hunger] | Later |  | deferred |
-| OBJ-090 | 94 | Hide ball | Portable good | Tannery: 1 leather + 1 hay -> 1 | handheld | Manipulable ball for play [Fun] | UB |  | staged |
+| OBJ-090 | 94 | Hide ball | Portable good | Tannery: 1 leather + 1 hay -> 1 | handheld | Manipulable ball for play [Fun] | UB |  | implemented |
 | OBJ-091 | 95 | Hoop / ball target | Furnishing | Carpenter: 2 wood + 1 reed -> 1 | install+use | Target for ball play [Fun; Social] | UB | G | staged |
 | OBJ-092 | 96 | Bed | Furnishing | Carpenter: 3 wood + 1 bedding -> 1 | install+use | One adult sleeping place; reusable [Energy; Comfort] | UA-initial | A | implemented |
-| OBJ-093 | 97 | Sleeping mat | Furnishing | Carpenter: 2 hay + 1 reed -> 1 | install+use | Low-cost sleeping place; reusable [Energy; Comfort] | UB | AG | staged |
+| OBJ-093 | 97 | Sleeping mat | Furnishing | Carpenter: 2 hay + 1 reed -> 1 | install+use | Low-cost sleeping place; reusable [Energy; Comfort] | UB | AG | implemented |
 | OBJ-094 | 98 | Tally token | Portable record | Carpenter: 1 wood -> 1 | USE / display to NPC or notice board | Records quantity or obligation; no currency creation | UB | C | staged |
 | OBJ-095 | 99 | Record rack | Furnishing | Carpenter: 2 planks -> 1 | install+use | Stores knowledge artefacts [Room; Fun] | UB | E | staged |
 | OBJ-096 | 100 | Rattle alarm | Furnishing | Carpenter: 1 wood + 1 reed + 1 pottery -> 1 | install+use | Physical local warning when disturbed [Safety] | UB |  | staged |
@@ -184,7 +184,7 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-121 | 125 | Notice board | Fixture | Carpenter: 2 planks -> 1 | fixture | Display durable symbols and records [Social] | UB | E | staged |
 | OBJ-122 | 126 | Pigment | Material | Stone workshop: 1 clay + 1 charcoal -> 1 | USE on compatible recipe / storage target | Abstract colour material for art | UB |  | staged |
 | OBJ-123 | 127 | Wall art | Portable good | Carpenter: 1 cloth + 1 pigment -> 1 | handheld | Aesthetic display [Room] | UB |  | staged |
-| OBJ-124 | 128 | Drum | Portable good | Carpenter: 1 wood + 1 leather -> 1 | handheld | Make audible rhythm; listeners may join [Fun; Social] | UB |  | staged |
+| OBJ-124 | 128 | Drum | Portable good | Carpenter: 1 wood + 1 leather -> 1 | handheld | Make audible rhythm; listeners may join [Fun; Social] | UB |  | implemented |
 | OBJ-125 | 129 | Target game | Fixture | Stone workshop: 2 stone + 1 wood -> 1 | fixture | Simple rolling/throwing game [Fun; Social] | UB |  | staged |
 | OBJ-126 | 130 | Cool storage chest | Furnishing | Carpenter: 3 wood + 2 stone -> 1 | install+use | Slows spoilage; finite capacity [Hunger] | UB | AG | staged |
 | OBJ-127 | 131 | Bench | Furnishing | Carpenter: 3 wood -> 1 | install+use | Multiple seats [Comfort; Social] | UA-initial |  | implemented |
@@ -198,7 +198,7 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-135 | 139 | Training stone | Furnishing | Stone workshop: 2 stone -> 1 | install+use | Physical exercise; increases fatigue [Fun; Health] | UB |  | staged |
 | OBJ-136 | 140 | Latrine | Fixture | Carpenter: 2 wood + 1 clay -> 1 | fixture | Relieve bladder privately; generates waste [Bladder; Hygiene] | UA-initial | A | implemented |
 | OBJ-137 | 141 | Water jug | Portable good | Pottery: 1 clay + 1 charcoal -> 1 | USE on water source / self / compatible target | Carry physical water; finite capacity [Thirst; Hygiene] | UB |  | staged |
-| OBJ-138 | 142 | Cleaning cloth | Portable good | Weaving Mill: 1 cloth -> 1 | USE on water source / self / compatible target | Reusable cleaning implement; needs washing [Hygiene; Room] | UB |  | staged |
+| OBJ-138 | 142 | Cleaning cloth | Portable good | Weaving Mill: 1 cloth -> 1 | USE on water source / self / compatible target | Reusable cleaning implement; needs washing [Hygiene; Room] | UB |  | implemented |
 
 ### 3.2 Buildings (65)
 

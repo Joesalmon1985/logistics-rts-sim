@@ -3445,10 +3445,42 @@
       "fix": [
         "F"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs cloth (outside the UA closure); corrections F to apply before activation",
+      "fixApplied": [
+        "F"
+      ],
+      "corrections": [
+        "F: Phase 2 (D21.2): station metal workshop -> carpenter (Later station), workbook 2 wood + 1 cloth -> 2 wood + 1 leather (the painting board takes 2 wood + 1 cloth at the carpenter: one bench, one product per input set); ranged strike approximated by row reach 3, provisional"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2: carpenter 2 wood + 1 leather (a rawhide string) -> 1 (the metal workshop is Later); a strike with attack 3 at reach 3 (provisional ranged reach)",
+      "def": {
+        "ware": "Bow",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 3,
+        "defence": 0,
+        "role": "weapon",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "strike",
+            "target": "Npc",
+            "slot": 3,
+            "source": "Ware",
+            "sourceArg": "Bow",
+            "reach": 3,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Strike",
+                "a": 3,
+                "b": 100
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Equipment",
         "source": "Metal Workshop: 2 wood + 1 cloth → 1",
@@ -3468,10 +3500,42 @@
       "fix": [
         "F"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs leather, cloth (outside the UA closure); corrections F to apply before activation",
+      "fixApplied": [
+        "F"
+      ],
+      "corrections": [
+        "F: Phase 2 (D21.2): station metal workshop -> tannery (Later station); ranged strike approximated by row reach 2, provisional"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2: tannery 1 leather + 1 cloth -> 1 (the metal workshop is Later); a strike with attack 2 at reach 2 (provisional ranged reach)",
+      "def": {
+        "ware": "Sling",
+        "weight": 1,
+        "nutrition": 0,
+        "strikeAttack": 2,
+        "defence": 0,
+        "role": "weapon",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "strike",
+            "target": "Npc",
+            "slot": 3,
+            "source": "Ware",
+            "sourceArg": "Sling",
+            "reach": 2,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Strike",
+                "a": 2,
+                "b": 100
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Equipment",
         "source": "Metal Workshop: 1 leather + 1 cloth → 1",
@@ -3514,10 +3578,42 @@
       "fix": [
         "F"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs leather (outside the UA closure); corrections F to apply before activation",
+      "fixApplied": [
+        "F"
+      ],
+      "corrections": [
+        "F: Phase 2 (D21.2): station metal workshop -> tannery (Later station); defence 2 through the worn slot, provisional"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2: tannery 1 plank + 1 leather -> 1 (the metal workshop is Later); worn (the single worn slot) it takes 2 off each blow",
+      "def": {
+        "ware": "SmallShield",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 2,
+        "role": "equipment",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "carry-shield",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "SmallShield",
+            "reach": 0,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Equip",
+                "a": 3,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Equipment",
         "source": "Metal Workshop: 1 planks + 1 leather → 1",
@@ -3564,10 +3660,10 @@
         "F"
       ],
       "corrections": [
-        "F: E1 activation (generic rows; tools only change durations)"
+        "F: E1 activation (generic rows; tools only change durations); Phase 2 (D21.2, WP5 P1): worn warmth 500 -> 800 permille; second tannery recipe 2 hide + 1 log (lead default, provisional)"
       ],
       "status": "implemented",
-      "reason": "E1: the first garment: tannery 2 cloth + 1 leather -> 1 (default E1-5: tannery, as the metal workshop is Later); worn it halves night cold in the open and takes 1 off each blow",
+      "reason": "E1: the first garment: tannery 2 cloth + 1 leather -> 1 (default E1-5: tannery, as the metal workshop is Later); Phase 2: also 2 hide + 1 log -> 1 (a hide garment); worn it slows night cold in the open by 800 permille and takes 1 off each blow",
       "def": {
         "ware": "LightArmour",
         "weight": 2,
@@ -3590,7 +3686,7 @@
               {
                 "kind": "Equip",
                 "a": 2,
-                "b": 500
+                "b": 800
               }
             ]
           }
@@ -3616,7 +3712,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "Carpenter recipe: 2 hay gives 1 bedding; input of the bed and the cradle",
+      "reason": "Carpenter recipe: 2 hay gives 1 bedding; Phase 2: tannery 1 hide + 1 hay gives 2; input of the bed and the cradle, and a sleeping place when installed [Phase 2 (D21.2, WP5 P2): second recipe at the tannery, 1 hide + 1 hay -> 2 bedding (lead default, provisional)]",
       "def": {
         "ware": "Bedding",
         "weight": 2,
@@ -3691,10 +3787,57 @@
       "fix": [
         "G"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs cloth (outside the UA closure); corrections G to apply before activation",
+      "fixApplied": [
+        "G"
+      ],
+      "corrections": [
+        "G: Phase 2 (D21.2): activated as a furnishing (installed: Room 200), workbook recipe kept"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2: carpenter 2 wood + 1 cloth -> 1; installed in a building, looking at the painted board relieves Room 200",
+      "def": {
+        "ware": "PaintingEasel",
+        "weight": 4,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "admire-installed",
+            "target": "Fixture",
+            "targetCat": "OBJ-085",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "NeedRelief",
+                "a": "Room",
+                "b": 200
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-085",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Furnishing",
         "source": "Carpenter: 2 wood + 1 cloth → 1",
@@ -3802,8 +3945,36 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs leather (outside the UA closure)",
+      "status": "implemented",
+      "reason": "Phase 2: tannery 1 leather + 1 hay -> 1; play with it: Fun relief 350 (shared play relieves Social as with the toy) [Phase 2 (D21.2): activated as a toy (Play 350), workbook recipe kept]",
+      "def": {
+        "ware": "HideBall",
+        "weight": 1,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "toy",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "play",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "HideBall",
+            "reach": 0,
+            "ticks": 60,
+            "effects": [
+              {
+                "kind": "Play",
+                "a": 350,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Portable good",
         "source": "Tannery: 1 leather + 1 hay → 1",
@@ -3937,19 +4108,19 @@
         "G"
       ],
       "corrections": [
-        "A: physically free to any able person; occupancy and capacity are physical, first come first served; a founder is provenance only",
-        "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
+        "A: physically free to any able person; occupancy and capacity are physical, first come first served; a founder is provenance only; Phase 2 (D21.2, WP5 P3): implemented with a carpenter recipe 2 hay + 1 cloth (workbook: 2 hay + 1 reed; reed dropped, lead default); relief Energy 300, Comfort 150, Warmth 60 (was 200/100)",
+        "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options; Phase 2 (D21.2, WP5 P3): implemented with a carpenter recipe 2 hay + 1 cloth (workbook: 2 hay + 1 reed; reed dropped, lead default); relief Energy 300, Comfort 150, Warmth 60 (was 200/100)"
       ],
-      "status": "staged",
-      "reason": "UB: needs reed (outside the UA closure); reed and seed are UB (G7); corrections AG to apply before activation; endowment-only definition for the founder hall (G6), no recipe",
+      "status": "implemented",
+      "reason": "Phase 2: carpenter 2 hay + 1 cloth -> 1 (the reed requirement dropped: cloth is the woven layer); installed it is a sleeping place: Energy 300, Comfort 150, Warmth 60 per period; still the founders' endowment in the communal hall",
       "def": {
         "ware": "SleepingMat",
         "weight": 3,
         "nutrition": 0,
         "strikeAttack": 0,
         "defence": 0,
-        "role": "endowment",
-        "endowmentOnly": true,
+        "role": "furnishing",
+        "endowmentOnly": false,
         "toolMultipliers": [],
         "interactions": [
           {
@@ -3968,12 +4139,17 @@
               {
                 "kind": "NeedRelief",
                 "a": "Energy",
-                "b": 200
+                "b": 300
               },
               {
                 "kind": "NeedRelief",
                 "a": "Comfort",
-                "b": 100
+                "b": 150
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Warmth",
+                "b": 60
               }
             ]
           },
@@ -4944,8 +5120,36 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs leather (outside the UA closure)",
+      "status": "implemented",
+      "reason": "Phase 2: carpenter 1 wood + 1 leather -> 1; drumming relieves Fun 400 (Social when another plays near, as with the toy) [Phase 2 (D21.2): activated as a play good (Play 400), workbook recipe kept]",
+      "def": {
+        "ware": "Drum",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "toy",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "drum",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Drum",
+            "reach": 0,
+            "ticks": 60,
+            "effects": [
+              {
+                "kind": "Play",
+                "a": 400,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Portable good",
         "source": "Carpenter: 1 wood + 1 leather → 1",
@@ -5377,8 +5581,36 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs cloth (outside the UA closure)",
+      "status": "implemented",
+      "reason": "Phase 2: weaving mill 1 cloth -> 1; wiping with it relieves Hygiene 200 (washing at water relieves 400); kept after use [Phase 2 (D21.2): activated as a reusable personal good (Hygiene 200), workbook recipe kept]",
+      "def": {
+        "ware": "CleaningCloth",
+        "weight": 1,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "personal",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "wipe",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "CleaningCloth",
+            "reach": 0,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "NeedRelief",
+                "a": "Hygiene",
+                "b": 200
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Portable good",
         "source": "Weaving Mill: 1 cloth → 1",
@@ -7922,6 +8154,24 @@
             ],
             "labourTicks": 90,
             "toolBonus": 0
+          },
+          {
+            "id": 1138,
+            "name": "Cleaning cloth",
+            "inputs": [
+              {
+                "ware": "Cloth",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "CleaningCloth",
+                "count": 1
+              }
+            ],
+            "labourTicks": 45,
+            "toolBonus": 0
           }
         ],
         "endowment": []
@@ -9726,6 +9976,94 @@
             ],
             "labourTicks": 120,
             "toolBonus": 0
+          },
+          {
+            "id": 1093,
+            "name": "Sleeping mat",
+            "inputs": [
+              {
+                "ware": "Hay",
+                "count": 2
+              },
+              {
+                "ware": "Cloth",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "SleepingMat",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
+          },
+          {
+            "id": 1124,
+            "name": "Drum",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 1
+              },
+              {
+                "ware": "Leather",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Drum",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
+          },
+          {
+            "id": 1085,
+            "name": "Painting board",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 2
+              },
+              {
+                "ware": "Cloth",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "PaintingEasel",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 1078,
+            "name": "Bow",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 2
+              },
+              {
+                "ware": "Leather",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Bow",
+                "count": 1
+              }
+            ],
+            "labourTicks": 150,
+            "toolBonus": 0
           }
         ],
         "endowment": []
@@ -10153,6 +10491,116 @@
               }
             ],
             "labourTicks": 150,
+            "toolBonus": 0
+          },
+          {
+            "id": 11083,
+            "name": "Light armour (hide garment)",
+            "inputs": [
+              {
+                "ware": "Hide",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "LightArmour",
+                "count": 1
+              }
+            ],
+            "labourTicks": 150,
+            "toolBonus": 0
+          },
+          {
+            "id": 11084,
+            "name": "Bedding (hide and hay)",
+            "inputs": [
+              {
+                "ware": "Hide",
+                "count": 1
+              },
+              {
+                "ware": "Hay",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Bedding",
+                "count": 2
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
+          },
+          {
+            "id": 1090,
+            "name": "Hide ball",
+            "inputs": [
+              {
+                "ware": "Leather",
+                "count": 1
+              },
+              {
+                "ware": "Hay",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "HideBall",
+                "count": 1
+              }
+            ],
+            "labourTicks": 60,
+            "toolBonus": 0
+          },
+          {
+            "id": 1081,
+            "name": "Small shield",
+            "inputs": [
+              {
+                "ware": "Plank",
+                "count": 1
+              },
+              {
+                "ware": "Leather",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "SmallShield",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 1079,
+            "name": "Sling",
+            "inputs": [
+              {
+                "ware": "Leather",
+                "count": 1
+              },
+              {
+                "ware": "Cloth",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Sling",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
             "toolBonus": 0
           }
         ],

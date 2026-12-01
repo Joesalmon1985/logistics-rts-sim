@@ -293,6 +293,7 @@ namespace God.Sim.Unified
                     new RecipeDef[]
                     {
                         new RecipeDef(1008, 2038, new WareQty[] { new WareQty(Ware.Wool, 2) }, new WareQty[] { new WareQty(Ware.Cloth, 1) }, 90, 0), // Cloth
+                        new RecipeDef(1138, 2038, new WareQty[] { new WareQty(Ware.Cloth, 1) }, new WareQty[] { new WareQty(Ware.CleaningCloth, 1) }, 45, 0), // Cleaning cloth
                     }),
                 // BLD-051 Clay gatherer's shelter
                 new BuildingDef(2051,
@@ -493,6 +494,10 @@ namespace God.Sim.Unified
                         new RecipeDef(1068, 2055, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Stone, 1) }, new WareQty[] { new WareQty(Ware.StoneHammer, 1) }, 120, 0), // Stone hammer
                         new RecipeDef(1069, 2055, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Stone, 2) }, new WareQty[] { new WareQty(Ware.Axe, 1) }, 120, 0), // Stone axe
                         new RecipeDef(1070, 2055, new WareQty[] { new WareQty(Ware.Plank, 1), new WareQty(Ware.Stone, 1) }, new WareQty[] { new WareQty(Ware.StonePick, 1) }, 120, 0), // Stone pick
+                        new RecipeDef(1093, 2055, new WareQty[] { new WareQty(Ware.Hay, 2), new WareQty(Ware.Cloth, 1) }, new WareQty[] { new WareQty(Ware.SleepingMat, 1) }, 90, 0), // Sleeping mat
+                        new RecipeDef(1124, 2055, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Leather, 1) }, new WareQty[] { new WareQty(Ware.Drum, 1) }, 90, 0), // Drum
+                        new RecipeDef(1085, 2055, new WareQty[] { new WareQty(Ware.Log, 2), new WareQty(Ware.Cloth, 1) }, new WareQty[] { new WareQty(Ware.PaintingEasel, 1) }, 120, 0), // Painting board
+                        new RecipeDef(1078, 2055, new WareQty[] { new WareQty(Ware.Log, 2), new WareQty(Ware.Leather, 1) }, new WareQty[] { new WareQty(Ware.Bow, 1) }, 150, 0), // Bow
                     }),
                 // BLD-058 Sheep pen
                 new BuildingDef(2058,
@@ -550,6 +555,11 @@ namespace God.Sim.Unified
                     {
                         new RecipeDef(1067, 2059, new WareQty[] { new WareQty(Ware.Hide, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.Leather, 1) }, 90, 0), // Leather
                         new RecipeDef(1083, 2059, new WareQty[] { new WareQty(Ware.Cloth, 2), new WareQty(Ware.Leather, 1) }, new WareQty[] { new WareQty(Ware.LightArmour, 1) }, 150, 0), // Light armour
+                        new RecipeDef(11083, 2059, new WareQty[] { new WareQty(Ware.Hide, 2), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.LightArmour, 1) }, 150, 0), // Light armour (hide garment)
+                        new RecipeDef(11084, 2059, new WareQty[] { new WareQty(Ware.Hide, 1), new WareQty(Ware.Hay, 1) }, new WareQty[] { new WareQty(Ware.Bedding, 2) }, 90, 0), // Bedding (hide and hay)
+                        new RecipeDef(1090, 2059, new WareQty[] { new WareQty(Ware.Leather, 1), new WareQty(Ware.Hay, 1) }, new WareQty[] { new WareQty(Ware.HideBall, 1) }, 60, 0), // Hide ball
+                        new RecipeDef(1081, 2059, new WareQty[] { new WareQty(Ware.Plank, 1), new WareQty(Ware.Leather, 1) }, new WareQty[] { new WareQty(Ware.SmallShield, 1) }, 120, 0), // Small shield
+                        new RecipeDef(1079, 2059, new WareQty[] { new WareQty(Ware.Leather, 1), new WareQty(Ware.Cloth, 1) }, new WareQty[] { new WareQty(Ware.Sling, 1) }, 90, 0), // Sling
                     }),
             };
         }

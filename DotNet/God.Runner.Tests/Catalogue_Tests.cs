@@ -232,7 +232,7 @@ namespace God.Runner.Tests
             var deps = string.Join("\n", Audits.UnresolvedDependencies(d));
             StringAssert.Contains("reed", deps); StringAssert.Contains("seed", deps); StringAssert.Contains("finite deposit", deps);
             // a recipe removed from the carpenter makes its product unreachable
-            var bad = Store.Clone(d); var carp = bad.Buildings.First(b => b.Id == "BLD-055").Def; carp.Recipes.RemoveAll(r => r.Name == "Bedding");
+            var bad = Store.Clone(d); foreach (var bb in bad.Buildings.Where(b => b.Def != null)) bb.Def.Recipes.RemoveAll(r => r.Name.StartsWith("Bedding")); // Phase 2: the carpenter's and the tannery's
             var err = Audits.Reachability(bad, out _);
             StringAssert.Contains("Bedding", string.Join("\n", err)); StringAssert.Contains("Bed", string.Join("\n", err));
         }
@@ -244,7 +244,7 @@ namespace God.Runner.Tests
             var p = P; var d = Doc();
             Assert.IsEmpty(Audits.Wording(d));
             var active = Rows.ActiveObjects(d).Count() + Rows.ActiveBuildings(d).Count();
-            Assert.AreEqual(53, active); // S5: + the dwelling (BLD-008); E1 tier 1: + 8 objects, 4 buildings
+            Assert.AreEqual(60, active); // S5: + the dwelling (BLD-008); E1 tier 1: + 8 objects, 4 buildings; Phase 2 T3: + 7 objects
             // every UA row with fix codes has them applied, with a recorded correction each
             foreach (var r in d.Objects.Cast<RowBase>().Concat(d.Buildings).Where(r => r.Stage == "UA-initial"))
             {
@@ -277,7 +277,7 @@ namespace God.Runner.Tests
         {
             var p = P; var d = Doc(); var wares = p.Wares();
             Assert.IsEmpty(Audits.Effects(d, wares));
-            Assert.AreEqual(38, Cat.Objects.Count); Assert.AreEqual(15, Cat.Buildings.Count); Assert.AreEqual(22, Cat.Recipes.Count); // E1 tier 1: + 8 objects, 4 stations, 8 recipes
+            Assert.AreEqual(45, Cat.Objects.Count); Assert.AreEqual(15, Cat.Buildings.Count); Assert.AreEqual(32, Cat.Recipes.Count); // E1 tier 1: + 8 objects, 4 stations, 8 recipes; Phase 2 T3: + 7 objects (sleeping mat now implemented), 10 recipes
             Assert.IsFalse(Cat.IsEmpty);
             for (int i = 1; i < Cat.Objects.Count; i++) Assert.Less(Cat.Objects[i - 1].CatId, Cat.Objects[i].CatId);
             for (int i = 1; i < Cat.Buildings.Count; i++) Assert.Less(Cat.Buildings[i - 1].CatId, Cat.Buildings[i].CatId);
@@ -317,7 +317,7 @@ namespace God.Runner.Tests
                 if (row.Source == SourceReq.Tool) { var tool = Cat.Object((ushort)row.SourceArg); Assert.IsNotNull(tool, who); Assert.IsTrue(tool.ToolMultiplier.Count > 0 || tool.StrikeAttack > 0, who); }
                 if (row.TargetCat != 0) Assert.IsTrue(CatId.IsObject(row.TargetCat) || CatId.IsBuilding(row.TargetCat), who);
             }
-            Assert.AreEqual(192, rows); // D20: +5 hall construction rows (BLD-001: place, 2 contribute, 2 labour). E1b: +1 waste row (relieve outdoors, Self). E1 tier 1: +5 object rows (meat eat/feed, pick strike, garment wear, stone collect-tool), +27 station rows; S2: +2 bedding fixture rows, +6 contribute-plank rows; S3: +8 feed rows (a food used on another person); S5: +7 dwelling rows (BLD-008: install, occupy, place, 2 contribute, 2 labour)
+            Assert.AreEqual(200, rows); // Phase 2 T3: +8 object rows (hide ball, drum, cleaning cloth, painting board 2, shield, sling, bow). D20: +5 hall construction rows (BLD-001: place, 2 contribute, 2 labour). E1b: +1 waste row (relieve outdoors, Self). E1 tier 1: +5 object rows (meat eat/feed, pick strike, garment wear, stone collect-tool), +27 station rows; S2: +2 bedding fixture rows, +6 contribute-plank rows; S3: +8 feed rows (a food used on another person); S5: +7 dwelling rows (BLD-008: install, occupy, place, 2 contribute, 2 labour)
             // slots are distinct per (target, source) in the generated tables too
             foreach (var g in all.GroupBy(x => (x.row.TargetKind, x.row.TargetCat)))
             {
@@ -392,8 +392,8 @@ namespace God.Runner.Tests
             Assert.IsTrue((well.Capabilities & Capabilities.Water) != 0);
             // the carpenter: 3 wood + 1 stone; the twelve UA products are separate recipes
             var carp = Cat.Building(2055);
-            Assert.AreEqual(2, carp.Levels[0].Materials.Count); Assert.AreEqual(13, carp.Recipes.Count); // E1: + stone pick
-            CollectionAssert.AreEquivalent(new[] { 1063, 1084, 1092, 1097, 1127, 1132, 1108, 1107, 1103, 1136, 1068, 1069, 1070 }, carp.Recipes.Select(r => (int)r.Id).ToArray());
+            Assert.AreEqual(2, carp.Levels[0].Materials.Count); Assert.AreEqual(17, carp.Recipes.Count); // E1: + stone pick; Phase 2 T3: + sleeping mat, drum, painting board, bow
+            CollectionAssert.AreEquivalent(new[] { 1063, 1084, 1092, 1097, 1127, 1132, 1108, 1107, 1103, 1136, 1068, 1069, 1070, 1093, 1124, 1085, 1078 }, carp.Recipes.Select(r => (int)r.Id).ToArray());
             var latrine = carp.Recipes.First(r => r.Id == 1136); Assert.AreEqual(2, latrine.Inputs.First(q => q.Ware == Ware.Log).Count); Assert.AreEqual(1, latrine.Inputs.First(q => q.Ware == Ware.Clay).Count);
             var planks = carp.Recipes.First(r => r.Id == 1063); Assert.AreEqual(1, planks.Inputs[0].Count); Assert.AreEqual(2, planks.Outputs[0].Count);
             var bed = carp.Recipes.First(r => r.Id == 1092); Assert.AreEqual(3, bed.Inputs.First(q => q.Ware == Ware.Log).Count); Assert.AreEqual(1, bed.Inputs.First(q => q.Ware == Ware.Bedding).Count);
@@ -494,7 +494,7 @@ namespace God.Runner.Tests
             // counts equal T2
             StringAssert.Contains("| Controls | 12 | 12 | 0 | 0 | 0 | 12 | 0 | 0 | 0 |", a);
             StringAssert.Contains("| Needs | 12 | 12 | 0 | 0 | 0 | 12 | 0 | 0 | 0 |", a);
-            StringAssert.Contains("| Objects | 138 | 29 | 54 | 55 | 0 | 37 | 46 | 55 | 0 |", a); // E1: 8 UB rows implemented
+            StringAssert.Contains("| Objects | 138 | 29 | 54 | 55 | 0 | 45 | 38 | 55 | 0 |", a); // E1: 8 UB rows implemented; Phase 2 T3: + 8
             StringAssert.Contains("| Buildings | 65 | 11 | 13 | 41 | 0 | 15 | 9 | 41 | 0 |", a); // E1: 4 UB rows implemented
             // every row appears with its status
             foreach (var r in d.Objects.Cast<RowBase>().Concat(d.Buildings))

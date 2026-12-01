@@ -65,7 +65,7 @@ namespace God.Runner.Tests
             Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Self, 0), lot, 1), "wear");
             Assert.AreEqual(lot, f.S.Unification.PersonOf(a.Id).Equipped, "equipped");
             Assert.AreEqual(1, f.Of<Equipped>().Count(e => e.Actor == a.Id && e.Ware == (short)Ware.LightArmour));
-            Assert.AreEqual(500, EquipHandler.WornPermille(f.S, a, NeedChannel.Warmth), "the Equip row's B");
+            Assert.AreEqual(800, EquipHandler.WornPermille(f.S, a, NeedChannel.Warmth), "the Equip row's B (Phase 2: 500 -> 800)");
             Assert.AreEqual(0, EquipHandler.WornPermille(f.S, b, NeedChannel.Warmth), "nothing worn");
             Assert.AreEqual(1, EquipHandler.WornDefence(f.S, a));
             // a blow of attack 2 lands as 1 on the wearer

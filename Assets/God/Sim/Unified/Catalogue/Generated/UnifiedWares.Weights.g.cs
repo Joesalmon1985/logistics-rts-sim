@@ -38,6 +38,10 @@ namespace God.Sim.Unified
                 case Ware.Hide: weight = 2; break;
                 case Ware.Wool: weight = 1; break;
                 case Ware.StonePick: weight = 3; break;
+                case Ware.PaintingEasel: weight = 4; break;
+                case Ware.HideBall: weight = 1; break;
+                case Ware.Drum: weight = 3; break;
+                case Ware.CleaningCloth: weight = 1; break;
             }
         }
     }

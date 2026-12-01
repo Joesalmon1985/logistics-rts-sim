@@ -94,6 +94,11 @@ namespace God.Sim
         Hide = 99,            // OBJ-055
         Wool = 100,           // OBJ-056
         StonePick = 102,      // OBJ-070 (u)
+        // ---- Phase 2 (D21.2): staged rows activated, at the R88 ids ----
+        PaintingEasel = 104,  // OBJ-085 (u)
+        HideBall = 106,       // OBJ-090 (u)
+        Drum = 128,           // OBJ-124 (u)
+        CleaningCloth = 137,  // OBJ-138 (u)
     }
 
     /// <summary>How urgently a consumer wants one input ware. Stop means it asks for none.</summary>
@@ -140,6 +145,7 @@ namespace God.Sim
             {
                 case Ware.Axe: case Ware.Sheep: case Ware.Bed: case Ware.Stool: case Ware.Bench: case Ware.Toy: case Ware.CarvedOrnament:
                 case Ware.StorageChest: case Ware.Cradle: case Ware.Latrine: case Ware.StoneHammer: case Ware.SleepingMat: case Ware.StonePick:
+                case Ware.PaintingEasel: case Ware.HideBall: case Ware.Drum: case Ware.CleaningCloth:
                     return true;
                 default: return false;
             }
@@ -223,6 +229,10 @@ namespace God.Sim
                 case Ware.Hide: return "hide";
                 case Ware.Wool: return "wool";
                 case Ware.StonePick: return "stone pick";
+                case Ware.PaintingEasel: return "painting board";
+                case Ware.HideBall: return "hide ball";
+                case Ware.Drum: return "drum";
+                case Ware.CleaningCloth: return "cleaning cloth";
                 default: return "none";
             }
         }
