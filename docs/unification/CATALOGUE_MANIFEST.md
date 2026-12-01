@@ -148,52 +148,52 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-085 | 89 | Painting board / easel | Furnishing | Carpenter: 2 wood + 1 cloth -> 1 | install+use | Supports art creation using pigment [Fun] | UB | G | implemented |
 | OBJ-086 | 90 | Fish basin | Furnishing | Pottery: 3 clay + 1 charcoal -> 1 | install+use | Display living fish; requires water and animal care [Fun; Room] | Later |  | deferred |
 | OBJ-087 | 91 | Living display fish | Living animal | Fisher's shelter (capture route TBD) [route TBD] | USE / place in fish basin | Keep a separately tracked live fish; not an edible fish lot at same time [Fun] | Later | F | deferred |
-| OBJ-088 | 92 | Drink counter | Furnishing | Carpenter: 3 planks -> 1 | install+use | Supports serving stored drinks [Social; Thirst] | UB | E | staged |
+| OBJ-088 | 92 | Drink counter | Furnishing | Carpenter: 3 planks -> 1 | install+use | Supports serving stored drinks [Social; Thirst] | UB | E | implemented |
 | OBJ-089 | 93 | Cooking grate | Furnishing | Primitive forge: 2 iron -> 1 | install+use | Supports food cooking over hearth [Hunger] | Later |  | deferred |
 | OBJ-090 | 94 | Hide ball | Portable good | Tannery: 1 leather + 1 hay -> 1 | handheld | Manipulable ball for play [Fun] | UB |  | implemented |
-| OBJ-091 | 95 | Hoop / ball target | Furnishing | Carpenter: 2 wood + 1 reed -> 1 | install+use | Target for ball play [Fun; Social] | UB | G | staged |
+| OBJ-091 | 95 | Hoop / ball target | Furnishing | Carpenter: 2 wood + 1 reed -> 1 | install+use | Target for ball play [Fun; Social] | UB | G | implemented |
 | OBJ-092 | 96 | Bed | Furnishing | Carpenter: 3 wood + 1 bedding -> 1 | install+use | One adult sleeping place; reusable [Energy; Comfort] | UA-initial | A | implemented |
 | OBJ-093 | 97 | Sleeping mat | Furnishing | Carpenter: 2 hay + 1 reed -> 1 | install+use | Low-cost sleeping place; reusable [Energy; Comfort] | UB | AG | implemented |
-| OBJ-094 | 98 | Tally token | Portable record | Carpenter: 1 wood -> 1 | USE / display to NPC or notice board | Records quantity or obligation; no currency creation | UB | C | staged |
-| OBJ-095 | 99 | Record rack | Furnishing | Carpenter: 2 planks -> 1 | install+use | Stores knowledge artefacts [Room; Fun] | UB | E | staged |
+| OBJ-094 | 98 | Tally token | Portable record | Carpenter: 1 wood -> 1 | USE / display to NPC or notice board | Records quantity or obligation; no currency creation | UB | C | implemented |
+| OBJ-095 | 99 | Record rack | Furnishing | Carpenter: 2 planks -> 1 | install+use | Stores knowledge artefacts [Room; Fun] | UB | E | implemented |
 | OBJ-096 | 100 | Rattle alarm | Furnishing | Carpenter: 1 wood + 1 reed + 1 pottery -> 1 | install+use | Physical local warning when disturbed [Safety] | UB |  | staged |
 | OBJ-097 | 101 | Stool | Furnishing | Carpenter: 2 wood -> 1 | install+use | One seat [Comfort] | UA-initial |  | implemented |
-| OBJ-098 | 102 | Strategy board | Portable good | Carpenter: 1 wood + 1 stone -> 1 | handheld | Solo or consensual shared play [Fun; Social] | UB | D | staged |
+| OBJ-098 | 102 | Strategy board | Portable good | Carpenter: 1 wood + 1 stone -> 1 | handheld | Solo or consensual shared play [Fun; Social] | UB | D | implemented |
 | OBJ-099 | 103 | Sun marker | Fixture | Stone workshop: 2 stone -> 1 | fixture | Local daylight time cue | Later | G | deferred |
 | OBJ-100 | 104 | Infusion pot | Furnishing | Pottery: 2 clay + 1 charcoal -> 1 | install+use | Supports preparing herb drink [Thirst; Comfort] | UB |  | staged |
 | OBJ-101 | 105 | Herbal infusion | Consumable | Primitive hearth: 1 water + 1 herbs + 1 charcoal -> 1 | USE on self | Drinkable; no automatic medical claim [Thirst] | UB |  | staged |
-| OBJ-102 | 106 | Work surface | Furnishing | Carpenter: 2 planks -> 1 | install+use | Work and display surface [Room] | UB |  | staged |
+| OBJ-102 | 106 | Work surface | Furnishing | Carpenter: 2 planks -> 1 | install+use | Work and display surface [Room] | UB |  | implemented |
 | OBJ-103 | 107 | Cradle | Furnishing | Carpenter: 2 wood + 1 bedding -> 1 | install+use | Safe resting slot for infant; caregiver access [Energy; Comfort] | UA-initial | A | implemented |
 | OBJ-104 | 108 | Wash basin | Furnishing | Pottery: 2 clay + 1 charcoal -> 1 | install+use | Wash self or objects with supplied water [Hygiene] | UB |  | staged |
-| OBJ-105 | 109 | Low jump platform | Fixture | Carpenter: 3 wood -> 1 | fixture | Safe water play only; no automatic swimming [Fun] | UB | G | staged |
-| OBJ-106 | 110 | Model hut | Portable good | Carpenter: 1 wood + 1 reed -> 1 | handheld | Imaginative play [Fun] | UB |  | staged |
+| OBJ-105 | 109 | Low jump platform | Fixture | Carpenter: 3 wood -> 1 | fixture | Safe water play only; no automatic swimming [Fun] | UB | G | implemented |
+| OBJ-106 | 110 | Model hut | Portable good | Carpenter: 1 wood + 1 reed -> 1 | handheld | Imaginative play [Fun] | UB |  | implemented |
 | OBJ-107 | 111 | Storage chest | Furnishing | Carpenter: 2 planks -> 1 | install+use | Finite physical container [Room] | UA-initial | A | implemented |
 | OBJ-108 | 112 | Carved ornament | Portable good | Carpenter: 1 wood -> 1 | handheld | Display improves perceived surroundings [Room] | UA-initial |  | implemented |
 | OBJ-109 | 113 | Grinding stone | Furnishing | Stone workshop: 2 stone -> 1 | install+use | Supports grinding wheat [Hunger] | UB |  | staged |
 | OBJ-110 | 114 | Flour | Processed food | Primitive hearth: 1 wheat -> 1 | USE on compatible recipe / storage target | Optional ingredient for baking; not automatic food [Hunger] | UB |  | staged |
-| OBJ-111 | 115 | Food stall | Fixture | Carpenter: 3 wood + 1 cloth -> 1 | fixture | Holds goods for voluntary exchange [Hunger; Social] | Later | C | deferred |
+| OBJ-111 | 115 | Food stall | Fixture | Carpenter: 3 wood + 1 cloth -> 1 | fixture | Holds goods for voluntary exchange [Hunger; Social] | Later | C | implemented |
 | OBJ-112 | 116 | Water feature | Fixture | Pottery: 3 clay + 1 charcoal -> 1 | fixture | Retains delivered water; decorative [Room; Fun] | Later | G | deferred |
-| OBJ-113 | 117 | Waste basket | Furnishing | Weaving Mill: 2 reed -> 1 | install+use | Finite waste storage [Hygiene; Room] | UB | A | staged |
+| OBJ-113 | 117 | Waste basket | Furnishing | Weaving Mill: 2 reed -> 1 | install+use | Finite waste storage [Hygiene; Room] | UB | A | implemented |
 | OBJ-114 | 118 | Waste | Material | Consumption / disposal | USE on compatible recipe / storage target | Material byproduct; transfer and treatment required [Hygiene; Room] | UA-initial | E | implemented |
 | OBJ-115 | 119 | Memorial stone | Fixture | Stone workshop: 2 stone -> 1 | fixture | Records identity of deceased; memorial interaction [Social; Room] | UB |  | implemented |
 | OBJ-116 | 120 | Potted plant | Furnishing | Pottery: 1 pottery + 1 water -> 1 | install+use | Plant care; living specimen required [Room; Fun] | Later |  | deferred |
-| OBJ-117 | 121 | Climbing frame | Fixture | Carpenter: 4 wood + 2 reed -> 1 | fixture | Play; energy expenditure and safety constraints [Fun] | UB |  | staged |
-| OBJ-118 | 122 | Medicine box | Furnishing | Carpenter: 1 wood -> 1 | install+use | Finite storage for herbs and remedies [Health; Pain] | UB | A | staged |
-| OBJ-119 | 123 | Toy cart | Portable good | Carpenter: 2 wood -> 1 | handheld | Push or manipulate toy [Fun] | UB |  | staged |
+| OBJ-117 | 121 | Climbing frame | Fixture | Carpenter: 4 wood + 2 reed -> 1 | fixture | Play; energy expenditure and safety constraints [Fun] | UB |  | implemented |
+| OBJ-118 | 122 | Medicine box | Furnishing | Carpenter: 1 wood -> 1 | install+use | Finite storage for herbs and remedies [Health; Pain] | UB | A | implemented |
+| OBJ-119 | 123 | Toy cart | Portable good | Carpenter: 2 wood -> 1 | handheld | Push or manipulate toy [Fun] | UB |  | implemented |
 | OBJ-120 | 124 | Unusual plant | Furnishing | Pottery: 1 pottery + 1 water -> 1 | install+use | Rare plant variant; no magic effect assumed [Room; Fun] | Later |  | deferred |
-| OBJ-121 | 125 | Notice board | Fixture | Carpenter: 2 planks -> 1 | fixture | Display durable symbols and records [Social] | UB | E | staged |
+| OBJ-121 | 125 | Notice board | Fixture | Carpenter: 2 planks -> 1 | fixture | Display durable symbols and records [Social] | UB | E | implemented |
 | OBJ-122 | 126 | Pigment | Material | Stone workshop: 1 clay + 1 charcoal -> 1 | USE on compatible recipe / storage target | Abstract colour material for art | UB |  | implemented |
 | OBJ-123 | 127 | Wall art | Portable good | Carpenter: 1 cloth + 1 pigment -> 1 | handheld | Aesthetic display [Room] | UB |  | implemented |
 | OBJ-124 | 128 | Drum | Portable good | Carpenter: 1 wood + 1 leather -> 1 | handheld | Make audible rhythm; listeners may join [Fun; Social] | UB |  | implemented |
 | OBJ-125 | 129 | Target game | Fixture | Stone workshop: 2 stone + 1 wood -> 1 | fixture | Simple rolling/throwing game [Fun; Social] | UB |  | implemented |
-| OBJ-126 | 130 | Cool storage chest | Furnishing | Carpenter: 3 wood + 2 stone -> 1 | install+use | Slows spoilage; finite capacity [Hunger] | UB | AG | staged |
+| OBJ-126 | 130 | Cool storage chest | Furnishing | Carpenter: 3 wood + 2 stone -> 1 | install+use | Slows spoilage; finite capacity [Hunger] | UB | AG | implemented |
 | OBJ-127 | 131 | Bench | Furnishing | Carpenter: 3 wood -> 1 | install+use | Multiple seats [Comfort; Social] | UA-initial |  | implemented |
 | OBJ-128 | 132 | Fire warning station | Fixture | Carpenter: 1 wood + 1 reed -> 1 | fixture | Staffed observation point; warning via gesture [Safety] | Later | IG | deferred |
 | OBJ-129 | 133 | Bathing pool | Fixture | Stone workshop: 4 stone + 2 clay -> 1 | fixture | Water-filled shallow basin; safe access [Hygiene; Fun] | Later |  | deferred |
-| OBJ-130 | 134 | Message token | Portable record | Carpenter: 1 wood -> 1 | USE / display to NPC or notice board | Carry a physical message; no telepathy [Social] | UB | E | staged |
+| OBJ-130 | 134 | Message token | Portable record | Carpenter: 1 wood -> 1 | USE / display to NPC or notice board | Carry a physical message; no telepathy [Social] | UB | E | implemented |
 | OBJ-131 | 135 | Story circle | Fixture | Stone workshop: 3 stone -> 1 | fixture | Multiple seats for live story or music [Fun; Social] | UB |  | implemented |
 | OBJ-132 | 136 | Toy | Portable good | Carpenter: 1 wood -> 1 | handheld | Manipulation and imaginative play [Fun] | UA-initial |  | implemented |
-| OBJ-133 | 137 | Toy box | Furnishing | Carpenter: 1 planks -> 1 | install+use | Finite toy storage [Room; Fun] | UB | A | staged |
+| OBJ-133 | 137 | Toy box | Furnishing | Carpenter: 1 planks -> 1 | install+use | Finite toy storage [Room; Fun] | UB | A | implemented |
 | OBJ-134 | 138 | Waste pit | Fixture | Stone workshop: 2 stone + 1 clay -> 1 | fixture | Contains waste; disposal process recorded [Hygiene; Room] | UB |  | implemented |
 | OBJ-135 | 139 | Training stone | Furnishing | Stone workshop: 2 stone -> 1 | install+use | Physical exercise; increases fatigue [Fun; Health] | UB |  | staged |
 | OBJ-136 | 140 | Latrine | Fixture | Carpenter: 2 wood + 1 clay -> 1 | fixture | Relieve bladder privately; generates waste [Bladder; Hygiene] | UA-initial | A | implemented |

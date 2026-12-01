@@ -151,3 +151,42 @@ Alive d30 T3 -> T1/T2: 513->507, 490->501, 505->530, 539->535. Starvation deaths
 3. Charcoal 2 log -> 1 and mortar 1 stone + 1 charcoal -> 1 at the hearth: workbook ratios, water dropped. Keep the water drop?
 4. Relief values of wall art 200, target game 300+100, story circle 200+200, memorial stone 100+100, waste pit capacity 30 are lead defaults.
 5. Blackwood ware id 138 (not an R88 id). Keep?
+
+## T4: furniture and domestic (agent work finished by the lead, 1 Dec)
+**CatalogueHash** 8ce2603a... -> b166c3cbeeb744be3ea8c37f7551d2b31f58c49e673cf17317eaf2cfb78103e9.
+- Objects 55 -> 72, recipes 45 -> 62, interaction rows 248 -> 277; buildings stay at 20.
+- row-status: 72 objects defined, 70 mechanical; 20 buildings mechanical.
+
+**Activated (17).** Carpenter, except the waste basket:
+- work surface (114), drink counter (105), notice board (125), record rack (109), medicine box (123), toy box (133);
+- toy cart (124), model hut (117), climbing frame (122), low jump platform (116), hoop (107), strategy board (111);
+- cool chest (130; plain storage, 20 lots; its reason says it does not slow spoilage);
+- tally token (108) and message token (131), stored lots only;
+- food stall (139, new in the free block; holds 20 lots; exchange is not modelled);
+- waste basket (120): weaving mill, 3 reed, because 2 reed collides with the reed -> cloth recipe.
+
+Where a workbook input set collided at a station, the input was changed and the row's reason says so.
+
+**Deferred:** rattle alarm and fire warning station. No alarm or staffed-post mechanic exists, and the rattle's pottery input has no active producer.
+
+**Pins, old -> new** (catalogue content only):
+- default 2d: a2f55762abe187a3 -> cb9df73620de86f4
+- `--hq 0`: 92453e6c83fbb6c6 -> 247aa739960a49de
+- OldDefault: 87251ac12d858c98 -> 7b15d2bd9280c6dc
+
+`UN0FoundationTests` lists the 17 new unique wares.
+
+**Tests**
+- check-game-compile: 0 errors.
+- Catalogue* and E1 (including CatalogueMechanics for every new row): 194/194.
+- D18, D19*, D20, WP4 after the re-pin: 37/37.
+- The rest of the targeted set and the legacy neutrality set were run by the lead; the results are in the commit message.
+
+**Owner questions**
+1. The recipe substitutions that avoid input-set collisions (11 rows): keep them?
+2. Relief values (Room 60-150, Social 80-100, Fun 250-300) and capacities (10 and 20) are lead defaults. Keep them?
+3. Cool chest as plain storage until a spoilage-slowing mechanic exists?
+4. A dry jump platform (no water placement)?
+5. Ware id 139 for the food stall, which is not an R88 id?
+
+**T5 (food chain) was not started.** Free ware ids are 140-159.

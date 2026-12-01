@@ -3949,10 +3949,57 @@
       "fix": [
         "E"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier; corrections E to apply before activation",
+      "fixApplied": [
+        "E"
+      ],
+      "corrections": [
+        "E: explicit deposit and install slots; tokens are stored lots, no information mechanic"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 T4: carpenter 3 plank -> 1; installed, standing at it relieves Social 100 (provisional; serving stored drinks is not modelled, water cannot be carried)",
+      "def": {
+        "ware": "DrinkCounter",
+        "weight": 12,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "gather-installed",
+            "target": "Fixture",
+            "targetCat": "OBJ-088",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 60,
+            "effects": [
+              {
+                "kind": "NeedRelief",
+                "a": "Social",
+                "b": 100
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-088",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Furnishing",
         "source": "Carpenter: 3 planks → 1",
@@ -4046,10 +4093,62 @@
       "fix": [
         "G"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs reed (outside the UA closure); reed and seed are UB (G7); corrections G to apply before activation",
+      "fixApplied": [
+        "G"
+      ],
+      "corrections": [
+        "G: names normalised by alias; Phase 2 T4: the carpenter recipe is kept, the platform is dry (no water-play placement)"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 T4: carpenter 2 log + 1 reed -> 1; installed, a round of ball play relieves Fun 250 and Social 100 (provisional)",
+      "def": {
+        "ware": "Hoop",
+        "weight": 6,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "play-installed",
+            "target": "Fixture",
+            "targetCat": "OBJ-091",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 60,
+            "effects": [
+              {
+                "kind": "NeedRelief",
+                "a": "Fun",
+                "b": 250
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Social",
+                "b": 100
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-091",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Furnishing",
         "source": "Carpenter: 2 wood + 1 reed → 1",
@@ -4237,10 +4336,25 @@
       "fix": [
         "C"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier; corrections C to apply before activation",
+      "fixApplied": [
+        "C"
+      ],
+      "corrections": [
+        "C: a stored lot or surface only; a hand-over is a separate physical transfer; no enforced debt, no atomic trade"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 T4: carpenter 1 plank + 1 clay -> 1 (the workbook 1 wood is the planks recipe's input set); stored as a lot in a notice board or record rack. It records nothing and is no currency (no information mechanic exists)",
+      "def": {
+        "ware": "TallyToken",
+        "weight": 1,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Portable record",
         "source": "Carpenter: 1 wood → 1",
@@ -4260,10 +4374,85 @@
       "fix": [
         "E"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier; corrections E to apply before activation",
+      "fixApplied": [
+        "E"
+      ],
+      "corrections": [
+        "E: explicit deposit and install slots; tokens are stored lots, no information mechanic"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 T4: carpenter 2 plank + 1 stone -> 1 (the workbook 2 plank is the storage chest's input set); installed, it stores up to 20 tally and message tokens as lots and relieves Room 80 (provisional; knowledge artefacts are not modelled)",
+      "def": {
+        "ware": "RecordRack",
+        "weight": 10,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "store-message",
+            "target": "Fixture",
+            "targetCat": "OBJ-095",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "MessageToken",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": "MessageToken",
+                "b": 20
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Room",
+                "b": 80
+              }
+            ]
+          },
+          {
+            "name": "store-tally",
+            "target": "Fixture",
+            "targetCat": "OBJ-095",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "TallyToken",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": "TallyToken",
+                "b": 20
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Room",
+                "b": 80
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-095",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Furnishing",
         "source": "Carpenter: 2 planks → 1",
@@ -4284,7 +4473,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "staged",
-      "reason": "UB: needs reed, pottery (outside the UA closure); reed and seed are UB (G7)",
+      "reason": "UB: staged: a rattle alarm needs a warning mechanic (a physical alarm that alerts those nearby when disturbed) that does not exist yet, and its pottery input has no active producer (pottery is staged)",
       "workbook": {
         "type": "Furnishing",
         "source": "Carpenter: 1 wood + 1 reed + 1 pottery → 1",
@@ -4372,10 +4561,42 @@
       "fix": [
         "D"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier; corrections D to apply before activation",
+      "fixApplied": [
+        "D"
+      ],
+      "corrections": [
+        "D: no flag gates play; shared play needs a second actor's actions"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 T4: carpenter 2 log + 1 stone -> 1 (the workbook 1 wood + 1 stone is the stone hammer's input set); a game on it relieves Fun 300 and it is kept (provisional; shared play against another person is not modelled)",
+      "def": {
+        "ware": "StrategyBoard",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "toy",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "play",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "StrategyBoard",
+            "reach": 0,
+            "ticks": 90,
+            "effects": [
+              {
+                "kind": "Play",
+                "a": 300,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Portable good",
         "source": "Carpenter: 1 wood + 1 stone → 1",
@@ -4462,8 +4683,51 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier",
+      "status": "implemented",
+      "reason": "Phase 2 T4: carpenter 2 plank + 1 log -> 1 (the workbook 2 plank is the storage chest's input set at one bench); installed, standing at it relieves Room 100 (provisional; the work and display use is not modelled)",
+      "def": {
+        "ware": "WorkSurface",
+        "weight": 12,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "work-installed",
+            "target": "Fixture",
+            "targetCat": "OBJ-102",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 60,
+            "effects": [
+              {
+                "kind": "NeedRelief",
+                "a": "Room",
+                "b": 100
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-102",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Furnishing",
         "source": "Carpenter: 2 planks → 1",
@@ -4585,10 +4849,57 @@
       "fix": [
         "G"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier; corrections G to apply before activation",
+      "fixApplied": [
+        "G"
+      ],
+      "corrections": [
+        "G: names normalised by alias; Phase 2 T4: the carpenter recipe is kept, the platform is dry (no water-play placement)"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 T4: carpenter 3 log + 1 reed -> 1 (the workbook 3 wood is the bench's input set); installed, a jump relieves Fun 250 (provisional; the water-play placement is not modelled, so it is a dry platform)",
+      "def": {
+        "ware": "JumpPlatform",
+        "weight": 12,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "jump-installed",
+            "target": "Fixture",
+            "targetCat": "OBJ-105",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 60,
+            "effects": [
+              {
+                "kind": "NeedRelief",
+                "a": "Fun",
+                "b": 250
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-105",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Fixture",
         "source": "Carpenter: 3 wood → 1",
@@ -4608,8 +4919,36 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs reed (outside the UA closure); reed and seed are UB (G7)",
+      "status": "implemented",
+      "reason": "Phase 2 T4: carpenter 1 log + 1 reed -> 1; play with it relieves Fun 300 and it is kept (provisional)",
+      "def": {
+        "ware": "ModelHut",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "toy",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "play",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "ModelHut",
+            "reach": 0,
+            "ticks": 60,
+            "effects": [
+              {
+                "kind": "Play",
+                "a": 300,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Portable good",
         "source": "Carpenter: 1 wood + 1 reed → 1",
@@ -4826,10 +5165,62 @@
       "fix": [
         "C"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs cloth (outside the UA closure); corrections C to apply before activation",
+      "fixApplied": [
+        "C"
+      ],
+      "corrections": [
+        "C: a stored lot or surface only; a hand-over is a separate physical transfer; no enforced debt, no atomic trade"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 T4: carpenter 3 log + 1 cloth -> 1; installed, it holds up to 20 lots and relieves Social 80 (provisional; voluntary exchange is not modelled; new ware id 139 from the free block)",
+      "def": {
+        "ware": "FoodStall",
+        "weight": 15,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "stock",
+            "target": "Fixture",
+            "targetCat": "OBJ-111",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": 0,
+                "b": 20
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Social",
+                "b": 80
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-111",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Fixture",
         "source": "Carpenter: 3 wood + 1 cloth → 1",
@@ -4874,10 +5265,63 @@
       "fix": [
         "A"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs reed (outside the UA closure); reed and seed are UB (G7); corrections A to apply before activation",
+      "fixApplied": [
+        "A"
+      ],
+      "corrections": [
+        "A: physically free to any able person; capacity is physical, first come first served; no title to what is stored"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 T4: weaving mill 3 reed -> 1 (the workbook 2 reed is the reed cloth recipe's input set); installed, it takes up to 10 waste and relieves Room 150 (provisional)",
+      "def": {
+        "ware": "WasteBasket",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "dispose",
+            "target": "Fixture",
+            "targetCat": "OBJ-113",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Waste",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": "Waste",
+                "b": 10
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Room",
+                "b": 150
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-113",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Furnishing",
         "source": "Weaving Mill: 2 reed → 1",
@@ -5065,8 +5509,51 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs reed (outside the UA closure); reed and seed are UB (G7)",
+      "status": "implemented",
+      "reason": "Phase 2 T4: carpenter 4 log + 2 reed -> 1; installed, a climb relieves Fun 300 (provisional; energy cost and safety limits are not modelled)",
+      "def": {
+        "ware": "ClimbingFrame",
+        "weight": 15,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "climb-installed",
+            "target": "Fixture",
+            "targetCat": "OBJ-117",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 60,
+            "effects": [
+              {
+                "kind": "NeedRelief",
+                "a": "Fun",
+                "b": 300
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-117",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Fixture",
         "source": "Carpenter: 4 wood + 2 reed → 1",
@@ -5086,10 +5573,63 @@
       "fix": [
         "A"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier; corrections A to apply before activation",
+      "fixApplied": [
+        "A"
+      ],
+      "corrections": [
+        "A: physically free to any able person; capacity is physical, first come first served; no title to what is stored"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 T4: carpenter 1 plank + 1 hay -> 1 (the workbook 1 wood is the planks recipe's input set); installed, it stores up to 10 herbs as lots and relieves Room 60 (provisional; no health check or spoilage is modelled)",
+      "def": {
+        "ware": "MedicineBox",
+        "weight": 4,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "store-herbs",
+            "target": "Fixture",
+            "targetCat": "OBJ-118",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Herbs",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": "Herbs",
+                "b": 10
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Room",
+                "b": 60
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-118",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Furnishing",
         "source": "Carpenter: 1 wood → 1",
@@ -5109,8 +5649,36 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier",
+      "status": "implemented",
+      "reason": "Phase 2 T4: carpenter 2 log + 1 hay -> 1 (the workbook 2 wood is the stool's input set); pushing it relieves Fun 300 and the toy is kept (provisional)",
+      "def": {
+        "ware": "ToyCart",
+        "weight": 4,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "toy",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "play",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "ToyCart",
+            "reach": 0,
+            "ticks": 60,
+            "effects": [
+              {
+                "kind": "Play",
+                "a": 300,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Portable good",
         "source": "Carpenter: 2 wood → 1",
@@ -5151,10 +5719,85 @@
       "fix": [
         "E"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier; corrections E to apply before activation",
+      "fixApplied": [
+        "E"
+      ],
+      "corrections": [
+        "E: explicit deposit and install slots; tokens are stored lots, no information mechanic"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 T4: carpenter 1 plank + 2 log -> 1 (the workbook 2 plank is the storage chest's input set); installed, it stores up to 10 message and tally tokens as lots and relieves Social 80 (provisional; tokens are stored lots only, no reading or display of records is modelled)",
+      "def": {
+        "ware": "NoticeBoard",
+        "weight": 8,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "store-message",
+            "target": "Fixture",
+            "targetCat": "OBJ-121",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "MessageToken",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": "MessageToken",
+                "b": 10
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Social",
+                "b": 80
+              }
+            ]
+          },
+          {
+            "name": "store-tally",
+            "target": "Fixture",
+            "targetCat": "OBJ-121",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "TallyToken",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": "TallyToken",
+                "b": 10
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Social",
+                "b": 80
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-121",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Fixture",
         "source": "Carpenter: 2 planks → 1",
@@ -5407,10 +6050,64 @@
         "A",
         "G"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier; corrections AG to apply before activation",
+      "fixApplied": [
+        "A",
+        "G"
+      ],
+      "corrections": [
+        "A: physically free to any able person; capacity is physical, first come first served; no title to what is stored",
+        "G: names normalised by alias; Phase 2 T4: the carpenter recipe is kept, the platform is dry (no water-play placement)"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 T4: carpenter 3 log + 2 stone -> 1; installed, it is plain storage for up to 20 lots and relieves Room 60. It does NOT slow spoilage: no spoilage-slowing mechanic exists yet (deferred to a code tier)",
+      "def": {
+        "ware": "CoolChest",
+        "weight": 14,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "store",
+            "target": "Fixture",
+            "targetCat": "OBJ-126",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": 0,
+                "b": 20
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Room",
+                "b": 60
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-126",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Furnishing",
         "source": "Carpenter: 3 wood + 2 stone → 1",
@@ -5504,7 +6201,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: needs reed (outside the UA closure); reed and seed are UB (G7); corrections IG to apply before activation",
+      "reason": "Later: staged: a staffed observation point with a warning gesture needs a post and alarm mechanic that does not exist yet",
       "workbook": {
         "type": "Fixture",
         "source": "Carpenter: 1 wood + 1 reed → 1",
@@ -5545,10 +6242,25 @@
       "fix": [
         "E"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier; corrections E to apply before activation",
+      "fixApplied": [
+        "E"
+      ],
+      "corrections": [
+        "E: explicit deposit and install slots; tokens are stored lots, no information mechanic"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 T4: carpenter 1 plank + 1 reed -> 1 (the workbook 1 wood is the planks recipe's input set); stored as a lot in a notice board or record rack. It carries no message content (no information mechanic exists)",
+      "def": {
+        "ware": "MessageToken",
+        "weight": 1,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Portable record",
         "source": "Carpenter: 1 wood → 1",
@@ -5686,10 +6398,63 @@
       "fix": [
         "A"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier; corrections A to apply before activation",
+      "fixApplied": [
+        "A"
+      ],
+      "corrections": [
+        "A: physically free to any able person; capacity is physical, first come first served; no title to what is stored"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 T4: carpenter 1 log + 1 hay -> 1 (the workbook 1 plank is the toy's input set); installed, it stores up to 10 toys as lots and relieves Room 80 (provisional)",
+      "def": {
+        "ware": "ToyBox",
+        "weight": 6,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "store-toy",
+            "target": "Fixture",
+            "targetCat": "OBJ-133",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Toy",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": "Toy",
+                "b": 10
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Room",
+                "b": 80
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-133",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Furnishing",
         "source": "Carpenter: 1 planks → 1",
@@ -9190,6 +9955,24 @@
             ],
             "labourTicks": 90,
             "toolBonus": 0
+          },
+          {
+            "id": 1113,
+            "name": "Waste basket",
+            "inputs": [
+              {
+                "ware": "Reed",
+                "count": 3
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "WasteBasket",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
           }
         ],
         "endowment": []
@@ -11143,6 +11926,354 @@
               }
             ],
             "labourTicks": 90,
+            "toolBonus": 0
+          },
+          {
+            "id": 1102,
+            "name": "Work surface",
+            "inputs": [
+              {
+                "ware": "Plank",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "WorkSurface",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 1088,
+            "name": "Drink counter",
+            "inputs": [
+              {
+                "ware": "Plank",
+                "count": 3
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "DrinkCounter",
+                "count": 1
+              }
+            ],
+            "labourTicks": 150,
+            "toolBonus": 0
+          },
+          {
+            "id": 1121,
+            "name": "Notice board",
+            "inputs": [
+              {
+                "ware": "Plank",
+                "count": 1
+              },
+              {
+                "ware": "Log",
+                "count": 2
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "NoticeBoard",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 1095,
+            "name": "Record rack",
+            "inputs": [
+              {
+                "ware": "Plank",
+                "count": 2
+              },
+              {
+                "ware": "Stone",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "RecordRack",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 1118,
+            "name": "Medicine box",
+            "inputs": [
+              {
+                "ware": "Plank",
+                "count": 1
+              },
+              {
+                "ware": "Hay",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "MedicineBox",
+                "count": 1
+              }
+            ],
+            "labourTicks": 60,
+            "toolBonus": 0
+          },
+          {
+            "id": 1133,
+            "name": "Toy box",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 1
+              },
+              {
+                "ware": "Hay",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "ToyBox",
+                "count": 1
+              }
+            ],
+            "labourTicks": 60,
+            "toolBonus": 0
+          },
+          {
+            "id": 1119,
+            "name": "Toy cart",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 2
+              },
+              {
+                "ware": "Hay",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "ToyCart",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
+          },
+          {
+            "id": 1106,
+            "name": "Model hut",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 1
+              },
+              {
+                "ware": "Reed",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "ModelHut",
+                "count": 1
+              }
+            ],
+            "labourTicks": 60,
+            "toolBonus": 0
+          },
+          {
+            "id": 1117,
+            "name": "Climbing frame",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 4
+              },
+              {
+                "ware": "Reed",
+                "count": 2
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "ClimbingFrame",
+                "count": 1
+              }
+            ],
+            "labourTicks": 180,
+            "toolBonus": 0
+          },
+          {
+            "id": 1105,
+            "name": "Low jump platform",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 3
+              },
+              {
+                "ware": "Reed",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "JumpPlatform",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 1091,
+            "name": "Hoop",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 2
+              },
+              {
+                "ware": "Reed",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Hoop",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
+          },
+          {
+            "id": 1098,
+            "name": "Strategy board",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 2
+              },
+              {
+                "ware": "Stone",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "StrategyBoard",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
+          },
+          {
+            "id": 1126,
+            "name": "Cool storage chest",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 3
+              },
+              {
+                "ware": "Stone",
+                "count": 2
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "CoolChest",
+                "count": 1
+              }
+            ],
+            "labourTicks": 150,
+            "toolBonus": 0
+          },
+          {
+            "id": 1094,
+            "name": "Tally token",
+            "inputs": [
+              {
+                "ware": "Plank",
+                "count": 1
+              },
+              {
+                "ware": "Clay",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "TallyToken",
+                "count": 1
+              }
+            ],
+            "labourTicks": 45,
+            "toolBonus": 0
+          },
+          {
+            "id": 1130,
+            "name": "Message token",
+            "inputs": [
+              {
+                "ware": "Plank",
+                "count": 1
+              },
+              {
+                "ware": "Reed",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "MessageToken",
+                "count": 1
+              }
+            ],
+            "labourTicks": 45,
+            "toolBonus": 0
+          },
+          {
+            "id": 1111,
+            "name": "Food stall",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 3
+              },
+              {
+                "ware": "Cloth",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "FoodStall",
+                "count": 1
+              }
+            ],
+            "labourTicks": 150,
             "toolBonus": 0
           }
         ],

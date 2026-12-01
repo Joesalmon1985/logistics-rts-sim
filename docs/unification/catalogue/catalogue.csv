@@ -86,52 +86,52 @@ OBJ-084,1084,Bedding,object,UA-initial,implemented,
 OBJ-085,1085,Painting board / easel,object,UB,implemented,G
 OBJ-086,1086,Fish basin,object,Later,deferred,
 OBJ-087,1087,Living display fish,object,Later,deferred,F
-OBJ-088,1088,Drink counter,object,UB,staged,E
+OBJ-088,1088,Drink counter,object,UB,implemented,E
 OBJ-089,1089,Cooking grate,object,Later,deferred,
 OBJ-090,1090,Hide ball,object,UB,implemented,
-OBJ-091,1091,Hoop / ball target,object,UB,staged,G
+OBJ-091,1091,Hoop / ball target,object,UB,implemented,G
 OBJ-092,1092,Bed,object,UA-initial,implemented,A
 OBJ-093,1093,Sleeping mat,object,UB,implemented,AG
-OBJ-094,1094,Tally token,object,UB,staged,C
-OBJ-095,1095,Record rack,object,UB,staged,E
+OBJ-094,1094,Tally token,object,UB,implemented,C
+OBJ-095,1095,Record rack,object,UB,implemented,E
 OBJ-096,1096,Rattle alarm,object,UB,staged,
 OBJ-097,1097,Stool,object,UA-initial,implemented,
-OBJ-098,1098,Strategy board,object,UB,staged,D
+OBJ-098,1098,Strategy board,object,UB,implemented,D
 OBJ-099,1099,Sun marker,object,Later,deferred,G
 OBJ-100,1100,Infusion pot,object,UB,staged,
 OBJ-101,1101,Herbal infusion,object,UB,staged,
-OBJ-102,1102,Work surface,object,UB,staged,
+OBJ-102,1102,Work surface,object,UB,implemented,
 OBJ-103,1103,Cradle,object,UA-initial,implemented,A
 OBJ-104,1104,Wash basin,object,UB,staged,
-OBJ-105,1105,Low jump platform,object,UB,staged,G
-OBJ-106,1106,Model hut,object,UB,staged,
+OBJ-105,1105,Low jump platform,object,UB,implemented,G
+OBJ-106,1106,Model hut,object,UB,implemented,
 OBJ-107,1107,Storage chest,object,UA-initial,implemented,A
 OBJ-108,1108,Carved ornament,object,UA-initial,implemented,
 OBJ-109,1109,Grinding stone,object,UB,staged,
 OBJ-110,1110,Flour,object,UB,staged,
-OBJ-111,1111,Food stall,object,Later,deferred,C
+OBJ-111,1111,Food stall,object,Later,implemented,C
 OBJ-112,1112,Water feature,object,Later,deferred,G
-OBJ-113,1113,Waste basket,object,UB,staged,A
+OBJ-113,1113,Waste basket,object,UB,implemented,A
 OBJ-114,1114,Waste,object,UA-initial,implemented,E
 OBJ-115,1115,Memorial stone,object,UB,implemented,
 OBJ-116,1116,Potted plant,object,Later,deferred,
-OBJ-117,1117,Climbing frame,object,UB,staged,
-OBJ-118,1118,Medicine box,object,UB,staged,A
-OBJ-119,1119,Toy cart,object,UB,staged,
+OBJ-117,1117,Climbing frame,object,UB,implemented,
+OBJ-118,1118,Medicine box,object,UB,implemented,A
+OBJ-119,1119,Toy cart,object,UB,implemented,
 OBJ-120,1120,Unusual plant,object,Later,deferred,
-OBJ-121,1121,Notice board,object,UB,staged,E
+OBJ-121,1121,Notice board,object,UB,implemented,E
 OBJ-122,1122,Pigment,object,UB,implemented,
 OBJ-123,1123,Wall art,object,UB,implemented,
 OBJ-124,1124,Drum,object,UB,implemented,
 OBJ-125,1125,Target game,object,UB,implemented,
-OBJ-126,1126,Cool storage chest,object,UB,staged,AG
+OBJ-126,1126,Cool storage chest,object,UB,implemented,AG
 OBJ-127,1127,Bench,object,UA-initial,implemented,
 OBJ-128,1128,Fire warning station,object,Later,deferred,IG
 OBJ-129,1129,Bathing pool,object,Later,deferred,
-OBJ-130,1130,Message token,object,UB,staged,E
+OBJ-130,1130,Message token,object,UB,implemented,E
 OBJ-131,1131,Story circle,object,UB,implemented,
 OBJ-132,1132,Toy,object,UA-initial,implemented,
-OBJ-133,1133,Toy box,object,UB,staged,A
+OBJ-133,1133,Toy box,object,UB,implemented,A
 OBJ-134,1134,Waste pit,object,UB,implemented,
 OBJ-135,1135,Training stone,object,UB,staged,
 OBJ-136,1136,Latrine,object,UA-initial,implemented,A

@@ -415,6 +415,7 @@ namespace God.Sim.Unified
                         new RecipeDef(1008, 2038, new WareQty[] { new WareQty(Ware.Wool, 2) }, new WareQty[] { new WareQty(Ware.Cloth, 1) }, 90, 0), // Cloth
                         new RecipeDef(1138, 2038, new WareQty[] { new WareQty(Ware.Cloth, 1) }, new WareQty[] { new WareQty(Ware.CleaningCloth, 1) }, 45, 0), // Cleaning cloth
                         new RecipeDef(11008, 2038, new WareQty[] { new WareQty(Ware.Reed, 2) }, new WareQty[] { new WareQty(Ware.Cloth, 1) }, 90, 0), // Cloth (reed)
+                        new RecipeDef(1113, 2038, new WareQty[] { new WareQty(Ware.Reed, 3) }, new WareQty[] { new WareQty(Ware.WasteBasket, 1) }, 90, 0), // Waste basket
                     }),
                 // BLD-051 Clay gatherer's shelter
                 new BuildingDef(2051,
@@ -622,6 +623,22 @@ namespace God.Sim.Unified
                         new RecipeDef(1085, 2055, new WareQty[] { new WareQty(Ware.Log, 2), new WareQty(Ware.Cloth, 1) }, new WareQty[] { new WareQty(Ware.PaintingEasel, 1) }, 120, 0), // Painting board
                         new RecipeDef(1078, 2055, new WareQty[] { new WareQty(Ware.Log, 2), new WareQty(Ware.Leather, 1) }, new WareQty[] { new WareQty(Ware.Bow, 1) }, 150, 0), // Bow
                         new RecipeDef(1123, 2055, new WareQty[] { new WareQty(Ware.Cloth, 1), new WareQty(Ware.Pigment, 1) }, new WareQty[] { new WareQty(Ware.WallArt, 1) }, 90, 0), // Wall art
+                        new RecipeDef(1102, 2055, new WareQty[] { new WareQty(Ware.Plank, 2), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.WorkSurface, 1) }, 120, 0), // Work surface
+                        new RecipeDef(1088, 2055, new WareQty[] { new WareQty(Ware.Plank, 3) }, new WareQty[] { new WareQty(Ware.DrinkCounter, 1) }, 150, 0), // Drink counter
+                        new RecipeDef(1121, 2055, new WareQty[] { new WareQty(Ware.Plank, 1), new WareQty(Ware.Log, 2) }, new WareQty[] { new WareQty(Ware.NoticeBoard, 1) }, 120, 0), // Notice board
+                        new RecipeDef(1095, 2055, new WareQty[] { new WareQty(Ware.Plank, 2), new WareQty(Ware.Stone, 1) }, new WareQty[] { new WareQty(Ware.RecordRack, 1) }, 120, 0), // Record rack
+                        new RecipeDef(1118, 2055, new WareQty[] { new WareQty(Ware.Plank, 1), new WareQty(Ware.Hay, 1) }, new WareQty[] { new WareQty(Ware.MedicineBox, 1) }, 60, 0), // Medicine box
+                        new RecipeDef(1133, 2055, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Hay, 1) }, new WareQty[] { new WareQty(Ware.ToyBox, 1) }, 60, 0), // Toy box
+                        new RecipeDef(1119, 2055, new WareQty[] { new WareQty(Ware.Log, 2), new WareQty(Ware.Hay, 1) }, new WareQty[] { new WareQty(Ware.ToyCart, 1) }, 90, 0), // Toy cart
+                        new RecipeDef(1106, 2055, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Reed, 1) }, new WareQty[] { new WareQty(Ware.ModelHut, 1) }, 60, 0), // Model hut
+                        new RecipeDef(1117, 2055, new WareQty[] { new WareQty(Ware.Log, 4), new WareQty(Ware.Reed, 2) }, new WareQty[] { new WareQty(Ware.ClimbingFrame, 1) }, 180, 0), // Climbing frame
+                        new RecipeDef(1105, 2055, new WareQty[] { new WareQty(Ware.Log, 3), new WareQty(Ware.Reed, 1) }, new WareQty[] { new WareQty(Ware.JumpPlatform, 1) }, 120, 0), // Low jump platform
+                        new RecipeDef(1091, 2055, new WareQty[] { new WareQty(Ware.Log, 2), new WareQty(Ware.Reed, 1) }, new WareQty[] { new WareQty(Ware.Hoop, 1) }, 90, 0), // Hoop
+                        new RecipeDef(1098, 2055, new WareQty[] { new WareQty(Ware.Log, 2), new WareQty(Ware.Stone, 1) }, new WareQty[] { new WareQty(Ware.StrategyBoard, 1) }, 90, 0), // Strategy board
+                        new RecipeDef(1126, 2055, new WareQty[] { new WareQty(Ware.Log, 3), new WareQty(Ware.Stone, 2) }, new WareQty[] { new WareQty(Ware.CoolChest, 1) }, 150, 0), // Cool storage chest
+                        new RecipeDef(1094, 2055, new WareQty[] { new WareQty(Ware.Plank, 1), new WareQty(Ware.Clay, 1) }, new WareQty[] { new WareQty(Ware.TallyToken, 1) }, 45, 0), // Tally token
+                        new RecipeDef(1130, 2055, new WareQty[] { new WareQty(Ware.Plank, 1), new WareQty(Ware.Reed, 1) }, new WareQty[] { new WareQty(Ware.MessageToken, 1) }, 45, 0), // Message token
+                        new RecipeDef(1111, 2055, new WareQty[] { new WareQty(Ware.Log, 3), new WareQty(Ware.Cloth, 1) }, new WareQty[] { new WareQty(Ware.FoodStall, 1) }, 150, 0), // Food stall
                     }),
                 // BLD-057 Stone workshop
                 new BuildingDef(2057,

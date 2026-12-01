@@ -109,6 +109,24 @@ namespace God.Sim
         StoryCircle = 132,    // OBJ-131 (u)
         WastePit = 134,       // OBJ-134 (u)
         Blackwood = 138,      // OBJ-004 (no R88 id: the first free)
+        // ---- Phase 2 T4 ----
+        DrinkCounter = 105,   // OBJ-088 (u)
+        Hoop = 107,           // OBJ-091 (u)
+        TallyToken = 108,     // OBJ-094 (u)
+        RecordRack = 109,     // OBJ-095 (u)
+        StrategyBoard = 111,  // OBJ-098 (u)
+        WorkSurface = 114,    // OBJ-102 (u)
+        JumpPlatform = 116,   // OBJ-105 (u)
+        ModelHut = 117,       // OBJ-106 (u)
+        WasteBasket = 120,    // OBJ-113 (u)
+        ClimbingFrame = 122,  // OBJ-117 (u)
+        MedicineBox = 123,    // OBJ-118 (u)
+        ToyCart = 124,        // OBJ-119 (u)
+        NoticeBoard = 125,    // OBJ-121 (u)
+        CoolChest = 130,      // OBJ-126 (u)
+        MessageToken = 131,   // OBJ-130 (u)
+        ToyBox = 133,         // OBJ-133 (u)
+        FoodStall = 139,      // OBJ-111 (u)
     }
 
     /// <summary>How urgently a consumer wants one input ware. Stop means it asks for none.</summary>
@@ -157,6 +175,7 @@ namespace God.Sim
                 case Ware.StorageChest: case Ware.Cradle: case Ware.Latrine: case Ware.StoneHammer: case Ware.SleepingMat: case Ware.StonePick:
                 case Ware.PaintingEasel: case Ware.HideBall: case Ware.Drum: case Ware.CleaningCloth:
                 case Ware.MemorialStone: case Ware.WallArt: case Ware.TargetGame: case Ware.StoryCircle: case Ware.WastePit:
+                case Ware.DrinkCounter: case Ware.Hoop: case Ware.TallyToken: case Ware.RecordRack: case Ware.StrategyBoard: case Ware.WorkSurface: case Ware.JumpPlatform: case Ware.ModelHut: case Ware.WasteBasket: case Ware.ClimbingFrame: case Ware.MedicineBox: case Ware.ToyCart: case Ware.NoticeBoard: case Ware.CoolChest: case Ware.MessageToken: case Ware.ToyBox: case Ware.FoodStall:
                     return true;
                 default: return false;
             }
@@ -253,6 +272,23 @@ namespace God.Sim
                 case Ware.StoryCircle: return "story circle";
                 case Ware.WastePit: return "waste pit";
                 case Ware.MemorialStone: return "memorial stone";
+                case Ware.DrinkCounter: return "drink counter";
+                case Ware.Hoop: return "hoop";
+                case Ware.TallyToken: return "tally token";
+                case Ware.RecordRack: return "record rack";
+                case Ware.StrategyBoard: return "strategy board";
+                case Ware.WorkSurface: return "work surface";
+                case Ware.JumpPlatform: return "low jump platform";
+                case Ware.ModelHut: return "model hut";
+                case Ware.WasteBasket: return "waste basket";
+                case Ware.ClimbingFrame: return "climbing frame";
+                case Ware.MedicineBox: return "medicine box";
+                case Ware.ToyCart: return "toy cart";
+                case Ware.NoticeBoard: return "notice board";
+                case Ware.CoolChest: return "cool storage chest";
+                case Ware.MessageToken: return "message token";
+                case Ware.ToyBox: return "toy box";
+                case Ware.FoodStall: return "food stall";
                 default: return "none";
             }
         }
