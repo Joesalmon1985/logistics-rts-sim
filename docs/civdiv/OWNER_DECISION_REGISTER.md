@@ -384,3 +384,53 @@ No forced warfare, professions, classes, slavery or faction-level intelligence.
 D20.10 **Run management.** Opus for the HQ architecture and cognition; Sonnet for geometry experiments, tests and routine work. Keep the legacy regression guarantees, determinism, the twelve controls and generic catalogue interactions. Neural training stays paused. Keep enough time for integration tests, fresh multi-faction recordings and a committed hand-over. Record assumptions and report real incompatibilities.
 
 D20 supersedes D19.1's "central settlement building" wording (it is now a completed HQ on a vertex) and R106(c)/R107 where they conflict.
+
+## D21: Revised development roadmap (owner, 1 Dec 2026)
+
+All existing work, architecture, tests and evidence are kept. The remaining checklist is reorganised into this dependency order. These are explicit owner decisions.
+
+D21.1 **Phase 1: physical world.** Complete the unified Catan-style HQ, settlement, faction development radius and construction rules (D20). Wilderness and developed multi-faction scenarios use the same authoritative mechanics.
+
+D21.2 **Phase 2: complete catalogue.**
+- Implement the whole existing catalogue of 138 goods and 65 buildings, in dependency order.
+- Every good and building gets functional physical interactions, production recipes, a consumption or use path, meaningful effects and automated **mechanical** tests.
+- Autonomous heuristic demonstration of a row is **not** required before moving to the next dependency: mechanical completeness is separate from intelligence.
+- Missing inputs, circular dependencies and provisional specifications are resolved explicitly.
+
+D21.3 **Phase 3: heuristic reference intelligence.**
+- Competent heuristic reference policies for survival, manufacturing, logistics, construction, commerce, cooperation, relationships, childcare, competition and defence.
+- These are experimental reference policies, not professions or classes. They use the same perception, memory, knowledge and twelve controls as neural NPCs, with no omniscience, privileged actions, central coordination or scripted orders.
+- Demonstrate the catalogue through fixtures and increasingly complex autonomous runs, in this order:
+  1. single chains;
+  2. one settlement of 15;
+  3. one developed faction of 5 settlements and 75 NPCs;
+  4. several developed factions;
+  5. 6 developed factions (30 settlements, 450 NPCs);
+  6. mixed developed and primitive factions;
+  7. wilderness starts.
+- First prove that NPCs exploit existing infrastructure and run complex economies, then expect them to build economies themselves.
+
+D21.4 **Phase 4: neural reference capability.**
+- Return to the Creatures-style neural brain once the heuristic reference is competent.
+- Generate training examples from heuristic observations, actions and consequences, and use imitation learning plus curriculum training.
+- Use the same environments, physics and metrics as the heuristic. No neural-only mechanics.
+
+D21.5 **Phase 5: independent learning and multi-generational adaptation.**
+- Remove teacher help gradually.
+- Keep inherited traits, lifetime learning and cultural transmission distinct.
+- Evaluate generations, adaptation, productivity, cooperation, exploitation, competition, reproductive success and strategy diversity, in neural-only and mixed populations.
+- Nothing is guaranteed to succeed: advantages come only from physical, economic, biological and social consequences.
+
+D21.6 **General constraints.**
+- Keep determinism, legacy regression guarantees, generic catalogue mechanics, individual autonomy and the twelve controls.
+- No professions, slavery, classes, predetermined strategies or forced warfare.
+- The long-term goal is a sustainable society near a natural carrying capacity of about 600.
+
+D21.7 **For the rest of the 1 Dec run.**
+- Complete Phase 1, then progressive catalogue implementation with mechanical verification.
+- Neural training stays paused until the world, catalogue and heuristic reference are proven.
+- Sequential agents, verified checkpoints and a committed hand-over.
+
+How D21 relates to earlier sets:
+- D21 reorders D17 (E1-E6) and D19/D20 without cancelling them. D17.1 (full catalogue) becomes Phase 2, with the "autonomous demonstration" column moved to Phase 3.
+- The D19 economic work (WP3-WP5) and the D19/D20 competition matrix belong to Phase 3.

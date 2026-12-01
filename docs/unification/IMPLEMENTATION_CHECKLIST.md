@@ -2,6 +2,17 @@
 
 The only plan in force. Decisions: `docs/civdiv/OWNER_DECISION_REGISTER.md` (D9, D11, D14). **D14: neural training paused; heuristic reference brain first.** Design detail: `docs/unification/UNIFICATION_DESIGN.md` §D9 (read only the parts a task needs).
 
+
+## Roadmap (D21, owner 1 Dec 2026): the phase order controls everything below
+
+1. **Phase 1: physical world.** D20 HQ, settlement, development area and construction rules; wilderness and developed scenarios on the same mechanics. Items: D20-G, D20-H, D20-S (in the D19 block).
+2. **Phase 2: complete catalogue, mechanically.** All 138 goods and 65 buildings in dependency order. Each row needs physical interactions, recipes, a use path, effects, and an automated mechanical test (`ROW_STATUS` columns definition / reachability / mechanical / useful). The autonomous-demonstration column moves to Phase 3. Missing inputs, cycles and provisional specs are resolved explicitly. This was E1; the first concrete rows are D19-5.
+3. **Phase 3: heuristic reference intelligence.** Policies for survival, manufacturing, logistics, construction, commerce, cooperation, relationships, childcare, competition and defence. Demonstrations, in order: single chains → 1 settlement of 15 → 1 developed faction (75) → several factions → 6 factions (450) → mixed → wilderness. This takes in D19-3/4/6, D18, E2, E3, E4 and H-rows not yet ticked.
+4. **Phase 4: neural reference capability.** Imitation learning from heuristic traces, plus a curriculum (slices 1-2, TR-01).
+5. **Phase 5: independent learning, generations, mixed populations** (E3, E6).
+
+The rest of the 1 Dec run: Phase 1, then Phase 2 tiers with mechanical tests. No neural training.
+
 ## Merged into unity/poc
 - [x] UN0 foundation (unified switch, legacy isolation, goods without title)
 - [x] UN1 world (61-hex disc, seven terrains, infinite forage, water, needs, dice clock)
@@ -72,8 +83,8 @@ Review evidence (2e7b778, 30 d, 900001-900004; `docs/unification/experiments/REV
      - legacy pins stay byte-identical; the unified pin is re-pinned and recorded.
   4. **D20-S** developed scenario rebuilt on real HQs (~1:15): 5 completed HQs per developed faction, all buildings inside their areas, 30 HQs and 450 founders legal on 20/20 seeds.
   5. Checkpoint: W 120 d held-out with the new mechanics, and the one full suite.
-  6. **D19-5** chains (Sonnet, ~1:00): hide bedding, sleeping mat, hide light armour. The design is in the lead's notes; the values are owner defaults.
-  7. **D19-6 / D20.9** matrix and recordings (~1:30): primitive factions build HQs; developed factions with 5 settlements; developed vs primitive; unequal tech and resources.
+  6. **Superseded by D21:** after Phase 1, the run continues with Phase 2 catalogue tiers (mechanical tests per row, in dependency order; D19-5 chains first). Then, time permitting, a short Phase 1 demonstration: wilderness HQ founding plus a dev:6 recording.
+  7. (The D19-6/D20.9 competition matrix moves to Phase 3.)
   8. Hand-over (~0:45).
 - [ ] D19-3 Stock-aware economy (D19.2): generic perishability and demand in collection and make valuation; processing goods that are about to spoil; output-bin flow (clearing, demand-aware make, joint outputs); memoised siting searches. Measured on developed starts and wilderness.
 - [ ] D19-4 Biology (D19.4, D19.5): relationship-based conception encounters (paternity); infant hydration through the carer, with accounting.
