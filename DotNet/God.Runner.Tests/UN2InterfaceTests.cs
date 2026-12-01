@@ -220,6 +220,10 @@ namespace God.Runner.Tests
             const string KinRead = "other.Faction == npc.Faction";
             Assert.AreEqual(1, CountOf(code, KinRead), "R93 allows exactly one kin read");
             code = code.Replace(KinRead, "");
+            // D20.6 / R112: a perceived building's or site's affiliation is a visible sign (not a right): exactly these two reads are allowed
+            foreach (var sign in new[] { "p.EntityFaction[e] = b.Faction + 1", "p.EntityFaction[e] = x.Faction + 1" })
+            { Assert.AreEqual(1, CountOf(code, sign), "R112 allows exactly one " + sign); code = code.Replace(sign, ""); }
+            code = code.Replace("EntityFaction", "");
             foreach (var tok in new[] { ".Owner", "Truth(", "NodePather", ".Path", "Permits.", "Household", "Faction" }) StringAssert.DoesNotContain(tok, code, tok);
             TestContext.WriteLine($"T11: {p0.EntityCount} entities within sight {sight}; far log, far store and the cache absent; vectors equal under id shifts");
         }
