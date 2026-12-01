@@ -27,7 +27,7 @@ namespace God.Sim.Population
             {
                 var hqs = s.Territory.HqsOf(f);
                 if (hqs.Count == 0) continue;
-                for (int k = 0; k < s.Setup.StartNpcsPerFaction; k++)
+                for (int k = 0, nk = s.Setup.StartNpcsOf(f); k < nk; k++)
                 {
                     int id = p.NextNpcId;
                     var r = s.Rng.Fork("founder", id);

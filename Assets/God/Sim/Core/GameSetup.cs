@@ -54,6 +54,12 @@ namespace God.Sim
         [DefaultValue(20)]
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.IgnoreAndPopulate)]
         public int StartNpcsPerFaction = 20;
+        /// <summary>D19 WP2 (runner scenarios): founders per faction id, overriding <see cref="StartNpcsPerFaction"/> for each faction
+        /// it lists. Null (the default, every game and saved setup) = <see cref="StartNpcsPerFaction"/> for every faction, unchanged.</summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public int[] StartNpcsByFaction;
+        /// <summary>Founders of faction <paramref name="f"/> at the start.</summary>
+        public int StartNpcsOf(Faction f) => StartNpcsByFaction != null && (int)f < StartNpcsByFaction.Length ? StartNpcsByFaction[(int)f] : StartNpcsPerFaction;
         /// <summary>Disease setting for the population milestones (unused before M3/M4). On by default; the tutorial uses Mild.</summary>
         public DiseaseSetting Disease = DiseaseSetting.On;
         /// <summary>The faction knowledge view is filled almost completely (stage 4: information separation built, not enforced). Unused before M1.</summary>
