@@ -59,6 +59,22 @@ Review evidence (2e7b778, 30 d, 900001-900004; `docs/unification/experiments/REV
 - [ ] D19-0 Post-thirst-fix validation: P 120 d held-out (20 seeds) vs the default world; R (F+P) 120 d; default 300 d on 5 seeds. Decide the P default by D19.12.
 - [x] D19-1 Evidence plumbing (1 Dec: 6179086, d4820b5; trace = runner hash for P and default; counters `d19_evidence`; caveats in D18_OPTIONS.md "D19 WP1"): one shared run spec for `heuristic` and `trace` (D18 and scenario options); a test that trace and counter hashes are equal for equal configurations; counters for goods moved between settlements and factions, building utilisation (uses, idle days, Use:Full by station), tool productivity (units per labour tick with and without the tool), and prosperity per household, settlement and lineage.
 - [ ] D19-2 Developed starts (D19.1, D19.14: 30 settlements must fit every seed, space for up to 30 buildings each; 1 Dec, not ticked: 63e67d8, 1e2f371, a73ee6e: `--scenario dev:N[,prim:M]`, `scenario-check`; dev:1/2/3/6 placed on 20/20 held-out seeds (dev:6 also 80/80 on 900021-900100); room per settlement 9-41, median 25-28; dev:3 30 d: deterministic, founders 216-221/225 alive, chains producing; miss: only 11-13 of 15 settlements have 3+ asleep at d30 (people drift to larger settlements); sheep pen, tannery, weaving mill unused; Use:Full mostly at collection stores (stone 3,307); `docs/unification/experiments/D19_SCENARIO.md`): a per-seed feasibility check (corners, adjoining hexes, spacing, complementary raws, distances) and a builder for 1/2/3/6 developed factions of 5 x 15, mixed with primitive factions. The wilderness default stays byte-identical. No owner, faction stock or assigned work.
+- [ ] **D20 course correction (owner, 1 Dec ~10:45; the remaining run is re-sequenced, clock not restarted; run ends about 20:45):**
+  1. WP4 is finished and verified (in progress).
+  2. **D20-G** geometry experiment (Sonnet, ~0:45): per seed, for development radius r in {6, 8, 10, 12} lattice steps, count legal HQ vertices (3L / 2L+1S / 1L+2S), the HQ maximum under the distance rule, legal building sites in an area, extractor sites within collect reach of the adjoining hexes' raw nodes inside the area, and area overlap. Choose r.
+  3. **D20-H** HQ mechanics (Opus, ~3:00):
+     - an HQ is a unified building at a vertex, built with ordinary knowledge, materials and labour;
+     - a completed HQ adds a faction development area through TerritoryState; an unfinished one adds nothing;
+     - ordinary buildings and extractors are legal only inside the builder's faction areas;
+     - wilderness starts with 1 completed HQ per faction;
+     - the brain founds a new settlement as an HQ site choice;
+     - affiliation is not ownership;
+     - legacy pins stay byte-identical; the unified pin is re-pinned and recorded.
+  4. **D20-S** developed scenario rebuilt on real HQs (~1:15): 5 completed HQs per developed faction, all buildings inside their areas, 30 HQs and 450 founders legal on 20/20 seeds.
+  5. Checkpoint: W 120 d held-out with the new mechanics, and the one full suite.
+  6. **D19-5** chains (Sonnet, ~1:00): hide bedding, sleeping mat, hide light armour. The design is in the lead's notes; the values are owner defaults.
+  7. **D19-6 / D20.9** matrix and recordings (~1:30): primitive factions build HQs; developed factions with 5 settlements; developed vs primitive; unequal tech and resources.
+  8. Hand-over (~0:45).
 - [ ] D19-3 Stock-aware economy (D19.2): generic perishability and demand in collection and make valuation; processing goods that are about to spoil; output-bin flow (clearing, demand-aware make, joint outputs); memoised siting searches. Measured on developed starts and wilderness.
 - [ ] D19-4 Biology (D19.4, D19.5): relationship-based conception encounters (paternity); infant hydration through the carer, with accounting.
 - [ ] D19-5 Prehistoric chains and physical advantages (D19.6, D19.11): near-term uses for hide, leather and cloth (owner defaults); shearing reachable; paired tool-productivity result.
