@@ -162,7 +162,11 @@ namespace God.Sim.Unified
                 Refused[key] = Refused.TryGetValue(key, out int r) ? r + 1 : 1;
                 if (m.LastControl == Prim.Use)
                 {
-                    if (m.LastTargetKind == TargetKind.Placement) { if (m.LastNodeTried >= 0) m.BadPlacement.Add(m.LastNodeTried); }
+                    if (m.LastTargetKind == TargetKind.Placement)
+                    {
+                        if (m.LastNodeTried >= 0) m.BadPlacement.Add(m.LastNodeTried);
+                        if (m.LastNodeTried >= 0 && m.LastNodeTried == m.Frontier && HqOn) { Finding("D20 HQ placement refused: " + st); m.FrontierAvoid = m.Frontier; m.Frontier = -1; FoundAbandoned++; } // D20: the vertex is not free after all (an HQ or HQ site it had not seen): choose again
+                    }
                     else
                     {
                         int i = m.FindMem(m.LastTargetKind, m.LastTargetId);
@@ -232,11 +236,12 @@ namespace God.Sim.Unified
                 bool empty = kind == TargetKind.Building && d <= Reach.Store && (_obs[OEnt + e * ObsSchema.EntityFields + 3] & Percept.Bits.StoreHolds) == 0;
                 // D18.2: a forage place seen bare is remembered bare and avoided until it may have regrown; seen bearing again, it is not
                 bool bare = kind == TargetKind.ForagePlace && (_obs[OEnt + e * ObsSchema.EntityFields + 3] & Percept.Bits.Bare) != 0;
-                if (i >= 0) { var x = m.Memory[i]; x.Seen = tick; x.Node = p.EntityNode[e]; x.Class = cls; if (kind == TargetKind.Building && d <= Reach.Store) { x.Empty = empty; SeeStore(ref x, in p, e, tick); } if (kind == TargetKind.ForagePlace) SeeForage(ref x, bare, tick); m.Memory[i] = x; }
+                int fac = p.EntityFaction != null ? p.EntityFaction[e] : 0; // D20: affiliation seen on a building or site
+                if (i >= 0) { var x = m.Memory[i]; x.Seen = tick; x.Node = p.EntityNode[e]; x.Class = cls; x.Fac = fac; if (kind == TargetKind.Building && d <= Reach.Store) { x.Empty = empty; SeeStore(ref x, in p, e, tick); } if (kind == TargetKind.ForagePlace) SeeForage(ref x, bare, tick); m.Memory[i] = x; }
                 else
                 {
                     if (m.Memory.Count >= HeuristicMind.MemoryCap) Forget();
-                    var x = new HMemory { Kind = kind, Id = p.EntityId[e], Node = p.EntityNode[e], Class = cls, Seen = tick, Empty = empty };
+                    var x = new HMemory { Kind = kind, Id = p.EntityId[e], Node = p.EntityNode[e], Class = cls, Seen = tick, Empty = empty, Fac = fac };
                     if (kind == TargetKind.Building && d <= Reach.Store) SeeStore(ref x, in p, e, tick);
                     if (bare) SeeForage(ref x, true, tick);
                     m.Memory.Add(x);
@@ -474,6 +479,7 @@ namespace God.Sim.Unified
             foreach (var d in Means.Designs)
             {
                 if (d.PlaceRow == null || !Knowledge.KnowsDesign(_b, d.Design)) continue;
+                if (d.Rule == PlacementRule.Settlement) continue; // D20: an HQ is founded (crowding), not an investment
                 if (m.GaveUpUntil.TryGetValue(d.Design, out long gu) && gu > tick) continue;
                 int v = InvestmentValue(d, night);
                 if (v <= 0) continue;
@@ -1094,7 +1100,7 @@ namespace God.Sim.Unified
             step = default;
             var d = Means.Design(design);
             if (d == null || d.PlaceRow == null || !Knowledge.KnowsDesign(_b, design)) return false;
-            if (d.Rule == PlacementRule.Settlement || d.Rule == PlacementRule.Road)
+            if (d.Rule == PlacementRule.Road || d.Rule == PlacementRule.Settlement && !HqOn)
             {
                 Finding("Build " + CatId.Code(design) + ": placement rule " + d.Rule + " is staged");
                 return false;
@@ -1132,7 +1138,7 @@ namespace God.Sim.Unified
             }
             // a placement node from its own terrain memory
             int anchor = anchorNode;
-            int radius = d.Collects != Ware.None ? d.Radius : d.Rule == PlacementRule.InSettlement ? SettleRadius : 3;
+            int radius = d.Collects != Ware.None ? d.Radius : d.Rule == PlacementRule.InSettlement ? SettleRadius : d.Rule == PlacementRule.Settlement ? 0 : 3;
             int best = -1, bc = int.MaxValue;
             bool memoSkipped = false, searched = false;
             if (anchor < 0 && d.Collects != Ware.None)
@@ -1140,7 +1146,7 @@ namespace God.Sim.Unified
                 // S1: every remembered source of the ware is a possible anchor (nearest first), not only the nearest one
                 int cls = CatalogueMeans.ClassOfWare(d.Collects), bd = int.MaxValue;
                 _anchors.Clear();
-                foreach (var x in mem) if (x.Kind == TargetKind.RawNode && x.Class == cls && x.AvoidUntil <= _p.Tick) { int dd = _g.Distance(_p.Node, x.Node); _anchors.Add(dd * 100000 + x.Node); if (dd < bd) { bd = dd; anchor = x.Node; } }
+                foreach (var x in mem) if (x.Kind == TargetKind.RawNode && x.Class == cls && x.AvoidUntil <= _p.Tick && (!HqOn || NearOwnArea(x.Node, d.Radius))) { int dd = _g.Distance(_p.Node, x.Node); _anchors.Add(dd * 100000 + x.Node); if (dd < bd) { bd = dd; anchor = x.Node; } }
                 if (anchor < 0) return false;
                 _anchors.Sort();
                 for (int a = 0; a < _anchors.Count && a < MaxAnchors && best < 0; a++)
@@ -1156,7 +1162,7 @@ namespace God.Sim.Unified
             {
                 _anchors.Clear();
                 if (anchor < 0) anchor = _p.Node;
-                if (SiteMissFresh(design, anchor)) memoSkipped = true; // D19 WP3 (d)
+                if (d.Rule != PlacementRule.Settlement && SiteMissFresh(design, anchor)) memoSkipped = true; // D19 WP3 (d); D20: an HQ vertex is one node, always looked at again
                 else { searched = true; best = SiteNear(d, anchor, radius, ref bc); if (best < 0) NoteSiteMiss(design, anchor); }
             }
             if (best < 0)
@@ -1231,7 +1237,7 @@ namespace God.Sim.Unified
             int best = -1;
             for (int n = 0; n < _g.Count; n++)
             {
-                if (_m.Terrain[n] <= 0 || _m.Passable[n] != 1 || _m.BadPlacement.Contains(n)) continue;
+                if (_m.Terrain[n] <= 0 || _m.Passable[n] != 1 && !(d.Rule == PlacementRule.Settlement && _m.Passable[n] == 0) || _m.BadPlacement.Contains(n)) continue; // D20: a vertex seen as land, not yet stood next to, may be chosen
                 if (_g.Distance(n, anchor) > radius) continue;
                 if (!RuleHolds(d, n)) continue;
                 if (EntityOnOrNext(n)) continue;
@@ -1244,6 +1250,7 @@ namespace God.Sim.Unified
 
         private bool RuleHolds(DesignMeans d, int n)
         {
+            if (HqOn && d.Rule != PlacementRule.Settlement && !InDevBelief(n)) return false; // D20.3: inside an own completed HQ area it saw
             switch (d.Rule)
             {
                 case PlacementRule.Terrain: return _m.Terrain[n] - 1 == d.RuleArg;
@@ -1251,6 +1258,7 @@ namespace God.Sim.Unified
                     for (int k = 0; k < 6; k++) { int nb = _g.Neighbour(n, k); if (nb < 0 || _m.Terrain[nb] == 0) return true; }
                     return false;
                 case PlacementRule.InSettlement: return InSettlementBelief(n);
+                case PlacementRule.Settlement: return HqOn && HqVertexBelief(n);
                 default: return true;
             }
         }

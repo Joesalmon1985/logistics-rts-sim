@@ -118,8 +118,8 @@ namespace God.Runner.Tests
             for (int d = 0; d < 6; d++) { int n = g.Neighbour(node, d); if (n >= 0 && g.IsLand(n)) Assert.AreNotEqual(MotorStatus.Accepted, Sites.Legal(f.S, a.Id, Woodcutter, n), "neighbour " + n); }
             // the seam agrees
             Assert.AreEqual(Sites.Legal(f.S, a.Id, Woodcutter, wrong), UnifiedHooks.LegalPlacement(f.S, a.Id, Woodcutter, wrong, 0));
-            // a staged design is never placeable here; the hall needs a development area (none until UN5)
-            Assert.AreEqual(MotorStatus.BadSite, Sites.Legal(f.S, a.Id, 2001, wrong));
+            // D20: the hall is the HQ (placement Settlement), placeable only with Unification.D20.HqMode 1 (D20Tests); off here
+            Assert.AreEqual(MotorStatus.Disabled, Sites.Legal(f.S, a.Id, 2001, wrong));
         }
 
         [Test]

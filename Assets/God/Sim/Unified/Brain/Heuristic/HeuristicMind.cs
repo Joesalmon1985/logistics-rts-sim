@@ -118,6 +118,8 @@ namespace God.Sim.Unified
         public byte LastRefusal;
         /// <summary>S4: the person who told it of this place before it saw it (0 = found by itself).</summary>
         public int Told;
+        /// <summary>D20: the visible affiliation of a building or site seen (faction + 1; 0 none). Seen, never looked up.</summary>
+        public int Fac;
     }
 
     /// <summary>S4: a place it was told of (a belief with a source; it may be stale or wrong, and it decays): what kind of thing (catalogue
@@ -381,6 +383,7 @@ namespace God.Sim.Unified
             {
                 h.Add((int)x.Kind); h.Add(x.Id); h.Add(x.Node); h.Add(x.Class); h.Add(x.Seen); h.Add(x.Empty ? 1 : 0);
                 h.Add((int)x.Show0 | ((int)x.Show1 << 10) | ((int)x.Show2 << 20)); h.Add(x.ShowSeen); h.Add(x.AvoidUntil); h.Add(x.LastRefusal); h.Add(x.Told);
+                if (x.Fac != 0) h.Add(x.Fac); // D20 (HqMode 1 only)
             }
             if (Terrain != null) foreach (var t in Terrain) h.Add(t);
             if (Passable != null) foreach (var t in Passable) h.Add(t);

@@ -38,7 +38,10 @@ namespace God.Sim.Unified
         public System.Action<int, string> Trace;
         private HFrame _push;
 
-        private int SettleRadius => State.Tuning.Unification.UN5.SettlementRadius;
+        /// <summary>D20: a design placed only by founding (the HQ's Settlement rule), never as a station or an investment.</summary>
+        private bool FoundedOnly(ushort design) { var dm = Means.Design(design); return dm != null && dm.Rule == PlacementRule.Settlement; }
+
+        private int SettleRadius => HqOn ? State.Tuning.Unification.D20.HqDevRadius : State.Tuning.Unification.UN5.SettlementRadius;
         private int SettleMin => State.Tuning.Unification.UN5.SettlementMinBuildings;
 
         private static int Max(int a, int b) => a > b ? a : b;
@@ -48,6 +51,7 @@ namespace God.Sim.Unified
         /// <summary>The settlement rule as the person can judge it: enough remembered buildings near the node (its own memory, not the world).</summary>
         private bool InSettlementBelief(int n)
         {
+            if (HqOn) return InDevBelief(n); // D20: the settlement area is an own completed HQ's development area
             int k = 0, r = SettleRadius;
             if (r <= 0) return false;
             foreach (var x in _m.Memory)
@@ -58,6 +62,7 @@ namespace God.Sim.Unified
         /// <summary>The remembered building with the most remembered buildings around it (a settlement it knows), else -1.</summary>
         private int SettlementAnchor()
         {
+            if (HqOn) return OwnHqNear(); // D20: the nearest own completed HQ it remembers
             int best = -1, bk = 0, bd = int.MaxValue, r = SettleRadius;
             var mem = _m.Memory;
             for (int i = 0; i < mem.Count; i++)
@@ -536,7 +541,7 @@ namespace God.Sim.Unified
                 {
                     if (pr.Effect != EffectKind.RecipeWork || !KnowsRecipe(pr.Recipe)) continue;
                     int k = Known(TargetKind.Building, pr.Cat);
-                    int c = k >= 0 ? _g.Distance(_p.Node, _m.Memory[k].Node) : Knowledge.KnowsDesign(_b, pr.Cat) ? 1000 : int.MaxValue;
+                    int c = k >= 0 ? _g.Distance(_p.Node, _m.Memory[k].Node) : Knowledge.KnowsDesign(_b, pr.Cat) && !FoundedOnly(pr.Cat) ? 1000 : int.MaxValue;
                     if (NetValuation && c != int.MaxValue) { int rc = RecipeCost(pr.Recipe, w, 1); c += rc == int.MaxValue ? 1000 : rc / RouteCostPerNode; } // E1b: the route that uses up least
                     if (c < bestCost) { bestCost = c; f.Recipe = pr.Recipe; f.Design = pr.Cat; }
                 }
@@ -550,7 +555,7 @@ namespace God.Sim.Unified
                 int k = Known(TargetKind.Building, f.Design);
                 if (k < 0)
                 {
-                    if (!Knowledge.KnowsDesign(_b, f.Design)) return Ex.Failed;
+                    if (!Knowledge.KnowsDesign(_b, f.Design) || FoundedOnly(f.Design)) return Ex.Failed; // D20: an HQ is founded, not built as a station
                     return Push(new HFrame { Kind = HFrameKind.Build, Design = f.Design });
                 }
                 f.Building = _m.Memory[k].Id; sm = k;

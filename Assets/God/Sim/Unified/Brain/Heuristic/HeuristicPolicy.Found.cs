@@ -61,7 +61,14 @@ namespace God.Sim.Unified
         {
             var m = _m; var P = m.P;
             if (m.Frontier >= 0 && tick - m.FrontierSince > FoundKeepDays * DayTicks && !SettledAt(m.Frontier, 1)) { FoundAbandoned++; m.FrontierAvoid = m.Frontier; m.Frontier = -1; }
-            if (m.Frontier >= 0 && (SettledAt(m.Frontier, SettleMinFound) || tick - m.FrontierSince > 2 * FoundKeepDays * DayTicks && SettledAt(m.Frontier, 1)))
+            if (m.Frontier >= 0 && HqOn && OwnHallAt(m.Frontier))
+            {
+                // D20: its HQ stands complete: it lives there now; the area's buildings follow by the ordinary planners
+                if (m.Home != m.Frontier) { m.Home = m.Frontier; FoundSettled++; }
+                m.Frontier = -1; m.Crowd /= 2;
+                return;
+            }
+            if (m.Frontier >= 0 && !HqOn && (SettledAt(m.Frontier, SettleMinFound) || tick - m.FrontierSince > 2 * FoundKeepDays * DayTicks && SettledAt(m.Frontier, 1)))
             {
                 // its new place stands: it lives there now (it sleeps and drinks nearest), and the crowding it fled is behind it
                 if (m.Home != m.Frontier) { m.Home = m.Frontier; FoundSettled++; }
@@ -71,7 +78,8 @@ namespace God.Sim.Unified
             if (m.Frontier < 0)
             {
                 if (m.Crowd < CrowdFound || HasWardHere()) return;
-                if (!ChooseFrontier(tick)) return;
+                if (HqOn) { if ((tick + _p.Actor) % 30 != 0 || !ChooseHqVertex(tick)) return; FoundHqChosen++; } // D20: a new HQ on a vertex
+                else if (!ChooseFrontier(tick)) return;
                 FoundChosen++;
             }
             var d = Means.Design((ushort)m.FoundDesign);
@@ -79,7 +87,8 @@ namespace God.Sim.Unified
             var lv = d.Levels[0];
             int units = 0; foreach (var q in lv.Materials) units += q.Count;
             int push = m.Crowd * (300 + P.Curiosity / 4 + (1000 - P.RiskAversion) / 4 + (1000 - P.Sociability) / 8) / 1000;
-            int v = push + PlacesValue(lv.SleepSpots, _housing > m.Crowd / 2 ? _housing : m.Crowd / 2) - lv.Labour / 6 - units * 10 - _g.Distance(_p.Node, m.Frontier) * 3;
+            int cost = HqOn ? lv.Labour / FoundHqLabourDiv + units * FoundHqUnitCost : lv.Labour / 6 + units * 10; // D20: a whole new area, not one shelter
+            int v = push + PlacesValue(lv.SleepSpots, _housing > m.Crowd / 2 ? _housing : m.Crowd / 2) - cost - _g.Distance(_p.Node, m.Frontier) * 3;
             if (m.Bond != 0 && tick - m.BondSeen <= 600 && m.BondNode >= 0 && _g.Distance(_p.Node, m.BondNode) <= 3) v += 60 + P.Sociability / 10; // its company is with it
             if (v <= 0) return;
             _cands.Add(new Cand { Goal = HGoal.Found, Arg = m.FoundDesign, Score = v * (500 + P.Patience) / 1000 - opportunity / 2 });
@@ -169,10 +178,123 @@ namespace God.Sim.Unified
         private int FoundAnchor(DesignMeans d)
         {
             var m = _m;
+            if (d.Rule == PlacementRule.Settlement) return m.StackGoal == HGoal.Found && m.Frontier >= 0 ? m.Frontier : -1; // D20: the chosen vertex
             if (m.StackGoal != HGoal.Found || m.Frontier < 0 || d.Collects == God.Sim.Ware.None) return -1;
             int cls = CatalogueMeans.ClassOfWare(d.Collects), best = -1, bd = int.MaxValue;
             foreach (var x in m.Memory) if (x.Kind == TargetKind.RawNode && x.Class == cls) { int dd = _g.Distance(x.Node, m.Frontier); if (dd < bd && dd <= SettleRadius) { bd = dd; best = x.Node; } }
             return best;
+        }
+
+        // ================================================================ D20: HQ beliefs and founding
+
+        /// <summary>D20 lead defaults: the cost a founder weighs for a new HQ (labour / this, plus per material unit), lower than for a
+        /// shelter because the HQ opens a whole development area.</summary>
+        public int FoundHqLabourDiv = 12, FoundHqUnitCost = 5;
+        public long FoundHqChosen, FoundHqJoined;
+
+        private bool HqOn => State.Tuning.Unification.D20.HqMode != 0;
+        private int HqR => State.Tuning.Unification.D20.HqDevRadius;
+        private int OwnFac { get { var me = State.Population.Find(_p.Actor); return me != null ? (int)me.Faction + 1 : 0; } }
+
+        /// <summary>A remembered completed hall of its own faction (its affiliation seen) on or next to the node.</summary>
+        private bool OwnHallAt(int node)
+        {
+            int f = OwnFac;
+            foreach (var x in _m.Memory) if (x.Kind == TargetKind.Building && x.Class == HqRules.HallDesign && x.Fac == f && _g.Distance(x.Node, node) <= 1) return true;
+            return false;
+        }
+
+        /// <summary>D20.3 as the person can judge it: the node lies in the development area of a completed HQ of its own faction that it
+        /// remembers (its own sight of the hall and its affiliation sign; never the world's list).</summary>
+        private bool InDevBelief(int n)
+        {
+            int f = OwnFac, r = HqR;
+            foreach (var x in _m.Memory) if (x.Kind == TargetKind.Building && x.Class == HqRules.HallDesign && x.Fac == f && _g.InCircle(x.Node, n, r)) return true;
+            return false;
+        }
+
+        /// <summary>A remembered own HQ area reaches within <paramref name="extra"/> steps of the node (a source an extractor inside could serve).</summary>
+        private bool NearOwnArea(int n, int extra)
+        {
+            int f = OwnFac, r = HqR + extra;
+            foreach (var x in _m.Memory) if (x.Kind == TargetKind.Building && x.Class == HqRules.HallDesign && x.Fac == f && _g.InCircle(x.Node, n, r)) return true;
+            return false;
+        }
+
+        /// <summary>The remembered completed own HQ it lives at (or else the nearest), its hall node; -1 none.</summary>
+        private int OwnHqNear()
+        {
+            int f = OwnFac, best = -1, bd = int.MaxValue;
+            if (_m.Home >= 0) foreach (var x in _m.Memory) if (x.Kind == TargetKind.Building && x.Class == HqRules.HallDesign && x.Fac == f && _g.Distance(x.Node, _m.Home) <= HqR) return x.Node;
+            foreach (var x in _m.Memory)
+                if (x.Kind == TargetKind.Building && x.Class == HqRules.HallDesign && x.Fac == f) { int d = _g.Distance(_p.Node, x.Node); if (d < bd) { bd = d; best = x.Node; } }
+            return best;
+        }
+
+        /// <summary>The vertex rule as the person can judge it: the node is a legal vertex of the island's geometry (the map, like terrain),
+        /// seen as land, and no hall or hall site it remembers stands within one hex edge (the distance rule).</summary>
+        private bool HqVertexBelief(int n)
+        {
+            if (n < 0 || _m.Terrain[n] <= 0 || HqRules.VertexAt(State, n) < 0) return false;
+            foreach (var x in _m.Memory)
+                if ((x.Kind == TargetKind.Building || x.Kind == TargetKind.Site) && x.Class == HqRules.HallDesign && _g.Distance(x.Node, n) <= HallSpacing) return false;
+            return true;
+        }
+
+        /// <summary>Lattice steps within which a remembered hall rules a vertex out (one hex edge is 12).</summary>
+        private const int HallSpacing = 13;
+
+        /// <summary>
+        /// D20: a crowded person chooses a new HQ vertex from what it has seen: a legal vertex seen as land within reach, clear of every hall
+        /// or hall site it remembers (distance rule), scored by the distinct raw wares it has seen within the area plus 2 (more for wares no
+        /// own area it knows covers), forage and fresh water in the area, less the walk and other factions' halls near. It needs the hall design.
+        /// </summary>
+        private bool ChooseHqVertex(long tick)
+        {
+            var m = _m; int r = HqR;
+            if (!Knowledge.KnowsDesign(_b, HqRules.HallDesign)) return false;
+            int f = OwnFac;
+            int best = -1, bs = int.MinValue;
+            // an HQ site of its own faction it has seen is joined first (one new place built together rather than many begun)
+            for (int i = 0; i < m.Memory.Count; i++)
+            {
+                var x = m.Memory[i];
+                if (x.Kind != TargetKind.Site || x.Class != HqRules.HallDesign || x.Fac != f || x.AvoidUntil > tick || x.Node == m.FrontierAvoid) continue;
+                int dx = _g.Distance(_p.Node, x.Node);
+                if (dx > FoundMaxWalk) continue;
+                int sc = 10000 - dx;
+                if (sc > bs || sc == bs && x.Node < best) { bs = sc; best = x.Node; }
+            }
+            if (best >= 0) { m.Frontier = best; m.FrontierSince = tick; m.FoundDesign = HqRules.HallDesign; FoundHqJoined++; return true; }
+            var topo = State.Board.Topology;
+            for (int c = 0; c < topo.CornerCount; c++)
+            {
+                int v = _g.CornerNode(c);
+                if (v < 0 || v == m.FrontierAvoid || _m.Terrain[v] <= 0 || _m.BadPlacement.Contains(v)) continue;
+                int dp = _g.Distance(_p.Node, v);
+                if (dp > FoundMaxWalk) continue;
+                if (!HqVertexBelief(v)) continue;
+                int raws = 0, fresh = 0, forage = 0, water = 0, others = 0; long seen = 0;
+                foreach (var x in m.Memory)
+                {
+                    if (x.Kind == TargetKind.Building && x.Class == HqRules.HallDesign && x.Fac != f && _g.Distance(x.Node, v) <= 2 * r + 4) others++;
+                    if (x.Kind == TargetKind.RawNode && _g.InCircle(v, x.Node, r + 2))
+                    {
+                        long b = 1L << (x.Class & 63);
+                        if ((seen & b) != 0) continue;
+                        seen |= b; raws++;
+                        if (!NearOwnArea(x.Node, 2)) fresh++;
+                    }
+                    else if (x.Kind == TargetKind.ForagePlace && _g.InCircle(v, x.Node, r)) forage++;
+                    else if (x.Kind == TargetKind.WaterPoint && x.Class == Percept.ClassFreshWater && _g.InCircle(v, x.Node, r)) water++;
+                }
+                if (raws + forage == 0) continue;
+                int score = 1000 - dp * 8 + raws * 60 + fresh * 120 + (forage > 3 ? 3 : forage) * 60 + (water > 0 ? 100 : 0) - others * 150;
+                if (score > bs || score == bs && v < best) { bs = score; best = v; }
+            }
+            if (best < 0) return false;
+            m.Frontier = best; m.FrontierSince = tick; m.FoundDesign = HqRules.HallDesign;
+            return true;
         }
 
         /// <summary>At night, a roof near where it lives (its founded place) counts as this much nearer.</summary>
