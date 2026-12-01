@@ -258,3 +258,9 @@ Run: `god-train heuristic` with the default world (HQ on, encounter paternity, n
 - Founding: 9,805 HQ choices; 2,188 HQ sites placed and 105 completed, about 5 per seed. 5,392 joins of an existing HQ.
 - Deaths: old age 5,995, exposure 152, childbirth 85, starvation 78, disease 12, thirst 12, wound 4, accident 2.
 - Kin defence landed on few seeds (peace is valid, D19.7).
+
+## Demonstration recordings (lead, 1 Dec; not committed, in LocalData)
+Built from c93d1ab (after Phase 2 T3) into `out/bin_rec`. `$R` is that `god-train.exe`.
+- `LocalData/demo_2026-12-01/wild_hq_30d_900001.json` (+ `.js`): the default wilderness (6 tribes × 12, HQ on), 30 d, final hash f356ba7429e75c0e. 1,801 frames, 6,832 events. Command: `$R trace --seed 900001 --persons 12 --tribes 6 --days 30 --brain heuristic --mask 0xFFF --every 20 --compact 1 --max-mb 40 --js --out ...`
+- `LocalData/demo_2026-12-01/dev3_30d_900001.json` (+ `.js`): `--scenario dev:3` on real HQs (225 founders), 30 d, final hash 57e7f12132fa3faa. 1,801 frames, 22,551 events.
+- Both open in `tools/replay-viewer/index.html` (the `replay-review` launch entry, port 8766) through the `fetch(...).then(loadTrace)` path. The map rendered and the counters showed 225/225 at day 1 for dev:3.
