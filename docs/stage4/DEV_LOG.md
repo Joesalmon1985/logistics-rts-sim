@@ -2103,3 +2103,21 @@ Paste the block in `docs/unification/NEXT_RUN_PROMPT.md` and start at WP0.
 - **Re-pin (R109):** `D18_DefaultSpec_ReproducesThePinnedHash` `6e77f230fca02912` -> `ff9992cef4c0a7ba`. The interim `8245ff6ccbe1a037` (5673232) was superseded before validation. Old default reproducible: `--econ 0 --provision 0 --food-portions 1 --lean-reserve 0 --paternity 0 --nurse 0` (`WP4_OldDefault_StillReproducesThePreviousPin`). Legacy neutrality tests unchanged and green.
 - **Validation (W 120 d, 20 seeds): population gate failed.** Alive d120 462 vs 727 (P); births -31% from encounter paternity. Infant thirst deaths -94%; S3/S4/S6/R98 20/20; pooled S5 short (kin defences 4, collective 2). D18 gate 2/8 at 60 d (not met).
 - **Not done:** the fallback needs a code change and code is frozen by the lead for this WP: the lead decides (R109). The full suite was not run.
+
+## 1 Dec 2026 evening: Phase 2 T5, D23 Slice 1, D24, owner review (unity/poc)
+- **Commits:**
+  - T5 food chain: 9def81d and da022da. Targeted and legacy set 365/365; pushed.
+  - D23 design: 8e9d839.
+  - P2-0 widening design: 3379c48.
+  - D24 register and checklist: b348e5d.
+  - D23 Slice 1: afe4b4a, eee2ca6 and 858bfc0. Roads, costs, radius 6, corridors, road speed, scenario road networks; CatalogueHash 3778cd88; default pin 506b6c17a7314ac2.
+- **Not verified:** the full suite was stopped at the end of the run. Failures so far:
+  - World_Scale and LabAll, which are load-sensitive;
+  - H1_H2_H3 builds, 1 against an expected 2 or more, probably radius 6.
+
+  Legacy neutrality on Slice 1 has not been confirmed by the full suite.
+- **Owner review document:** docs/unification/OWNER_REVIEW_2026-12-01.md (direction and Q1-Q15).
+- **Resume here:**
+  1. Read the owner's answers in OWNER_REVIEW_2026-12-01.md.
+  2. Run the full suite alone.
+  3. Follow NEXT_RUN_PROMPT, starting with work A0 (D23 Slices 2-4).

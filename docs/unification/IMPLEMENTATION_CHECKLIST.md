@@ -86,7 +86,7 @@ Review evidence (2e7b778, 30 d, 900001-900004; `docs/unification/experiments/REV
   - Recordings were made and checked in the viewer.
   - Owner questions: HQ cost and the log limit on expansion.
 - [ ] **Phase 1 corrections (owner D23, 1 Dec evening): Catan construction, roads, cities, production accounting.** These come before Phase 3, and catalogue work is kept. Provisional tuning is listed at the end of D23.
-  - [ ] D23-a Costs and radii: road 1 Log + 1 Clay; HQ 1 Log + 1 Clay + 1 Sheep + 1 Hay; city upgrade 2 Hay + 3 Stone. Ordinary radius 6. City radius 10, with more accommodation and storage and production x2. Every cost is material plus labour.
+  - [ ] D23-a Costs and radii: road 1 Log + 1 Clay; HQ 1 Log + 1 Clay + 1 Sheep + 1 Hay; city upgrade 2 Hay + 3 Stone. Ordinary radius 6. City radius 10, with more accommodation and storage and production x2. Every cost is material plus labour. *1 Dec: road, HQ and radius 6 done in Slice 1 (afe4b4a); city level 2 is open (Slice 2).*
   - [ ] D23-b Roads on hex edges, reusing the existing topology and road representation:
     - a road must connect to an own HQ or own road;
     - a new HQ needs a completed road connection;
@@ -99,7 +99,7 @@ Review evidence (2e7b778, 30 d, 900001-900004; `docs/unification/experiments/REV
     - extractors raise throughput only;
     - goods stay physical.
   - [ ] D23-d Bootstrapping check: whether a 3-hex start can reach the 4 HQ resources through exchange, cooperation, acquisition, or a limited endowment, with scarcity kept. Measure it on 900001-900020.
-  - [ ] D23-e Developed scenarios: 5 connected HQs per faction with completed road networks, 15 NPCs each, and city configurations; dev:6 (30 settlements) legal on 20/20 seeds; building room revalidated at radius 6 / city 10; no silent relaxation.
+  - [ ] D23-e Developed scenarios: 5 connected HQs per faction with completed road networks, 15 NPCs each, and city configurations; dev:6 (30 settlements) legal on 20/20 seeds; building room revalidated at radius 6 / city 10; no silent relaxation. *1 Dec, Slice 1: dev:6 fits 20/20 at radius 6 with road spanning trees (929 roads, every network connected). Mean 15.0 buildings per settlement; 6 of 600 settlements are short of 15, reported and not filled. City configurations are open (Slice 2).*
   - [ ] D23-f The mechanics are reachable by the heuristic (a minimal road-toward-vertex step). Optimisation is Phase 3, and the D23.9 bootstrapping benchmark is the Phase 3 target.
 - [ ] **Time budget and productivity audit (owner D24, 1 Dec evening).** Principle: technology buys time, and the surplus funds investment.
   - [ ] D24-a Primitive baseline. Measure time per day spent on maintenance against surplus, against 1,200 ticks a day, with no manufactured goods. Assert that all twelve needs can be met at a basic level with no circular dependency. Wilderness seeds 900001-900020.
