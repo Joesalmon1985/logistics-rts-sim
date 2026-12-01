@@ -35,12 +35,15 @@ namespace God.Sim.Unified
         public int Founder;
         public long Placed, LastWork;
         public List<Contribution> Contributors = new List<Contribution>();
+        /// <summary>D20: the placer's faction (affiliation, not ownership; -1 = none, as before D20) and the HQ record of an HQ site (0 none).</summary>
+        public int Faction = -1, Hq;
 
         public void AddTo(ref StateHasher h)
         {
             h.Add(Id); h.Add(Design | (Level << 16) | (Facing << 24)); h.Add(Node); h.Add(Bin); h.Add(LabourDone); h.Add(LabourNeed); h.Add(UpgradeOf);
             h.Add(Founder); h.Add(Placed); h.Add(LastWork);
             h.Add(Contributors.Count); foreach (var c in Contributors) c.AddTo(ref h);
+            if (Faction >= 0) { h.Add(Faction); h.Add(Hq); } // D20 (HqMode 1 only: older states hash unchanged)
         }
     }
 
@@ -58,6 +61,9 @@ namespace God.Sim.Unified
         public int Founder;
         public List<Contribution> Contributors = new List<Contribution>();
         public long Completed;
+        /// <summary>D20: affiliation (the faction of the placer or of the HQ; -1 none) and the HQ this hall is (0 none). Not ownership:
+        /// nothing checks it for access or use.</summary>
+        public int Faction = -1, Hq;
 
         public void AddTo(ref StateHasher h)
         {
@@ -65,6 +71,7 @@ namespace God.Sim.Unified
             h.Add(Occupants.Count); foreach (int o in Occupants) h.Add(o);
             h.Add(Founder); h.Add(Contributors.Count); foreach (var c in Contributors) c.AddTo(ref h);
             h.Add(Completed);
+            if (Faction >= 0) { h.Add(Faction); h.Add(Hq); } // D20 (HqMode 1 only)
         }
     }
 

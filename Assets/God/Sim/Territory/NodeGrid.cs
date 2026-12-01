@@ -43,6 +43,8 @@ namespace God.Sim
         private readonly int[] _hexOf;
         private readonly int[] _cornerNode;
         private readonly int[] _hexCentreNode;
+        /// <summary>D20: the corner a node sits on (the lowest corner id), -1 for a node that is no corner node.</summary>
+        private readonly int[] _nodeCorner;
 
         public static NodeGrid Get(int radius, BoardShape shape = BoardShape.Hexagon)
         {
@@ -99,6 +101,9 @@ namespace God.Sim
                 Lattice.CellOf(t.VertexX(c), t.VertexZ(c), out int i, out int j);
                 _cornerNode[c] = Id(i, j);
             }
+            _nodeCorner = new int[Count];
+            for (int n = 0; n < _nodeCorner.Length; n++) _nodeCorner[n] = -1;
+            for (int c = 0; c < t.CornerCount; c++) if (_cornerNode[c] >= 0 && _nodeCorner[_cornerNode[c]] < 0) _nodeCorner[_cornerNode[c]] = c;
         }
 
         /// <summary>Node id of lattice cell (i, j), or -1 outside the bounding box.</summary>
@@ -136,6 +141,32 @@ namespace God.Sim
         public int CornerNode(int corner) => _cornerNode[corner];
 
         public int HexCentreNode(int hex) => _hexCentreNode[hex];
+
+        /// <summary>D20: the corner whose node this is (-1 when the node is no corner node or invalid).</summary>
+        public int CornerAtNode(int node) => node >= 0 && node < _nodeCorner.Length ? _nodeCorner[node] : -1;
+
+        /// <summary>D20: true when node lies inside or on a circle of <paramref name="r"/> lattice steps round the centre node.</summary>
+        public bool InCircle(int centreNode, int node, int r)
+        {
+            int di = I(node) - I(centreNode), dj = J(node) - J(centreNode);
+            return di * di + di * dj + dj * dj <= r * r;
+        }
+
+        /// <summary>D20: all nodes inside a circle of <paramref name="r"/> lattice steps round a centre node, ascending id.</summary>
+        public List<int> CircleNodes(int centreNode, int r)
+        {
+            var list = new List<int>();
+            int ci = I(centreNode), cj = J(centreNode);
+            for (int di = -r; di <= r; di++)
+                for (int dj = -r; dj <= r; dj++)
+                {
+                    if (di * di + di * dj + dj * dj > r * r) continue;
+                    int id = Id(ci + di, cj + dj);
+                    if (id >= 0) list.Add(id);
+                }
+            list.Sort();
+            return list;
+        }
 
         /// <summary>True when node lies inside or on the build circle centred on the given node.</summary>
         public bool InCircle(int centreNode, int node)

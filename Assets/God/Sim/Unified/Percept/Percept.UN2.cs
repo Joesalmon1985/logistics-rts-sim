@@ -45,6 +45,8 @@ namespace God.Sim.Unified
         public int[] EntityStruck, EntityTookMine;
         /// <summary>S5 Part A: the building a perceived person lies or sits in (its occupancy is visible: it went in, it lies there), 0 none. Struct only.</summary>
         public int[] EntityIn;
+        /// <summary>D20: the visible affiliation of a perceived building or site (its faction + 1; 0 none or another kind). Struct only.</summary>
+        public int[] EntityFaction;
         /// <summary>The carried lot in each carry slot of the vector (0 = empty).</summary>
         public int[] CarryLot;
         /// <summary>The body's node and facing when encoded; the sight radius used.</summary>
@@ -69,6 +71,7 @@ namespace God.Sim.Unified
             if (EntityShows == null) EntityShows = new Ware[ObsSchema.Entities * StoreShows];
             if (EntityLook == null) EntityLook = new int[ObsSchema.Entities];
             if (EntityStruck == null) { EntityStruck = new int[ObsSchema.Entities]; EntityTookMine = new int[ObsSchema.Entities]; EntityIn = new int[ObsSchema.Entities]; } // S5
+            if (EntityFaction == null) EntityFaction = new int[ObsSchema.Entities]; // D20
             if (Heard == null) Heard = new HeardMsg[HeardCap]; // S4
             if (_hits == null) _hits = new SpatialHit[ObsSchema.Entities + 1];
         }
@@ -281,7 +284,7 @@ namespace God.Sim.Unified
                 p.EntityKind[e] = hit.Kind; p.EntityId[e] = hit.Id; p.EntityNode[e] = hit.Node;
                 for (int k = 0; k < StoreShows; k++) p.EntityShows[e * StoreShows + k] = Ware.None;
                 p.EntityLook[e] = 0;
-                p.EntityStruck[e] = 0; p.EntityTookMine[e] = 0; p.EntityIn[e] = 0;
+                p.EntityStruck[e] = 0; p.EntityTookMine[e] = 0; p.EntityIn[e] = 0; p.EntityFaction[e] = 0;
                 int o = OEntities + e * ObsSchema.EntityFields;
                 int rel = SectorOf(g, npc.Node, hit.Node);
                 v[o + 1] = (short)(rel == 6 ? 6 : (rel - u.Facing + 6) % 6);
@@ -330,12 +333,13 @@ namespace God.Sim.Unified
                         if (b != null)
                         {
                             v[o] = (short)b.Cat;
+                            p.EntityFaction[e] = b.Faction + 1; // D20: affiliation is visible (a sign, not a right)
                             if (hit.Distance <= Reach.Store && (BinHolds(s, b.Storage) || BinHolds(s, b.WorkOut))) bits |= Bits.StoreHolds;
                             if (hit.Distance <= Reach.Store) Motor.StoreWares(s, b, p.EntityShows, e * StoreShows, StoreShows); // S2b: what lies there, seen
                         }
                         break;
                     }
-                    case SpatialKind.Site: { var x = w.SiteById(hit.Id); if (x != null) v[o] = (short)x.Design; break; }
+                    case SpatialKind.Site: { var x = w.SiteById(hit.Id); if (x != null) { v[o] = (short)x.Design; p.EntityFaction[e] = x.Faction + 1; } break; }
                     case SpatialKind.RawNode: foreach (var x in w.RawNodes) if (x.Id == hit.Id) { v[o] = S(ClassOfWare(book, (Ware)x.Ware)); break; } break;
                     case SpatialKind.ForagePlace: { v[o] = S(ClassOfWare(book, ForageWare(w, hit.Id))); var fp = World.ForagePlaceById(w, hit.Id); if (fp != null && fp.Cap > 0 && fp.Stock <= 0) bits |= Bits.Bare; break; }
                     case SpatialKind.WaterPoint: v[o] = (short)(WaterOf(w, hit.Id) ? ClassFreshWater : ClassSaltWater); break;

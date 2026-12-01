@@ -39,6 +39,8 @@ namespace God.Sim.Unified
         public UBTuning UB = new UBTuning();
         /// <summary>D18 world economy (finite forage, tool and food-chain physics): every default is today's world (omitted from the JSON).</summary>
         public D18Tuning D18 = new D18Tuning();
+        /// <summary>D20 Catan HQ mechanics (default off: omitted from the JSON).</summary>
+        public D20Tuning D20 = new D20Tuning();
     }
 
     /// <summary><c>Unification.Needs</c>: bit i = need channel i in the order of <see cref="NeedChannel"/> (default all 12).</summary>

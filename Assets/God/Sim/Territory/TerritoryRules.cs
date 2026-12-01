@@ -48,6 +48,40 @@ namespace God.Sim
             return hq;
         }
 
+        /// <summary>
+        /// D20: puts an HQ down on a corner without a flag (unified HQs: the 1-land + 2-sea vertices have their flag node in the sea, and
+        /// the unified world has no roads or flags). No checks: the caller checked the vertex (<c>HqRules</c>).
+        /// </summary>
+        public static Hq AddHqNoFlag(GodState s, Faction f, int corner, EventBuffer ev, bool site)
+        {
+            var t = s.Territory; var g = t.Grid;
+            int node = g.CornerNode(corner);
+            var b = new Building { Id = t.NextId++, Faction = f, Node = node, Size = BuildingSize.Hq, Kind = TerritoryTuning.HqKind, FlagId = 0, FlagNode = -1 };
+            t.Buildings.Add(b);
+            t.NodeBuilding[node] = b.Id;
+            var hq = new Hq { Id = b.Id, Faction = f, Corner = corner, Node = node, Site = site };
+            t.Hqs.Add(hq);
+            if (!site) ev?.Add(new HqPlaced { Faction = f, HqId = hq.Id, Corner = corner });
+            return hq;
+        }
+
+        /// <summary>D20: removes an HQ (a developed scenario's replaced start HQ, an expired HQ site), its territory building and its flag
+        /// when no road uses it. Ids are never reused.</summary>
+        public static void RemoveHq(GodState s, int hqId)
+        {
+            var t = s.Territory;
+            var hq = t.HqOf(hqId);
+            if (hq == null) return;
+            t.Hqs.Remove(hq);
+            var b = t.BuildingById(hqId);
+            if (b == null) return;
+            t.Buildings.Remove(b);
+            if (t.NodeBuilding[b.Node] == b.Id) t.NodeBuilding[b.Node] = 0;
+            var flag = b.FlagId != 0 ? t.FlagById(b.FlagId) : null;
+            if (flag != null) { flag.BuildingId = 0; DropFlagIfSpare(t, flag); }
+            t.Version++;
+        }
+
         /// <summary>An HQ construction site is finished: it gets its build circle and reach, and HqPlaced is emitted.</summary>
         public static void CompleteHq(GodState s, int hqId, EventBuffer ev)
         {

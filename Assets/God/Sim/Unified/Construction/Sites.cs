@@ -40,21 +40,26 @@ namespace God.Sim.Unified
         /// </summary>
         public static MotorStatus Legal(GodState s, int actor, ushort design, int node)
         {
-            var st = SiteStatus(s, design, node);
+            var who = s.Population.Find(actor);
+            var st = SiteStatus(s, design, node, who != null ? (int)who.Faction : -1); // D20: the placer's faction (HqMode 1 areas)
             if (st != MotorStatus.Accepted) return st;
-            var npc = s.Population.Find(actor);
+            var npc = who;
             if (npc == null || !npc.Alive) return MotorStatus.Dead;
             if (s.Territory.Grid.Distance(npc.Node, node) > Reach.Touch) return MotorStatus.OutOfReach;
             return MotorStatus.Accepted;
         }
 
-        /// <summary>The actor-free part of <see cref="Legal"/>: the node, rule and occupancy checks only (P1's world-generation audit and test).</summary>
-        public static MotorStatus SiteStatus(GodState s, ushort design, int node)
+        /// <summary>The actor-free part of <see cref="Legal"/>: the node, rule and occupancy checks only (P1's world-generation audit and test).
+        /// D20 (HqMode 1): a <c>Settlement</c> design needs a free legal vertex under the distance rule (<see cref="HqRules"/>); every other
+        /// design needs the node inside a completed HQ area of <paramref name="faction"/> (the <c>InSettlement</c> rule is that area). A
+        /// negative faction skips the area check (actor-free audits only).</summary>
+        public static MotorStatus SiteStatus(GodState s, ushort design, int node, int faction = -1)
         {
             var u = s.Unification;
             var def = u.Book.Building(design);
             if (def == null || def.Levels.Count == 0) return MotorStatus.NoInteraction;
-            if (def.Placement == PlacementRule.Settlement || def.Placement == PlacementRule.Road) return MotorStatus.Disabled;
+            bool hq = HqRules.On(s);
+            if (def.Placement == PlacementRule.Road || def.Placement == PlacementRule.Settlement && !hq) return MotorStatus.Disabled;
             var g = s.Territory.Grid;
             if (!g.IsValid(node) || !g.IsLand(node) || !u.Index.Walkable(s, node)) return MotorStatus.BadSite;
             switch (def.Placement)
@@ -66,8 +71,10 @@ namespace God.Sim.Unified
                     if (hex < 0 || (int)s.Board.TerrainAt(hex) != def.PlacementArg) return MotorStatus.BadSite;
                     break;
                 }
-                case PlacementRule.InSettlement: if (!UnifiedHooks.DevelopmentArea(s, node)) return MotorStatus.BadSite; break;
+                case PlacementRule.InSettlement: if (!hq && !UnifiedHooks.DevelopmentArea(s, node)) return MotorStatus.BadSite; break;
+                case PlacementRule.Settlement: { var vs = HqRules.VertexStatus(s, node); if (vs != MotorStatus.Accepted) return vs; break; }
             }
+            if (hq && def.Placement != PlacementRule.Settlement && faction >= 0 && !HqRules.InArea(s, faction, node)) return MotorStatus.BadSite; // D20.3
             var ix = u.Index;
             if (ix.Any(s, node, SpatialKind.Building | SpatialKind.Site | SpatialKind.WaterPoint | SpatialKind.ForagePlace | SpatialKind.RawNode)) return MotorStatus.Occupied;
             for (int d = 0; d < 6; d++)
@@ -88,6 +95,17 @@ namespace God.Sim.Unified
                 Id = u.NextSiteId++, Design = design, Level = 1, Node = node, Facing = facing,
                 Bin = Goods.NewBin(s, BinKind.Site, Owner.None, node, 0), LabourNeed = lv.Labour, Founder = actor, Placed = s.Tick, LastWork = s.Tick,
             };
+            if (HqRules.On(s))
+            {
+                // D20: affiliation of the placer (not ownership); an HQ site is an unfinished HQ record on its vertex (no area yet)
+                var who = s.Population.Find(actor);
+                x.Faction = who != null ? (int)who.Faction : 0;
+                if (u.Book.Building(design).Placement == PlacementRule.Settlement)
+                {
+                    int corner = HqRules.VertexAt(s, node);
+                    if (corner >= 0) { x.Hq = TerritoryRules.AddHqNoFlag(s, (Faction)x.Faction, corner, ev, true).Id; u.HqSitesPlaced++; }
+                }
+            }
             u.Sites.Add(x); // ids ascend: the list stays sorted
             u.Index.Reset();
             ev?.Add(new SitePlaced { Site = x.Id, Design = design, Level = 1, Node = node, Facing = facing, Founder = actor, Origin = origin });
@@ -201,7 +219,12 @@ namespace God.Sim.Unified
                 Buildings.SetLevel(s, b, x.Level);
                 for (int i = 0; i < x.Contributors.Count && b.Contributors.Count < ConstructionSite.MaxContributors; i++) b.Contributors.Add(x.Contributors[i]);
             }
-            else b = Buildings.Create(s, ev, x.Design, x.Level, x.Node, x.Facing, x.Founder, x.Contributors, s.Tick);
+            else
+            {
+                b = Buildings.Create(s, ev, x.Design, x.Level, x.Node, x.Facing, x.Founder, x.Contributors, s.Tick);
+                if (x.Faction >= 0) b.Faction = x.Faction; // D20 affiliation
+                if (x.Hq != 0) { TerritoryRules.CompleteHq(s, x.Hq, ev); b.Hq = x.Hq; u.HqsCompleted++; } // D20: the HQ is complete: its area opens
+            }
             u.Index.Reset();
             ev?.Add(new SiteCompleted { Building = b.Id, Site = x.Id, Design = x.Design, Level = x.Level, Node = x.Node, Founder = x.Founder, Contributors = x.Contributors.Count, Origin = origin });
             return true;

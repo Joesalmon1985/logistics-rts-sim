@@ -197,6 +197,19 @@ namespace God.Sim
             return false;
         }
 
+        /// <summary>D20: true when the node lies in the development area (circle of <paramref name="r"/> lattice steps) of a completed
+        /// HQ of the faction. An HQ still being built opens nothing.</summary>
+        public bool InDevArea(Faction f, int node, int r)
+        {
+            var g = Grid;
+            if (node < 0 || node >= g.Count) return false;
+            foreach (var h in Hqs) if (h.Faction == f && !h.Site && g.InCircle(h.Node, node, r)) return true;
+            return false;
+        }
+
+        /// <summary>D20: the HQ (finished or a site) standing on a corner, or null.</summary>
+        public Hq HqAtCorner(int corner) { foreach (var h in Hqs) if (h.Corner == corner) return h; return null; }
+
         /// <summary>Every node buildable for a faction, ascending id.</summary>
         public List<int> BuildableNodes(Faction f)
         {

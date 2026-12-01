@@ -16,7 +16,7 @@ namespace God.Sim
             foreach (var b in t.Buildings)
             {
                 var f = t.FlagById(b.FlagId);
-                if (f == null) bad.Add("building " + b.Id + " has no flag");
+                if (f == null) { if (b.FlagId != 0 || b.Size != BuildingSize.Hq) bad.Add("building " + b.Id + " has no flag"); } // D20: a unified HQ has no flag
                 else if (f.Faction != b.Faction) bad.Add("building " + b.Id + " and its flag belong to different factions");
                 if (t.NodeBuilding[b.Node] != b.Id) bad.Add("building " + b.Id + " is not on its node");
                 var rec = e?.Find(b.Id);

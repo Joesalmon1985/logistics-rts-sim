@@ -94,7 +94,7 @@ namespace God.Sim.Unified
         // ---------------- generation ----------------
 
         /// <summary>Picks up to <paramref name="count"/> nodes from <paramref name="cands"/> in a seeded order, at least <paramref name="spacing"/> apart, clear of the hall sites and of nodes already used.</summary>
-        static List<int> Pick(NodeGrid g, List<int> cands, Rng rng, int count, int spacing, List<int> halls, int clearance, HashSet<int> used)
+        static List<int> Pick(NodeGrid g, List<int> cands, Rng rng, int count, int spacing, List<int> halls, int clearance, HashSet<int> used, HashSet<int> reserved = null)
         {
             var order = new List<int>(cands);
             rng.Shuffle(order);
@@ -102,7 +102,7 @@ namespace God.Sim.Unified
             foreach (int n in order)
             {
                 if (got.Count >= count) break;
-                if (used.Contains(n)) continue;
+                if (used.Contains(n) || reserved != null && reserved.Contains(n)) continue;
                 bool ok = true;
                 foreach (int h in halls) if (g.Distance(n, h) <= clearance) { ok = false; break; }
                 if (!ok) continue;
@@ -131,6 +131,18 @@ namespace God.Sim.Unified
             for (int n = 0; n < g.Count; n++) coast[n] = UnifiedBoard.IsCoast(g, n);
             var seaShore = new List<int>[hexes];
             for (int h = 0; h < hexes; h++) if (u.HexKinds[h] == HexType.Sea) seaShore[h] = UnifiedBoard.ShoreNodes(b, g, h);
+            // D20 / R110: with HqMode 1 every legal HQ vertex is a settlement site: no forage place, water point or raw node on its node or a
+            // neighbour (features are drawn from the hex's other nodes). Null (HqMode 0) changes nothing.
+            HashSet<int> res = null;
+            if (HqRules.On(s))
+            {
+                res = new HashSet<int>();
+                foreach (int c in HqRules.LegalVertices(s))
+                {
+                    int cn = g.CornerNode(c); res.Add(cn);
+                    for (int d = 0; d < 6; d++) { int nb = g.Neighbour(cn, d); if (nb >= 0) res.Add(nb); }
+                }
+            }
 
             var forageUsed = new HashSet<int>();
             // ---- forage places ----
@@ -141,13 +153,13 @@ namespace God.Sim.Unified
                 if (cands.Count == 0) continue;
                 var rng = s.Rng.Fork("forageplaces", h);
                 var food = HexTypes.ForageOf(type);
-                foreach (int n in Pick(g, cands, rng, t.ForagePlacesPerHex, t.ForageSpacing, halls, t.StartClearance, forageUsed))
+                foreach (int n in Pick(g, cands, rng, t.ForagePlacesPerHex, t.ForageSpacing, halls, t.StartClearance, forageUsed, res))
                 {
                     forageUsed.Add(n);
                     u.ForagePlaces.Add(new ForagePlace { Id = u.NextForageId++, Node = n, Ware = (short)food, Ticks = t.ForageTicks[HexTypes.ForageIndex(food)] });
                 }
                 if (type == HexType.Forest || type == HexType.Mountain)
-                    foreach (int n in Pick(g, cands, rng, t.HerbPlacesPerHex, t.ForageSpacing, halls, t.StartClearance, forageUsed))
+                    foreach (int n in Pick(g, cands, rng, t.HerbPlacesPerHex, t.ForageSpacing, halls, t.StartClearance, forageUsed, res))
                     {
                         forageUsed.Add(n);
                         u.ForagePlaces.Add(new ForagePlace { Id = u.NextForageId++, Node = n, Ware = (short)Ware.Herbs, Ticks = t.ForageTicks[HexTypes.ForageIndex(Ware.Herbs)] });
@@ -161,19 +173,19 @@ namespace God.Sim.Unified
                 var type = u.HexKinds[h];
                 if (type == HexType.Wetland)
                 {
-                    foreach (int n in nodesOf[h]) { AddWaterPoint(s, n, true); hasWater[n] = true; }
+                    foreach (int n in nodesOf[h]) { if (res != null && res.Contains(n)) continue; AddWaterPoint(s, n, true); hasWater[n] = true; }
                 }
                 else if (type == HexType.Forest || type == HexType.Mountain || type == HexType.Pastures || type == HexType.Fields)
                 {
                     var inland = new List<int>();
                     foreach (int n in nodesOf[h]) if (!coast[n]) inland.Add(n);
                     var rng = s.Rng.Fork("springs", h);
-                    var one = Pick(g, inland.Count > 0 ? inland : nodesOf[h], rng, 1, 1, halls, t.StartClearance, new HashSet<int>());
-                    if (one.Count == 0) one = Pick(g, nodesOf[h], rng, 1, 1, new List<int>(), 0, new HashSet<int>());
+                    var one = Pick(g, inland.Count > 0 ? inland : nodesOf[h], rng, 1, 1, halls, t.StartClearance, new HashSet<int>(), res);
+                    if (one.Count == 0) one = Pick(g, nodesOf[h], rng, 1, 1, new List<int>(), 0, new HashSet<int>(), res);
                     foreach (int n in one) { AddWaterPoint(s, n, true); hasWater[n] = true; }
                 }
             }
-            for (int n = 0; n < g.Count; n++) if (coast[n] && !hasWater[n]) AddWaterPoint(s, n, false); // salt: wash only
+            for (int n = 0; n < g.Count; n++) if (coast[n] && !hasWater[n] && (res == null || !res.Contains(n))) AddWaterPoint(s, n, false); // salt: wash only
 
             // ---- raw nodes and the per-hex books ----
             var rawUsed = new HashSet<int>(forageUsed);
@@ -185,7 +197,7 @@ namespace God.Sim.Unified
                 var cands = type == HexType.Sea ? seaShore[h] : nodesOf[h];
                 if (cands.Count == 0) continue;
                 var rng = s.Rng.Fork("rawnodes", h);
-                var picked = Pick(g, cands, rng, t.NodesPerHex, t.RawNodeSpacing, halls, t.StartClearance, rawUsed);
+                var picked = Pick(g, cands, rng, t.NodesPerHex, t.RawNodeSpacing, halls, t.StartClearance, rawUsed, res);
                 if (picked.Count == 0) continue;
                 var sup = new HexSupply { Hex = h, Type = (byte)type, NodeFirst = u.NextRawNodeId, NodeCount = picked.Count };
                 foreach (int n in picked) { rawUsed.Add(n); u.RawNodes.Add(new RawNode { Id = u.NextRawNodeId++, Hex = h, Node = n, Ware = (short)ware, Stock = 0, Cap = t.RawNodeCap }); }
