@@ -190,3 +190,51 @@ Where a workbook input set collided at a station, the input was changed and the 
 5. Ware id 139 for the food stall, which is not an R88 id?
 
 **T5 (food chain) was not started.** Free ware ids are 140-159.
+
+---
+
+# T5: food chain (1 Dec 2026)
+
+**CatalogueHash** b166c3cb... -> 980cf06c7fb359c0e1510ab39beca36f25bc9ed50b3a81ab5bb93e30d48b6a47.
+- Objects 72 -> 79, buildings 20 -> 25, recipes 62 -> 72, interaction rows 277 -> 324, active rows 92 -> 104.
+- row-status (no run file, so the autonomous columns read 0): 79 objects defined, 77 mechanical; 25 buildings mechanical.
+
+**Activated.** Building costs are the workbook costs (blackwood and reed now exist); labour values are provisional.
+- Seed plot BLD-064: 2 log + 120 labour; recipe 1052, 2 hay -> 1 wheat seed (OBJ-052, ware 97).
+- Farm BLD-033: 1 blackwood + 3 stone + 4 log + 300 labour; recipe 1040, 1 wheat seed -> 3 wheat (OBJ-040, new ware 140) in 600 ticks. Growth is labour. The workbook's second output (1 seed back) is left out, so seed comes only from the seed plot.
+- Flour OBJ-110 (ware 119): stone workshop, recipe 1110, 1 wheat -> 1 flour (the workbook names the hearth; grinding is a stone-workshop task).
+- Bakery BLD-011: 2 blackwood + 2 stone + 2 log + 2 reed + 300 labour; recipe 1029, 2 wheat + 1 charcoal -> 2 bread; recipe 11029, 2 flour + 1 charcoal -> 3 bread (water dropped). Bread OBJ-029 reuses legacy ware 11; Eat Hunger 400, plus a feed row.
+- Micro brewery BLD-018: 2 blackwood + 3 stone + 3 log + 2 reed + 300 labour; recipe 1003, 2 wheat -> 2 beer (new ware 141). One row, `drink`: Eat Hunger (nutrition 150) and NeedRelief Thirst 400. No feed row.
+- Tavern BLD-022: 2 blackwood + 1 stone + 3 log + 1 reed + 300 labour; ration (new ware 142) from 1 bread (1030), 1 cooked fish (11030) or 1 meat (21030); Eat Hunger 500, plus a feed row.
+- Herbal infusion OBJ-101 (ware 113): primitive hearth, recipe 1101, 1 herbs + 1 charcoal -> 1 (water dropped); `drink` row Eat Thirst 300 (the Eat handler takes any need channel).
+- Catalogue wares do not spoil, so none of the foods does; no spoilage is modelled.
+- No durable ware is new, so the UN0 unique list is unchanged. PersonalCount and UnifiedLast are unchanged.
+
+**Deferred, with the reasons in the rows**
+- Bread paddle OBJ-005: a tool for baking needs a RecipeWork tool multiplier and row; tool multipliers only shorten timed rows.
+- Grinding stone OBJ-109: its workbook input (2 stone) collides with the memorial stone at the stone workshop, and nothing would use it.
+- Infusion pot OBJ-100: the infusion is made at the hearth without a pot, and pottery BLD-056 has no other active product.
+- Strong beer, brewery BLD-028, snack, inn, meal, big inn, warehouse and market: beyond this batch (the wares and stations are untouched).
+
+**Pins, old -> new**
+| pin | old (T4) | new |
+|---|---|---|
+| default 2d (`PinnedDefault2dValue`) | cb9df73620de86f4 | 687351e582757ea0 |
+| `--hq 0` (`PinnedPreHq2dValue`) | 247aa739960a49de | 79dd4f3ee5d9462d |
+| OldDefault (`PinnedOldDefault2dValue`) | 7b15d2bd9280c6dc | df82536c7e2c0a2a |
+
+Catalogue_Tests.cs: objects/buildings/recipes 79/25/72, active 104, rows 324, hearth recipes 5, report stage rows (objects 79 | 10 | 49, buildings 25 | 3 | 37).
+
+**Tests**
+- check-game-compile: 0 errors.
+- God.Runner.Tests `Catalogue|E1|D18|D19|D20|WP4`: 245 of 247 passed in the first run; the two failures were the D20 `--hq 0` and WP4 OldDefault pins, which were re-pinned; the re-run of D18 (11), D20 `--hq 0` and WP4 OldDefault passed 13/13. The first run was 245 pass plus those 2 pin failures out of 247. CatalogueMechanicsTests covers every new recipe, food row, and the beer and infusion rows, and passed without a code change.
+- God.Sim.Tests `UN0Foundation|FloatingPointStability|Rng`: 35/35.
+- The slow legacy set was not run by this batch.
+
+**Owner questions (provisional values)**
+1. Seed from hay (2 hay -> 1 seed, 120 ticks) and growth as labour (1 seed -> 3 wheat, 600 ticks), with no seed returned: keep?
+2. Construction labour of 120 (seed plot) and 300 (farm, bakery, micro brewery, tavern): keep?
+3. Bread 400, ration 500, beer Hunger 150 + Thirst 400, infusion Thirst 300: keep? Beer counts as a food, which the workbook does not say.
+4. Flour at the stone workshop (not the hearth), and 2 flour + 1 charcoal -> 3 bread as the milling gain: keep?
+5. Bread reuses legacy ware 11; wheat, beer and ration take the free ids 140, 141 and 142 (no R88 ids): keep?
+6. Water is dropped from bread, beer and infusion because it cannot be carried: keep until a container mechanic exists?
