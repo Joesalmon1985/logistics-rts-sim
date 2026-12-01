@@ -70,6 +70,16 @@ Review evidence (2e7b778, 30 d, 900001-900004; `docs/unification/experiments/REV
 - [ ] D19-0 Post-thirst-fix validation: P 120 d held-out (20 seeds) vs the default world; R (F+P) 120 d; default 300 d on 5 seeds. Decide the P default by D19.12.
 - [x] D19-1 Evidence plumbing (1 Dec: 6179086, d4820b5; trace = runner hash for P and default; counters `d19_evidence`; caveats in D18_OPTIONS.md "D19 WP1"): one shared run spec for `heuristic` and `trace` (D18 and scenario options); a test that trace and counter hashes are equal for equal configurations; counters for goods moved between settlements and factions, building utilisation (uses, idle days, Use:Full by station), tool productivity (units per labour tick with and without the tool), and prosperity per household, settlement and lineage.
 - [ ] D19-2 Developed starts (D19.1, D19.14: 30 settlements must fit every seed, space for up to 30 buildings each; 1 Dec, not ticked: 63e67d8, 1e2f371, a73ee6e: `--scenario dev:N[,prim:M]`, `scenario-check`; dev:1/2/3/6 placed on 20/20 held-out seeds (dev:6 also 80/80 on 900021-900100); room per settlement 9-41, median 25-28; dev:3 30 d: deterministic, founders 216-221/225 alive, chains producing; miss: only 11-13 of 15 settlements have 3+ asleep at d30 (people drift to larger settlements); sheep pen, tannery, weaving mill unused; Use:Full mostly at collection stores (stone 3,307); `docs/unification/experiments/D19_SCENARIO.md`): a per-seed feasibility check (corners, adjoining hexes, spacing, complementary raws, distances) and a builder for 1/2/3/6 developed factions of 5 x 15, mixed with primitive factions. The wilderness default stays byte-identical. No owner, faction stock or assigned work.
+- [x] **Phase 1 (D20 HQ mechanics), 1 Dec; evidence `docs/unification/experiments/D20_HQ.md`:**
+  - D20-G: radius 10 chosen, with vertex reservation (R110).
+  - D20-H: 58ae6b7..c4600c3 and R112. The HQ is BLD-001 at a legal vertex (3L, 2L+1S or 1L+2S), built with Log 8, Stone 4 and 1,200 labour. The distance rule counts every faction and every site. Only a completed HQ adds an area. Stale sites expire after 4 days.
+  - D20-S: dev:6 has 30 completed HQs and 450 founders, with 0 buildings outside an area, on 20/20 seeds. Extractors average 1.83 per productive hex.
+  - Primitive tribes found new HQs: 105 completed over 20 seeds in W 120 d.
+  - Gates: S3/S4 20/20, S5 3/20 per seed (pooled per R103).
+  - **S6 is 2/20; it was 20/20 before HQ mode.** This is an open finding for Phase 3. It is not yet known whether the S6 observer's settlement criterion misses HQ-founded settlements or whether founding really fails.
+  - Alive at d120 is 384, against 462 with `--hq 0`: a cost not yet explained.
+  - Recordings were made and checked in the viewer.
+  - Owner questions: HQ cost and the log limit on expansion.
 - [ ] **D20 course correction (owner, 1 Dec ~10:45; the remaining run is re-sequenced, clock not restarted; run ends about 20:45):**
   1. WP4 is finished and verified (in progress).
   2. **D20-G** geometry experiment (Sonnet, ~0:45): per seed, for development radius r in {6, 8, 10, 12} lattice steps, count legal HQ vertices (3L / 2L+1S / 1L+2S), the HQ maximum under the distance rule, legal building sites in an area, extractor sites within collect reach of the adjoining hexes' raw nodes inside the area, and area overlap. Choose r.
