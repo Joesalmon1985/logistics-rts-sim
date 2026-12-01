@@ -91,6 +91,8 @@ namespace God.Train.Env
         public static bool HasPlaceRow(God.Sim.Unified.BuildingDef d) { foreach (var r in d.Interactions) if (r.TargetKind == God.Sim.Unified.TargetKind.Placement && r.Effects.Count > 0 && r.Effects[0].Kind == God.Sim.Unified.EffectKind.PlaceSite && r.Effects[0].B == 1) return true; return false; }
         public static bool IsL1CollectionShelter(God.Sim.Unified.BuildingDef d) => d != null && d.Levels.Count > 0 && d.Levels[0].CollectWare != Ware.None;
         public int StartNode { get; private set; } = -1;
+        /// <summary>D19 WP2: what the run spec's scenario built (null: no scenario).</summary>
+        public God.Train.Scenario.ScenarioReport Scenario { get; private set; }
 
         public UnifiedWorld(UnifiedConfig cfg, long seed, Layout layout, EvalAccess access)
         {
@@ -108,8 +110,10 @@ namespace God.Train.Env
             bool many = cfg.Tribes > 1;
             var setup = new GameSetup((ulong)seed, GameSetup.NoHuman, many ? Math.Min(6, cfg.Tribes) : 2) { Population = true, StartNpcsPerFaction = cfg.Persons, Victory = VictorySpec.SandboxOnly() };
             if (cfg.Spec != null && cfg.Spec.LifeScale > 0) setup.LifeScale = cfg.Spec.LifeScale;
+            God.Train.Scenario.ScenarioBuilder.Configure(cfg.Spec?.Scenario, setup, cfg.Persons); // D19 WP2 (null: no change)
             Sim = GodSim.Create(setup, tuning);
             var s = Sim.State;
+            Scenario = God.Train.Scenario.ScenarioBuilder.Apply(cfg.Spec?.Scenario, s); // D19 WP2: developed starts before tick 0 (null: no change)
             Faction first = s.Setup.Factions[0];
             foreach (var n in s.Population.Npcs.ToArray())
             {

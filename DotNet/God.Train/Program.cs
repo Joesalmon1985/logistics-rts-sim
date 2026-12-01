@@ -53,6 +53,7 @@ namespace God.Train
                     case "artifact": return ArtifactCmd(a, o, e);
                     case "report": return ReportCmd(a, o, e);
                     case "trace": return TraceCmd(a, o, e);
+                    case "scenario-check": return God.Train.Scenario.ScenarioCheck.Command(a, o, e);
                     case "heuristic": return God.Train.Heuristic.HeuristicRun.Command(a, o, e);
                     case "row-status": return God.Train.Heuristic.RowStatus.Command(a, o, e);
                     default: e.WriteLine(Help); return Usage;
@@ -357,6 +358,7 @@ namespace God.Train
             var outFile = Opt(a, "out", "trace.json");
             // D19 WP1: the same run-spec parser as `heuristic` (every D18 option); used for the heuristic brain or whenever an option is set
             var spec = Heuristic.HeuristicRun.FromArgs(a, opt.Seed, "heuristic", opt.Days, opt.Tribes, opt.NeedMask);
+            if (spec.Scenario != null) opt.Tribes = spec.Scenario.Total; // D19 WP2: the scenario sets the factions
             spec.Tribes = opt.Tribes; spec.PerTribe = opt.Persons; spec.Days = opt.Days; spec.NeedMask = opt.NeedMask; spec.Designs = opt.Designs;
             if (opt.BrainKind == God.Sim.Unified.BrainKind.Heuristic || !spec.D18Default) opt.Spec = spec;
             if (SeedPolicy.IsHeldOut(opt.Seed))

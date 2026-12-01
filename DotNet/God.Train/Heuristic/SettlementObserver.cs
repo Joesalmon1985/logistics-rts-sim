@@ -37,10 +37,16 @@ namespace God.Train.Heuristic
         /// the first days; clusters formed before this day are its home settlements, not foundings.</summary>
         public int HomeDays = 10;
 
-        public void Init(GodState s)
+        public void Init(GodState s) => Init(s, null);
+
+        /// <summary>D19 WP2: <paramref name="devHalls"/> (a developed scenario's halls, node and faction) are home settlements from day 0
+        /// and replace the game HQ of their factions; null = the game HQs only (unchanged).</summary>
+        public void Init(GodState s, List<(int node, int faction)> devHalls)
         {
             _r = s.Tuning.Unification.UN5.SettlementRadius;
-            foreach (var h in s.Territory.Hqs) if (!h.Site) _halls.Add((h.Node, (int)h.Faction));
+            var devF = new HashSet<int>(); if (devHalls != null) foreach (var d in devHalls) devF.Add(d.faction);
+            foreach (var h in s.Territory.Hqs) if (!h.Site && !devF.Contains((int)h.Faction)) _halls.Add((h.Node, (int)h.Faction));
+            if (devHalls != null) _halls.AddRange(devHalls);
             for (int i = 0; i < _halls.Count; i++) All.Add(new Settle { Id = i, Home = _halls[i].faction, FoundedDay = 0 });
         }
 

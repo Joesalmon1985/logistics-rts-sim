@@ -1,0 +1,283 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using God.Sim;
+using God.Sim.Population;
+using God.Sim.Unified;
+
+namespace God.Train.Scenario
+{
+    /// <summary>One placed settlement of a developed faction.</summary>
+    public sealed class SettlementPlan
+    {
+        public int Faction, Index, Corner, Hall, HallId, Room;
+        public CornerCand Cand;
+        public List<(ushort cat, int node, int id, int hallDist)> Buildings = new List<(ushort, int, int, int)>();
+        public List<int> Founders = new List<int>();
+        public List<int> ExtractorDistances = new List<int>();
+        public int WaterCleared;
+        public int Resources => Cand.Resources;
+    }
+
+    /// <summary>What a scenario built (runner side; read by the JSON blocks, scenario-check and tests).</summary>
+    public sealed class ScenarioReport
+    {
+        public ScenarioSpec Spec;
+        public CornerSearch.Result Search;
+        public int LandCorners, Needed;
+        public SortedDictionary<string, int> Rejects = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        public List<SettlementPlan> Settlements = new List<SettlementPlan>();
+        public bool AllLegal = true;
+        public List<string> Problems = new List<string>();
+        public int Placed => Settlements.Count;
+        public bool Fits => Placed == Needed && Settlements.All(x => x.Founders.Count == ScenarioSpec.FoundersPerSettlement);
+
+        /// <summary>The developed halls as (node, faction) for the settlement observer's home settlements.</summary>
+        public List<(int node, int faction)> Halls => Settlements.Select(x => (x.Hall, x.Faction)).ToList();
+        public HashSet<int> DevFactions => new HashSet<int>(Enumerable.Range(0, Spec.Dev));
+
+        static readonly Ware[] RawSix = { Ware.Log, Ware.Stone, Ware.Clay, Ware.Sheep, Ware.Hay, Ware.Fish };
+
+        public Dictionary<string, object> Faction(GodState s, int f)
+        {
+            var topo = s.Board.Topology;
+            var mine = Settlements.Where(x => x.Faction == f).ToList();
+            var cov = new SortedSet<Ware>(); foreach (var x in mine) cov.UnionWith(x.Cand.Wares);
+            var intra = new List<int>();
+            for (int i = 0; i < mine.Count; i++) for (int j = i + 1; j < mine.Count; j++) intra.Add(topo.CornerDistance(mine[i].Corner, mine[j].Corner));
+            int inter = int.MaxValue;
+            foreach (var x in mine) foreach (var o in Settlements) if (o.Faction != f) inter = Math.Min(inter, topo.CornerDistance(x.Corner, o.Corner));
+            var myHex = new HashSet<int>(mine.SelectMany(x => x.Cand.AllHexes));
+            var otherHex = new HashSet<int>(Settlements.Where(o => o.Faction != f).SelectMany(x => x.Cand.AllHexes));
+            var procs = mine.SelectMany(x => x.Buildings).Select(b => CatId.Code(b.cat)).Where(c => ScenarioBuilder.ProcessorCodes.Contains(c)).Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList();
+            return new Dictionary<string, object>
+            {
+                ["faction"] = f, ["settlements"] = mine.Count, ["corners"] = mine.Select(x => x.Corner).ToList(),
+                ["raw_coverage"] = cov.Count(w => RawSix.Contains(w)), ["raw"] = cov.Select(w => w.ToString()).ToList(),
+                ["intra_corner_distance_min"] = intra.Count > 0 ? intra.Min() : 0, ["intra_corner_distance_max"] = intra.Count > 0 ? intra.Max() : 0,
+                ["inter_corner_distance_min"] = inter == int.MaxValue ? -1 : inter, ["shared_hexes"] = myHex.Count(otherHex.Contains),
+                ["processors"] = procs, ["founders"] = mine.Sum(x => x.Founders.Count), ["buildings"] = mine.Sum(x => x.Buildings.Count),
+            };
+        }
+
+        public Dictionary<string, object> Settlement(GodState s, SettlementPlan x) => new Dictionary<string, object>
+        {
+            ["faction"] = x.Faction, ["index"] = x.Index, ["corner"] = x.Corner, ["hall_node"] = x.Hall, ["hall_id"] = x.HallId,
+            ["hexes"] = x.Cand.AllHexes.Select(h => s.Unification.HexKinds[h].ToString()).ToList(), ["resources"] = x.Resources,
+            ["raw"] = x.Cand.Wares.Select(w => w.ToString()).ToList(), ["room"] = x.Room, ["buildings"] = x.Buildings.Count,
+            ["designs"] = x.Buildings.Select(b => CatId.Code(b.cat)).ToList(), ["extractor_hall_distances"] = x.ExtractorDistances,
+            ["water_points_cleared"] = x.WaterCleared, ["founders"] = x.Founders.Count,
+            ["fresh_water_distance"] = s.Unification.WaterPoints.Where(w => w.Fresh).Select(w => s.Territory.Grid.Distance(w.Node, x.Hall)).DefaultIfEmpty(-1).Min(),
+        };
+
+        public Dictionary<string, object> ToJson(GodState s) => new Dictionary<string, object>
+        {
+            ["spec"] = Spec.ToString(), ["developed_factions"] = Spec.Dev, ["primitive_factions"] = Spec.Prim,
+            ["placed"] = Placed, ["needed"] = Needed, ["fits"] = Fits, ["all_legal"] = AllLegal, ["problems"] = Problems,
+            ["land_corners"] = LandCorners, ["corner_rejects"] = Rejects, ["candidates"] = Search?.Candidates ?? 0, ["class_sizes"] = new[] { Search?.ClassA ?? 0, Search?.ClassB ?? 0 },
+            ["search_mode"] = Search?.Mode ?? "", ["search_expansions"] = Search?.Expansions ?? 0, ["search_backtracks"] = Search?.Backtracks ?? 0,
+            ["factions"] = Enumerable.Range(0, Spec.Dev).Select(f => Faction(s, f)).ToList(),
+            ["settlements"] = Settlements.Select(x => Settlement(s, x)).ToList(),
+        };
+
+        /// <summary>Per developed settlement: living persons asleep within the settlement radius of its hall, and living persons there at all.</summary>
+        public List<Dictionary<string, object>> Occupancy(GodState s)
+        {
+            var g = s.Territory.Grid; int r = s.Tuning.Unification.UN5.SettlementRadius;
+            var rows = new List<Dictionary<string, object>>();
+            foreach (var x in Settlements)
+            {
+                int asleep = 0, here = 0, founders = 0;
+                foreach (var n in s.Population.Npcs)
+                {
+                    if (!n.Alive || !Bodies.IsPerson(n) || g.Distance(n.Node, x.Hall) > r) continue;
+                    here++; if (n.Action.Asleep) asleep++;
+                }
+                foreach (int id in x.Founders) { var n = s.Population.Find(id); if (n != null && n.Alive) founders++; }
+                rows.Add(new Dictionary<string, object> { ["faction"] = x.Faction, ["index"] = x.Index, ["asleep"] = asleep, ["present"] = here, ["founders_alive"] = founders });
+            }
+            return rows;
+        }
+    }
+
+    /// <summary>
+    /// D19 WP2: the developed-start builder (runner side). <see cref="Configure"/> sets the founder counts before <c>GodSim.Create</c>
+    /// (the default-neutral seam <c>GameSetup.StartNpcsByFaction</c>); <see cref="Apply"/> then chooses the settlement corners, completes
+    /// the buildings instantly with the sim's own placement legality (<c>Sites.SiteStatus</c>, <c>Buildings.Create</c>: empty bins, no
+    /// owner, founder 0) and moves each faction's founders, 15 per settlement in id order. No faction stock, no assigned work, no draws.
+    /// A null spec does nothing, so the wilderness default stays byte-identical.
+    /// </summary>
+    public static class ScenarioBuilder
+    {
+        public static readonly ushort Hall = CatId.Building(1), Hearth = CatId.Building(54), Dwelling = CatId.Building(8);
+        /// <summary>The five processors one each per faction (carpenter, hunter's hut, sheep pen, tannery, weaving mill).</summary>
+        public static readonly ushort[] Processors = { CatId.Building(55), CatId.Building(4), CatId.Building(58), CatId.Building(59), CatId.Building(38) };
+        public static readonly HashSet<string> ProcessorCodes = new HashSet<string>(new[] { 54, 55, 4, 58, 59, 38 }.Select(k => CatId.Code(CatId.Building(k))));
+
+        /// <summary>Before <c>GodSim.Create</c>: developed factions get 75 founders each, the others <paramref name="perTribe"/>.</summary>
+        public static void Configure(ScenarioSpec sc, GameSetup setup, int perTribe)
+        {
+            if (sc == null) return;
+            var a = new int[setup.FactionCount];
+            for (int f = 0; f < a.Length; f++) a[f] = f < sc.Dev ? sc.FoundersPerDevFaction : perTribe;
+            setup.StartNpcsByFaction = a;
+        }
+
+        /// <summary>After <c>GodSim.Create</c>, before tick 0 and before the runner's founder loop.</summary>
+        public static ScenarioReport Apply(ScenarioSpec sc, GodState s)
+        {
+            if (sc == null) return null;
+            var rep = new ScenarioReport { Spec = sc, Needed = sc.Dev * ScenarioSpec.SettlementsPerFaction };
+            if (sc.Dev == 0) return rep;
+            var g = s.Territory.Grid; var u = s.Unification; var topo = s.Board.Topology;
+            // primitive factions keep their game starts: no settlement on or next to their HQ corner
+            var blocked = new HashSet<int>();
+            foreach (var hq in s.Territory.Hqs) if ((int)hq.Faction >= sc.Dev && (int)hq.Faction < sc.Total) blocked.Add(hq.Corner);
+            var cands = CornerSearch.Candidates(s, blocked, out int land, rep.Rejects);
+            rep.LandCorners = land;
+            rep.Search = CornerSearch.Choose(topo, cands, sc.Dev);
+            var byCorner = cands.ToDictionary(c => c.Corner);
+            for (int f = 0; f < sc.Dev; f++)
+            {
+                var corners = rep.Search.Groups[f];
+                for (int k = 0; k < corners.Count; k++) rep.Settlements.Add(new SettlementPlan { Faction = f, Index = k, Corner = corners[k], Cand = byCorner[corners[k]], Room = byCorner[corners[k]].Room });
+            }
+            if (rep.Placed < rep.Needed) rep.Problems.Add("placed " + rep.Placed + " of " + rep.Needed + " settlements");
+
+            // 1. halls: the free node nearest the corner (occupancy only: the hall is what makes the settlement area)
+            foreach (var x in rep.Settlements)
+            {
+                int node = CornerSearch.Within(g, x.Cand.Node, 3).FirstOrDefault(n => CornerSearch.Free(s, n), -1);
+                if (node < 0) { rep.Problems.Add("no hall node at corner " + x.Corner); rep.AllLegal = false; continue; }
+                var b = Buildings.Create(s, null, Hall, 1, node, 0, 0, null, s.Tick);
+                x.Hall = node; x.HallId = b.Id; x.Buildings.Add((Hall, node, b.Id, 0));
+            }
+            // 2. extractors: two matching collection shelters per adjoining productive hex (the sea once), near that hex's raw nodes
+            var served = new HashSet<int>(); // raw node ids within collection reach of a placed shelter
+            foreach (var x in rep.Settlements)
+            {
+                var groups = x.Cand.LandHexes.Select(h => new List<int> { h }).ToList();
+                if (x.Cand.SeaHexes.Count > 0) groups.Add(new List<int>(x.Cand.SeaHexes));
+                foreach (var hexes in groups)
+                {
+                    var ware = HexTypes.RawOf(u.HexKinds[hexes[0]]);
+                    var def = World.CollectorOf(ware);
+                    if (def == null) continue;
+                    int radius = def.Levels[0].CollectRadius;
+                    var raws = u.RawNodes.Where(r => hexes.Contains(r.Hex)).OrderBy(r => r.Id).ToList();
+                    for (int k = 0; k < 2; k++)
+                    {
+                        int best = -1; (int, int, int, int) bestKey = (int.MaxValue, 0, 0, 0);
+                        var seen = new HashSet<int>();
+                        foreach (var rn in raws)
+                            foreach (int n in CornerSearch.Within(g, rn.Node, radius))
+                            {
+                                if (!seen.Add(n) || !World.RuleFits(s, def, n) || !CornerSearch.Free(s, n, ignoreWater: true)) continue;
+                                var wp = World.WaterAt(u, n);
+                                int fresh = raws.Count(r2 => g.Distance(r2.Node, n) <= radius && !served.Contains(r2.Id)) > 0 ? 0 : 1;
+                                var key = (g.Distance(n, x.Hall), fresh, wp == null ? 0 : wp.Fresh ? 2 : 1, n);
+                                if (key.CompareTo(bestKey) < 0) { bestKey = key; best = n; }
+                            }
+                        if (best < 0) { rep.Problems.Add("no " + CatId.Code(def.CatId) + " site for settlement " + x.Faction + "/" + x.Index); break; }
+                        var w0 = World.WaterAt(u, best);
+                        if (w0 != null) { World.RemoveWaterPoint(s, w0.Id); u.Index.Reset(); x.WaterCleared++; }
+                        if (!Place(s, rep, x, def.CatId, best)) break;
+                        x.ExtractorDistances.Add(g.Distance(best, x.Hall));
+                        foreach (var rn in raws) if (g.Distance(rn.Node, best) <= radius) served.Add(rn.Id);
+                    }
+                }
+            }
+            // 3. processors: a hearth in each; the five others one per settlement by local inputs (exact best permutation); a duplicate if room
+            for (int f = 0; f < sc.Dev; f++)
+            {
+                var mine = rep.Settlements.Where(x => x.Faction == f).ToList();
+                foreach (var x in mine) PlaceInside(s, rep, x, Hearth);
+                var aff = mine.Select(x => Processors.Select(p => Affinity(s, p, x)).ToArray()).ToList();
+                var perm = BestPermutation(aff, Processors.Length);
+                for (int k = 0; k < mine.Count; k++) if (perm[k] >= 0) PlaceInside(s, rep, mine[k], Processors[perm[k]]);
+                // a processor not yet placed (fewer than five settlements) goes to the settlement with the most room left
+                for (int p = 0; p < Processors.Length; p++)
+                    if (!perm.Contains(p) && mine.Count > 0) PlaceInside(s, rep, mine.OrderBy(x => x.Buildings.Count).ThenBy(x => x.Index).First(), Processors[p]);
+                for (int k = 0; k < mine.Count; k++)
+                {
+                    var x = mine[k];
+                    int dup = Enumerable.Range(0, Processors.Length).Where(p => p != perm[k]).OrderByDescending(p => aff[k][p]).ThenBy(p => p).First();
+                    if (x.Buildings.Count < ScenarioSpec.BuildingsPerSettlement - 1) PlaceInside(s, rep, x, Processors[dup]);
+                }
+            }
+            // 4. dwellings up to 15 buildings
+            foreach (var x in rep.Settlements)
+                while (x.Buildings.Count < ScenarioSpec.BuildingsPerSettlement && PlaceInside(s, rep, x, Dwelling)) { }
+            // 5. founders: each developed faction's founders in id order, 15 per settlement, spread on free nodes near the hall
+            for (int f = 0; f < sc.Dev; f++)
+            {
+                var ids = s.Population.Npcs.Where(n => (int)n.Faction == f && n.Alive && Bodies.IsPerson(n)).Select(n => n.Id).OrderBy(i => i).ToList();
+                var mine = rep.Settlements.Where(x => x.Faction == f).ToList();
+                for (int k = 0; k < mine.Count; k++)
+                {
+                    var x = mine[k];
+                    var spots = CornerSearch.Within(g, x.Hall, 3).Where(n => n != x.Hall && g.IsLand(n) && !u.Index.Any(s, n, SpatialKind.Building)).ToList();
+                    for (int i = 0; i < ScenarioSpec.FoundersPerSettlement && k * ScenarioSpec.FoundersPerSettlement + i < ids.Count; i++)
+                    {
+                        var n = s.Population.Find(ids[k * ScenarioSpec.FoundersPerSettlement + i]);
+                        n.Node = spots.Count > 0 ? spots[i % spots.Count] : x.Hall; n.Path = null; n.PathIdx = 0;
+                        x.Founders.Add(n.Id);
+                    }
+                }
+            }
+            s.Population.IndexDirty = true;
+            u.Index.MarkDirty();
+            u.Index.Reset();
+            return rep;
+        }
+
+        /// <summary>Distinct recipe inputs of a processor that are raw wares collected at the settlement's own hexes.</summary>
+        public static int Affinity(GodState s, ushort cat, SettlementPlan x)
+        {
+            var def = s.Unification.Book.Building(cat);
+            if (def == null) return 0;
+            var ins = new HashSet<Ware>();
+            foreach (var r in def.Recipes) foreach (var q in r.Inputs) ins.Add(q.Ware);
+            return ins.Count(x.Cand.Wares.Contains);
+        }
+
+        /// <summary>The assignment of designs to settlements (one each, every design at most once) with the largest summed affinity; ties: the lexicographically first.</summary>
+        public static int[] BestPermutation(List<int[]> aff, int designs)
+        {
+            int n = aff.Count; var best = new int[n]; for (int i = 0; i < n; i++) best[i] = -1;
+            int bestSum = -1; var cur = new int[n]; var used = new bool[designs];
+            void Rec(int i, int sum)
+            {
+                if (i == n) { if (sum > bestSum) { bestSum = sum; Array.Copy(cur, best, n); } return; }
+                for (int p = 0; p < designs; p++)
+                {
+                    if (used[p]) continue;
+                    used[p] = true; cur[i] = p; Rec(i + 1, sum + aff[i][p]); used[p] = false;
+                }
+                if (n > designs) { cur[i] = -1; Rec(i + 1, sum); }
+            }
+            Rec(0, 0);
+            return best;
+        }
+
+        static bool Place(GodState s, ScenarioReport rep, SettlementPlan x, ushort cat, int node)
+        {
+            var st = Sites.SiteStatus(s, cat, node);
+            if (st != MotorStatus.Accepted) { rep.AllLegal = false; rep.Problems.Add(CatId.Code(cat) + " at " + node + ": " + st); return false; }
+            var b = Buildings.Create(s, null, cat, 1, node, 0, 0, null, s.Tick);
+            x.Buildings.Add((cat, node, b.Id, s.Territory.Grid.Distance(node, x.Hall)));
+            return true;
+        }
+
+        /// <summary>An in-settlement building at the legal node nearest the hall (within the settlement radius); false when none is left.</summary>
+        static bool PlaceInside(GodState s, ScenarioReport rep, SettlementPlan x, ushort cat)
+        {
+            if (x.HallId == 0) return false;
+            var g = s.Territory.Grid; int r = s.Tuning.Unification.UN5.SettlementRadius;
+            foreach (int n in CornerSearch.Within(g, x.Hall, r))
+                if (Sites.SiteStatus(s, cat, n) == MotorStatus.Accepted) return Place(s, rep, x, cat, n);
+            if (cat != Dwelling) rep.Problems.Add("no room for " + CatId.Code(cat) + " in settlement " + x.Faction + "/" + x.Index);
+            return false;
+        }
+    }
+}

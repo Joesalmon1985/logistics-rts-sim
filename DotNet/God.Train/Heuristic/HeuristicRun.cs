@@ -65,6 +65,8 @@ namespace God.Train.Heuristic
         public string KnowWhat = "recipes";
         /// <summary>Personality: experiment-only archetype mix (1 = hawk/dove/retaliator), spread and population-wide offsets (default none).</summary>
         public PersonalityOptions Personality;
+        /// <summary>D19 WP2: the starting scenario (<c>--scenario dev:N[,prim:M]</c>); null = today's wilderness start (byte-identical).</summary>
+        public God.Train.Scenario.ScenarioSpec Scenario;
         /// <summary>Whether founder <paramref name="id"/> is treated by the gear or knowledge option.</summary>
         public bool GearOf(int id) => GearEvery > 0 && id % GearEvery == 0;
         public bool KnowsAtStart(int id) => KnowEvery <= 1 || id % KnowEvery == 0;
@@ -149,6 +151,8 @@ namespace God.Train.Heuristic
         public Dictionary<string, object> Kin;
         /// <summary>D19 WP1: goods moved between settlements and tribes, building utilisation, tool productivity, prosperity per household, settlement and lineage (<see cref="EvidenceObserver"/>).</summary>
         public Dictionary<string, object> Evidence;
+        /// <summary>D19 WP2: what the scenario built (corners, buildings, founders) and each developed settlement's occupancy on the last night.</summary>
+        public Dictionary<string, object> Scenario;
     }
 
     /// <summary>
@@ -230,8 +234,10 @@ namespace God.Train.Heuristic
             int factions = Math.Max(2, spec.Tribes);
             var setup = new GameSetup((ulong)spec.Seed, GameSetup.NoHuman, factions) { Population = true, StartNpcsPerFaction = spec.PerTribe, Victory = VictorySpec.SandboxOnly() };
             if (spec.LifeScale > 0) setup.LifeScale = spec.LifeScale;
+            God.Train.Scenario.ScenarioBuilder.Configure(spec.Scenario, setup, spec.PerTribe); // D19 WP2 (null: no change)
             var sim = GodSim.Create(setup, tuning);
             var s = sim.State;
+            var scen = God.Train.Scenario.ScenarioBuilder.Apply(spec.Scenario, s); // D19 WP2: developed starts, before tick 0 (null: no change)
             var ids = new List<int>();
             foreach (var n in s.Population.Npcs.ToArray())
             {
@@ -300,7 +306,7 @@ namespace God.Train.Heuristic
             var stockedBy = new Dictionary<int, HashSet<int>>(); // building -> persons who deposited there
             long winTicks = 40L * tpd; var act = new Dictionary<(int person, int win), Dictionary<string, int>>();
             // ---- S5 observers: landed strikes by the striker's own reason, attackers struck back by several (collective defence) ----
-            var settleObs = new SettlementObserver(); settleObs.Init(s); long nightAt = tpd * 9L / 10; int lastNight = -1;
+            var settleObs = new SettlementObserver(); settleObs.Init(s, scen?.Halls); long nightAt = tpd * 9L / 10; int lastNight = -1; List<Dictionary<string, object>> scenNight = null;
             var attacks = new List<(int attacker, int victim, long tick)>(); var defenders = new Dictionary<int, HashSet<int>>(); var collective = new HashSet<int>();
             // ---- D18.4: acquisitions (ordinary store withdrawals vs coercive) and the fates of acquired units (observer only) ----
             var acq = new AcquisitionObserver(new AcquisitionObserver.Facts
@@ -539,7 +545,7 @@ namespace God.Train.Heuristic
                 }
                 if (t % tpd == nightAt)
                 {
-                    int day6 = (int)(t / tpd); settleObs.Night(s, day6); lastNight = day6; evid.Night(day6, s.Tick, ids);
+                    int day6 = (int)(t / tpd); settleObs.Night(s, day6); lastNight = day6; evid.Night(day6, s.Tick, ids); if (scen != null) scenNight = scen.Occupancy(s); // D19 WP2 (observer only)
                     kin.Night(founders, fid => adult[fid], OtherParentOfLast, heur, ids); // D18 (observer only)
                     foreach (int id in ids)
                     {
@@ -694,6 +700,7 @@ namespace God.Train.Heuristic
             res.ScoreTribe = Scorecard(s, lives, r => r.Tribe, settleObs.BuildingSettlement, lastNight);
             acq.Finish(); res.Acquisition = acq.Report();
             res.Evidence = evid.Report(s.Tick, id => L(id)?.Mother ?? 0, id => L(id)?.Line ?? id);
+            if (scen != null) { res.Scenario = scen.ToJson(s); res.Scenario["last_night"] = lastNight; res.Scenario["occupancy_last_night"] = scenNight; res.Scenario["settlements_occupied_last_night"] = scenNight == null ? 0 : scenNight.Count(r => (int)r["asleep"] >= 3); } // D19 WP2
             res.Food = new Dictionary<string, object> { ["counts"] = food.C, ["daily"] = food.Daily, ["geography_r6"] = geo6, ["geography_r10"] = geo10 };
             // ---- D18: per founder, its treatment by the experiment options and its observed outcome (descendants through either parent) ----
             foreach (int f in founders)
@@ -1030,6 +1037,7 @@ namespace God.Train.Heuristic
                 ["tribes"] = tribes, ["per_tribe"] = perTribe, ["conflict"] = conflict, ["housing"] = housing, ["found"] = found, ["takecost"] = takeCost, ["days"] = days, ["need_mask"] = "0x" + mask.ToString("x3"), ["carry_weight"] = carry > 0 ? carry : new SimTuning().Unification.UN5.CarryStrength, ["life_scale"] = life > 0 ? life : 100,
                 ["designs_known_at_start"] = "adults: the six L1 collection designs (slice-2 start rule)",
                 ["d18_options"] = D18Describe(d18),
+                ["scenario"] = jobs.Count > 0 && jobs[0].Scenario != null ? jobs[0].Scenario.ToString() : "wilderness",
                 ["summary"] = arms.ToDictionary(x => x, x => Summary(results.Where(r => r.Arm == x).ToList())),
                 ["runs"] = results,
             };
@@ -1052,6 +1060,7 @@ namespace God.Train.Heuristic
             o.DesignsBar = a.TryGetValue("designs-bar", out var bv) ? double.Parse(bv, ci) : 0.14;
             o.WoundShareBar = a.TryGetValue("wound-bar", out var wbv) ? double.Parse(wbv, ci) : 0.15;
             o.Conflict = I("conflict", 1); o.Housing = I("housing", 1); o.Found = I("found", 1); o.TakeCost = I("takecost", 1);
+            if (a.TryGetValue("scenario", out var scv)) { o.Scenario = God.Train.Scenario.ScenarioSpec.Parse(scv); if (o.Scenario != null) o.Tribes = o.Scenario.Total; } // D19 WP2
             o.NetValue = I("netvalue", 1); o.DisputeNet = I("disputenet", 1); o.AmenityGate = I("amenitygate", 1); o.HomeNights = I("homenights", -1);
             return o;
         }

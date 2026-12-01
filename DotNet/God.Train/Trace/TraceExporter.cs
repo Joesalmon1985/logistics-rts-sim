@@ -226,7 +226,7 @@ namespace God.Train.Trace
             }
             SampleTribes(0);
             // S6: new settlements seen by the read-only observer once a night (same cadence as HeuristicRun); per-day counts of occupied settlements per tribe
-            var settleObs = new SettlementObserver(); settleObs.Init(s);
+            var settleObs = new SettlementObserver(); settleObs.Init(s, w.Scenario?.Halls);
             long nightAt = w.TicksPerDay * 9L / 10; int knownSettle = settleObs.All.Count;
             var bNode = new Dictionary<int, int>(); // building id -> node, last seen
             var settleNodes = new Dictionary<int, SortedSet<int>>(); // settlement id (as assigned) -> building nodes
@@ -361,11 +361,11 @@ namespace God.Train.Trace
             for (int i = 0; i < frames.Count; i++) { if (i > 0) frJ.Append(','); frJ.Append(frames[i]); }
 
             var sb = new StringBuilder(frJ.Length + ev.Length + 8192);
-            sb.Append("{\"v\":1,\"meta\":{\"seed\":").Append(o.Seed).Append(",\"persons\":").Append(o.Persons * o.Tribes).Append(",\"tribes\":").Append(o.Tribes).Append(",\"days\":").Append(o.Days)
+            sb.Append("{\"v\":1,\"meta\":{\"seed\":").Append(o.Seed).Append(",\"persons\":").Append(w.Scenario != null ? w.People.Count : o.Persons * o.Tribes).Append(",\"tribes\":").Append(o.Tribes).Append(",\"days\":").Append(o.Days)
               .Append(",\"every\":").Append(every).Append(",\"tpd\":").Append(w.TicksPerDay).Append(",\"ticks\":").Append(ticks)
               .Append(",\"brain\":\"").Append(Esc(o.BrainLabel)).Append("\",\"brainKind\":").Append(o.BrainKind).Append(",\"artifact\":").Append(o.Artifact)
               .Append(",\"combat\":").Append(CombatMeta(s)).Append(",\"tribe_alive\":[").Append(tribeAlive).Append(']').Append(SettlementsMeta(settleObs, settleNodes, g, SettleTribe, SettleRoot)).Append(",\"tribe_settlements\":[").Append(tribeSettle).Append(']')
-              .Append(o.Spec != null ? ",\"spec\":" + SpecMeta(o.Spec) : "").Append(",\"designs\":").Append(o.Designs ? 1 : 0).Append(",\"layout\":\"").Append(Layouts.Name(w.Layout)).Append("\",\"hash\":\"").Append(finalHash.ToString("x16"))
+              .Append(o.Spec != null ? ",\"spec\":" + SpecMeta(o.Spec) : "").Append(w.Scenario != null ? ",\"scenario\":" + Newtonsoft.Json.JsonConvert.SerializeObject(w.Scenario.ToJson(s), Newtonsoft.Json.Formatting.None) : "").Append(",\"designs\":").Append(o.Designs ? 1 : 0).Append(",\"layout\":\"").Append(Layouts.Name(w.Layout)).Append("\",\"hash\":\"").Append(finalHash.ToString("x16"))
               .Append("\",\"pf\":[\"id\",\"tribe\",\"x\",\"z\",\"face\",\"alive\",\"held\",\"act\",\"tkind\",\"tid\",\"hunger\",\"thirst\",\"energy\",\"warmth\",\"comfort\",\"pain\",\"health\",\"carry\"]");
             if (o.Compact > 0 || o.MaxMb > 0)
             {
@@ -430,6 +430,7 @@ namespace God.Train.Trace
             d["tribes"] = sp.Tribes; d["per_tribe"] = sp.PerTribe; d["days"] = sp.Days; d["need_mask"] = "0x" + sp.NeedMask.ToString("x3");
             d["carry_weight"] = sp.CarryWeight; d["life_scale"] = sp.LifeScale; d["conflict"] = sp.Conflict; d["housing"] = sp.Housing; d["found"] = sp.Found; d["takecost"] = sp.TakeCost;
             d["netvalue"] = sp.NetValue; d["disputenet"] = sp.DisputeNet; d["amenitygate"] = sp.AmenityGate; d["homenights"] = sp.HomeNights;
+            if (sp.Scenario != null) d["scenario"] = sp.Scenario.ToString(); // D19 WP2
             return Newtonsoft.Json.JsonConvert.SerializeObject(d, Newtonsoft.Json.Formatting.None);
         }
 
