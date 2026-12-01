@@ -63,3 +63,190 @@ Item 7, the 6 primitive start HQs in their single area (strict): groups with >=2
 - Capacity counts greedy non-adjacent free nodes (Sites.SiteStatus rule), so it ignores roads, housing size and walkability beyond Index.Walkable.
 - Candidate filter (Resources >= 2, Room >= 8) is the D19 one; it could be dropped for D20 vertices.
 - Hq nodes are not yet buildings in this state, so the HQ's own raw/water neighbours were not cleared in the room counts (only the node and its 6 neighbours are reserved).
+
+# D20 implementation (Phase 1, 1 Dec 2026)
+
+Commits:
+- 58ae6b7 (P1 sim core)
+- 6837ee8 (P2 catalogue)
+- 380c47f (P3 brain)
+- 3f2a48d (P4 scenario)
+- 1d43603 (P5 pins)
+
+Spec: D20, R110, and the design study (sections a-g). Raw outputs are in `out/d20/` (not committed).
+
+## What is in the sim
+
+### Switch
+`Unification.D20` is a new tuning block that is omitted when it holds its defaults, so every older run and save hashes as before. It has three fields:
+- `HqMode`: 0 is the sim default.
+- `HqDevRadius`: 10 (R110).
+- `HqSiteExpireDays`: 4, a lead default awaiting owner confirmation.
+
+The heuristic runner sets `HqMode 1` by default; `--hq 0` reproduces the previous default.
+
+### One authoritative system
+The HQ is the existing `TerritoryState.Hq` record. `HqRules` (unified only) defines:
+- **Legal vertex:** exactly 3 hexes, 1-3 of them land, with the corner node on land.
+- **Distance rule:** `HqNearCorner` over every HQ and HQ site of every faction.
+- **Development area:** a circle of `HqDevRadius` around a *completed* HQ of the faction (`TerritoryState.InDevArea`).
+
+Unified HQs carry no flag (`AddHqNoFlag`). The flag nodes of 1L+2S vertices lie in the sea, and the unified world has no roads. The invariant accepts a flagless HQ.
+
+### The HQ is BLD-001 (communal hall)
+- Its placement rule is `Settlement`.
+- Its L1 cost is 8 Log + 4 Stone + 1200 labour ticks. This is a lead default and an assumption to confirm.
+- It has place, contribute and labour rows.
+- `PlaceSite` on a free legal vertex opens an unfinished HQ record (`ConstructionSite.Hq`). An unfinished HQ gives no area.
+- On completion, `CompleteHq` runs and the hall is bound to the HQ (`Building.Hq`). The area opens.
+- At game start, each completed start HQ gets a hall bound to it (`StartUN5`).
+
+### Placement
+`Sites.SiteStatus(s, design, node, faction)` applies with HqMode 1:
+- Every level-1 site other than Settlement must lie in a completed area of the placer's faction. `InSettlement` means that area.
+- Upgrades are legal anywhere.
+- A negative faction skips the area check. Only actor-free audits use that.
+
+### Affiliation is not ownership
+- `Building.Faction`, `ConstructionSite.Faction` and `Building.Hq` are hashed only when set.
+- Nothing checks them for access, contribution, labour, storage or use.
+- There is no capture.
+
+### World generation (R110)
+With HqMode 1, no raw node, forage place or water point sits on a legal vertex node or its 6 neighbours. Those features are drawn from the other nodes of the same hex, using the same seeded streams.
+
+### Stale HQ sites
+Once a day, an unfinished HQ site that has received no labour or material for 4 days is removed:
+- its bin spills on the ground;
+- its HQ record goes, which frees the vertex.
+
+### Perception
+The affiliation of a building or site is visible in the percept struct (`EntityFaction`). Obs v1 is unchanged.
+
+### Hash neutrality of the catalogue change
+The five new hall rows would renumber every later interaction row, and those row numbers enter the mind and motor hashes. To prevent that, the new rows get frozen numbers after all older rows (`CatalogueRefConverter`, `InteractionBook.FrozenIndex`, `UnifiedNpc.ActionRowKey`).
+
+Without this, `--hq 0` behaved identically (every counter equal) but produced a different hash.
+
+## The brain (heuristic, no omniscience)
+
+### Area belief
+`InDevBelief` is true inside a remembered completed hall of the person's own faction. Faction comes from the affiliation the person saw.
+- Every ordinary placement needs this belief.
+- The settlement anchor is the own HQ the person lives at.
+- Extractor anchors are only raw nodes near an own area.
+
+### Founding
+Founding is still driven by S6 crowding. It now chooses an HQ vertex instead of a frontier shelter:
+1. Join an own-faction HQ site the person has seen.
+2. Otherwise, take the best seen legal vertex clear of remembered halls and hall sites. The score counts:
+   - distinct raw wares within r+2, weighted more for wares that no own area covers;
+   - forage and fresh water;
+   - minus the walk;
+   - minus other factions' halls.
+3. Then `PlanFound` calls `PlanBuild(hall, vertex)`.
+
+If a placement is refused at the vertex (because of an HQ the person had not seen), the vertex is dropped at once. The founder counts as settled once its own hall stands complete. The hall is never an investment goal or a station.
+
+The vertex rule uses island geometry (which corners are legal vertices), as terrain does. Other halls are known only by sight.
+
+## Pins
+
+- Unified default (`D18Tests.PinnedDefault2dValue`): `ff9992cef4c0a7ba` -> **`808eaec4b3a34c40`**. This is the single re-pin.
+- `--hq 0` reproduces `ff9992cef4c0a7ba` (`PinnedPreHq2dValue`, D20Tests).
+- `OldDefault()` still reproduces `6e77f230fca02912`.
+
+## Tests
+
+D20Tests has 9 tests. They check:
+- start halls are bound to their HQs, and vertices are free of features;
+- 3L, 2L+1S and 1L+2S vertices are legal; 0L vertices and corners with fewer than 3 hexes are refused;
+- the distance rule holds across factions and across HQ sites;
+- a completed area is own-faction only;
+- an unfinished HQ gives no area;
+- an extractor outside any own area is illegal;
+- upgrades are legal anywhere;
+- an HQ built by PlaceSite, Contribute and Labour (40 units) completes and opens its area, with another faction's person contributing and labouring; that person then stores in the hall;
+- stale-site expiry works;
+- dev:6 on 3 seeds gives 30 completed HQs, 450 founders and 0 buildings outside areas;
+- the `--hq 0` pin holds.
+
+These also pass:
+- D18, D19, D19Scenario (its legality test now checks real HQs), WP3, WP4.
+- S3 (D16_8 save/load), Brain_Budget, StaticAudit_NoMutableStatics.
+- Catalogue_Tests (187 -> 192 rows).
+- UN4Construction (the hall is `Disabled` with HqMode 0).
+- The legacy list: F1Neutrality, M5Neutrality, Demog*, M4LifeCycle, C1Run, C3Run.
+- God.Sim.Tests: Wares_LayoutNeutral, FloatingPointStability, Rng, UN0Foundation (34/34).
+
+`check-game-compile.ps1` reports 0 errors.
+
+## Acceptance runs
+
+### scenario-check, 900001-900020
+Data: `out/d20/sc_final.json`.
+
+| dev | fits | completed HQs (dev) | adult founders | buildings outside areas | extractors per productive hex: mean / =2 / =1 / =0 |
+|---|---|---|---|---|---|
+| 1 | 20/20 | 5 | 75 | 0 | 1.82 / 89% / 4% / 7% |
+| 2 | 20/20 | 10 | 150 | 0 | 1.80 / 89% / 3% / 8% |
+| 3 | 20/20 | 15 | 225 | 0 | 1.83 / 90% / 3% / 7% |
+| 6 | 20/20 | 30 | 450 | 0 | 1.83 / 90% / 2% / 8% |
+
+Each settlement has 15 buildings, about 4.7 of them extractors.
+
+About 8% of hex groups get 0 extractors. For these, no legal site inside the area lies within collection reach of the hex's raw nodes. This is the geometry gap the experiment measured (9% with no raw within r+2), not a builder failure.
+
+### Wilderness W, 6 tribes x 12, 30 days, 900001-900008
+Data: `out/d20/w6_hq1.json` and `w_hq0.json`.
+
+| | alive d30 (mean) | deaths (sum of 8) | births (mean) |
+|---|---|---|---|
+| --hq 0 (previous default) | 173-204 (182.8) | 7 | 111.6 |
+| --hq 1 (new default) | 178-235 (202.6) | 6 | 131.4 |
+
+Survival does not collapse. It rises, because each start HQ now has a 12-place hall.
+
+Primitive tribes founded HQs on their own:
+
+| seed | HQ sites placed | expired | new HQs completed | buildings in new areas | factions with own log / stone shelter |
+|---|---|---|---|---|---|
+| 900001 | 17 | 10 | 2 | 1 | 2 / 3 |
+| 900002 | 26 | 12 | 1 | 4 | 4 / 2 |
+| 900003 | 29 | 23 | 0 | 0 | 2 / 2 |
+| 900004 | 23 | 15 | 2 | 0 | 3 / 3 |
+| 900005 | 24 | 18 | 0 | 0 | 2 / 3 |
+| 900006 | 31 | 14 | 3 | 2 | 4 / 2 |
+| 900007 | 23 | 13 | 1 | 1 | 3 / 2 |
+| 900008 | 21 | 12 | 1 | 1 | 4 / 2 |
+
+10 new HQs were completed on 6 of 8 seeds. Buildings stand inside the new areas on 5 of 8 seeds.
+
+Most HQ sites expire unbuilt, and the limit is materials:
+- An HQ needs 8 logs and 4 stone.
+- A tribe can collect logs only through a woodcutter shelter, and that shelter must now stand inside its own area.
+- Only 2-4 of the 6 tribes have a log shelter of their own by day 30.
+- The most frequent findings are "obtain Log failed: stores known 0".
+
+This is the intended expansion pressure (R110 open finding: start HQs serve every adjoining productive hex in only 3 of 6 cases). It is real: a tribe with no forest in its start area must find logs in another tribe's store (which is physically open to it) or it cannot expand. The radius was not widened.
+
+### dev:3, 30 days, 900001-900004
+Data: `out/d20/dev3_b.json`, repeated as `dev3_c.json`. For comparison, `dev3_hq0.json`.
+
+| | deterministic (same hash twice) | developed HQs occupied last night (of 15) | completed HQs at day 30 | alive d30 | deaths | made goods: plank / meat / hide / cooked fish |
+|---|---|---|---|---|---|---|
+| hq 1 | 4/4 | 13 / 13 / 14 / 14 | 18 / 18 / 17 / 16 (1-3 new ones, founded by the developed factions) | 523 / 495 / 510 / 540 | 5 / 6 / 4 / 1 | 352/282/49/258, 210/150/42/672, 200/162/43/414, 84/6/7/216 |
+| hq 0 | | 11 / 14 / 12 / 12 (observer settlements) | 3 (start HQs only) | 551 / 551 / 517 / 552 | 10 / 8 / 15 / 5 | |
+
+The chains produce timber, meat and hide, and cooked fish. Leather, wool and cloth stay near zero, as they did before D20 (a D20.8 priority).
+
+## Deviations and incompatibilities
+
+- **Feature reservation.** Reserved features are drawn again from the hex's non-reserved nodes rather than moved to the nearest free node. The rule is the same; the draw differs.
+- **Missing faction.** `SiteStatus` with no faction (-1) skips the area check. Only actor-free audits use this; the resolver and the scenario always pass the faction.
+- **No flags.** Unified HQs have no flag, because the territory flag and road layer is inert in unified games.
+- **Wilderness expansion is bound by materials** (see above). A cheaper L1 HQ, or logs taken from other stores, would change this. That is an owner question and was not decided here.
+- **Not done:**
+  - No brain fixture test of founding; the 30-day runs above are the only evidence.
+  - No 120-day or 6x15 runs.
+  - SettlementObserver still clusters buildings within `UN5.SettlementRadius` (6) for its measurements. Its home settlements are the real HQ nodes.
