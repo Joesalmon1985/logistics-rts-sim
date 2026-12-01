@@ -12,6 +12,10 @@ The only plan in force. Decisions: `docs/civdiv/OWNER_DECISION_REGISTER.md` (D9,
 5. **Phase 5: independent learning, generations, mixed populations** (E3, E6).
 
 The rest of the 1 Dec run: Phase 1, then Phase 2 tiers with mechanical tests. No neural training.
+**D22/D23 (1 Dec evening):**
+- The Phase 1 corrections (D23 roads, Catan costs, cities, production accounting) come before the remaining Phase 2 tiers P2-0 to P2-8 (NEXT_RUN_PROMPT).
+- Phase 2 finishes the catalogue under D22's rules: keep dependencies, physical water, wetland reed.
+- Phase 3 is targeted at the D23.9 benchmark: 6 factions × 1 HQ × 72 NPCs bootstrapping across generations.
 
 ## Merged into unity/poc
 - [x] UN0 foundation (unified switch, legacy isolation, goods without title)
@@ -80,6 +84,22 @@ Review evidence (2e7b778, 30 d, 900001-900004; `docs/unification/experiments/REV
   - Alive at d120 is 384, against 462 with `--hq 0`: a cost not yet explained.
   - Recordings were made and checked in the viewer.
   - Owner questions: HQ cost and the log limit on expansion.
+- [ ] **Phase 1 corrections (owner D23, 1 Dec evening): Catan construction, roads, cities, production accounting.** These come before Phase 3, and catalogue work is kept. Provisional tuning is listed at the end of D23.
+  - [ ] D23-a Costs and radii: road 1 Log + 1 Clay; HQ 1 Log + 1 Clay + 1 Sheep + 1 Hay; city upgrade 2 Hay + 3 Stone. Ordinary radius 6. City radius 10, with more accommodation and storage and production x2. Every cost is material plus labour.
+  - [ ] D23-b Roads on hex edges, reusing the existing topology and road representation:
+    - a road must connect to an own HQ or own road;
+    - a new HQ needs a completed road connection;
+    - completed roads speed movement and extend the development area along their corridor;
+    - unfinished roads give no benefit;
+    - legacy stays byte-identical.
+  - [ ] D23-c Production accounting:
+    - the Catan roll replenishes raw stocks;
+    - settlement, city and extractor accounting is consistent;
+    - extractors raise throughput only;
+    - goods stay physical.
+  - [ ] D23-d Bootstrapping check: whether a 3-hex start can reach the 4 HQ resources through exchange, cooperation, acquisition, or a limited endowment, with scarcity kept. Measure it on 900001-900020.
+  - [ ] D23-e Developed scenarios: 5 connected HQs per faction with completed road networks, 15 NPCs each, and city configurations; dev:6 (30 settlements) legal on 20/20 seeds; building room revalidated at radius 6 / city 10; no silent relaxation.
+  - [ ] D23-f The mechanics are reachable by the heuristic (a minimal road-toward-vertex step). Optimisation is Phase 3, and the D23.9 bootstrapping benchmark is the Phase 3 target.
 - [ ] **D20 course correction (owner, 1 Dec ~10:45; the remaining run is re-sequenced, clock not restarted; run ends about 20:45):**
   1. WP4 is finished and verified (in progress).
   2. **D20-G** geometry experiment (Sonnet, ~0:45): per seed, for development radius r in {6, 8, 10, 12} lattice steps, count legal HQ vertices (3L / 2L+1S / 1L+2S), the HQ maximum under the distance rule, legal building sites in an area, extractor sites within collect reach of the adjoining hexes' raw nodes inside the area, and area overlap. Choose r.
