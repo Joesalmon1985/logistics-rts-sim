@@ -20,9 +20,11 @@ namespace God.Sim.Unified
         /// <summary>0 = conception credits yesterday's closest man (S3); 1 = the father is the woman's encounter partner: the man of highest
         /// bond (at least <see cref="EncounterBondTicks"/>) asleep in a place of the same building as she at night.</summary>
         public int Paternity;
-        /// <summary>A bond grows by the ticks spent within touch reach (shared sleeping in one building counts <see cref="BondSleepPermille"/>
+        /// <summary>A bond grows by the ticks spent within touch reach (shared sleeping in one building counts <see cref="BondSleepPermille"/> permille
         /// of that), capped at <see cref="BondCap"/>, and keeps this permille of itself each day (decay apart).</summary>
-        public int BondCap = 6000, BondSleepPermille = 2000, BondDecayPermille = 950, EncounterBondTicks = 1200;
+        public int BondCap = 6000, BondSleepPermille = 1000, BondDecayPermille = 950, EncounterBondTicks = 500;
+        /// <summary>1: the encounter is chosen only at night (TimeOfDay.Night); 0: whenever both sleep in places of the same building.</summary>
+        public int EncounterNightOnly = 1;
         // ---- D19.5 infant hydration through the carer (0 = off; the heuristic runner turns it on) ----
         /// <summary>Every this many ticks a helpless infant held by a carer (or with its mother within touch reach) whose thirst is at least
         /// <see cref="NurseFrom"/> is given up to <see cref="NurseStep"/> points (down to <see cref="NurseTo"/>) by a carer whose own thirst is

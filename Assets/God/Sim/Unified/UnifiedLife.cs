@@ -165,7 +165,7 @@ namespace God.Sim.Unified
             if (npc.Action.Asleep && u.Occupying != 0)
             {
                 var b = s.Unification.BuildingById(u.Occupying);
-                bool night = bonds && PopulationSystem.TimeOf(SimCalendar.Of(s), s.Tick) == Learning.TimeOfDay.Night;
+                bool night = bonds && (t5.EncounterNightOnly == 0 || PopulationSystem.TimeOf(SimCalendar.Of(s), s.Tick) == Learning.TimeOfDay.Night);
                 int pick = 0, pickBond = 0;
                 if (b != null)
                     foreach (int o in b.Occupants)

@@ -15,10 +15,10 @@ namespace God.Runner.Tests
     public class D18Tests
     {
         /// <summary>The default run (6 tribes of 12, mask 0xFFF, 2 days, seed 900001). Re-pinned once by WP4 (R106(d), R109): old
-        /// <c>6e77f230fca02912</c> (the run before D18, 5b4659e, kept by <see cref="PinnedOldDefault2dValue"/>) -> new <c>8245ff6ccbe1a037</c>
+        /// <c>6e77f230fca02912</c> (the run before D18, 5b4659e, kept by <see cref="PinnedOldDefault2dValue"/>) -> new <c>ff9992cef4c0a7ba</c>
         /// (P, the WP3 econ mechanisms, paternity by encounter and nursing on by default).</summary>
         const ulong PinnedDefault2d = PinnedDefault2dValue;
-        public const ulong PinnedDefault2dValue = 0x8245ff6ccbe1a037UL;
+        public const ulong PinnedDefault2dValue = 0xff9992cef4c0a7baUL;
         /// <summary>WP4 (R109): the default before the re-pin, still reproduced by <c>HRunSpec.OldDefault()</c> (--econ 0 --provision 0
         /// --food-portions 1 --lean-reserve 0 --paternity 0 --nurse 0).</summary>
         public const ulong PinnedOldDefault2dValue = 0x6e77f230fca02912UL;
