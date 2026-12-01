@@ -2097,3 +2097,9 @@ Six implementation agents in sequence (Opus), each verified by the lead (compile
 
 ### Resume here (D19)
 Paste the block in `docs/unification/NEXT_RUN_PROMPT.md` and start at WP0.
+
+## D19 WP4: biology and the new default (1 Dec 2026; unity/poc)
+- **Commits:** fb6604e (sim: paternity by encounter, infant nursing; UN5 options, sim default off), 5673232 (runner defaults P + econ + paternity + nurse; re-pin; tests), 0a00320 (bond calibration: shared sleep x1, threshold 500; knobs `--bond-threshold`, `--bond-sleep`, `--encounter-night`).
+- **Re-pin (R109):** `D18_DefaultSpec_ReproducesThePinnedHash` `6e77f230fca02912` -> `ff9992cef4c0a7ba`. The interim `8245ff6ccbe1a037` (5673232) was superseded before validation. Old default reproducible: `--econ 0 --provision 0 --food-portions 1 --lean-reserve 0 --paternity 0 --nurse 0` (`WP4_OldDefault_StillReproducesThePreviousPin`). Legacy neutrality tests unchanged and green.
+- **Validation (W 120 d, 20 seeds): population gate failed.** Alive d120 462 vs 727 (P); births -31% from encounter paternity. Infant thirst deaths -94%; S3/S4/S6/R98 20/20; pooled S5 short (kin defences 4, collective 2). D18 gate 2/8 at 60 d (not met).
+- **Not done:** the fallback needs a code change and code is frozen by the lead for this WP: the lead decides (R109). The full suite was not run.

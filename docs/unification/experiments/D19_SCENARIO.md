@@ -155,3 +155,102 @@ The earlier reading ("Use:Full is mostly deposits into full shelters") was wrong
 **Output bins.** The output-bin clearing (`wp3_out_bins_cleared`) almost never fires in runs (0-2): RecipeWork is rarely refused Full once joint outputs are taken along (115-243 hides taken). `benches_left_full` counts input benches holding others' goods, which (c) does not address.
 
 **Not done.** (b) preserving value is implemented and covered by the option, but it has no paired run and no fixture.
+
+## WP4 biology and new default
+
+Commits fb6604e (sim), 5673232 (runner defaults and re-pin), 0a00320 (bond calibration). D19.4, D19.5, D19.12, R106(d), R108; ruling R109.
+
+**Mechanics.** Both are UN5 options. The sim default stays off, so legacy worlds and plain unified fixtures are unchanged. The heuristic runner turns them on by default.
+- **Paternity by encounter** (`UN5.Paternity`, runner `--paternity 0|1`):
+  - The woman's existing tally also builds bonds (up to 4 men): 1 per tick within touch reach awake, and the same for asleep in places of one building (`BondSleepPermille` 1000).
+  - Bonds keep 95% per day (`BondDecayPermille` 950) and are capped at 6000.
+  - At night (`TimeOfDay.Night`), the man of highest bond asleep in her building, at or above `EncounterBondTicks` 500 (tie: lowest id), is her encounter partner.
+  - The conception check then uses the encounter partner of the last day as the father. MayConceiveWith, FedAndRested, nursing and the daily chance are kept. PrevMate is still computed, for the observers.
+  - Founders are all single in the runner's default founder mix (`CouplePermille` 0), so no founder bonds are seeded and no couples are invented.
+  - Experiment knobs (defaults = UN5): `--bond-threshold`, `--bond-sleep`, `--encounter-night`.
+- **Infant hydration through the carer** (`UN5.NurseEvery`, runner `--nurse 0|1` sets 30 ticks):
+  - The carer is whoever holds the infant, else its mother within touch reach.
+  - It runs when the infant's thirst is at least 250 and the carer's is below 700.
+  - The infant gets up to 40 points, never below 100. The carer's thirst rises by the same points, and a mother's hunger by 30% of them.
+  - Counters (`family.nurse_*`): given equals charged in every run (W120b: 23.1M given, 23.1M charged, 3.66M hunger).
+- **New runner defaults:** P (`--provision 1 --food-portions 6 --lean-reserve 2`), `--econ 1`, `--paternity 1`, `--nurse 1`. The old default is `--econ 0 --provision 0 --food-portions 1 --lean-reserve 0 --paternity 0 --nurse 0` (`HRunSpec.OldDefault()`).
+
+**Pin.** `D18_DefaultSpec_ReproducesThePinnedHash`: `6e77f230fca02912` -> `ff9992cef4c0a7ba`.
+- An interim value, `8245ff6ccbe1a037` (threshold 1200, shared sleep x2, commit 5673232), was superseded in 0a00320 before any validation.
+- `WP4_OldDefault_StillReproducesThePreviousPin` checks that the old flags still give `6e77f230fca02912`.
+- Tests updated deliberately: `D18_Provision_IsAnOption_AndMeasured`, `WP3_Options_ParseAndAreOffByDefault`, `WP3_EconRun_MemoCounts_SaveLoadEqual_Deterministic`.
+- D19Tests and D19ScenarioTests read the constant.
+
+**Tests run (green).**
+- WP4Tests (6 fixtures): the father is the encounter partner and not the man nearest by day; a stranger's first night gives no conception, and the bond reaches the threshold within 3 nights; bonds decay; paternity 0 keeps no bonds; nursing accounting; old-default pin.
+- D18, D19, D19Scenario and WP3 tests.
+- `~S3` (including D16_8 save/load) and Brain_Budget.
+- The legacy neutrality tests are unchanged and pass: F1Neutrality, M5Neutrality, UN0Run, TraceExporter, God.Sim.Tests `~Neutral`, StaticAudit and DemographyConception.
+- `check-game-compile`: 0 errors.
+
+**Calibration probes** (30 d, 900001-900004, 4 seeds summed):
+
+| arm | alive d30 | births |
+|---|---|---|
+| encounter off (`--paternity 0`) | 760 | 478 |
+| threshold 1200, sleep x2, night (interim) | 657 | 373 |
+| 1200, x2, any time asleep | 674 | 390 |
+| 800, x2, night | 708 | 426 |
+| 600, x2, night | 739 | 458 |
+| 600, x1, night | 704 | 420 |
+| **500, x1, night (committed)** | 735 | 451 |
+| 300, x2, any time | 823 | 542 |
+
+The probes looked close to the proximity rule (-6% births). The 120-day run below shows that this was not enough.
+
+**Validation, W 120 d, 900001-900020** (`out/wp4/W120b.json`, bin 0a00320). The comparison runs are P (`out/d19v/P120.json`, the old brain) and the old default (`out/d18t/V120fix.json`). The interim build's W120 (`out/wp4/W120.json`) is a sensitivity row.
+
+| | V120fix (old default) | P120 | **W120b (new default)** | W120 interim (1200) |
+|---|---|---|---|---|
+| S3 / S4 / S6 settlement / R98 kept | 20/20/20/20 | 20/20/20/20 | **20/20/20/20** | 20/20/20/19 |
+| S5 pooled: no-strike / retaliation / kin defence / collective / late strikes (seeds) | 20/10/6/7/13 | 17/13/2/2/15 | 20/7/**4**/**2**/10 | 18/4/0/0/6 |
+| S5 pooled met (each >= 5) | yes | no | **no** | no |
+| wound share | 0.09% | 0.1% | 0.13% | 0.08% |
+| mean alive d60 / d120 | 384 / 716 | 390 / 727 | **339 / 462** | 277 / 315 |
+| births / conceptions | 19,560 / 20,198 | 19,899 / 20,570 | 13,742 / 14,053 | 9,862 / 10,101 |
+| infant / child deaths | 152 / 48 | 184 / 53 | 48 / 1 | 31 / 2 |
+| infant thirst deaths (`thirst_born_infant`) | 92 | 113 | **7 (-94% vs P)** | 8 |
+| thirst deaths of the born (all ages) | 122 | 150 | 14 | 14 |
+| thirst deaths, everyone | 126 | 155 | 17 | 18 |
+| exposure deaths | - | 107 | 11 | - |
+| producer / other adult founders: children (ratio) | 4.04 / 4.39 (0.92) | 4.17 / 4.37 (0.95) | 4.23 / 4.49 (0.94) | 3.59 / 3.97 (0.90) |
+| men only (ratio) | 4.86 / 5.18 (0.94) | 5.04 / 5.18 (0.97) | 5.33 / 5.73 (0.93) | 4.57 / 4.82 (0.95) |
+
+Producers are adult founders with `goods_made > 0` (`d18_founders`).
+
+**D18 gate re-measured** (60 d, 900001-900008, `gate.py producer` as in "Producer thirst"; threshold unchanged):
+
+| arm | gate | producer surv / descendants / children | non-producer surv / descendants / children | producer / non-producer children, men only |
+|---|---|---|---|---|
+| P 60 d after the thirst fix | 1/8 | 0.72 / 12.79 / 4.04 | 0.72 / 13.66 / 4.27 | 4.62 / 5.00 |
+| new default (`W60gateb`) | **2/8** (900004, 900005, 900008) | 0.74 / 9.70 / 3.85 | 0.73 / 10.79 / 4.63 | 4.34 / 6.01 (0.72) |
+
+The gate is **not met**. Under encounter paternity at 60 d, producer men father fewer children relative to the others (ratio 0.72 against 0.92). Men who work away at night lose encounters, as they lost proximity before. At 120 d the gap closes to 0.93.
+
+**dev:3 30 d, 900001-900004** (against the WP3 econ-on result):
+
+| | alive | births | infant thirst deaths | thirst / starvation deaths |
+|---|---|---|---|---|
+| WP3 econ on | 2,261 | 1,403 | 10 | 13 / 14 |
+| new default | 2,171 | 1,309 | 1 | 1 / 20 |
+
+**Verdict: the 120 d population gate regresses.** Mean alive at d120 is 462, against 727 for P and 716 for the old default. The target was "not below 700". Births fall by 31% under encounter paternity. Measured, not guessed:
+- with `--paternity 0` (nursing and P on), the 30 d probe matches the old default (alive d30 760 against 760 for V120fix on the same 4 seeds);
+- the d120 loss grows with the threshold (interim 1200: 315).
+
+Nursing does what D19.5 asks: infant thirst deaths fall by 94%, and the water is paid for by carers. S3/S4/S6/R98 hold. Pooled S5 is short on kin defences (4) and collective defence (2), as P was.
+
+Per the lead's instruction (another agent now owns the code), no code was changed after 0a00320. The WP4 fallback needs a code change, so it is left to the lead (R109). The candidates are:
+1. keep `--nurse 1`, P and econ as the default, and turn encounter paternity off (`Paternity` default 0 in `HRunSpec`), then re-pin once more and rerun W120;
+2. restore the old pin entirely.
+
+Either way, encounter paternity needs a rate calibration (a lower threshold, or any-time co-sleeping) checked at 120 d, not 30 d, before it can become the default.
+
+**Not done.**
+- No W120 with `--paternity 0` (the probable passing default) was run.
+- The trace command passes the run spec only for the heuristic brain or a non-default spec. A neural-brain trace with the default spec therefore lacks paternity and nursing, while the runner's neural arm has them. This was found, not fixed.
