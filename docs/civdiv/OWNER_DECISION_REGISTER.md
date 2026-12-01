@@ -466,3 +466,69 @@ D22.7 **Keep three things separate:**
 Four-seed catalogue audits are not compared directly with twenty-seed broad acceptance gates.
 
 D22.8 D21 sequencing, determinism, legacy neutrality and the sequential-agent rules are unchanged. Neural training stays paused. Substantial Phase 3 heuristic optimisation does not start in the 1 Dec run.
+
+## D23: Catan construction, roads and the central economic loop (owner, 1 Dec 2026, evening)
+
+These are corrections to Phase 1 within D21. Completed catalogue work is kept. They are made before Phase 3 heuristic optimisation.
+
+D23.1 **Construction costs.** All provisional, all needing physical materials plus NPC labour:
+- road: 1 wood + 1 clay;
+- settlement HQ: 1 wood + 1 clay + 1 sheep + 1 hay;
+- city HQ upgrade: 2 hay + 3 stone.
+
+These replace D20's Log 8 + Stone 4 + 1,200 labour for the HQ, and D22.4 where they conflict.
+
+D23.2 **Radii.**
+- An ordinary HQ's development radius is 6 lattice steps (provisional), replacing 10 (R110).
+- A city upgrade raises the radius, accommodation, storage and raw production allowance. Provisional values: radius 10, production x2.
+
+D23.3 **Placement.** HQs stand on legal 3-hex vertices, coastal vertices included. The Catan minimum-distance rule stays.
+
+D23.4 **Roads.**
+- Roads run along hex edges.
+- A road must connect to an existing HQ of its faction, or to that faction's road network.
+- A new HQ needs a completed road connection to an existing HQ of its faction.
+- Completed roads improve movement and extend development areas along their corridors.
+- Unfinished infrastructure gives no benefit.
+- Reuse the existing board topology, territory, road and construction mechanics, with one authoritative representation.
+
+D23.5 **Resource economy.**
+- Raw stocks replenish through the existing Catan production roll.
+- Production accounting must be consistent across hexes, settlements, cities and extraction buildings.
+- Extraction buildings improve access and collection throughput; they never create unlimited extra resources.
+- Goods stay physical: collected, transported, stored, processed and consumed by individuals.
+
+D23.6 **The central NPC loop.** Every technology and building should contribute to it:
+1. collect resources;
+2. meet personal and family needs;
+3. accumulate surplus;
+4. make useful goods and tools;
+5. improve productive infrastructure;
+6. build roads and more HQs;
+7. raise productive capacity;
+8. support larger, more prosperous populations.
+
+D23.7 **Bootstrapping.** A start HQ touches at most 3 hexes, but expansion needs 4 resource types. Investigate whether expansion is feasible, and make sure viable routes exist: exchange, cooperation, acquisition, or suitably limited starting endowments. Meaningful scarcity must not be removed.
+
+D23.8 **Developed scenarios.**
+- Keep 5 connected settlements per developed faction, 15 starting NPCs per settlement, and the 6-faction / 30-settlement scenario.
+- Generate the completed road networks and suitable HQ/city configurations.
+- Revalidate building capacity under the revised radii.
+- Never relax placement rules silently.
+
+D23.9 **The eventual Phase 3 benchmark.** Start with 6 factions, 1 HQ each and 72 NPCs, and show autonomous economic bootstrapping across several generations. Measure:
+- production, extraction and consumption;
+- surplus investment;
+- tool and infrastructure productivity;
+- road building and connected HQ founding;
+- city upgrades;
+- trade and resource movement between factions;
+- household prosperity, survival and reproduction;
+- faction economic and territorial growth;
+- competition, cooperation, conflict and relative dominance.
+
+Successful factions should expand and outcompete less productive ones through genuine economic advantage, and the population should approach a natural carrying capacity of about 600.
+
+D23.10 **Unchanged.** No scripted winners, forced conflict, professions or central faction intelligence. The D21 phase order stays.
+
+**Provisional tuning introduced by D23:** road cost, HQ cost, city cost, ordinary radius 6, city radius 10, city production x2, corridor width of the area extension along roads, movement bonus on roads, and any starting endowment chosen for bootstrapping.
