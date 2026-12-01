@@ -63,7 +63,7 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 |---|---|---|---|---|---|---|---|---|---|
 | OBJ-001 | 5 | Battle axe | Weapon | Ax Workshop: 1 iron + 1 wood + 1 charcoal -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | H | deferred |
 | OBJ-002 | 6 | Heavy battle axe | Weapon | War Mill: 2 steel + 1 wood + 1 charcoal -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | H | deferred |
-| OBJ-003 | 7 | Beer | Drink | Micro Brewery: 2 wheat + 2 water -> 2 | USE on self / recipe input | Drink or supply a food recipe [Thirst] | Later |  | deferred |
+| OBJ-003 | 7 | Beer | Drink | Micro Brewery: 2 wheat + 2 water -> 2 | USE on self / recipe input | Drink or supply a food recipe [Thirst] | Later |  | implemented |
 | OBJ-004 | 8 | Blackwood | Material | Wood Hardener: 2 wood + 1 charcoal -> 1 | input |  | Later |  | implemented |
 | OBJ-005 | 9 | Bread paddle | Tool | Carpenter: 1 wood -> 1 / Metal Workshop: 1 iron + 1 wood -> 1 | tool | Baking | Later | F | deferred |
 | OBJ-006 | 10 | Broad axe | Weapon | Ax Workshop: 2 iron + 2 wood + 1 charcoal -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | H | deferred |
@@ -89,8 +89,8 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-026 | 30 | Meal | Food | Big Inn: 1 bread + 1 strong beer + 1 cooked fish -> 1 / Big Inn: 1 bread + 1 strong beer + 1 meat -> 1 | eat/offer | Eat; offer to another person (may refuse) [Hunger] | Later | C | deferred |
 | OBJ-027 | 31 | Meat | Food | Primitive hearth: 1 raw meat + 1 wood -> 1 | eat/offer | Eat; offer to another person (may refuse) [Hunger] | UB | C | implemented |
 | OBJ-028 | 32 | Pick | Tool | Metal Workshop: 1 iron + 1 wood -> 1 | tool | Mineral extraction | Later | E | deferred |
-| OBJ-029 | 33 | Bread | Food | Bakery: 2 wheat + 1 water + 1 charcoal -> 2 | eat/offer | Eat; offer to another person (may refuse) [Hunger] | Later | C | deferred |
-| OBJ-030 | 34 | Ration | Food | Tavern: 1 bread -> 1 / Tavern: 1 cooked fish -> 1 / Tavern: 1 meat -> 1 | eat/offer | Eat; offer to another person (may refuse) [Hunger] | Later | C | deferred |
+| OBJ-029 | 33 | Bread | Food | Bakery: 2 wheat + 1 water + 1 charcoal -> 2 | eat/offer | Eat; offer to another person (may refuse) [Hunger] | Later | C | implemented |
+| OBJ-030 | 34 | Ration | Food | Tavern: 1 bread -> 1 / Tavern: 1 cooked fish -> 1 / Tavern: 1 meat -> 1 | eat/offer | Eat; offer to another person (may refuse) [Hunger] | Later | C | implemented |
 | OBJ-031 | 35 | Reed | Material | Reed Yard: Wetland cultivation -> 2 | input |  | UB |  | implemented |
 | OBJ-032 | 36 | Scythe | Tool | Metal Workshop: 1 iron + 1 wood -> 1 | tool | Harvest crops | Later | E | deferred |
 | OBJ-033 | 37 | Sharp axe | Weapon | Ax Workshop: 2 iron + 1 wood + 1 charcoal -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | H | deferred |
@@ -100,7 +100,7 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-037 | 41 | Warhelm | Armour | Helm Smithy: 2 steel + 1 gold + 1 charcoal -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | H | deferred |
 | OBJ-038 | 42 | Warriors axe | Weapon | War Mill: 2 steel + 1 gold + 1 wood + 1 charcoal -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | H | deferred |
 | OBJ-039 | 43 | Water | Drink / input | Well: Fresh water location -> 1 | USE on self (drink / wash slot) or recipe input | Relieves thirst or dirtiness; consumed or transferred as appropriate [Thirst] | UA-initial | E | implemented |
-| OBJ-040 | 44 | Wheat | Crop | Farm: 1 wheat seed -> 3 | input |  | Later |  | deferred |
+| OBJ-040 | 44 | Wheat | Crop | Farm: 1 wheat seed -> 3 | input |  | Later |  | implemented |
 | OBJ-041 | 45 | Clay | Raw | Clay gatherer's shelter: Wetland dice stock -> 1 | input | Dice stock; collection requires matching operational shelter. Physical input, transfer or transformation | UA-initial |  | implemented |
 | OBJ-042 | 46 | Sheep | Animal | Shepherd's shelter: Pasture dice stock -> 1 | USE hand on animal / enclosure | Dice stock; collection requires matching operational shelter. Herd, care or process through valid animal interaction; living identity | UA-initial | E | implemented |
 | OBJ-043 | 47 | Hay | Raw | Hay gatherer's shelter: Fields dice stock -> 1 | input | Dice stock; collection requires matching operational shelter. Physical input, transfer or transformation | UA-initial |  | implemented |
@@ -112,7 +112,7 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-049 | 53 | Cactus fruit | Forage | No building: Desert infinite forage -> 1 | eat/offer | Infinite local forage; finite gathering time. Eat; offer to another person (may refuse) [Hunger] | UA-initial | C | implemented |
 | OBJ-050 | 54 | Seaweed | Forage | No building: Sea coast infinite forage -> 1 | eat/offer | Infinite local forage; finite gathering time. Eat; offer to another person (may refuse) [Hunger] | UA-initial | C | implemented |
 | OBJ-051 | 55 | Charcoal | Fuel | Primitive hearth: 2 wood -> 1 / Charcoal Kiln: 2 wood -> 1 | input |  | UB |  | implemented |
-| OBJ-052 | 56 | Wheat seed | Seed | Seed plot: Field seed plants -> 1 / Farm: 1 wheat seed -> 1 | USE on cultivation plot | Plant and reproduce through crop growth | UB | F | staged |
+| OBJ-052 | 56 | Wheat seed | Seed | Seed plot: Field seed plants -> 1 / Farm: 1 wheat seed -> 1 | USE on cultivation plot | Plant and reproduce through crop growth | UB | F | implemented |
 | OBJ-053 | 57 | Raw meat | Raw | Hunter's Hut: 1 rabbit -> 1 / Sheep pen: 1 sheep -> 2 | input | Cook before eating | UB | F | implemented |
 | OBJ-054 | 58 | Cooked fish | Food | Primitive hearth: 1 fish + 1 wood -> 1 | eat/offer | Eat; offer to another person (may refuse) [Hunger] | UA-initial | C | implemented |
 | OBJ-055 | 59 | Hide | Material | Sheep pen: 1 sheep -> 1 | input |  | UB | F | implemented |
@@ -161,7 +161,7 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-098 | 102 | Strategy board | Portable good | Carpenter: 1 wood + 1 stone -> 1 | handheld | Solo or consensual shared play [Fun; Social] | UB | D | implemented |
 | OBJ-099 | 103 | Sun marker | Fixture | Stone workshop: 2 stone -> 1 | fixture | Local daylight time cue | Later | G | deferred |
 | OBJ-100 | 104 | Infusion pot | Furnishing | Pottery: 2 clay + 1 charcoal -> 1 | install+use | Supports preparing herb drink [Thirst; Comfort] | UB |  | staged |
-| OBJ-101 | 105 | Herbal infusion | Consumable | Primitive hearth: 1 water + 1 herbs + 1 charcoal -> 1 | USE on self | Drinkable; no automatic medical claim [Thirst] | UB |  | staged |
+| OBJ-101 | 105 | Herbal infusion | Consumable | Primitive hearth: 1 water + 1 herbs + 1 charcoal -> 1 | USE on self | Drinkable; no automatic medical claim [Thirst] | UB |  | implemented |
 | OBJ-102 | 106 | Work surface | Furnishing | Carpenter: 2 planks -> 1 | install+use | Work and display surface [Room] | UB |  | implemented |
 | OBJ-103 | 107 | Cradle | Furnishing | Carpenter: 2 wood + 1 bedding -> 1 | install+use | Safe resting slot for infant; caregiver access [Energy; Comfort] | UA-initial | A | implemented |
 | OBJ-104 | 108 | Wash basin | Furnishing | Pottery: 2 clay + 1 charcoal -> 1 | install+use | Wash self or objects with supplied water [Hygiene] | UB |  | staged |
@@ -170,7 +170,7 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-107 | 111 | Storage chest | Furnishing | Carpenter: 2 planks -> 1 | install+use | Finite physical container [Room] | UA-initial | A | implemented |
 | OBJ-108 | 112 | Carved ornament | Portable good | Carpenter: 1 wood -> 1 | handheld | Display improves perceived surroundings [Room] | UA-initial |  | implemented |
 | OBJ-109 | 113 | Grinding stone | Furnishing | Stone workshop: 2 stone -> 1 | install+use | Supports grinding wheat [Hunger] | UB |  | staged |
-| OBJ-110 | 114 | Flour | Processed food | Primitive hearth: 1 wheat -> 1 | USE on compatible recipe / storage target | Optional ingredient for baking; not automatic food [Hunger] | UB |  | staged |
+| OBJ-110 | 114 | Flour | Processed food | Primitive hearth: 1 wheat -> 1 | USE on compatible recipe / storage target | Optional ingredient for baking; not automatic food [Hunger] | UB |  | implemented |
 | OBJ-111 | 115 | Food stall | Fixture | Carpenter: 3 wood + 1 cloth -> 1 | fixture | Holds goods for voluntary exchange [Hunger; Social] | Later | C | implemented |
 | OBJ-112 | 116 | Water feature | Fixture | Pottery: 3 clay + 1 charcoal -> 1 | fixture | Retains delivered water; decorative [Room; Fun] | Later | G | deferred |
 | OBJ-113 | 117 | Waste basket | Furnishing | Weaving Mill: 2 reed -> 1 | install+use | Finite waste storage [Hygiene; Room] | UB | A | implemented |
@@ -216,18 +216,18 @@ Columns: ID; WB row; name; build/upgrade cost; upgrade from; produces / enables;
 | BLD-008 | 12 | Scout's Hut | 1 stone + 2 wood | - | Shelter and route knowledge; rations are provisions not construction materials | As required / space allows | UA-initial | E | implemented |
 | BLD-009 | 13 | Sentry | 2 blackwood | - | Shelter and observation; no automatic territorial claim | As required / space allows | Later | EH | deferred |
 | BLD-010 | 14 | Well | 4 wood | - | 1 water | As required / space allows | UA-initial | E | implemented |
-| BLD-011 | 15 | Bakery | 2 blackwood + 2 stone + 2 wood + 2 reed | - | 2 bread | Bread paddle; work surface; hearth / oven | Later |  | deferred |
+| BLD-011 | 15 | Bakery | 2 blackwood + 2 stone + 2 wood + 2 reed | - | 2 bread | Bread paddle; work surface; hearth / oven | Later |  | implemented |
 | BLD-012 | 16 | Barracks | 2 stone + 4 mortar + 4 wood + 1 reed | - | Equip recruit | As required / space allows | Later | BH | deferred |
 | BLD-013 | 17 | Barrier | 5 blackwood + 2 mortar | - | Defensive asset | As required / space allows | Later | H | deferred |
 | BLD-014 | 18 | Charcoal Kiln | 2 mortar + 3 wood + 2 reed | - | 1 charcoal | As required / space allows | UB |  | implemented |
 | BLD-015 | 19 | Ferry Yard | 2 blackwood + 2 cloth + 3 stone + 3 wood | - | 1 ferry | As required / space allows | Later |  | deferred |
 | BLD-016 | 20 | Lime Kiln | 1 blackwood + 2 stone + 4 wood | - | 2 mortar | As required / space allows | UB |  | implemented |
 | BLD-017 | 21 | Metal Workshop | 1 blackwood + 2 stone + 1 mortar + 1 wood + 1 reed | - | 1 bread paddle; 1 felling axe; 1 fire tongs; 1 fishing rod; 1 hammer; 1 hunting spear; 1 kitchen tools; 1 pick; 1 scythe; 1 shovel; 1 sword; 1 spear; 1 bow; 1 sling; 1 big shield; 1 small shield; 1 breastplate; 1 light armour | Work surface; tools; fuel storage | Later | FG | deferred |
-| BLD-018 | 22 | Micro Brewery | 2 blackwood + 3 stone + 3 wood + 2 reed | - | 2 beer | Infusion pot / brewing vessels; counter | Later |  | deferred |
+| BLD-018 | 22 | Micro Brewery | 2 blackwood + 3 stone + 3 wood + 2 reed | - | 2 beer | Infusion pot / brewing vessels; counter | Later |  | implemented |
 | BLD-019 | 23 | Reed Yard | 2 stone + 5 wood | - | 2 reed | As required / space allows | UB |  | implemented |
 | BLD-020 | 24 | Shipyard | 2 blackwood + 2 cloth + 3 stone + 3 wood | - | 1 ship | As required / space allows | Later |  | deferred |
 | BLD-021 | 25 | Smelting Works | 1 blackwood + 1 stone + 1 mortar + 3 wood + 2 reed | - | 2 iron; 2 gold; 2 copper; 1 bronze; 1 steel; 2 tin | As required / space allows | Later |  | deferred |
-| BLD-022 | 26 | Tavern | 2 blackwood + 1 stone + 3 wood + 1 reed | - | 1 ration | Counter; work surface; benches; hearth | Later | BF | deferred |
+| BLD-022 | 26 | Tavern | 2 blackwood + 1 stone + 3 wood + 1 reed | - | 1 ration | Counter; work surface; benches; hearth | Later | BF | implemented |
 | BLD-023 | 27 | Tower | 7 blackwood + 4 stone + 1 wood | - | Observation and defence | As required / space allows | Later | H | deferred |
 | BLD-024 | 28 | Warehouse | 2 blackwood + 2 stone + 3 mortar + 3 wood + 1 reed | - | Shelter and storage | Chests; record racks; waste baskets | Later | A | deferred |
 | BLD-025 | 29 | Wood Hardener | 1 stone + 3 wood | - | 1 blackwood | As required / space allows | UB |  | implemented |
@@ -238,7 +238,7 @@ Columns: ID; WB row; name; build/upgrade cost; upgrade from; produces / enables;
 | BLD-030 | 34 | War Mill | TBD | Ax Workshop | 1 bronze axe; 1 heavy battle axe; 1 warriors axe | As required / space allows | Later | F | deferred |
 | BLD-031 | 35 | Battle Arena | 4 gold + 4 stone + 6 mortar + 6 wood + 3 reed | - | Train evasion | Training stones; seating | Later | EH | deferred |
 | BLD-032 | 36 | Cattle Farm | 1 blackwood + 2 stone + 2 wood | - | 1 cattle; Train ox | Animal enclosure; water basin | Later | E | deferred |
-| BLD-033 | 37 | Farm | 1 blackwood + 3 stone + 4 wood | - | 3 wheat + 1 wheat seed | As required / space allows | Later | G | deferred |
+| BLD-033 | 37 | Farm | 1 blackwood + 3 stone + 4 wood | - | 3 wheat + 1 wheat seed | As required / space allows | Later | G | implemented |
 | BLD-034 | 38 | Fortress | 9 blackwood + 4 stone + 2 mortar + 5 wood | - | Defence | As required / space allows | Later | H | deferred |
 | BLD-035 | 39 | Helm Smithy | 1 blackwood + 2 stone + 2 mortar + 3 wood + 3 reed | - | 1 helmet; 1 helmet mask; 1 warhelm | As required / space allows | Later |  | deferred |
 | BLD-036 | 40 | Market | 3 blackwood + 5 stone + 3 mortar + 3 wood + 4 reed | - | Physical meeting and exchange location; not automatic trade | Food stalls; notice board; work surfaces | Later | C | deferred |
@@ -269,7 +269,7 @@ Columns: ID; WB row; name; build/upgrade cost; upgrade from; produces / enables;
 | BLD-061 | 65 | Primitive forge | 3 stone + 2 clay | - | 1 iron; 1 cooking grate | As required / space allows | Later | G | deferred |
 | BLD-062 | 66 | Settlement | TBD | - | Catan vertex and development area | As required / space allows | UB | AF | staged |
 | BLD-063 | 67 | Road | TBD | - | Between settlement sites; improves walking | As required / space allows | UB | F | staged |
-| BLD-064 | 68 | Seed plot | 2 wood | - | 1 wheat seed | As required / space allows | UB | E | staged |
+| BLD-064 | 68 | Seed plot | 2 wood | - | 1 wheat seed | As required / space allows | UB | E | implemented |
 | BLD-065 | 69 | Tin Mine | 4 wood + 2 stone | - | 1 tin ore | As required / space allows | Later |  | deferred |
 
 ### 3.3 The UA-initial subset (39 rows) and its closure

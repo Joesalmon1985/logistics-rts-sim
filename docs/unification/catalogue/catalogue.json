@@ -709,8 +709,40 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs wheat (outside the UA closure)",
+      "status": "implemented",
+      "reason": "Phase 2 T5: micro brewery 2 wheat -> 2 beer; drunk, it eases Hunger 150 and Thirst 400 (provisional: the workbook names Thirst only, the Hunger part makes beer count as a food); not fed to others",
+      "def": {
+        "ware": "Beer",
+        "weight": 1,
+        "nutrition": 150,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "food",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "drink",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Beer",
+            "reach": 0,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Hunger"
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Thirst",
+                "b": 400
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Drink",
         "source": "Micro Brewery: 2 wheat + 2 water → 2",
@@ -765,7 +797,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: no UA need and no UA closure role; defined after the first tier; corrections F to apply before activation",
+      "reason": "Later: stays staged (Phase 2 T5): a bread paddle as a tool needs a RecipeWork tool multiplier and row, which no mechanic provides (tool multipliers only shorten timed rows)",
       "workbook": {
         "type": "Tool",
         "source": "Carpenter: 1 wood → 1\nMetal Workshop: 1 iron + 1 wood → 1",
@@ -1515,10 +1547,56 @@
       "fix": [
         "C"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs wheat, charcoal (outside the UA closure); corrections C to apply before activation",
+      "fixApplied": [
+        "C"
+      ],
+      "corrections": [
+        "Phase 2 T5: foods differ only by edibility; a hand-over is a separate physical transfer"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 T5: bakery from wheat or flour (legacy ware 11 reused); eaten for Hunger 400 (provisional, between cooked fish and meat); input of the tavern ration",
+      "def": {
+        "ware": "Bread",
+        "weight": 1,
+        "nutrition": 400,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "food",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "eat",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Bread",
+            "reach": 0,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Hunger"
+              }
+            ]
+          },
+          {
+            "name": "feed",
+            "target": "Npc",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Bread",
+            "reach": 1,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Hunger"
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Food",
         "source": "Bakery: 2 wheat + 1 water + 1 charcoal → 2",
@@ -1538,10 +1616,56 @@
       "fix": [
         "C"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs bread (outside the UA closure); corrections C to apply before activation",
+      "fixApplied": [
+        "C"
+      ],
+      "corrections": [
+        "Phase 2 T5: foods differ only by edibility; a hand-over is a separate physical transfer"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 T5: tavern 1 bread, 1 cooked fish or 1 meat -> 1 ration; eaten for Hunger 500 (provisional); no spoilage is modelled for any catalogue ware",
+      "def": {
+        "ware": "Ration",
+        "weight": 1,
+        "nutrition": 500,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "food",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "eat",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Ration",
+            "reach": 0,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Hunger"
+              }
+            ]
+          },
+          {
+            "name": "feed",
+            "target": "Npc",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Ration",
+            "reach": 1,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Hunger"
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Food",
         "source": "Tavern: 1 bread → 1\nTavern: 1 cooked fish → 1\nTavern: 1 meat → 1",
@@ -1823,8 +1947,19 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs wheat seed (outside the UA closure); reed and seed are UB (G7)",
+      "status": "implemented",
+      "reason": "Phase 2 T5: farm 1 seed -> 3 (provisional); input of flour (stone workshop), bread (bakery) and beer (micro brewery). Not edible raw. Catalogue wares do not spoil",
+      "def": {
+        "ware": "Wheat",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Crop",
         "source": "Farm: 1 wheat seed → 3",
@@ -2627,10 +2762,25 @@
       "fix": [
         "F"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs seed plants (outside the UA closure); corrections F to apply before activation",
+      "fixApplied": [
+        "F"
+      ],
+      "corrections": [
+        "Phase 2 T5: foods differ only by edibility; a hand-over is a separate physical transfer"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 T5: seed plot 2 hay -> 1 (provisional); the farm plants it: 1 seed -> 3 wheat. Catalogue wares do not spoil",
+      "def": {
+        "ware": "WheatSeed",
+        "weight": 1,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Seed",
         "source": "Seed plot: Field seed plants → 1\nFarm: 1 wheat seed → 1",
@@ -4642,7 +4792,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "staged",
-      "reason": "UB: stays staged (Phase 2 T2): needs herbal infusion (T5) and the pottery station",
+      "reason": "UB: stays staged (Phase 2 T5): the herbal infusion is made at the hearth without a pot, and the pottery station that would make the pot has no other active product",
       "workbook": {
         "type": "Furnishing",
         "source": "Pottery: 2 clay + 1 charcoal → 1",
@@ -4662,8 +4812,35 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs charcoal (outside the UA closure)",
+      "status": "implemented",
+      "reason": "Phase 2 T5: primitive hearth 1 herbs + 1 charcoal -> 1 (water dropped: it cannot be carried); drunk, it eases Thirst 300 (provisional); no medical claim",
+      "def": {
+        "ware": "HerbalInfusion",
+        "weight": 1,
+        "nutrition": 300,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "food",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "drink",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "HerbalInfusion",
+            "reach": 0,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Thirst"
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Consumable",
         "source": "Primitive hearth: 1 water + 1 herbs + 1 charcoal → 1",
@@ -5124,7 +5301,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "staged",
-      "reason": "UB: stays staged (Phase 2 T2): grinding needs wheat and flour (T5 food chain)",
+      "reason": "UB: stays staged (Phase 2 T5): its workbook input set (2 stone) collides with the memorial stone at the stone workshop, and no tool or grinding mechanic would use it (flour is made by labour at the workshop)",
       "workbook": {
         "type": "Furnishing",
         "source": "Stone workshop: 2 stone → 1",
@@ -5144,8 +5321,19 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: needs wheat (outside the UA closure)",
+      "status": "implemented",
+      "reason": "Phase 2 T5: stone workshop 1 wheat -> 1 flour (workbook: primitive hearth; moved because grinding is a stone-workshop task); the bakery bakes it: 2 flour + 1 charcoal -> 3 bread. Not automatic food",
+      "def": {
+        "ware": "Flour",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Processed food",
         "source": "Primitive hearth: 1 wheat → 1",
@@ -8458,8 +8646,237 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs blackwood, reed (outside the UA closure); reed and seed are UB (G7)",
+      "status": "implemented",
+      "reason": "Phase 2 T5: bakery 2 blackwood + 2 stone + 2 log + 2 reed + 300 labour (provisional labour); 2 wheat + 1 charcoal -> 2 bread (water dropped: it cannot be carried) or 2 flour + 1 charcoal -> 3 bread (provisional: milling raises the yield by half; the bread paddle and oven furnishings are not modelled)",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Workstation"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Blackwood",
+                "count": 2
+              },
+              {
+                "ware": "Stone",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 2
+              },
+              {
+                "ware": "Reed",
+                "count": 2
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-011",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-011",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-blackwood",
+            "target": "Site",
+            "targetCat": "BLD-011",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Blackwood",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Blackwood",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-011",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-011",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-reed",
+            "target": "Site",
+            "targetCat": "BLD-011",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Reed",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Reed",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-011",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-011",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-011",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-011",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 1029,
+            "name": "Bread",
+            "inputs": [
+              {
+                "ware": "Wheat",
+                "count": 2
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Bread",
+                "count": 2
+              }
+            ],
+            "labourTicks": 150,
+            "toolBonus": 0
+          },
+          {
+            "id": 11029,
+            "name": "Bread (flour)",
+            "inputs": [
+              {
+                "ware": "Flour",
+                "count": 2
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Bread",
+                "count": 3
+              }
+            ],
+            "labourTicks": 150,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "2 blackwood + 2 stone + 2 wood + 2 reed",
         "upgradeFrom": "",
@@ -8981,8 +9398,211 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs blackwood, reed (outside the UA closure); reed and seed are UB (G7)",
+      "status": "implemented",
+      "reason": "Phase 2 T5: micro brewery 2 blackwood + 3 stone + 3 log + 2 reed + 300 labour (provisional labour); 2 wheat -> 2 beer in 180 ticks (water dropped: it cannot be carried)",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Workstation"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Blackwood",
+                "count": 2
+              },
+              {
+                "ware": "Stone",
+                "count": 3
+              },
+              {
+                "ware": "Log",
+                "count": 3
+              },
+              {
+                "ware": "Reed",
+                "count": 2
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-018",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-018",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-blackwood",
+            "target": "Site",
+            "targetCat": "BLD-018",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Blackwood",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Blackwood",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-018",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-018",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-reed",
+            "target": "Site",
+            "targetCat": "BLD-018",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Reed",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Reed",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-018",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-018",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-018",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-018",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 1003,
+            "name": "Beer",
+            "inputs": [
+              {
+                "ware": "Wheat",
+                "count": 2
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Beer",
+                "count": 2
+              }
+            ],
+            "labourTicks": 180,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "2 blackwood + 3 stone + 3 wood + 2 reed",
         "upgradeFrom": "",
@@ -9227,10 +9847,255 @@
         "B",
         "F"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs blackwood, reed (outside the UA closure); reed and seed are UB (G7); corrections BF to apply before activation",
+      "fixApplied": [
+        "B",
+        "F"
+      ],
+      "corrections": [
+        "B: Phase 2 T5: the ration is prepared from bread, cooked fish or meat at a station",
+        "F: Phase 2 T5: growth and brewing are labour, no water, crop or season mechanic"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 T5: tavern 2 blackwood + 1 stone + 3 log + 1 reed + 300 labour (provisional labour); a ration from 1 bread, 1 cooked fish or 1 meat (the workbook recipes; the counter, benches and hearth furnishings are not modelled)",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Workstation"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Blackwood",
+                "count": 2
+              },
+              {
+                "ware": "Stone",
+                "count": 1
+              },
+              {
+                "ware": "Log",
+                "count": 3
+              },
+              {
+                "ware": "Reed",
+                "count": 1
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-022",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-022",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-blackwood",
+            "target": "Site",
+            "targetCat": "BLD-022",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Blackwood",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Blackwood",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-022",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-022",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-reed",
+            "target": "Site",
+            "targetCat": "BLD-022",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Reed",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Reed",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-022",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-022",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-022",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-022",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 1030,
+            "name": "Ration (bread)",
+            "inputs": [
+              {
+                "ware": "Bread",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Ration",
+                "count": 1
+              }
+            ],
+            "labourTicks": 60,
+            "toolBonus": 0
+          },
+          {
+            "id": 11030,
+            "name": "Ration (fish)",
+            "inputs": [
+              {
+                "ware": "CookedFish",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Ration",
+                "count": 1
+              }
+            ],
+            "labourTicks": 60,
+            "toolBonus": 0
+          },
+          {
+            "id": 21030,
+            "name": "Ration (meat)",
+            "inputs": [
+              {
+                "ware": "Meat",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Ration",
+                "count": 1
+              }
+            ],
+            "labourTicks": 60,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "2 blackwood + 1 stone + 3 wood + 1 reed",
         "upgradeFrom": "",
@@ -9646,10 +10511,196 @@
       "fix": [
         "G"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs blackwood (outside the UA closure); corrections G to apply before activation",
+      "fixApplied": [
+        "G"
+      ],
+      "corrections": [
+        "Phase 2 T5: growth and brewing are labour at a station; no water, crop or season mechanic"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 T5: farm 1 blackwood + 3 stone + 4 log + 300 labour (provisional labour); 1 wheat seed -> 3 wheat in 600 ticks (provisional: growth modelled as labour, no season or field mechanic; the workbook second output, 1 seed back, is omitted so seed comes only from the seed plot)",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Workstation"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Blackwood",
+                "count": 1
+              },
+              {
+                "ware": "Stone",
+                "count": 3
+              },
+              {
+                "ware": "Log",
+                "count": 4
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-033",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-033",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-blackwood",
+            "target": "Site",
+            "targetCat": "BLD-033",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Blackwood",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Blackwood",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-033",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-033",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-033",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-033",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-033",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-033",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 1040,
+            "name": "Wheat",
+            "inputs": [
+              {
+                "ware": "WheatSeed",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Wheat",
+                "count": 3
+              }
+            ],
+            "labourTicks": 600,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "1 blackwood + 3 stone + 4 wood",
         "upgradeFrom": "",
@@ -11163,7 +12214,7 @@
         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
       ],
       "status": "implemented",
-      "reason": "Primitive hearth: 1 stone + 120 ticks; cooked fish only in UA (meat, charcoal, mortar, infusion, flour are UB); fuel 1 wood per 1,200 ticks, warms within 2 nodes; Phase 2 (D21.2): also charcoal (2 log -> 1) and mortar (1 stone + 1 charcoal -> 1), the water of the workbook recipe dropped",
+      "reason": "Primitive hearth: 1 stone + 120 ticks; cooked fish only in UA (meat, charcoal, mortar, infusion, flour are UB); fuel 1 wood per 1,200 ticks, warms within 2 nodes; Phase 2 (D21.2): also charcoal (2 log -> 1) and mortar (1 stone + 1 charcoal -> 1), the water of the workbook recipe dropped; Phase 2 T5: also herbal infusion (1 herbs + 1 charcoal -> 1)",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -11380,6 +12431,28 @@
             "outputs": [
               {
                 "ware": "Mortar",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
+          },
+          {
+            "id": 1101,
+            "name": "Herbal infusion",
+            "inputs": [
+              {
+                "ware": "Herbs",
+                "count": 1
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "HerbalInfusion",
                 "count": 1
               }
             ],
@@ -12328,7 +13401,7 @@
         "G: Phase 2 (D21.2): the listed furnishings that need no new mechanic are craft options here; the rest stay staged"
       ],
       "status": "implemented",
-      "reason": "Phase 2 (D21.2): stone workshop 2 log + 2 stone + 300 labour; pigment, target game, story circle, waste pit, memorial stone (building block, grinding stone, training stone, sun marker, bathing pool stay unmade: no consumer, or a grinding, training or water mechanic is missing)",
+      "reason": "Phase 2 (D21.2): stone workshop 2 log + 2 stone + 300 labour; pigment, target game, story circle, waste pit, memorial stone (building block, grinding stone, training stone, sun marker, bathing pool stay unmade: no consumer, or a grinding, training or water mechanic is missing); Phase 2 T5: also flour (1 wheat -> 1)",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -12569,6 +13642,24 @@
               }
             ],
             "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 1110,
+            "name": "Flour",
+            "inputs": [
+              {
+                "ware": "Wheat",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Flour",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
             "toolBonus": 0
           }
         ],
@@ -13176,10 +14267,154 @@
       "fix": [
         "E"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier; corrections E to apply before activation",
+      "fixApplied": [
+        "E"
+      ],
+      "corrections": [
+        "Phase 2 T5: growth and brewing are labour at a station; no water, crop or season mechanic"
+      ],
+      "status": "implemented",
+      "reason": "Phase 2 T5: seed plot 2 log + 120 labour (provisional); 2 hay -> 1 wheat seed in 120 ticks (provisional: the workbook gathers wild field seed plants, no such source exists, so seed is modelled as labour from hay)",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Workstation"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 120,
+            "materials": [
+              {
+                "ware": "Log",
+                "count": 2
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-064",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-064",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-064",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-064",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-064",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-064",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-064",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 1052,
+            "name": "Wheat seed",
+            "inputs": [
+              {
+                "ware": "Hay",
+                "count": 2
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "WheatSeed",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "2 wood",
         "upgradeFrom": "",

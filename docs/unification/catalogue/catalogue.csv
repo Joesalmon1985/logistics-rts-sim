@@ -1,7 +1,7 @@
 id,cat_id,name,kind,stage,status,fix
 OBJ-001,1001,Battle axe,object,Later,deferred,H
 OBJ-002,1002,Heavy battle axe,object,Later,deferred,H
-OBJ-003,1003,Beer,object,Later,deferred,
+OBJ-003,1003,Beer,object,Later,implemented,
 OBJ-004,1004,Blackwood,object,Later,implemented,
 OBJ-005,1005,Bread paddle,object,Later,deferred,F
 OBJ-006,1006,Broad axe,object,Later,deferred,H
@@ -27,8 +27,8 @@ OBJ-025,1025,Helmet mask,object,Later,deferred,H
 OBJ-026,1026,Meal,object,Later,deferred,C
 OBJ-027,1027,Meat,object,UB,implemented,C
 OBJ-028,1028,Pick,object,Later,deferred,E
-OBJ-029,1029,Bread,object,Later,deferred,C
-OBJ-030,1030,Ration,object,Later,deferred,C
+OBJ-029,1029,Bread,object,Later,implemented,C
+OBJ-030,1030,Ration,object,Later,implemented,C
 OBJ-031,1031,Reed,object,UB,implemented,
 OBJ-032,1032,Scythe,object,Later,deferred,E
 OBJ-033,1033,Sharp axe,object,Later,deferred,H
@@ -38,7 +38,7 @@ OBJ-036,1036,Strong beer,object,Later,deferred,
 OBJ-037,1037,Warhelm,object,Later,deferred,H
 OBJ-038,1038,Warriors axe,object,Later,deferred,H
 OBJ-039,1039,Water,object,UA-initial,implemented,E
-OBJ-040,1040,Wheat,object,Later,deferred,
+OBJ-040,1040,Wheat,object,Later,implemented,
 OBJ-041,1041,Clay,object,UA-initial,implemented,
 OBJ-042,1042,Sheep,object,UA-initial,implemented,E
 OBJ-043,1043,Hay,object,UA-initial,implemented,
@@ -50,7 +50,7 @@ OBJ-048,1048,Wild vegetables,object,UA-initial,implemented,C
 OBJ-049,1049,Cactus fruit,object,UA-initial,implemented,C
 OBJ-050,1050,Seaweed,object,UA-initial,implemented,C
 OBJ-051,1051,Charcoal,object,UB,implemented,
-OBJ-052,1052,Wheat seed,object,UB,staged,F
+OBJ-052,1052,Wheat seed,object,UB,implemented,F
 OBJ-053,1053,Raw meat,object,UB,implemented,F
 OBJ-054,1054,Cooked fish,object,UA-initial,implemented,C
 OBJ-055,1055,Hide,object,UB,implemented,F
@@ -99,7 +99,7 @@ OBJ-097,1097,Stool,object,UA-initial,implemented,
 OBJ-098,1098,Strategy board,object,UB,implemented,D
 OBJ-099,1099,Sun marker,object,Later,deferred,G
 OBJ-100,1100,Infusion pot,object,UB,staged,
-OBJ-101,1101,Herbal infusion,object,UB,staged,
+OBJ-101,1101,Herbal infusion,object,UB,implemented,
 OBJ-102,1102,Work surface,object,UB,implemented,
 OBJ-103,1103,Cradle,object,UA-initial,implemented,A
 OBJ-104,1104,Wash basin,object,UB,staged,
@@ -108,7 +108,7 @@ OBJ-106,1106,Model hut,object,UB,implemented,
 OBJ-107,1107,Storage chest,object,UA-initial,implemented,A
 OBJ-108,1108,Carved ornament,object,UA-initial,implemented,
 OBJ-109,1109,Grinding stone,object,UB,staged,
-OBJ-110,1110,Flour,object,UB,staged,
+OBJ-110,1110,Flour,object,UB,implemented,
 OBJ-111,1111,Food stall,object,Later,implemented,C
 OBJ-112,1112,Water feature,object,Later,deferred,G
 OBJ-113,1113,Waste basket,object,UB,implemented,A
@@ -147,18 +147,18 @@ BLD-007,2007,Ranger's Hut,building,Later,deferred,E
 BLD-008,2008,Scout's Hut,building,UA-initial,implemented,E
 BLD-009,2009,Sentry,building,Later,deferred,EH
 BLD-010,2010,Well,building,UA-initial,implemented,E
-BLD-011,2011,Bakery,building,Later,deferred,
+BLD-011,2011,Bakery,building,Later,implemented,
 BLD-012,2012,Barracks,building,Later,deferred,BH
 BLD-013,2013,Barrier,building,Later,deferred,H
 BLD-014,2014,Charcoal Kiln,building,UB,implemented,
 BLD-015,2015,Ferry Yard,building,Later,deferred,
 BLD-016,2016,Lime Kiln,building,UB,implemented,
 BLD-017,2017,Metal Workshop,building,Later,deferred,FG
-BLD-018,2018,Micro Brewery,building,Later,deferred,
+BLD-018,2018,Micro Brewery,building,Later,implemented,
 BLD-019,2019,Reed Yard,building,UB,implemented,
 BLD-020,2020,Shipyard,building,Later,deferred,
 BLD-021,2021,Smelting Works,building,Later,deferred,
-BLD-022,2022,Tavern,building,Later,deferred,BF
+BLD-022,2022,Tavern,building,Later,implemented,BF
 BLD-023,2023,Tower,building,Later,deferred,H
 BLD-024,2024,Warehouse,building,Later,deferred,A
 BLD-025,2025,Wood Hardener,building,UB,implemented,
@@ -169,7 +169,7 @@ BLD-029,2029,Inn,building,Later,deferred,BF
 BLD-030,2030,War Mill,building,Later,deferred,F
 BLD-031,2031,Battle Arena,building,Later,deferred,EH
 BLD-032,2032,Cattle Farm,building,Later,deferred,E
-BLD-033,2033,Farm,building,Later,deferred,G
+BLD-033,2033,Farm,building,Later,implemented,G
 BLD-034,2034,Fortress,building,Later,deferred,H
 BLD-035,2035,Helm Smithy,building,Later,deferred,
 BLD-036,2036,Market,building,Later,deferred,C
@@ -200,5 +200,5 @@ BLD-060,2060,Copper Mine,building,Later,deferred,
 BLD-061,2061,Primitive forge,building,Later,deferred,G
 BLD-062,2062,Settlement,building,UB,staged,AF
 BLD-063,2063,Road,building,UB,staged,F
-BLD-064,2064,Seed plot,building,UB,staged,E
+BLD-064,2064,Seed plot,building,UB,implemented,E
 BLD-065,2065,Tin Mine,building,Later,deferred,

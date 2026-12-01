@@ -127,6 +127,13 @@ namespace God.Sim
         MessageToken = 131,   // OBJ-130 (u)
         ToyBox = 133,         // OBJ-133 (u)
         FoodStall = 139,      // OBJ-111 (u)
+        // ---- Phase 2 T5 ----
+        WheatSeed = 97,       // OBJ-052
+        HerbalInfusion = 113, // OBJ-101
+        Flour = 119,          // OBJ-110
+        Wheat = 140,          // OBJ-040 (no R88 id: free block)
+        Beer = 141,           // OBJ-003 (no R88 id: free block)
+        Ration = 142,         // OBJ-030 (no R88 id: free block)
     }
 
     /// <summary>How urgently a consumer wants one input ware. Stop means it asks for none.</summary>
@@ -289,6 +296,12 @@ namespace God.Sim
                 case Ware.MessageToken: return "message token";
                 case Ware.ToyBox: return "toy box";
                 case Ware.FoodStall: return "food stall";
+                case Ware.WheatSeed: return "wheat seed";
+                case Ware.HerbalInfusion: return "herbal infusion";
+                case Ware.Flour: return "flour";
+                case Ware.Wheat: return "wheat";
+                case Ware.Beer: return "beer";
+                case Ware.Ration: return "ration";
                 default: return "none";
             }
         }

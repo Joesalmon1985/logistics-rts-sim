@@ -19,12 +19,12 @@ namespace God.Runner.Tests
         /// (P, the WP3 econ mechanisms, paternity by encounter and nursing on by default). Re-pinned once by D20 (R110): -> <c>808eaec4b3a34c40</c>
         /// (Catan HQ mechanics on by default, <c>--hq 1</c>); the WP4 value is kept by <see cref="PinnedPreHq2dValue"/> (<c>--hq 0</c>).</summary>
         const ulong PinnedDefault2d = PinnedDefault2dValue;
-        public const ulong PinnedDefault2dValue = 0xcb9df73620de86f4UL; // Phase 2 T4: a2f55762abe187a3 -> cb9df73620de86f4; Phase 2 T1/T2 (D21.2, catalogue content): a8309581db5dce65 -> a2f55762abe187a3 (T3: 808eaec4b3a34c40 -> a8309581db5dce65)
+        public const ulong PinnedDefault2dValue = 0x687351e582757ea0UL; // Phase 2 T5: cb9df73620de86f4 -> 687351e582757ea0; Phase 2 T4: a2f55762abe187a3 -> cb9df73620de86f4; Phase 2 T1/T2 (D21.2, catalogue content): a8309581db5dce65 -> a2f55762abe187a3 (T3: 808eaec4b3a34c40 -> a8309581db5dce65)
         /// <summary>WP4 (R109): the default before the re-pin, still reproduced by <c>HRunSpec.OldDefault()</c> (--econ 0 --provision 0
         /// --food-portions 1 --lean-reserve 0 --paternity 0 --nurse 0).</summary>
-        public const ulong PinnedOldDefault2dValue = 0x7b15d2bd9280c6dcUL; // Phase 2 T4: 87251ac12d858c98 -> 7b15d2bd9280c6dc; Phase 2 T1/T2 (catalogue content, same flags): a60bcf3f13def283 -> 87251ac12d858c98 (T3: 6e77f230fca02912 -> a60bcf3f13def283)
+        public const ulong PinnedOldDefault2dValue = 0xdf82536c7e2c0a2aUL; // Phase 2 T5: 7b15d2bd9280c6dc -> df82536c7e2c0a2a; Phase 2 T4: 87251ac12d858c98 -> 7b15d2bd9280c6dc; Phase 2 T1/T2 (catalogue content, same flags): a60bcf3f13def283 -> 87251ac12d858c98 (T3: 6e77f230fca02912 -> a60bcf3f13def283)
         /// <summary>D20: the WP4 default before the D20 re-pin (HQ mechanics off), still reproduced by <c>--hq 0</c>.</summary>
-        public const ulong PinnedPreHq2dValue = 0x247aa739960a49deUL; // Phase 2 T4: 92453e6c83fbb6c6 -> 247aa739960a49de; Phase 2 T1/T2 (catalogue content, same flags): ec262d3142a7bb3e -> 92453e6c83fbb6c6 (T3: ff9992cef4c0a7ba -> ec262d3142a7bb3e)
+        public const ulong PinnedPreHq2dValue = 0x79dd4f3ee5d9462dUL; // Phase 2 T5: 247aa739960a49de -> 79dd4f3ee5d9462d; Phase 2 T4: 92453e6c83fbb6c6 -> 247aa739960a49de; Phase 2 T1/T2 (catalogue content, same flags): ec262d3142a7bb3e -> 92453e6c83fbb6c6 (T3: ff9992cef4c0a7ba -> ec262d3142a7bb3e)
 
         [Test]
         public void D18_DefaultSpec_ReproducesThePinnedHash()

@@ -11,6 +11,15 @@ namespace God.Sim.Unified
         {
             table = new ObjectDef[]
             {
+                // OBJ-003 Beer
+                new ObjectDef(1003, Ware.Beer, false, 1, 150, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.Beer, 0, 20,
+                            new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)5, (short)400, (short)0))
+                    }),
                 // OBJ-004 Blackwood
                 new ObjectDef(1004, Ware.Blackwood, false, 3, 0, 0, 0,
                     new ToolMul[] {  },
@@ -67,6 +76,26 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Npc, 0, 1, SourceReq.Ware, (int)Ware.Meat, 1, 20,
                             new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0))
                     }),
+                // OBJ-029 Bread
+                new ObjectDef(1029, Ware.Bread, false, 1, 400, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.Bread, 0, 20,
+                            new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Npc, 0, 1, SourceReq.Ware, (int)Ware.Bread, 1, 20,
+                            new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0))
+                    }),
+                // OBJ-030 Ration
+                new ObjectDef(1030, Ware.Ration, false, 1, 500, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.Ration, 0, 20,
+                            new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Npc, 0, 1, SourceReq.Ware, (int)Ware.Ration, 1, 20,
+                            new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0))
+                    }),
                 // OBJ-031 Reed
                 new ObjectDef(1031, Ware.Reed, false, 1, 0, 0, 0,
                     new ToolMul[] {  },
@@ -82,6 +111,12 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.DrinkWash, (short)0, (short)400, (short)0)),
                         new InteractionDef(TargetKind.WaterPoint, 1039, 2, SourceReq.EmptyHand, 0, 1, 20,
                             new EffectDef(EffectKind.DrinkWash, (short)1, (short)400, (short)0))
+                    }),
+                // OBJ-040 Wheat
+                new ObjectDef(1040, Ware.Wheat, false, 2, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
                     }),
                 // OBJ-041 Clay
                 new ObjectDef(1041, Ware.Clay, false, 3, 0, 0, 0,
@@ -193,6 +228,12 @@ namespace God.Sim.Unified
                     }),
                 // OBJ-051 Charcoal
                 new ObjectDef(1051, Ware.Charcoal, false, 2, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                    }),
+                // OBJ-052 Wheat seed
+                new ObjectDef(1052, Ware.WheatSeed, false, 1, 0, 0, 0,
                     new ToolMul[] {  },
                     new InteractionDef[]
                     {
@@ -420,6 +461,14 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.StrategyBoard, 0, 90,
                             new EffectDef(EffectKind.Play, (short)300, (short)0, (short)0))
                     }),
+                // OBJ-101 Herbal infusion
+                new ObjectDef(1101, Ware.HerbalInfusion, false, 1, 300, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.HerbalInfusion, 0, 20,
+                            new EffectDef(EffectKind.Eat, (short)5, (short)0, (short)0))
+                    }),
                 // OBJ-102 Work surface
                 new ObjectDef(1102, Ware.WorkSurface, true, 12, 0, 0, 0,
                     new ToolMul[] {  },
@@ -482,6 +531,12 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.NeedRelief, (short)11, (short)150, (short)0)),
                         new InteractionDef(TargetKind.Fixture, 1108, 2, SourceReq.EmptyHand, 0, 1, 15,
                             new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0))
+                    }),
+                // OBJ-110 Flour
+                new ObjectDef(1110, Ware.Flour, false, 2, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
                     }),
                 // OBJ-111 Food stall
                 new ObjectDef(1111, Ware.FoodStall, true, 15, 0, 0, 0,
