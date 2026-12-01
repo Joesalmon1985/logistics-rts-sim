@@ -39,6 +39,8 @@ namespace God.Train.Env
         /// tribes). 1 (default, every slice and evaluation) = one tribe, unchanged. Above 1, start layouts are not applied.
         /// </summary>
         public int Tribes = 1;
+        /// <summary>D19 WP1: the shared run spec (<c>god-train heuristic</c> and <c>trace</c>): world tuning, founder knowledge and gear and the heuristic brain's options. Null (every slice and evaluation) = unchanged.</summary>
+        public God.Train.Heuristic.HRunSpec Spec;
     }
 
     /// <summary>
@@ -99,11 +101,13 @@ namespace God.Train.Env
             tuning.Unification.Needs.ActiveMask = cfg.NeedMask;
             tuning.Unification.Brain.Kind = cfg.BrainKind;
             tuning.Unification.Brain.Artifact = cfg.Artifact;
+            if (cfg.Spec != null) God.Train.Heuristic.HeuristicRun.ApplyTuning(cfg.Spec, tuning);
             tuning.Unification.UN6.Overlay = cfg.Overlay; tuning.Unification.UN6.Sample = cfg.Sample; tuning.Unification.UN6.TemperatureSpread = cfg.TemperatureSpread;
             // GodSim needs 2-6 factions: the second faction's founders are removed before tick 0 (killed, so every ledger stays
             // consistent; their bodies and packs lie at the other start, far away). The episode's tribe is the first faction.
             bool many = cfg.Tribes > 1;
             var setup = new GameSetup((ulong)seed, GameSetup.NoHuman, many ? Math.Min(6, cfg.Tribes) : 2) { Population = true, StartNpcsPerFaction = cfg.Persons, Victory = VictorySpec.SandboxOnly() };
+            if (cfg.Spec != null && cfg.Spec.LifeScale > 0) setup.LifeScale = cfg.Spec.LifeScale;
             Sim = GodSim.Create(setup, tuning);
             var s = Sim.State;
             Faction first = s.Setup.Factions[0];
@@ -117,15 +121,17 @@ namespace God.Train.Env
             if (many) { }
             else if (layout != Layout.Train) Relocate(layout);
             else if (cfg.Starts == 1) TrainStart();
+            if (cfg.Spec != null && Sim.State.Unification?.BrainRuntime?.Policy is HeuristicPolicy hp0) God.Train.Heuristic.HeuristicRun.ApplyBrain(cfg.Spec, hp0);
             _facts.CanBuild = _facts.CanCollect = cfg.Designs;
             foreach (int id in _ids)
             {
                 var n = s.Population.Find(id);
                 _adult[id] = n.Stage == LifeStage.Adult;
-                if (cfg.Designs && n.Stage == LifeStage.Adult)
+                if (cfg.Spec != null && cfg.BrainKind == God.Sim.Unified.BrainKind.Heuristic) God.Train.Heuristic.HeuristicRun.GrantStart(cfg.Spec, s, id);
+                else if (cfg.Designs && n.Stage == LifeStage.Adult)
                     foreach (var d in God.Sim.Unified.Catalogue.Buildings)
                         if (IsL1CollectionShelter(d) || cfg.BrainKind == God.Sim.Unified.BrainKind.Heuristic && HasPlaceRow(d)) Knowledge.Learn(s.Unification.PersonOf(id).Brain, KnowledgeKind.Design, CatId.Row(d.CatId));
-                if (cfg.Designs && n.Stage == LifeStage.Adult && cfg.BrainKind == God.Sim.Unified.BrainKind.Heuristic) UnifiedLife.KnowAllRecipes(s.Unification.PersonOf(id).Brain); // S3: recipes are knowledge
+                if (cfg.Spec == null && cfg.Designs && n.Stage == LifeStage.Adult && cfg.BrainKind == God.Sim.Unified.BrainKind.Heuristic) UnifiedLife.KnowAllRecipes(s.Unification.PersonOf(id).Brain); // S3: recipes are knowledge
                 _visited[id] = new HashSet<int> { n.Node };
             }
         }

@@ -160,10 +160,9 @@ namespace God.Train.Heuristic
         /// <summary>D18.4: a depositor awake within this many lattice edges of a store counts as present at a withdrawal.</summary>
         public const int AcqPresentEdges = 2;
 
-        public static HRunResult Run(HRunSpec spec)
+        /// <summary>Shared by the heuristic runner and the trace exporter: the world-side tuning of a run spec (everything except the brain kind).</summary>
+        public static void ApplyTuning(HRunSpec spec, SimTuning tuning)
         {
-            var sw = System.Diagnostics.Stopwatch.StartNew();
-            var tuning = new SimTuning();
             tuning.Unification.Enabled = 1;
             tuning.Unification.Needs.ActiveMask = spec.NeedMask;
             if (spec.CarryWeight > 0) { tuning.Population.CarryWeight = spec.CarryWeight; tuning.Unification.UN5.CarryStrength = spec.CarryWeight; }
@@ -177,6 +176,48 @@ namespace God.Train.Heuristic
             tuning.Unification.D18.MadeFoodPortions = spec.FoodPortions; // D18 / D15.4 arm (1: today)
             if (spec.ForageStock > 0) { var d18t = tuning.Unification.D18; d18t.ForageStock = spec.ForageStock; d18t.ForageRegenPerDay = spec.ForageRegenPerDay; d18t.LeanDays = spec.LeanDays; d18t.LeanRegenPermille = spec.LeanPermille; } // D18.2 arm
             if (spec.KnowWhat != "recipes" && spec.KnowWhat != "designs" && spec.KnowWhat != "both") throw new ArgumentException("--know-what: recipes, designs or both");
+        }
+
+        /// <summary>Shared: the options of the heuristic brain (no-op for another brain).</summary>
+        public static void ApplyBrain(HRunSpec spec, HeuristicPolicy heur)
+        {
+            if (heur != null && spec.Housing == 0) heur.HousingPlaceValue = 0; // S5 variant: no housing pressure
+            if (heur != null && spec.Found == 0) heur.FoundOn = false; // S6 variant: no founding
+            if (heur != null && spec.TakeCost == 0) heur.TakeCostOn = false; // S6 variant: takes without their social cost
+            if (heur != null && spec.NetValue == 0) heur.NetValuation = false; // E1b variant: a made good valued by its own use only (slice 1)
+            if (heur != null && spec.DisputeNet == 0) heur.DisputeNetOfOwnCost = false; // E1b variant: a dispute weighs the good's whole value (S5 rule)
+            if (heur != null && spec.AmenityGate == 0) heur.AmenityGate = false; // E1b variant: no survival gate on the amenity needs
+            if (heur != null && spec.HomeNights >= 0) heur.HomeNights = spec.HomeNights; // E1b variant: nights at a place before it is home (0 = off)
+            if (heur != null && spec.Provision != 0) heur.Provision = true; // D18 storage arm
+            if (heur != null) heur.Means.ScaleMadeFood(spec.MadeFood); // D18: the belief follows the physics (1000: no change)
+            if (heur != null) heur.Means.SetMadeFoodPortions(spec.FoodPortions); // D18: the belief of a recipe's yield follows the physics (1: no change)
+            if (heur != null) heur.LeanReserve = spec.LeanReserve; // D18 lean foresight arm (0: off)
+            if (spec.MateHome < 0) throw new ArgumentException("D18: --mate-home >= 0");
+            if (heur != null) heur.MateHome = spec.MateHome; // D18 prosperity to children arm (0: off)
+            if (heur != null) heur.KinFood = spec.KinFood != 0; // D18 prosperity to children arm (0: off)
+            if (heur != null) heur.SurvivalFirst = spec.SurvivalFirst; // D18 prosperity to children arm (0: off)
+            if (heur != null) { heur.SurplusOffers = spec.SurplusOffers != 0; heur.TradeReach = spec.TradeReach; heur.TradeValueByNeeds = spec.TradeValue != 0; } // D18.3 arms (off / 4: today)
+            if (heur != null && spec.ForageStock > 0) heur.BareRestTicks = spec.BareRest; // D18.2: only a finite world shows a bare place
+            if (heur != null) heur.Personality = spec.Personality; // D18.6: default none (minds are seeded at their first decision, after this)
+        }
+
+        /// <summary>Shared: founder knowledge and gear of one founder (designs, recipes, gear), as at tick 0.</summary>
+        public static void GrantStart(HRunSpec spec, GodState s, int id)
+        {
+            var n = s.Population.Find(id);
+            if (spec.Designs && n.Stage == LifeStage.Adult && spec.KnowDesigns(id))
+                foreach (var d in Catalogue.Buildings)
+                    if (d.Levels.Count > 0 && (d.Levels[0].CollectWare != Ware.None || spec.AllDesigns && HasPlaceRow(d))) Knowledge.Learn(s.Unification.PersonOf(id).Brain, KnowledgeKind.Design, CatId.Row(d.CatId));
+            if (spec.Designs && n.Stage == LifeStage.Adult && spec.KnowRecipes(id)) UnifiedLife.KnowAllRecipes(s.Unification.PersonOf(id).Brain); // S3: recipes are knowledge (children learn them by watching)
+            if (spec.GearOf(id)) // D18.6 arm: founder gear, made like a crafted lot (no owner, no use limit), carried from tick 0
+                foreach (var gw in GearList(spec.GearWares)) Goods.Produce(s, null, Holder.Carry(id), gw, 1, -1, 0, Owner.None, ProduceReason.Founder, id, 0);
+        }
+
+        public static HRunResult Run(HRunSpec spec)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var tuning = new SimTuning();
+            ApplyTuning(spec, tuning);
             switch (spec.Arm)
             {
                 case "v2": tuning.Unification.Brain.Kind = BrainKind.Trained; tuning.Unification.Brain.Artifact = 2; break;
@@ -207,24 +248,7 @@ namespace God.Train.Heuristic
                 rt.Inject(mixed, ControlOrigin.Policy);
             }
             else heur = rt.Policy as HeuristicPolicy;
-            if (heur != null && spec.Housing == 0) heur.HousingPlaceValue = 0; // S5 variant: no housing pressure
-            if (heur != null && spec.Found == 0) heur.FoundOn = false; // S6 variant: no founding
-            if (heur != null && spec.TakeCost == 0) heur.TakeCostOn = false; // S6 variant: takes without their social cost
-            if (heur != null && spec.NetValue == 0) heur.NetValuation = false; // E1b variant: a made good valued by its own use only (slice 1)
-            if (heur != null && spec.DisputeNet == 0) heur.DisputeNetOfOwnCost = false; // E1b variant: a dispute weighs the good's whole value (S5 rule)
-            if (heur != null && spec.AmenityGate == 0) heur.AmenityGate = false; // E1b variant: no survival gate on the amenity needs
-            if (heur != null && spec.HomeNights >= 0) heur.HomeNights = spec.HomeNights; // E1b variant: nights at a place before it is home (0 = off)
-            if (heur != null && spec.Provision != 0) heur.Provision = true; // D18 storage arm
-            if (heur != null) heur.Means.ScaleMadeFood(spec.MadeFood); // D18: the belief follows the physics (1000: no change)
-            if (heur != null) heur.Means.SetMadeFoodPortions(spec.FoodPortions); // D18: the belief of a recipe's yield follows the physics (1: no change)
-            if (heur != null) heur.LeanReserve = spec.LeanReserve; // D18 lean foresight arm (0: off)
-            if (spec.MateHome < 0) throw new ArgumentException("D18: --mate-home >= 0");
-            if (heur != null) heur.MateHome = spec.MateHome; // D18 prosperity to children arm (0: off)
-            if (heur != null) heur.KinFood = spec.KinFood != 0; // D18 prosperity to children arm (0: off)
-            if (heur != null) heur.SurvivalFirst = spec.SurvivalFirst; // D18 prosperity to children arm (0: off)
-            if (heur != null) { heur.SurplusOffers = spec.SurplusOffers != 0; heur.TradeReach = spec.TradeReach; heur.TradeValueByNeeds = spec.TradeValue != 0; } // D18.3 arms (off / 4: today)
-            if (heur != null && spec.ForageStock > 0) heur.BareRestTicks = spec.BareRest; // D18.2: only a finite world shows a bare place
-            if (heur != null) heur.Personality = spec.Personality; // D18.6: default none (minds are seeded at their first decision, after this)
+            ApplyBrain(spec, heur);
             var res = new HRunResult { Seed = spec.Seed, Arm = spec.Arm, Persons = ids.Count };
             var dbg = Environment.GetEnvironmentVariable("S2DEBUG");
             if (heur != null && !string.IsNullOrEmpty(dbg)) { int who = int.Parse(dbg); heur.Trace = (id, line) => { if (who < 0 || id == who) Console.Error.WriteLine(id + " " + line); }; }
@@ -234,12 +258,7 @@ namespace God.Train.Heuristic
                 var n = s.Population.Find(id);
                 adult[id] = n.Stage == LifeStage.Adult;
                 if (adult[id]) res.Adults++;
-                if (spec.Designs && n.Stage == LifeStage.Adult && spec.KnowDesigns(id))
-                    foreach (var d in Catalogue.Buildings)
-                        if (d.Levels.Count > 0 && (d.Levels[0].CollectWare != Ware.None || spec.AllDesigns && HasPlaceRow(d))) Knowledge.Learn(s.Unification.PersonOf(id).Brain, KnowledgeKind.Design, CatId.Row(d.CatId));
-                if (spec.Designs && n.Stage == LifeStage.Adult && spec.KnowRecipes(id)) UnifiedLife.KnowAllRecipes(s.Unification.PersonOf(id).Brain); // S3: recipes are knowledge (children learn them by watching)
-                if (spec.GearOf(id)) // D18.6 arm: founder gear, made like a crafted lot (no owner, no use limit), carried from tick 0
-                    foreach (var gw in GearList(spec.GearWares)) Goods.Produce(s, null, Holder.Carry(id), gw, 1, -1, 0, Owner.None, ProduceReason.Founder, id, 0);
+                GrantStart(spec, s, id);
             }
             var founders = new List<int>(ids);
             var founderDays = new Dictionary<int, SortedDictionary<string, int>>(); foreach (int fid in founders) founderDays[fid] = new SortedDictionary<string, int>(StringComparer.Ordinal); // D18: conception conditions per founder
@@ -995,11 +1014,10 @@ namespace God.Train.Heuristic
             double bar = a.TryGetValue("designs-bar", out var bv) ? double.Parse(bv, System.Globalization.CultureInfo.InvariantCulture) : 0.14;
             string outFile = a.TryGetValue("json", out var jv) ? jv : "heuristic.json";
             var jobs = new List<HRunSpec>();
+            var d18 = D18Options(a);
             int conflict = a.TryGetValue("conflict", out var cfv) ? int.Parse(cfv) : 1, housing = a.TryGetValue("housing", out var hov) ? int.Parse(hov) : 1, found = a.TryGetValue("found", out var fov) ? int.Parse(fov) : 1, takeCost = a.TryGetValue("takecost", out var tcv) ? int.Parse(tcv) : 1;
             int perTribe = a.TryGetValue("persons", out var pv) ? int.Parse(pv) : 12;
-            double woundBar = a.TryGetValue("wound-bar", out var wbv) ? double.Parse(wbv, System.Globalization.CultureInfo.InvariantCulture) : 0.15;
-            var d18 = D18Options(a);
-            foreach (var arm in arms) foreach (var sd in seeds) jobs.Add(new HRunSpec { ForagePlaces = d18.ForagePlaces, ForageStock = d18.ForageStock, ForageRegenPerDay = d18.ForageRegenPerDay, GearEvery = d18.GearEvery, GearWares = d18.GearWares, KnowEvery = d18.KnowEvery, KnowWhat = d18.KnowWhat, Personality = d18.Personality, Lives = a.ContainsKey("lives") && a["lives"] != "0", SaveDay = a.TryGetValue("saveday", out var sdv) ? int.Parse(sdv) : 0, Seed = sd, Arm = arm, Tribes = tribes, PerTribe = perTribe, Days = days, NeedMask = mask, CarryWeight = carry, LifeScale = life, DesignsBar = bar, Conflict = conflict, Housing = housing, Found = found, TakeCost = takeCost, WoundShareBar = woundBar, NetValue = a.TryGetValue("netvalue", out var nvv) ? int.Parse(nvv) : 1, DisputeNet = a.TryGetValue("disputenet", out var dnv) ? int.Parse(dnv) : 1, AmenityGate = a.TryGetValue("amenitygate", out var agv) ? int.Parse(agv) : 1, HomeNights = a.TryGetValue("homenights", out var hnv) ? int.Parse(hnv) : -1 }.WorldFrom(d18));
+            foreach (var arm in arms) foreach (var sd in seeds) jobs.Add(FromArgs(a, sd, arm));
             var results = new HRunResult[jobs.Count];
             Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = workers }, j => results[j] = Run(jobs[j]));
             var doc = new Dictionary<string, object>
@@ -1014,6 +1032,24 @@ namespace God.Train.Heuristic
             System.IO.File.WriteAllText(outFile, Newtonsoft.Json.JsonConvert.SerializeObject(doc, Newtonsoft.Json.Formatting.Indented));
             foreach (var x in arms) o.WriteLine(x + ": " + Newtonsoft.Json.JsonConvert.SerializeObject(Summary(results.Where(r => r.Arm == x).ToList())));
             return 0;
+        }
+
+        /// <summary>D19 WP1: the one run-spec parser of <c>god-train heuristic</c> and <c>god-train trace</c> (a later --scenario option plugs in here):
+        /// the world and brain options (D18 and the S5/S6/E1b variants) plus tribes, persons, days and the need mask (--needmask or --mask, hex).</summary>
+        public static HRunSpec FromArgs(Dictionary<string, string> a, long seed, string arm, int defDays = 30, int defTribes = 1, int defMask = 0xFFF)
+        {
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            int I(string k, int def) => a.TryGetValue(k, out var v) ? int.Parse(v, ci) : def;
+            var o = D18Options(a);
+            o.Lives = a.ContainsKey("lives") && a["lives"] != "0"; o.SaveDay = I("saveday", 0);
+            o.Seed = seed; o.Arm = arm; o.Tribes = I("tribes", defTribes); o.PerTribe = I("persons", 12); o.Days = I("days", defDays);
+            o.NeedMask = a.TryGetValue("needmask", out var mv) ? Convert.ToInt32(mv, 16) : a.TryGetValue("mask", out var mv2) ? Convert.ToInt32(mv2, 16) : defMask;
+            o.CarryWeight = I("carry", 0); o.LifeScale = I("lifescale", 0);
+            o.DesignsBar = a.TryGetValue("designs-bar", out var bv) ? double.Parse(bv, ci) : 0.14;
+            o.WoundShareBar = a.TryGetValue("wound-bar", out var wbv) ? double.Parse(wbv, ci) : 0.15;
+            o.Conflict = I("conflict", 1); o.Housing = I("housing", 1); o.Found = I("found", 1); o.TakeCost = I("takecost", 1);
+            o.NetValue = I("netvalue", 1); o.DisputeNet = I("disputenet", 1); o.AmenityGate = I("amenitygate", 1); o.HomeNights = I("homenights", -1);
+            return o;
         }
 
         /// <summary>D18.6: the experiment options of <c>god-train heuristic</c> (each absent option keeps today's behaviour):

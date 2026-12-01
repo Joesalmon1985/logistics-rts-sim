@@ -27,6 +27,8 @@ namespace God.Train.Trace
         public int Compact = 0, MaxMb = 0;
         /// <summary>Evaluation right for held-out seeds (seed >= 900000); null for trainer-visible seeds.</summary>
         public EvalAccess Access;
+        /// <summary>D19 WP1: the shared run spec (same parser as <c>god-train heuristic</c>); null = the plain trace world. Recorded in meta.spec.</summary>
+        public HRunSpec Spec;
     }
 
     /// <summary>
@@ -68,7 +70,7 @@ namespace God.Train.Trace
         public static UnifiedWorld NewWorld(TraceOptions o)
         {
             var layout = o.Access != null ? Layouts.ForEvalSeed(o.Seed) : Layout.Train;
-            return new UnifiedWorld(new UnifiedConfig { Persons = o.Persons, NeedMask = o.NeedMask, PainBand = 800, BrainKind = o.BrainKind, Artifact = o.Artifact, Designs = o.Designs, Tribes = o.Tribes }, o.Seed, layout, o.Access);
+            return new UnifiedWorld(new UnifiedConfig { Persons = o.Persons, NeedMask = o.NeedMask, PainBand = 800, BrainKind = o.BrainKind, Artifact = o.Artifact, Designs = o.Designs, Tribes = o.Tribes, Spec = o.Spec }, o.Seed, layout, o.Access);
         }
 
         // S6: meta.settlements = [{id, day (founded, 1-based), home (tribe or -1), tribe (majority at founding / home), last (last occupied day, 1-based, -1 never), merged (id or -1), nodes [[x,z]...]}]
@@ -363,7 +365,7 @@ namespace God.Train.Trace
               .Append(",\"every\":").Append(every).Append(",\"tpd\":").Append(w.TicksPerDay).Append(",\"ticks\":").Append(ticks)
               .Append(",\"brain\":\"").Append(Esc(o.BrainLabel)).Append("\",\"brainKind\":").Append(o.BrainKind).Append(",\"artifact\":").Append(o.Artifact)
               .Append(",\"combat\":").Append(CombatMeta(s)).Append(",\"tribe_alive\":[").Append(tribeAlive).Append(']').Append(SettlementsMeta(settleObs, settleNodes, g, SettleTribe, SettleRoot)).Append(",\"tribe_settlements\":[").Append(tribeSettle).Append(']')
-              .Append(",\"designs\":").Append(o.Designs ? 1 : 0).Append(",\"layout\":\"").Append(Layouts.Name(w.Layout)).Append("\",\"hash\":\"").Append(finalHash.ToString("x16"))
+              .Append(o.Spec != null ? ",\"spec\":" + SpecMeta(o.Spec) : "").Append(",\"designs\":").Append(o.Designs ? 1 : 0).Append(",\"layout\":\"").Append(Layouts.Name(w.Layout)).Append("\",\"hash\":\"").Append(finalHash.ToString("x16"))
               .Append("\",\"pf\":[\"id\",\"tribe\",\"x\",\"z\",\"face\",\"alive\",\"held\",\"act\",\"tkind\",\"tid\",\"hunger\",\"thirst\",\"energy\",\"warmth\",\"comfort\",\"pain\",\"health\",\"carry\"]");
             if (o.Compact > 0 || o.MaxMb > 0)
             {
@@ -419,6 +421,16 @@ namespace God.Train.Trace
             sb.Append(",\"late\":[").Append(string.Join(",", late)).Append(']');
             sb.Append(",\"frames\":[").Append(frJ).Append("],\"events\":[").Append(ev).Append("]}");
             return sb.ToString();
+        }
+
+        /// <summary>D19 WP1: the run spec as JSON (the D18 options as <c>god-train heuristic</c> records them, plus the variants and sizes).</summary>
+        public static string SpecMeta(HRunSpec sp)
+        {
+            var d = HeuristicRun.D18Describe(sp);
+            d["tribes"] = sp.Tribes; d["per_tribe"] = sp.PerTribe; d["days"] = sp.Days; d["need_mask"] = "0x" + sp.NeedMask.ToString("x3");
+            d["carry_weight"] = sp.CarryWeight; d["life_scale"] = sp.LifeScale; d["conflict"] = sp.Conflict; d["housing"] = sp.Housing; d["found"] = sp.Found; d["takecost"] = sp.TakeCost;
+            d["netvalue"] = sp.NetValue; d["disputenet"] = sp.DisputeNet; d["amenitygate"] = sp.AmenityGate; d["homenights"] = sp.HomeNights;
+            return Newtonsoft.Json.JsonConvert.SerializeObject(d, Newtonsoft.Json.Formatting.None);
         }
 
         /// <summary>P5: the heuristic brain's combat counters (decisions, not physics), or 0 for another brain.</summary>
