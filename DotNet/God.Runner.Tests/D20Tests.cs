@@ -145,10 +145,11 @@ namespace God.Runner.Tests
             int nb = topo.CornerNeighbours(h1.Corner).First(c => HqRules.LegalVertex(f.S, c));
             Assert.AreEqual(MotorStatus.Occupied, HqRules.VertexStatus(f.S, g.CornerNode(nb)));
             Assert.AreEqual(MotorStatus.Occupied, Sites.SiteStatus(f.S, Hall, g.CornerNode(nb), 0));
-            // an unfinished HQ site blocks its neighbours too
-            int v = FreeVertex(f);
+            // an unfinished HQ site blocks its neighbours too (D23: its vertex reached by two completed own roads)
+            var a = f.Person(0);
+            int v = D23Tests.ConnectedVertex(f, (int)a.Faction);
             int vc = g.CornerAtNode(v);
-            var a = f.Person(0); Know(f, a, Hall); Stand(f, a, v);
+            Know(f, a, Hall); Stand(f, a, v);
             Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Placement, v), design: Hall));
             var x = f.U.Sites.Single(s => s.Design == Hall);
             Assert.AreNotEqual(0, x.Hq); Assert.IsTrue(t.HqOf(x.Hq).Site);
@@ -174,9 +175,11 @@ namespace God.Runner.Tests
             int outside = fits.First(n => !HqRules.InArea(f.S, 0, n));
             Assert.AreEqual(MotorStatus.BadSite, Sites.SiteStatus(f.S, Woodcutter, outside, 0), "extractor outside any own area");
             // an unfinished HQ opens nothing; completed, it does
-            int v = FreeVertex(f);
+            // D23: at radius 6 a coastal vertex may hold no free dwelling node: the first free vertex that does
+            bool Near(int x, int n) => n != x && g.Distance(n, x) > 1 && Sites.SiteStatus(f.S, Dwelling, n) == MotorStatus.Accepted && !HqRules.InArea(f.S, 0, n);
+            int v = Enumerable.Range(0, 40).Select(k => FreeVertex(f, k)).First(x => g.CircleNodes(x, r).Any(n => Near(x, n)));
             var hq = TerritoryRules.AddHqNoFlag(f.S, (Faction)0, g.CornerAtNode(v), null, true);
-            int near = g.CircleNodes(v, r).First(n => n != v && g.Distance(n, v) > 1 && Sites.SiteStatus(f.S, Dwelling, n) == MotorStatus.Accepted && !HqRules.InArea(f.S, 0, n));
+            int near = g.CircleNodes(v, r).First(n => Near(v, n));
             Assert.IsFalse(t.InDevArea((Faction)0, near, r));
             Assert.AreEqual(MotorStatus.BadSite, Sites.SiteStatus(f.S, Dwelling, near, 0), "an unfinished HQ gives no area");
             TerritoryRules.CompleteHq(f.S, hq.Id, null);
@@ -203,25 +206,26 @@ namespace God.Runner.Tests
         {
             var f = Hq();
             var t = f.S.Territory; var g = f.Grid; int r = f.S.Tuning.Unification.D20.HqDevRadius;
-            int v = FreeVertex(f);
             var a = f.Person(0); var other = f.People().First(n => (int)n.Faction == 1);
+            int v = D23Tests.ConnectedVertex(f, (int)a.Faction); // D23: a completed own road reaches the vertex
             Know(f, a, Hall); Stand(f, a, v); Stand(f, other, v);
             int hqs = t.Hqs.Count;
             Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Placement, v), design: Hall));
             var x = f.U.Sites.Single(s => s.Design == Hall);
-            Assert.AreEqual(1200, x.LabourNeed); Assert.AreEqual((int)a.Faction, x.Faction);
+            Assert.AreEqual(600, x.LabourNeed); Assert.AreEqual((int)a.Faction, x.Faction);
             Assert.AreEqual(hqs + 1, t.Hqs.Count); Assert.IsTrue(t.HqOf(x.Hq).Site);
             int near = g.CircleNodes(v, r).First(n => g.Distance(n, v) > 2 && Sites.SiteStatus(f.S, Dwelling, n) == MotorStatus.Accepted && !HqRules.InArea(f.S, (int)a.Faction, n));
             Assert.AreEqual(MotorStatus.BadSite, Sites.SiteStatus(f.S, Dwelling, near, (int)a.Faction), "no area while unfinished");
-            // materials: 8 logs and 4 stone; a person of the other faction contributes and labours too (affiliation is not access control)
-            int logs = Give(f, other, Ware.Log, 8);
-            Assert.AreEqual(MotorStatus.Accepted, Use(f, other, T(TargetKind.Site, x.Id), src: logs));
-            int stone = Give(f, a, Ware.Stone, 4);
-            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Site, x.Id), src: stone));
+            // D23.1 materials: 1 log, 1 clay, 1 sheep, 1 hay; a person of the other faction contributes and labours too (affiliation is not access control)
+            foreach (var (who, w) in new[] { (other, Ware.Log), (other, Ware.Sheep), (a, Ware.Clay), (a, Ware.Hay) })
+            {
+                int got = Give(f, who, w, 1);
+                Assert.AreEqual(MotorStatus.Accepted, Use(f, who, T(TargetKind.Site, x.Id), src: got), "contribute " + w);
+            }
             Assert.AreEqual(MotorStatus.Accepted, Use(f, other, T(TargetKind.Site, x.Id)), "anyone may labour on any site");
             int units = 1;
             while (f.U.Sites.Any(s => s.Id == x.Id)) { Rest(f); Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Site, x.Id))); Assert.Less(++units, 100); }
-            Assert.AreEqual(40, units, "1200 labour ticks in 30-tick units");
+            Assert.AreEqual(20, units, "600 labour ticks in 30-tick units");
             var b = f.U.Buildings.Single(y => y.Node == v);
             Assert.AreEqual(Hall, b.Cat); Assert.AreEqual(x.Hq, b.Hq); Assert.AreEqual((int)a.Faction, b.Faction);
             Assert.IsFalse(t.HqOf(x.Hq).Site, "the HQ is complete");
@@ -239,11 +243,12 @@ namespace God.Runner.Tests
         {
             var f = Hq();
             var t = f.S.Territory; var g = f.Grid;
-            int v = FreeVertex(f);
-            var a = f.Person(0); Know(f, a, Hall); Stand(f, a, v);
+            var a = f.Person(0);
+            int v = D23Tests.ConnectedVertex(f, (int)a.Faction); // D23: a completed own road reaches the vertex
+            Know(f, a, Hall); Stand(f, a, v);
             Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Placement, v), design: Hall));
             var x = f.U.Sites.Single(s => s.Design == Hall);
-            int lot = Give(f, a, Ware.Log, 2);
+            int lot = Give(f, a, Ware.Log, 1);
             Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Site, x.Id), src: lot));
             int tpd = SimCalendar.Of(f.S).TicksPerDay, days = f.S.Tuning.Unification.D20.HqSiteExpireDays;
             long day0 = (x.LastWork / tpd + 1) * tpd;
@@ -253,7 +258,7 @@ namespace God.Runner.Tests
             Assert.IsFalse(f.U.Sites.Contains(x), "a stale HQ site is removed");
             Assert.IsNull(t.HqOf(x.Hq), "its HQ record too");
             Assert.AreEqual(MotorStatus.Accepted, Sites.SiteStatus(f.S, Hall, v), "the vertex is free again");
-            Assert.AreEqual(2, f.S.Population.Lots.Where(l => l.Node == v && l.Lot.Ware == Ware.Log).Sum(l => l.Lot.Count), "its materials lie on the ground");
+            Assert.AreEqual(1, f.S.Population.Lots.Where(l => l.Node == v && l.Lot.Ware == Ware.Log).Sum(l => l.Lot.Count), "its materials lie on the ground");
             Assert.AreEqual(1, f.U.HqSitesExpired);
         }
     }

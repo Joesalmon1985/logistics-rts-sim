@@ -19,7 +19,10 @@ namespace God.Runner.Tests
         /// (P, the WP3 econ mechanisms, paternity by encounter and nursing on by default). Re-pinned once by D20 (R110): -> <c>808eaec4b3a34c40</c>
         /// (Catan HQ mechanics on by default, <c>--hq 1</c>); the WP4 value is kept by <see cref="PinnedPreHq2dValue"/> (<c>--hq 0</c>).</summary>
         const ulong PinnedDefault2d = PinnedDefault2dValue;
-        public const ulong PinnedDefault2dValue = 0x687351e582757ea0UL; // Phase 2 T5: cb9df73620de86f4 -> 687351e582757ea0; Phase 2 T4: a2f55762abe187a3 -> cb9df73620de86f4; Phase 2 T1/T2 (D21.2, catalogue content): a8309581db5dce65 -> a2f55762abe187a3 (T3: 808eaec4b3a34c40 -> a8309581db5dce65)
+        /// <summary>D23: the tool-yield, provision and food-portion mechanism tests run at the pre-D23 radius 10: at the D23.2 radius 6 the
+        /// wilderness start tribes build no woodcutter or station in 3-8 days, so the options have nothing to act on (D20_HQ.md, D23 Slice 1).</summary>
+        const int R10 = 10;
+        public const ulong PinnedDefault2dValue = 0x506b6c17a7314ac2UL; // D23 Slice 1 (roads, HQ cost, radius 6): 687351e582757ea0 -> 506b6c17a7314ac2; Phase 2 T5: cb9df73620de86f4 -> 687351e582757ea0; Phase 2 T4: a2f55762abe187a3 -> cb9df73620de86f4; Phase 2 T1/T2 (D21.2, catalogue content): a8309581db5dce65 -> a2f55762abe187a3 (T3: 808eaec4b3a34c40 -> a8309581db5dce65)
         /// <summary>WP4 (R109): the default before the re-pin, still reproduced by <c>HRunSpec.OldDefault()</c> (--econ 0 --provision 0
         /// --food-portions 1 --lean-reserve 0 --paternity 0 --nurse 0).</summary>
         public const ulong PinnedOldDefault2dValue = 0xdf82536c7e2c0a2aUL; // Phase 2 T5: 7b15d2bd9280c6dc -> df82536c7e2c0a2a; Phase 2 T4: 87251ac12d858c98 -> 7b15d2bd9280c6dc; Phase 2 T1/T2 (catalogue content, same flags): a60bcf3f13def283 -> 87251ac12d858c98 (T3: 6e77f230fca02912 -> a60bcf3f13def283)
@@ -77,8 +80,8 @@ namespace God.Runner.Tests
             // D15.4: with --tool-yield 1000 a collection made with the axe in hand yields two logs; without it units equal collections
             var o = HeuristicRun.D18Options(new Dictionary<string, string> { ["tool-yield"] = "1000", ["made-food"] = "2000" });
             Assert.IsFalse(o.D18Default); Assert.AreEqual(1000, o.ToolYield); Assert.AreEqual(2000, o.MadeFood);
-            var on = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 3, GearEvery = 2, GearWares = "Axe" }.WorldFrom(o));
-            var off = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 3, GearEvery = 2, GearWares = "Axe" });
+            var on = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 3, GearEvery = 2, GearWares = "Axe", HqRadius = R10 }.WorldFrom(o));
+            var off = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 3, GearEvery = 2, GearWares = "Axe", HqRadius = R10 });
             long U(HRunResult r) => r.Collected.Values.Sum();
             long N(HRunResult r) => r.Interactions.TryGetValue("CollectRaw", out long v) ? v : 0;
             Assert.AreEqual(N(off), U(off), "today: one unit per collection");
@@ -93,8 +96,8 @@ namespace God.Runner.Tests
             var o = HeuristicRun.D18Options(new Dictionary<string, string> { ["provision"] = "0" });
             Assert.IsFalse(o.D18Default); Assert.AreEqual(0, o.Provision);
             Assert.AreEqual(1, HeuristicRun.D18Options(new Dictionary<string, string>()).Provision, "on by default");
-            var r = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 8 });
-            Assert.That(r.Hash, Is.Not.EqualTo(HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 8 }.WorldFrom(o)).Hash), "keeping and taking stored food changes the run");
+            var r = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 8, HqRadius = R10 });
+            Assert.That(r.Hash, Is.Not.EqualTo(HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 8, HqRadius = R10 }.WorldFrom(o)).Hash), "keeping and taking stored food changes the run");
             var geo = (List<Dictionary<string, object>>)r.Food["geography_r6"];
             Assert.AreEqual(6, geo.Count, "one row per start hall");
         }
@@ -126,7 +129,7 @@ namespace God.Runner.Tests
             // D15.4: --food-portions 4: every processed-food batch yields 4 portions (units made are multiples of 4); other recipes are unchanged
             var o = HeuristicRun.D18Options(new Dictionary<string, string> { ["forage-stock"] = "10", ["forage-regen"] = "6", ["provision"] = "1", ["food-portions"] = "4", ["lean-reserve"] = "2" });
             Assert.IsFalse(o.D18Default); Assert.AreEqual(4, o.FoodPortions); Assert.AreEqual(2, o.LeanReserve);
-            var r = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 8 }.WorldFrom(o));
+            var r = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 8, HqRadius = R10 }.WorldFrom(o));
             long M(string w) => r.Made.TryGetValue(w, out long v) ? v : 0;
             Assert.Greater(M("CookedFish") + M("Meat"), 0, "processed food is made");
             Assert.AreEqual(0, M("CookedFish") % 4); Assert.AreEqual(0, M("Meat") % 4);
