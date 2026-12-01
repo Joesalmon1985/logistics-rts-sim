@@ -16,5 +16,19 @@ namespace God.Sim.Unified
         public int StagesFollowLife = 1;
         /// <summary>An infant's exposure damage in the open at night (permille of an adult's): a roof (a place in a building) is what keeps it alive.</summary>
         public int InfantExposurePermille = 3000;
+        // ---- D19.4 paternity by encounter (R106(d); the heuristic runner turns it on, the sim default stays legacy) ----
+        /// <summary>0 = conception credits yesterday's closest man (S3); 1 = the father is the woman's encounter partner: the man of highest
+        /// bond (at least <see cref="EncounterBondTicks"/>) asleep in a place of the same building as she at night.</summary>
+        public int Paternity;
+        /// <summary>A bond grows by the ticks spent within touch reach (shared sleeping in one building counts <see cref="BondSleepPermille"/>
+        /// of that), capped at <see cref="BondCap"/>, and keeps this permille of itself each day (decay apart).</summary>
+        public int BondCap = 6000, BondSleepPermille = 2000, BondDecayPermille = 950, EncounterBondTicks = 1200;
+        // ---- D19.5 infant hydration through the carer (0 = off; the heuristic runner turns it on) ----
+        /// <summary>Every this many ticks a helpless infant held by a carer (or with its mother within touch reach) whose thirst is at least
+        /// <see cref="NurseFrom"/> is given up to <see cref="NurseStep"/> points (down to <see cref="NurseTo"/>) by a carer whose own thirst is
+        /// below <see cref="NurseCarerMax"/>; the carer's thirst rises by the same points x <see cref="NurseThirstCostPermille"/> and a nursing
+        /// mother's hunger by x <see cref="NurseHungerPermille"/>. The carer drinks real water later: the water comes from the world.</summary>
+        public int NurseEvery;
+        public int NurseFrom = 250, NurseTo = 100, NurseStep = 40, NurseCarerMax = 700, NurseThirstCostPermille = 1000, NurseHungerPermille = 300;
     }
 }

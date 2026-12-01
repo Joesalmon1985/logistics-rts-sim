@@ -18,12 +18,21 @@ namespace God.Sim.Unified
         public int CloseDay = -1;
         public int[] CloseId, CloseTicks;
         public int PrevMate, PrevMateTicks;
+        /// <summary>D19.4 (UN5.Paternity 1): a woman's bonds, up to 4 men (ids and bond ticks), built by company and shared sleeping and
+        /// decaying apart; the day they last decayed; her last night's encounter partner and its tick (0 none). A body's history, not a title.</summary>
+        public int[] BondId, BondTicks;
+        public int BondDay = -1;
+        public int EncounterMate;
+        public long EncounterTick;
 
         partial void AddToS3(ref StateHasher h)
         {
-            if (CarriedBy == 0 && NightBuilding == 0 && NightTick == 0 && CloseId == null && PrevMate == 0 && PrevMateTicks == 0) return;
+            if (CarriedBy == 0 && NightBuilding == 0 && NightTick == 0 && CloseId == null && PrevMate == 0 && PrevMateTicks == 0 && BondId == null && EncounterMate == 0) return;
             h.Add(CarriedBy); h.Add(NightBuilding); h.Add(NightTick); h.Add(CloseDay); h.Add(PrevMate); h.Add(PrevMateTicks);
             if (CloseId != null) for (int i = 0; i < CloseId.Length; i++) { h.Add(CloseId[i]); h.Add(CloseTicks[i]); }
+            // D19.4: hashed only when present (UN5.Paternity 0 never sets them, so its hashes are unchanged)
+            if (BondId != null) { h.Add(BondDay); for (int i = 0; i < BondId.Length; i++) { h.Add(BondId[i]); h.Add(BondTicks[i]); } }
+            if (EncounterMate != 0) { h.Add(EncounterMate); h.Add(EncounterTick); }
         }
     }
 
@@ -34,6 +43,10 @@ namespace God.Sim.Unified
     public sealed partial class UnifiedState
     {
         public List<HeuristicMind> HMinds = new List<HeuristicMind>();
+
+        /// <summary>D19.4 / D19.5 counters (observer evidence: not hashed, not saved): encounters set, conceptions by encounter,
+        /// nursing points given to infants and charged to carers (thirst, and a mother's hunger).</summary>
+        [Newtonsoft.Json.JsonIgnore] public long Encounters, EncounterConceptions, NurseGiven, NurseChargedThirst, NurseChargedHunger, NurseEvents;
 
         public HeuristicMind MindOf(int npc)
         {

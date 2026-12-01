@@ -56,6 +56,8 @@ namespace God.Sim.Unified
             {
                 if (u.CarriedBy != 0 && Helpless(s, npc)) Held(s, ev, npc, u);
                 else if (u.CarriedBy != 0) u.CarriedBy = 0; // it walks now
+                int ne = s.Tuning.Unification.UN5.NurseEvery;
+                if (ne > 0 && (s.Tick + npc.Id) % ne == 0 && Helpless(s, npc)) Nurse(s, npc, u);
                 return;
             }
             if (Reproduction.CanCarry(npc) && npc.Life.PregFather == 0 && (s.Tick + npc.Id) % CloseEvery == 0) Tally(s, npc, u);
@@ -95,10 +97,60 @@ namespace God.Sim.Unified
             return null;
         }
 
-        /// <summary>A woman's tally: adult men within touch reach now (her node and the six around it), CloseEvery ticks each; the day rolls over.</summary>
-        private static void Tally(GodState s, Npc npc, UnifiedNpc u)
+        /// <summary>
+        /// D19.5: an infant drinks through its carer. The carer is whoever holds it, else its mother within touch reach (her node or the
+        /// six around it). A thirsty infant (at least <c>NurseFrom</c>) is relieved by up to <c>NurseStep</c> points (not below <c>NurseTo</c>)
+        /// when the carer's own thirst is below <c>NurseCarerMax</c>; the same points (x <c>NurseThirstCostPermille</c>) go onto the carer's
+        /// thirst, and a nursing mother also pays hunger. No water is created: the carer's body pays and later drinks real water.
+        /// </summary>
+        public static void Nurse(GodState s, Npc infant, UnifiedNpc u)
+        {
+            if (!Unified.NeedActive(s, NeedChannel.Thirst) || infant.Life == null) return;
+            var t = s.Tuning.Unification.UN5;
+            int thirst = Needs.Pressure(s, infant.Id, NeedChannel.Thirst);
+            if (thirst < t.NurseFrom) return;
+            Npc carer = u.CarriedBy != 0 ? s.Population.Find(u.CarriedBy) : null;
+            if (carer == null || !carer.Alive)
+            {
+                carer = infant.Life.Mother != 0 ? s.Population.Find(infant.Life.Mother) : null;
+                if (carer == null || !carer.Alive || !WithinTouch(s, carer.Node, infant.Node)) return;
+            }
+            if (carer.Id == infant.Id || carer.Stage == LifeStage.Child) return;
+            int own = Needs.Pressure(s, carer.Id, NeedChannel.Thirst);
+            if (own >= t.NurseCarerMax) return;
+            int a = System.Math.Min(t.NurseStep, thirst - t.NurseTo);
+            if (a <= 0) return;
+            int cost = (int)((long)a * t.NurseThirstCostPermille / 1000);
+            Needs.Apply(s, infant, NeedChannel.Thirst, -a);
+            Needs.Apply(s, carer, NeedChannel.Thirst, cost);
+            var us = s.Unification;
+            us.NurseGiven += a; us.NurseChargedThirst += cost; us.NurseEvents++;
+            if (carer.Id == infant.Life.Mother && t.NurseHungerPermille > 0 && Unified.NeedActive(s, NeedChannel.Hunger))
+            {
+                int hc = (int)((long)a * t.NurseHungerPermille / 1000);
+                if (hc > 0) { Needs.Apply(s, carer, NeedChannel.Hunger, hc); us.NurseChargedHunger += hc; }
+            }
+        }
+
+        /// <summary>True when node <paramref name="b"/> is <paramref name="a"/> or one of its six neighbours (touch reach).</summary>
+        public static bool WithinTouch(GodState s, int a, int b)
+        {
+            if (a == b) return true;
+            if (a < 0 || b < 0) return false;
+            var g = s.Territory.Grid;
+            for (int dir = 0; dir < 6; dir++) if (g.Neighbour(a, dir) == b) return true;
+            return false;
+        }
+
+        /// <summary>A woman's tally: adult men within touch reach now (her node and the six around it), CloseEvery ticks each; the day rolls over.
+        /// With UN5.Paternity 1 the same company also builds her bonds (shared sleeping counts more), which decay day by day, and at night
+        /// the man of highest bond asleep in her building (at least the threshold) is her encounter partner.</summary>
+        public static void Tally(GodState s, Npc npc, UnifiedNpc u)
         {
             int day = (int)SimCalendar.Of(s).Day(s.Tick);
+            var t5 = s.Tuning.Unification.UN5;
+            bool bonds = t5.Paternity != 0;
+            if (bonds) DecayBonds(u, day, t5);
             if (u.CloseId == null) { u.CloseId = new int[4]; u.CloseTicks = new int[4]; }
             if (u.CloseDay != day)
             {
@@ -113,13 +165,23 @@ namespace God.Sim.Unified
             if (npc.Action.Asleep && u.Occupying != 0)
             {
                 var b = s.Unification.BuildingById(u.Occupying);
+                bool night = bonds && PopulationSystem.TimeOf(SimCalendar.Of(s), s.Tick) == Learning.TimeOfDay.Night;
+                int pick = 0, pickBond = 0;
                 if (b != null)
                     foreach (int o in b.Occupants)
                     {
                         var mm = s.Population.Find(o);
                         if (mm == null || mm.Id == npc.Id || !mm.Alive || !mm.Action.Asleep || !Reproduction.MayConceiveWith(npc, mm)) continue;
                         Credit(u, mm.Id);
+                        if (!bonds) continue;
+                        int bond = Bond(u, mm.Id, (int)((long)CloseEvery * t5.BondSleepPermille / 1000), t5.BondCap);
+                        if (night && bond >= t5.EncounterBondTicks && (bond > pickBond || bond == pickBond && mm.Id < pick)) { pick = mm.Id; pickBond = bond; }
                     }
+                if (pick != 0)
+                {
+                    if (u.EncounterMate != pick || s.Tick - u.EncounterTick > SimCalendar.Of(s).TicksPerDay / 2) s.Unification.Encounters++;
+                    u.EncounterMate = pick; u.EncounterTick = s.Tick;
+                }
                 return;
             }
             var g = s.Territory.Grid; var ix = s.Unification.Index; var scratch = s.Unification.Scratch;
@@ -133,6 +195,7 @@ namespace God.Sim.Unified
                     var m = s.Population.Find(scratch[k].Id);
                     if (m == null || m.Id == npc.Id || !m.Alive || m.Node != node || !Reproduction.MayConceiveWith(npc, m)) continue;
                     Credit(u, m.Id);
+                    if (bonds) Bond(u, m.Id, CloseEvery, t5.BondCap);
                 }
             }
         }
@@ -143,6 +206,49 @@ namespace God.Sim.Unified
             for (int i = 0; i < 4; i++) { if (u.CloseId[i] == man) { at = i; break; } if (u.CloseTicks[i] < u.CloseTicks[low]) low = i; }
             if (at < 0) { at = low; u.CloseId[at] = man; u.CloseTicks[at] = 0; }
             u.CloseTicks[at] += CloseEvery;
+        }
+
+        /// <summary>D19.4: adds <paramref name="add"/> to the woman's bond with <paramref name="man"/> (a new man replaces her weakest bond,
+        /// highest id on ties); returns the bond.</summary>
+        public static int Bond(UnifiedNpc u, int man, int add, int cap)
+        {
+            if (u.BondId == null) { u.BondId = new int[4]; u.BondTicks = new int[4]; }
+            int at = -1, low = 0;
+            for (int i = 0; i < 4; i++)
+            {
+                if (u.BondId[i] == man) { at = i; break; }
+                if (u.BondTicks[i] < u.BondTicks[low] || u.BondTicks[i] == u.BondTicks[low] && u.BondId[i] > u.BondId[low]) low = i;
+            }
+            if (at < 0) { at = low; u.BondId[at] = man; u.BondTicks[at] = 0; }
+            int v = u.BondTicks[at] + add;
+            u.BondTicks[at] = v > cap ? cap : v;
+            return u.BondTicks[at];
+        }
+
+        /// <summary>D19.4: bonds keep <c>BondDecayPermille</c> of themselves per day passed (company rebuilds them, apart they fade); a bond
+        /// that falls to 0 frees its slot.</summary>
+        public static void DecayBonds(UnifiedNpc u, int day, UN5Tuning t)
+        {
+            if (u.BondId == null || u.BondDay < 0) { u.BondDay = day; return; }
+            int days = day - u.BondDay;
+            if (days <= 0) return;
+            for (int i = 0; i < 4; i++)
+            {
+                if (u.BondId[i] == 0) continue;
+                long v = u.BondTicks[i];
+                for (int k = 0; k < days && v > 0; k++) v = v * t.BondDecayPermille / 1000;
+                u.BondTicks[i] = (int)v;
+                if (v == 0) u.BondId[i] = 0;
+            }
+            u.BondDay = day;
+        }
+
+        /// <summary>D19.4: the woman's bond with a man (0 none).</summary>
+        public static int BondOf(UnifiedNpc u, int man)
+        {
+            if (u?.BondId == null || man == 0) return 0;
+            for (int i = 0; i < 4; i++) if (u.BondId[i] == man) return u.BondTicks[i];
+            return 0;
         }
 
         // ---------------------------------------------------------------- conception and birth
@@ -160,18 +266,30 @@ namespace God.Sim.Unified
             var cal = SimCalendar.Of(s);
             if (life.LastBirthTick >= 0 && s.Tick - life.LastBirthTick < cal.TicksForAgeMilli(lt.AfterBirthMilli)) return false;
             var u = s.Unification.PersonOf(mother.Id);
-            if (u == null || u.PrevMate == 0 || u.PrevMateTicks < t.PairCloseTicks) return false;
-            var father = s.Population.Find(u.PrevMate);
-            if (father == null || !father.Alive || !Reproduction.MayConceiveWith(mother, father)) return false;
-            var fu = s.Unification.PersonOf(father.Id);
             int tpd = cal.TicksPerDay;
-            // the night before in the same building's places (a dwelling, not the open)
-            if (u.NightBuilding == 0 || s.Tick - u.NightTick > tpd) return false;
-            if (fu == null || fu.NightBuilding != u.NightBuilding || s.Tick - fu.NightTick > tpd) return false;
+            Npc father;
+            if (t.Paternity != 0)
+            {
+                // D19.4: the father is her encounter partner of the night before (a bonded man asleep in the same building)
+                if (u == null || u.EncounterMate == 0 || s.Tick - u.EncounterTick > tpd) return false;
+                father = s.Population.Find(u.EncounterMate);
+                if (father == null || !father.Alive || !Reproduction.MayConceiveWith(mother, father)) return false;
+            }
+            else
+            {
+                if (u == null || u.PrevMate == 0 || u.PrevMateTicks < t.PairCloseTicks) return false;
+                father = s.Population.Find(u.PrevMate);
+                if (father == null || !father.Alive || !Reproduction.MayConceiveWith(mother, father)) return false;
+                var fu = s.Unification.PersonOf(father.Id);
+                // the night before in the same building's places (a dwelling, not the open)
+                if (u.NightBuilding == 0 || s.Tick - u.NightTick > tpd) return false;
+                if (fu == null || fu.NightBuilding != u.NightBuilding || s.Tick - fu.NightTick > tpd) return false;
+            }
             if (!FedAndRested(s, mother, t) || !FedAndRested(s, father, t)) return false;
             if (Nursing(s, mother)) return false; // she holds an infant (nursing): no conception meanwhile
             int chance = Reproduction.DailyPermille(lt, life.Pheno.Fertility, mother.NutritionPermille, (int)age, end);
             if (s.Rng.Fork("fertility", mother.Id, day).NextInt(1000) >= chance) return false;
+            if (t.Paternity != 0) s.Unification.EncounterConceptions++;
             life.PregFather = father.Id;
             life.PregStart = s.Tick;
             life.PregDue = s.Tick + cal.TicksForAgeMilli(lt.PregnancyMilli);
