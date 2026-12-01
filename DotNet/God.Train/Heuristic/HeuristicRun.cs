@@ -147,6 +147,8 @@ namespace God.Train.Heuristic
         public Dictionary<string, object> Food;
         /// <summary>D18 prosperity to children: children's meals by feeder, food provenance and parents' producer status; children's outcomes (<see cref="KinObserver"/>).</summary>
         public Dictionary<string, object> Kin;
+        /// <summary>D19 WP1: goods moved between settlements and tribes, building utilisation, tool productivity, prosperity per household, settlement and lineage (<see cref="EvidenceObserver"/>).</summary>
+        public Dictionary<string, object> Evidence;
     }
 
     /// <summary>
@@ -309,6 +311,7 @@ namespace God.Train.Heuristic
                 AwakeNear = (id, b) => { var n = s.Population.Find(id); var bb = s.Unification.BuildingById(b); return n != null && n.Alive && !n.Action.Asleep && bb != null && s.Territory.Grid.Distance(n.Node, bb.Node) <= AcqPresentEdges; },
             }, tpd, id => idset.Contains(id));
             var food = new FoodObserver(s, id => idset.Contains(id)); // D18.2
+            var evid = new EvidenceObserver(s, id => idset.Contains(id), settleObs, heur, spec.Days); // D19 WP1 (observer only)
             var kin = new KinObserver(s); var diedAs = new Dictionary<int, string>(); var deathNote = new Dictionary<int, string>(); // D18 prosperity to children (observer only)
             (int, int) ParentsOf(int id) => lives.TryGetValue(id, out var pl) ? (pl.Mother, pl.Father) : (0, 0);
             int OtherParentOfLast(int f) { var lf = L(f); if (lf == null || lf.Children.Count == 0) return 0; var lc = L(lf.Children[lf.Children.Count - 1]); return lc == null ? 0 : lc.Mother == f ? lc.Father : lc.Mother; }
@@ -320,7 +323,7 @@ namespace God.Train.Heuristic
                 events.Clear(); sim.DrainInto(events);
                 foreach (var e in events)
                 {
-                    acq.OnEvent(e, s.Tick); food.OnEvent(e, s.Tick); kin.OnEvent(e, ParentsOf);
+                    acq.OnEvent(e, s.Tick); evid.OnEvent(e, s.Tick); food.OnEvent(e, s.Tick); kin.OnEvent(e, ParentsOf);
                     // ---- E1: per-ware books of every ware (row status): foraged, consumed by reason, takes by ware and source, equipped ----
                     if (e is ForageCollected fc0 && idset.Contains(fc0.Actor)) Inc(res.Foraged, fc0.Ware.ToString());
                     else if (e is Consumed cs0 && cs0.Count > 0) Inc(res.ConsumedBy, cs0.Ware + " " + cs0.Reason, cs0.Count);
@@ -536,7 +539,7 @@ namespace God.Train.Heuristic
                 }
                 if (t % tpd == nightAt)
                 {
-                    int day6 = (int)(t / tpd); settleObs.Night(s, day6); lastNight = day6;
+                    int day6 = (int)(t / tpd); settleObs.Night(s, day6); lastNight = day6; evid.Night(day6, s.Tick, ids);
                     kin.Night(founders, fid => adult[fid], OtherParentOfLast, heur, ids); // D18 (observer only)
                     foreach (int id in ids)
                     {
@@ -690,6 +693,7 @@ namespace God.Train.Heuristic
             res.ScoreLine = Scorecard(s, lives, r => r.Line, settleObs.BuildingSettlement, lastNight);
             res.ScoreTribe = Scorecard(s, lives, r => r.Tribe, settleObs.BuildingSettlement, lastNight);
             acq.Finish(); res.Acquisition = acq.Report();
+            res.Evidence = evid.Report(s.Tick, id => L(id)?.Mother ?? 0, id => L(id)?.Line ?? id);
             res.Food = new Dictionary<string, object> { ["counts"] = food.C, ["daily"] = food.Daily, ["geography_r6"] = geo6, ["geography_r10"] = geo10 };
             // ---- D18: per founder, its treatment by the experiment options and its observed outcome (descendants through either parent) ----
             foreach (int f in founders)
@@ -1092,6 +1096,14 @@ namespace God.Train.Heuristic
             return d;
         }
 
+        /// <summary>D19 WP1: the evidence counters of several runs, summed (maxima for <c>_max</c> keys), with the derived ratios.</summary>
+        public static Dictionary<string, object> SummaryEvidence(List<HRunResult> rs)
+        {
+            var t = EvidenceObserver.MergeTrees(rs.Select(r => r.Evidence));
+            EvidenceObserver.Derive(t);
+            return t;
+        }
+
         public static Dictionary<string, object> Summary(List<HRunResult> rs)
         {
             var d = new Dictionary<string, object>();
@@ -1132,6 +1144,7 @@ namespace God.Train.Heuristic
             d["e1b_end_stock"] = Merge(rs.Select(r => r.EndStock));
             d["e1b_seeds_relieved_by_channel"] = Enumerable.Range(0, NeedChannels.Count).ToDictionary(c => ((NeedChannel)c).ToString(), c => rs.Count(r => r.ReliefPressed.TryGetValue(((NeedChannel)c).ToString(), out long v) && v > 0));
             d["e1b_mean_need_by_window"] = rs.SelectMany(r => r.NeedByWindow).GroupBy(w => (int)w["day"]).OrderBy(g => g.Key).Select(g => g.First().Keys.ToDictionary(k => k, k => Math.Round(g.Average(w => w[k]), 1))).ToList();
+            d["d19_evidence"] = SummaryEvidence(rs);
             d["e1_made_and_used_seeds"] = MadeUsedSeeds(rs); d["e1_distinct_made_used_per_seed"] = rs.Select(r => (long)r.Made.Keys.Count(k => !RawNames.Contains(k) && r.Made[k] > 0 && r.Used.TryGetValue(k, out long u) && u > 0)).ToList();
             d["workshops"] = Merge(rs.Select(r => r.Workshops.ToDictionary(k => k.Key, k => (long)k.Value))); d["upgrades"] = Merge(rs.Select(r => r.Upgrades.ToDictionary(k => k.Key, k => (long)k.Value)));
             d["stack"] = Merge(rs.Select(r => r.Stack));

@@ -43,5 +43,23 @@ namespace God.Runner.Tests
         {
             AssertTraceEqualsRunner(new Dictionary<string, string> { ["tribes"] = "6", ["days"] = "10", ["needmask"] = "FFF" }, 10);
         }
+
+        [Test]
+        public void D19_EvidenceCounters_ObserveWithoutChangingTheRun()
+        {
+            var r = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 12 });
+            var again = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 12 });
+            Assert.That(again.Hash, Is.EqualTo(r.Hash), "deterministic");
+            var two = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 2 });
+            Assert.That(two.Hash, Is.EqualTo(D18Tests.PinnedDefault2dValue), "the pinned default is unchanged with the evidence observer attached");
+            Assert.IsNotNull(r.Evidence);
+            foreach (var k in new[] { "goods_moved", "buildings", "tool_productivity", "prosperity" }) Assert.IsTrue(r.Evidence.ContainsKey(k), k);
+            var merged = HeuristicRun.SummaryEvidence(new List<HRunResult> { r, again });
+            var b = (Dictionary<string, object>)merged["buildings"];
+            Assert.IsTrue(b.Count > 0, "buildings were completed");
+            var hh = (Dictionary<string, object>)((Dictionary<string, object>)merged["prosperity"])["household"];
+            Assert.That(System.Convert.ToInt64(hh["groups"]), Is.GreaterThan(0));
+            Assert.That(System.Convert.ToInt64(hh["members_at_baseline"]), Is.EqualTo(2 * System.Convert.ToInt64(((Dictionary<string, object>)((Dictionary<string, object>)r.Evidence["prosperity"])["household"])["members_at_baseline"])), "two identical runs sum");
+        }
     }
 }
