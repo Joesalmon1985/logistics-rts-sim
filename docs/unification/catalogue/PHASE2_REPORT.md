@@ -7,8 +7,8 @@ Branch `unity/poc` (wt-lrs), not pushed. Inputs: D19.2, D20.8, D21; the tier stu
 | tier | commit | rows activated | CatalogueHash |
 |---|---|---|---|
 | T0 enablers | 3bce069 | none (code and tests only) | 7f278e07... (unchanged) |
-| T3 textiles, leather, play | see git log | 7 objects activated, 2 changed, 10 recipes | 7f278e07... -> b44f4c60... |
-| T1 fire and raw gates | not done | - | - |
+| T3 textiles, leather, play | e4c5786 | 7 objects activated, 2 changed, 10 recipes | 7f278e07... -> b44f4c60... |
+| T1 fire and raw gates | not done (budget: one batch cycle incl. the 1 h legacy run) | - | - |
 | T2 pottery and stone | not done | - | - |
 
 ### T0 enablers
@@ -86,3 +86,11 @@ Hide is now used: the hide garment (2 hide + 1 wood) is made and worn on 3 of 4 
 
 ## ROW_STATUS
 Regenerated with `god-train row-status --run out/p2/dev3_t3.json`. The autonomous column is now from 4 dev:3 seeds, below the broad bar of 15. The previous run file (`e1b_gate_120d.json`) is not on disk.
+
+## Next (T1, designed, not applied)
+- **Charcoal OBJ-051** (ware 96): hearth 1051, 2 wood -> 1. Charcoal kiln BLD-014: 11051, 2 wood -> 1; cost 2 mortar + 3 wood + 2 reed.
+- **Blackwood OBJ-004:** stage Later, so it has no reserved id. Proposal: ware 138 from the free block. Made at the wood hardener BLD-025 (1004: 2 wood + 1 charcoal -> 1; cost 1 stone + 3 wood). Its use is the lime kiln's material.
+- **Mortar OBJ-017** (legacy ware 12): hearth 1017, 1 stone + 1 charcoal -> 1. Lime kiln BLD-016: 11017, 2 stone + 1 charcoal -> 2; cost 1 blackwood + 2 stone + 4 wood. Water is dropped from both. Its use is the charcoal kiln's material.
+- **Reed OBJ-031** (ware 95): reed yard BLD-019, 1031, 1 hay -> 2 in 300 ticks (provisional). Weaving mill 11008: 2 reed -> 1 cloth.
+- **Seed plot BLD-064 / Wheat seed OBJ-052:** defer to T5. The seed's only sink is the Farm.
+- Then T2 (pottery BLD-056, stone workshop BLD-057, wall art once pigment exists). The mechanical test covers every new row without new code.
