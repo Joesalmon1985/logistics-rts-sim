@@ -15,6 +15,10 @@ namespace God.Train.Scenario
         public List<(ushort cat, int node, int id, int hallDist)> Buildings = new List<(ushort, int, int, int)>();
         public List<int> Founders = new List<int>();
         public List<int> ExtractorDistances = new List<int>();
+        /// <summary>D20: extractors placed per adjoining productive hex group (the sea once), in group order.</summary>
+        public List<int> ExtractorsPerHex = new List<int>();
+        /// <summary>D20: the HQ record of this settlement (0 before D20).</summary>
+        public int HqId;
         public int WaterCleared;
         public int Resources => Cand.Resources;
     }
@@ -66,7 +70,7 @@ namespace God.Train.Scenario
             ["hexes"] = x.Cand.AllHexes.Select(h => s.Unification.HexKinds[h].ToString()).ToList(), ["resources"] = x.Resources,
             ["raw"] = x.Cand.Wares.Select(w => w.ToString()).ToList(), ["room"] = x.Room, ["buildings"] = x.Buildings.Count,
             ["designs"] = x.Buildings.Select(b => CatId.Code(b.cat)).ToList(), ["extractor_hall_distances"] = x.ExtractorDistances,
-            ["water_points_cleared"] = x.WaterCleared, ["founders"] = x.Founders.Count,
+            ["water_points_cleared"] = x.WaterCleared, ["founders"] = x.Founders.Count, ["hq_id"] = x.HqId, ["extractors_per_hex"] = x.ExtractorsPerHex,
             ["fresh_water_distance"] = s.Unification.WaterPoints.Where(w => w.Fresh).Select(w => s.Territory.Grid.Distance(w.Node, x.Hall)).DefaultIfEmpty(-1).Min(),
         };
 
@@ -77,13 +81,24 @@ namespace God.Train.Scenario
             ["land_corners"] = LandCorners, ["corner_rejects"] = Rejects, ["candidates"] = Search?.Candidates ?? 0, ["class_sizes"] = new[] { Search?.ClassA ?? 0, Search?.ClassB ?? 0 },
             ["search_mode"] = Search?.Mode ?? "", ["search_expansions"] = Search?.Expansions ?? 0, ["search_backtracks"] = Search?.Backtracks ?? 0,
             ["factions"] = Enumerable.Range(0, Spec.Dev).Select(f => Faction(s, f)).ToList(),
+            ["hq_mode"] = s.Tuning.Unification.D20.HqMode, ["hqs_completed_dev"] = s.Territory.Hqs.Count(h => !h.Site && (int)h.Faction < Spec.Dev),
+            ["hqs_completed_all"] = s.Territory.Hqs.Count(h => !h.Site), ["buildings_outside_area"] = OutsideArea(s),
             ["settlements"] = Settlements.Select(x => Settlement(s, x)).ToList(),
         };
+
+        /// <summary>D20: buildings of the developed settlements (halls excepted) that do not stand in a completed HQ area of their faction.</summary>
+        public int OutsideArea(GodState s)
+        {
+            if (!HqRules.On(s)) return 0;
+            int n = 0;
+            foreach (var x in Settlements) foreach (var b in x.Buildings) if (b.cat != ScenarioBuilder.Hall && !HqRules.InArea(s, x.Faction, b.node)) n++;
+            return n;
+        }
 
         /// <summary>Per developed settlement: living persons asleep within the settlement radius of its hall, and living persons there at all.</summary>
         public List<Dictionary<string, object>> Occupancy(GodState s)
         {
-            var g = s.Territory.Grid; int r = s.Tuning.Unification.UN5.SettlementRadius;
+            var g = s.Territory.Grid; int r = HqRules.On(s) ? HqRules.Radius(s) : s.Tuning.Unification.UN5.SettlementRadius;
             var rows = new List<Dictionary<string, object>>();
             foreach (var x in Settlements)
             {
@@ -130,6 +145,18 @@ namespace God.Train.Scenario
             var rep = new ScenarioReport { Spec = sc, Needed = sc.Dev * ScenarioSpec.SettlementsPerFaction };
             if (sc.Dev == 0) return rep;
             var g = s.Territory.Grid; var u = s.Unification; var topo = s.Board.Topology;
+            bool hqm = HqRules.On(s);
+            if (hqm)
+            {
+                // D20 / R110: the developed factions' own start HQs (and their halls) are removed first; their settlements are new HQs
+                foreach (var hq in s.Territory.Hqs.Where(h => (int)h.Faction < sc.Dev).ToList())
+                {
+                    var hall = HqRules.HallOf(s, hq.Id);
+                    if (hall != null) Buildings.Remove(s, null, hall);
+                    TerritoryRules.RemoveHq(s, hq.Id);
+                }
+                u.Index.Reset();
+            }
             // primitive factions keep their game starts: no settlement on or next to their HQ corner
             var blocked = new HashSet<int>();
             foreach (var hq in s.Territory.Hqs) if ((int)hq.Faction >= sc.Dev && (int)hq.Faction < sc.Total) blocked.Add(hq.Corner);
@@ -144,9 +171,20 @@ namespace God.Train.Scenario
             }
             if (rep.Placed < rep.Needed) rep.Problems.Add("placed " + rep.Placed + " of " + rep.Needed + " settlements");
 
-            // 1. halls: the free node nearest the corner (occupancy only: the hall is what makes the settlement area)
+            // 1. halls: D20: a completed HQ and its hall exactly on the vertex (the sim's Settlement rule); before D20 the free node nearest the corner
             foreach (var x in rep.Settlements)
             {
+                if (hqm)
+                {
+                    var st = Sites.SiteStatus(s, Hall, x.Cand.Node, x.Faction);
+                    if (st != MotorStatus.Accepted) { rep.Problems.Add("HQ at corner " + x.Corner + ": " + st); rep.AllLegal = false; continue; }
+                    var hq = TerritoryRules.AddHqNoFlag(s, (Faction)x.Faction, x.Corner, null, false);
+                    var hb = Buildings.Create(s, null, Hall, 1, x.Cand.Node, 0, 0, null, s.Tick);
+                    hb.Faction = x.Faction; hb.Hq = hq.Id;
+                    u.Index.Reset();
+                    x.Hall = x.Cand.Node; x.HallId = hb.Id; x.HqId = hq.Id; x.Buildings.Add((Hall, x.Hall, hb.Id, 0));
+                    continue;
+                }
                 int node = CornerSearch.Within(g, x.Cand.Node, 3).FirstOrDefault(n => CornerSearch.Free(s, n), -1);
                 if (node < 0) { rep.Problems.Add("no hall node at corner " + x.Corner); rep.AllLegal = false; continue; }
                 var b = Buildings.Create(s, null, Hall, 1, node, 0, 0, null, s.Tick);
@@ -158,11 +196,14 @@ namespace God.Train.Scenario
             {
                 var groups = x.Cand.LandHexes.Select(h => new List<int> { h }).ToList();
                 if (x.Cand.SeaHexes.Count > 0) groups.Add(new List<int>(x.Cand.SeaHexes));
+                if (x.HallId == 0) continue;
+                int hr = HqRules.Radius(s);
                 foreach (var hexes in groups)
                 {
                     var ware = HexTypes.RawOf(u.HexKinds[hexes[0]]);
                     var def = World.CollectorOf(ware);
                     if (def == null) continue;
+                    int placed = 0;
                     int radius = def.Levels[0].CollectRadius;
                     var raws = u.RawNodes.Where(r => hexes.Contains(r.Hex)).OrderBy(r => r.Id).ToList();
                     for (int k = 0; k < 2; k++)
@@ -173,18 +214,21 @@ namespace God.Train.Scenario
                             foreach (int n in CornerSearch.Within(g, rn.Node, radius))
                             {
                                 if (!seen.Add(n) || !World.RuleFits(s, def, n) || !CornerSearch.Free(s, n, ignoreWater: true)) continue;
+                                if (hqm && !g.InCircle(x.Hall, n, hr)) continue; // D20.3: inside this settlement's development area
                                 var wp = World.WaterAt(u, n);
                                 int fresh = raws.Count(r2 => g.Distance(r2.Node, n) <= radius && !served.Contains(r2.Id)) > 0 ? 0 : 1;
                                 var key = (g.Distance(n, x.Hall), fresh, wp == null ? 0 : wp.Fresh ? 2 : 1, n);
                                 if (key.CompareTo(bestKey) < 0) { bestKey = key; best = n; }
                             }
-                        if (best < 0) { rep.Problems.Add("no " + CatId.Code(def.CatId) + " site for settlement " + x.Faction + "/" + x.Index); break; }
+                        if (best < 0) { if (!hqm) rep.Problems.Add("no " + CatId.Code(def.CatId) + " site for settlement " + x.Faction + "/" + x.Index); break; } // D20: where the area allows (reported per hex)
                         var w0 = World.WaterAt(u, best);
                         if (w0 != null) { World.RemoveWaterPoint(s, w0.Id); u.Index.Reset(); x.WaterCleared++; }
                         if (!Place(s, rep, x, def.CatId, best)) break;
+                        placed++;
                         x.ExtractorDistances.Add(g.Distance(best, x.Hall));
                         foreach (var rn in raws) if (g.Distance(rn.Node, best) <= radius) served.Add(rn.Id);
                     }
+                    x.ExtractorsPerHex.Add(placed);
                 }
             }
             // 3. processors: a hearth in each; the five others one per settlement by local inputs (exact best permutation); a duplicate if room
@@ -262,9 +306,11 @@ namespace God.Train.Scenario
 
         static bool Place(GodState s, ScenarioReport rep, SettlementPlan x, ushort cat, int node)
         {
-            var st = Sites.SiteStatus(s, cat, node);
+            var st = Sites.SiteStatus(s, cat, node, HqRules.On(s) ? x.Faction : -1); // D20: inside a completed own-faction HQ area
             if (st != MotorStatus.Accepted) { rep.AllLegal = false; rep.Problems.Add(CatId.Code(cat) + " at " + node + ": " + st); return false; }
             var b = Buildings.Create(s, null, cat, 1, node, 0, 0, null, s.Tick);
+            if (HqRules.On(s)) b.Faction = x.Faction; // D20 affiliation (not ownership)
+            s.Unification.Index.Reset();
             x.Buildings.Add((cat, node, b.Id, s.Territory.Grid.Distance(node, x.Hall)));
             return true;
         }
@@ -273,9 +319,12 @@ namespace God.Train.Scenario
         static bool PlaceInside(GodState s, ScenarioReport rep, SettlementPlan x, ushort cat)
         {
             if (x.HallId == 0) return false;
-            var g = s.Territory.Grid; int r = s.Tuning.Unification.UN5.SettlementRadius;
+            var g = s.Territory.Grid; bool hqm = HqRules.On(s); int r = hqm ? HqRules.Radius(s) : s.Tuning.Unification.UN5.SettlementRadius;
             foreach (int n in CornerSearch.Within(g, x.Hall, r))
-                if (Sites.SiteStatus(s, cat, n) == MotorStatus.Accepted) return Place(s, rep, x, cat, n);
+            {
+                if (hqm && (!g.InCircle(x.Hall, n, r) || g.Distance(n, x.Hall) <= 1)) continue; // D20: in this HQ's area, the hall's ring kept free
+                if (Sites.SiteStatus(s, cat, n, hqm ? x.Faction : -1) == MotorStatus.Accepted) return Place(s, rep, x, cat, n);
+            }
             if (cat != Dwelling) rep.Problems.Add("no room for " + CatId.Code(cat) + " in settlement " + x.Faction + "/" + x.Index);
             return false;
         }

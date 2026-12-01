@@ -34,7 +34,7 @@ namespace God.Train.Heuristic
         int NearestHall(int node)
         {
             int best = -1, bd = int.MaxValue;
-            foreach (var hq in _s.Territory.Hqs) { int d = _s.Territory.Grid.Distance(node, hq.Node); if (d < bd) { bd = d; best = hq.Id; } }
+            foreach (var hq in _s.Territory.Hqs) { if (hq.Site) continue; int d = _s.Territory.Grid.Distance(node, hq.Node); if (d < bd) { bd = d; best = hq.Id; } } // D20: completed HQs only
             return best;
         }
 
@@ -45,7 +45,13 @@ namespace God.Train.Heuristic
             var u = _s.Unification; var pu = u.PersonOf(npc);
             if (pu != null && pu.NightBuilding != 0) { var b = u.BuildingById(pu.NightBuilding); if (b != null) return b.Node; }
             var n = _s.Population.Find(npc);
-            if (n != null) foreach (var hq in _s.Territory.Hqs) if (hq.Faction == n.Faction) return hq.Node;
+            if (n != null)
+            {
+                // D20: the nearest completed HQ of its faction (one per faction before D20)
+                int best = -1, bd = int.MaxValue;
+                foreach (var hq in _s.Territory.Hqs) if (hq.Faction == n.Faction && !hq.Site) { int d = _s.Territory.Grid.Distance(n.Node, hq.Node); if (d < bd) { bd = d; best = hq.Node; } }
+                if (best >= 0) return best;
+            }
             return -1;
         }
 

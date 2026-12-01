@@ -57,10 +57,11 @@ namespace God.Train.Scenario
         /// <summary>Room: a greedy count of building sites (free nodes, pairwise not adjacent) within the settlement radius of a node.</summary>
         public static int Room(GodState s, int centre)
         {
-            var g = s.Territory.Grid; int r = s.Tuning.Unification.UN5.SettlementRadius;
+            var g = s.Territory.Grid; bool hqm = HqRules.On(s); int r = hqm ? HqRules.Radius(s) : s.Tuning.Unification.UN5.SettlementRadius;
             var got = new List<int>();
             foreach (int n in Within(g, centre, r))
             {
+                if (hqm && (!g.InCircle(centre, n, r) || n == centre)) continue; // D20: the development circle, the hall's own node excepted
                 if (!Free(s, n)) continue;
                 bool ok = true;
                 foreach (int o in got) if (g.Distance(n, o) <= 1) { ok = false; break; }
@@ -102,7 +103,13 @@ namespace God.Train.Scenario
                 int node = g.CornerNode(c);
                 if (node < 0 || !g.IsLand(node)) { Rej("node_not_land"); continue; }
                 int flag = g.FlagNodeOf(node);
-                if (flag < 0 || !g.IsLand(flag)) { Rej("flag_not_land"); continue; }
+                if (HqRules.On(s))
+                {
+                    // D20: a legal vertex (3 hexes, 1-3 land), free under the sim's Settlement rule (distance rule, occupancy); no flag
+                    if (!HqRules.LegalVertex(s, c)) { Rej("not_legal_vertex"); continue; }
+                    if (Sites.SiteStatus(s, ScenarioBuilder.Hall, node) != MotorStatus.Accepted) { Rej("vertex_not_free"); continue; }
+                }
+                else if (flag < 0 || !g.IsLand(flag)) { Rej("flag_not_land"); continue; }
                 var cand = new CornerCand { Corner = c, Node = node, Flag = flag, Colour = col[c] };
                 foreach (int h in hexes)
                 {

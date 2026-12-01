@@ -61,7 +61,13 @@ namespace God.Runner.Tests
             foreach (var x in rep.Settlements)
             {
                 Assert.GreaterOrEqual(x.Cand.Resources, 2);
-                Assert.IsTrue(g.IsLand(x.Cand.Node) && g.IsLand(g.FlagNodeOf(x.Cand.Node)));
+                Assert.IsTrue(g.IsLand(x.Cand.Node));
+                // D20: a completed HQ of the faction on a legal vertex, its hall exactly on the corner node (no flag in the unified sim)
+                Assert.IsTrue(HqRules.LegalVertex(s, x.Corner));
+                var hq = s.Territory.HqOf(x.HqId);
+                Assert.IsNotNull(hq); Assert.IsFalse(hq.Site); Assert.AreEqual(x.Faction, (int)hq.Faction); Assert.AreEqual(x.Corner, hq.Corner);
+                Assert.AreEqual(x.Cand.Node, x.Hall);
+                foreach (var b in x.Buildings) if (b.cat != ScenarioBuilder.Hall) Assert.IsTrue(HqRules.InArea(s, x.Faction, b.node), "inside an own completed HQ area");
                 Assert.LessOrEqual(x.Buildings.Count, 15);
                 Assert.AreEqual(ScenarioBuilder.Hall, x.Buildings[0].cat);
                 Assert.AreEqual(15, x.Founders.Count);
