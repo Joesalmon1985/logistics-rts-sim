@@ -7,7 +7,8 @@ namespace God.Sim.Unified
     /// game, so the clock is here: every <c>TerritoryTuning.DiceIntervalTicks</c> it rolls 2d6 from the same keyed stream
     /// <c>Rng.Fork("dice", RollCount)</c> as Stage 3 (so the totals equal Stage 3's for the same seed). A matching hex gets its allowance
     /// (<c>Pending</c>, capped, the rest wasted); every <c>MaterialiseIntervalTicks</c> each hex moves <c>MaterialiseUnits</c> to its
-    /// emptiest raw node. Raw nodes are not lots; only <see cref="World.TakeRaw"/> lowers a stock.
+    /// emptiest raw node. Raw nodes are not lots; only <see cref="World.TakeRaw"/> lowers a stock. D25.8 (HqMode 1): the grant, the Pending
+    /// cap and the materialisation units scale with the hex factor of <see cref="AllowanceRules"/>.
     /// </summary>
     public static partial class UnifiedHooks
     {
@@ -51,11 +52,13 @@ namespace God.Sim.Unified
             int roll = u.RollCount++;
             if (total == 7) return;
             var b = s.Board;
+            var w = AllowanceRules.FactorsOrNull(s); // D25.8: null with HqMode 0 (every factor 1)
             foreach (var sup in u.Supply)
             {
                 if (b.HexNumber[sup.Hex] != total) continue;
-                int amount = sup.Type == (byte)HexType.Pastures ? t.SheepAllowancePerRoll : t.AllowancePerRoll;
-                int room = t.AllowanceCap - sup.Pending; if (room < 0) room = 0;
+                int k = AllowanceRules.FactorOf(w, sup.Hex);
+                int amount = (sup.Type == (byte)HexType.Pastures ? t.SheepAllowancePerRoll : t.AllowancePerRoll) * k;
+                int room = t.AllowanceCap * k - sup.Pending; if (room < 0) room = 0;
                 int grant = amount < room ? amount : room, waste = amount - grant;
                 sup.IssuedEver += amount;
                 if (grant > 0) { sup.Pending += grant; ev?.Add(new AllowanceGranted { Hex = sup.Hex, Roll = roll, Amount = grant, Pending = sup.Pending }); }
@@ -65,6 +68,7 @@ namespace God.Sim.Unified
 
         static void Materialise(GodState s, EventBuffer ev, UnifiedState u, UN1Tuning t)
         {
+            int[] w = null; bool wDone = false;
             foreach (var sup in u.Supply)
             {
                 if (sup.Pending <= 0) continue;
@@ -76,7 +80,9 @@ namespace God.Sim.Unified
                     if (best == null || n.Stock < best.Stock) best = n; // ties: the lowest id (ascending scan, strict less)
                 }
                 if (best == null) continue; // every node is full: the unit waits
-                int units = t.MaterialiseUnits < sup.Pending ? t.MaterialiseUnits : sup.Pending;
+                if (!wDone) { w = AllowanceRules.FactorsOrNull(s); wDone = true; } // D25.8: the rate scales with the hex factor
+                int per = t.MaterialiseUnits * AllowanceRules.FactorOf(w, sup.Hex);
+                int units = per < sup.Pending ? per : sup.Pending;
                 int space = best.Cap - best.Stock; if (units > space) units = space;
                 if (units <= 0) continue;
                 best.Stock += units; sup.Pending -= units; sup.MaterialisedEver += units;
