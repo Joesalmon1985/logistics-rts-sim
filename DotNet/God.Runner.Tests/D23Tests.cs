@@ -279,6 +279,50 @@ namespace God.Runner.Tests
             Assert.AreEqual(MotorStatus.BadSite, Sites.SiteStatus(f.S, Dwelling, legal, 1));
         }
 
+        [Test]
+        public void D23_Radius6_Extractor_PlaceContributeLabour_ThenCollect()
+        {
+            // D25 WP0 item 4 (mechanical coverage at the default radius 6): an extractor placed legally inside a faction's radius-6 start
+            // area, within its collect radius of a raw node, is contributed and laboured to completion through the motor, then collects
+            var f = Hq();
+            var g = f.Grid;
+            Assert.AreEqual(6, HqRules.Radius(f.S));
+            ushort woodcutter = CatId.Building(5);
+            var def = f.U.Book.Building(woodcutter);
+            var l1 = def.Levels[0];
+            Assert.AreEqual(Ware.Log, l1.CollectWare);
+            int site = -1; RawNode raw = null;
+            foreach (var r in f.U.RawNodes.Where(r => r.Ware == (short)Ware.Log).OrderBy(r => r.Id))
+            {
+                site = g.CircleNodes(r.Node, l1.CollectRadius).OrderBy(n => n).FirstOrDefault(n => n != r.Node && g.Distance(n, r.Node) <= l1.CollectRadius
+                    && HqRules.InArea(f.S, 0, n) && World.RuleFits(f.S, def, n) && Sites.SiteStatus(f.S, woodcutter, n, 0) == MotorStatus.Accepted, -1);
+                if (site >= 0) { raw = r; break; }
+            }
+            Assert.GreaterOrEqual(site, 0, "a legal woodcutter site inside faction 0's radius-6 area within reach of a log node");
+            var a = f.People().First(x => (int)x.Faction == 0);
+            Know(f, a, woodcutter); Stand(f, a, site);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Placement, site), design: woodcutter), "place the extractor");
+            var x = f.U.Sites.Single(s => s.Design == woodcutter && s.Node == site);
+            foreach (var m in l1.Materials)
+                for (int k = 0; k < m.Count; k++) { Rest(f); int lot = Give(f, a, m.Ware, 1); Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Site, x.Id), src: lot), "contribute " + m.Ware); }
+            int units = 0;
+            while (f.U.Sites.Any(s => s.Id == x.Id)) { Rest(f); Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Site, x.Id)), "labour"); Assert.Less(++units, 200); }
+            var b = f.U.Buildings.Single(y => y.Cat == woodcutter && y.Node == site);
+            Assert.AreEqual(1, b.Level);
+            // collect: stock 1 on the raw node, the collector beside it; the unit is carried and deposited in the extractor
+            if (raw.Stock < 1) Materialise(f, raw, 1 - raw.Stock);
+            int stock = raw.Stock;
+            Rest(f); Stand(f, a, raw.Node);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.RawNode, raw.Id)), "collect");
+            Assert.AreEqual(stock - 1, raw.Stock);
+            int log = CarryLot(a, Ware.Log);
+            Assert.Greater(log, 0, "the log is carried");
+            Rest(f); Stand(f, a, site);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Building, b.Id), src: log, slot: 1), "deposit into the extractor");
+            Assert.AreEqual(1, BinCount(f, b.Storage, Ware.Log), "1 log in the building");
+            Assert.IsEmpty(Bad(f));
+        }
+
         // ---------------- road speed ----------------
 
         [Test]
