@@ -53,3 +53,7 @@ Not built (see not-done list). Nothing here says what the minimum physical time 
 - The static per-need table (`--needs`) and the physical model (uses per day, relief per use, ticks per need).
 - Per-need state: ticks at critical pressure (>= 800), preventable deaths by cause, named vulnerable individuals.
 - Verification of category assignment per catalogue row.
+
+## Tests run
+- check-game-compile.ps1: 0 errors.
+- `dotnet test DotNet/God.Runner.Tests --filter D18Tests|D19|D25` (includes D25TimeBudgetTests): 39 passed, 0 failed, 0 skipped (21 m 41 s; output out/wp3_final_tests.txt). Not run: the full suite, God.Sim.Tests.
