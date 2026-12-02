@@ -95,6 +95,7 @@ namespace God.Runner.Tests
                 if (road1Day < 0 && roads.Count >= 1) { road1Day = day; road1Edge = RoadRules.EdgeAt(s, roads[0].Nodes[1]); }
                 if (road1Day >= 0 && road2SiteDay < 0 && s.Unification.Sites.Any(x => RoadRules.IsRoad(s, x.Design) && RoadRules.EdgeAt(s, x.Node) != road1Edge)) road2SiteDay = day;
                 if (road2Day < 0 && roads.Count >= 2) road2Day = day;
+                if (s.Tick % tpd == 0) foreach (var x in s.Unification.Sites) if (RoadRules.IsRoad(s, x.Design) || x.Design == HqRules.HallDesign) TestContext.WriteLine("d" + day + " site " + x.Id + " " + CatId.Code(x.Design) + " edge " + RoadRules.EdgeAt(s, x.Node) + " labour " + x.LabourDone + "/" + x.LabourNeed + " log " + Sites.Held(s, x.Bin, Ware.Log) + " clay " + Sites.Held(s, x.Bin, Ware.Clay) + " sheep " + Sites.Held(s, x.Bin, Ware.Sheep) + " hay " + Sites.Held(s, x.Bin, Ware.Hay) + "; hall shows " + string.Join("/", Enumerable.Range(0, 4).Select(q => God.Sim.Unified.Motor.NthStoreWare(s, hall, q))));
                 var nh = t.Hqs.FirstOrDefault(h => h.Corner == vc);
                 if (hqSiteDay < 0 && nh != null) hqSiteDay = day;
                 if (hqDay < 0 && nh != null && !nh.Site) hqDay = day;
@@ -120,8 +121,8 @@ namespace God.Runner.Tests
             Assert.GreaterOrEqual(d[1], 0, "a road completed: " + report);
         }
 
-        /// <summary>The whole chain (WP2.1 spec). Not reached at 900001 in 30 days: see D20_HQ.md "D25 WP2"; explicit until it is.</summary>
-        [Test, Explicit("D25 WP2.1: the chain stops after the first road (beliefs and materials; D20_HQ.md D25 WP2)")]
+        /// <summary>The whole chain (WP2.1 spec). Not reached at 900001 in 30 days: see D20_HQ.md "D25 WP2" and "D25 WP2b"; explicit until it is.</summary>
+        [Test, Explicit("D25 WP2b: the chain reaches the HQ site (day 2) but not the HQ: Log/Clay/Hay complete, Sheep 1 of 5, the site expires idle (D20_HQ.md D25 WP2b)")]
         public void D25_FoundingFixture()
         {
             var d = Chain(out string report);
@@ -132,6 +133,45 @@ namespace God.Runner.Tests
             Assert.GreaterOrEqual(d[3], 0, "a second road completed: " + report);
             Assert.GreaterOrEqual(d[4], 0, "an HQ site: " + report);
             Assert.GreaterOrEqual(d[5], 0, "the HQ completed: " + report);
+        }
+
+        /// <summary>D25 WP2b (B1): an own road site that expires (idle, its materials spilled) vanishes like a completed one; a person who
+        /// remembered it and sees it gone must not believe a road on its edge (no road stands there). The site is made to expire on the
+        /// next day boundary by back-dating its last work (fixture setup); beliefs come only from the motor's answers (c', c).</summary>
+        [Test]
+        public void D25_B1_ExpiredRoadSite_GivesNoRoadBelief()
+        {
+            var (sim, heur, ids) = World(900001, 12);
+            var s = sim.State; var t = s.Territory;
+            var hq = t.Hqs.First(h => (int)h.Faction == 0 && !h.Site);
+            int vNode = t.Grid.CornerNode(Distance2Vertex(s, hq.Corner)); // no materials added: the site is not completed before it expires
+            int tpd = s.Setup.TicksPerDay;
+            God.Sim.Unified.ConstructionSite target = null; int edge = -1, sawGone = 0, wrong = 0;
+            var remembered = new HashSet<int>();
+            for (long k = 0; k < 6L * tpd; k++)
+            {
+                foreach (int id in ids) { var m = heur.MindOf(id); if (m == null) continue; m.Crowd = 1000; if (m.Frontier < 0) { m.Frontier = vNode; m.FrontierSince = s.Tick; m.FoundDesign = HqRules.HallDesign; } }
+                if (target == null) { target = s.Unification.Sites.FirstOrDefault(x => RoadRules.IsRoad(s, x.Design)); if (target != null) edge = RoadRules.EdgeAt(s, target.Node); }
+                bool alive = target != null && s.Unification.Sites.Contains(target);
+                if (alive && remembered.Count > 0) target.LastWork = s.Tick - 100L * tpd; // expires at the next day boundary
+                sim.Step(1);
+                if (target == null) continue;
+                foreach (int id in ids)
+                {
+                    var m = heur.MindOf(id); if (m == null) continue;
+                    bool has = m.Memory.Any(q => q.Kind == God.Sim.Unified.TargetKind.Site && q.Id == target.Id);
+                    if (has) { remembered.Add(id); continue; }
+                    if (!remembered.Remove(id) || s.Unification.Sites.Contains(target)) continue;
+                    sawGone++;
+                    if (m.RoadBelief.Contains(edge) && RoadRules.RoadOn(s, edge) == null) wrong++;
+                }
+                if (sawGone > 0 && !s.Unification.Sites.Contains(target) && remembered.Count == 0) break;
+            }
+            TestContext.WriteLine("site " + (target?.Id ?? -1) + " edge " + edge + ": persons who saw it gone " + sawGone + ", of them believing a road " + wrong + "; road on edge " + (edge >= 0 && RoadRules.RoadOn(s, edge) != null));
+            Assert.IsNotNull(target, "a road site was placed");
+            Assert.IsNull(RoadRules.RoadOn(s, edge), "the site expired, no road was built on its edge");
+            Assert.Greater(sawGone, 0, "someone who remembered the site saw it gone");
+            Assert.AreEqual(0, wrong, "no false road belief from an expired site");
         }
 
         // ---------------- WP2.2: --endow-missing ----------------

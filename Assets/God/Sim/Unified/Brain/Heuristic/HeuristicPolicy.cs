@@ -182,7 +182,7 @@ namespace God.Sim.Unified
                             if (StockAware && m.LastEffect == EffectKind.Deposit && m.LastSource != Ware.None) NoteStoreFull(m.LastTargetId, m.LastSource, tick); // (a)
                             if (StockAware && m.LastEffect == EffectKind.CollectRaw && i >= 0) NoteCollectFull(m.Memory[i], tick); // (a): the shelters near it are full
                             if (SiteMemo && m.LastEffect == EffectKind.Labour && m.LastTargetKind == TargetKind.Site) NoteLabourDone(m.LastTargetId, tick); // (d)
-                            if (StockAware && HqOn && m.LastEffect == EffectKind.Contribute && m.LastTargetKind == TargetKind.Site && m.LastSource != Ware.None && i >= 0 && m.Memory[i].Class == RoadRules.RoadDesign) NoteStoreFull(-1 - m.LastTargetId, m.LastSource, tick); // D25 WP2.1: this road site holds enough of it
+                            if (StockAware && HqOn && m.LastEffect == EffectKind.Contribute && m.LastTargetKind == TargetKind.Site && m.LastSource != Ware.None && i >= 0 && (m.Memory[i].Class == RoadRules.RoadDesign || m.Memory[i].Class == HqRules.HallDesign)) NoteStoreFull(-1 - m.LastTargetId, m.LastSource, tick); // D25 WP2.1: this road site holds enough of it (WP2b: an HQ site too)
                         }
                         if (i >= 0)
                         {
@@ -191,10 +191,16 @@ namespace God.Sim.Unified
                                 : st == MotorStatus.NoRoom ? 300 : st == MotorStatus.OutOfReach ? 0 : 600;
                             if (m.LastTargetKind == TargetKind.ForagePlace && st == MotorStatus.NotEnough) { e.Empty = true; rest = BareRestTicks; } // D18.2: picked bare
                             e.AvoidUntil = tick + rest; e.LastRefusal = (byte)st;
-                            if (st == MotorStatus.Invalid) { SiteGone(in e); m.Memory.RemoveAt(i); } else m.Memory[i] = e;
+                            if (st == MotorStatus.Invalid) m.Memory.RemoveAt(i); else m.Memory[i] = e;
                         }
                     }
                     if (st == MotorStatus.NoRoom && (m.LastEffect == EffectKind.CollectRaw || m.LastEffect == EffectKind.Herd)) Finding("CollectRaw refused NoRoom (the unit does not fit the carry)");
+                }
+                else if (HqOn && m.LastControl == Prim.Take && m.LastTargetKind == TargetKind.Lot)
+                {
+                    // D25 WP2b (B2): a ground lot it reached for and did not get: gone (forgotten) or not liftable now (avoided a while)
+                    int i = m.FindMem(TargetKind.Lot, m.LastTargetId);
+                    if (i >= 0) { if (st == MotorStatus.Invalid) m.Memory.RemoveAt(i); else { var e = m.Memory[i]; e.AvoidUntil = tick + 600; e.LastRefusal = (byte)st; m.Memory[i] = e; } }
                 }
                 else if (m.LastControl >= Prim.StepForward && m.LastControl <= Prim.StepRight && st == MotorStatus.Blocked && m.LastStepNode >= 0)
                 {
@@ -233,8 +239,13 @@ namespace God.Sim.Unified
             for (int e = 0; e < p.EntityCount; e++)
             {
                 var kind = Percept.TargetKindOf(p.EntityKind[e]);
-                if (kind == TargetKind.Npc || kind == TargetKind.Lot) continue;
+                if (kind == TargetKind.Npc) continue;
                 int cls = _obs[OEnt + e * ObsSchema.EntityFields];
+                if (kind == TargetKind.Lot)
+                {
+                    if (HqOn && SiteMaterialClass(cls)) SeeGroundLot(p.EntityId[e], p.EntityNode[e], cls, tick); // D25 WP2b (B2)
+                    continue;
+                }
                 int d = _obs[OEnt + e * ObsSchema.EntityFields + 2];
                 if (d > far) far = d;
                 int i = m.FindMem(kind, p.EntityId[e]);
@@ -261,7 +272,7 @@ namespace God.Sim.Unified
                 var x = m.Memory[i];
                 if (x.Seen == tick) continue;
                 int d = _g.Distance(here, x.Node);
-                if (d < sight && (!crowded || d < far)) { SiteGone(in x); m.Memory.RemoveAt(i); }
+                if (d < sight && (!crowded || d < far)) m.Memory.RemoveAt(i);
             }
             // its own need rates (rising pressure per 1000 ticks, smoothed)
             if (m.LastTick >= 0 && tick > m.LastTick)
@@ -1117,7 +1128,10 @@ namespace God.Sim.Unified
             for (int i = 0; i < mem.Count; i++)
             {
                 var x = mem[i];
-                if (x.Kind != TargetKind.Site || x.Class != design || x.AvoidUntil > _p.Tick) continue;
+                if (x.Kind != TargetKind.Site || x.Class != design) continue;
+                // D25 WP2b (B2): a road or HQ site refused Full is not avoided: that refusal is remembered per ware (StoreFull), and the site
+                // still wants its other materials (avoiding the whole site after a Full contribution of one ware starved it of the rest)
+                if (x.AvoidUntil > _p.Tick && !(HqOn && x.LastRefusal == (byte)MotorStatus.Full && (d.Rule == PlacementRule.Road || d.Rule == PlacementRule.Settlement))) continue;
                 if (anchorNode >= 0 && _g.Distance(x.Node, anchorNode) > (d.Collects != Ware.None ? d.Radius : SettleRadius) + 1) continue;
                 if (d.Rule == PlacementRule.Road && anchorNode >= 0 && RoadRules.EdgeAt(State, x.Node) != RoadRules.EdgeAt(State, anchorNode)) continue; // D25 WP2.1: the site on that edge
                 int c = _g.Distance(_p.Node, x.Node);
@@ -1129,14 +1143,14 @@ namespace God.Sim.Unified
                 {
                     int slot = CarrySlotOf(q.Ware);
                     if (slot < 0) continue;
-                    if (d.Rule == PlacementRule.Road && KnownFull(-1 - mem[site].Id, q.Ware)) continue; // D25 WP2.1
+                    if ((d.Rule == PlacementRule.Road || HqOn && d.Rule == PlacementRule.Settlement) && KnownFull(-1 - mem[site].Id, q.Ware)) continue; // D25 WP2.1 (WP2b: an HQ site too)
                     foreach (var r in d.ContributeRows)
                         if (r.Source == SourceReq.Ware && r.SourceArg == (int)q.Ware) { step = UseOf(site, r, q.Ware, sc * 7 + r.Ticks, depth, "contribute " + q.Ware); return true; }
                 }
                 if ((mem[site].LastRefusal == (byte)MotorStatus.Full || LabourKnownDone(mem[site].Id)) && d.Materials.Count > 0)
                 {
                     // labour is done: the materials are what is missing
-                    bool road = d.Rule == PlacementRule.Road; int sid = -1 - mem[site].Id;
+                    bool road = d.Rule == PlacementRule.Road || HqOn && d.Rule == PlacementRule.Settlement; int sid = -1 - mem[site].Id; // WP2b: an HQ site as a road site
                     if (road) foreach (var q in d.Materials) if (!KnownFull(sid, q.Ware) && TakeForSite(q.Ware, q.Count, depth + 1, out var ts)) { step = ts; return true; } // D25 WP2.1: first from a store where it saw the ware
                     foreach (var q in d.Materials) if (depth < MaxDepth && !(road && KnownFull(sid, q.Ware)) && PlanWare(q.Ware, depth + 1, out var ms)) { step = ms; return true; }
                     return false;
@@ -1201,8 +1215,22 @@ namespace God.Sim.Unified
         private bool TakeForSite(Ware w, int count, int depth, out HPlanStep step)
         {
             step = default;
+            // D25 WP2b (B2): a led animal (a sheep for the hall) is taken one at a time with empty hands, as PlanWare leads one (P1 / R90.1)
+            if (HqOn && Means.LedWares.Contains(w))
+            {
+                if (_used > 0) return SiteSource(w, 1, depth, out _) && FreeHands(out step);
+                return SiteSource(w, 1, depth, out step);
+            }
             int room = Room(w);
-            if (room <= 0) return false;
+            // D25 WP2b (B2): hands full of another ware (often one the site refused Full): room is made first when a source is known
+            if (room <= 0) return HqOn && SiteSource(w, count, depth, out _) && MakeRoom(w, out step);
+            return SiteSource(w, Min(count, room), depth, out step);
+        }
+
+        private bool SiteSource(Ware w, int count, int depth, out HPlanStep step)
+        {
+            step = default;
+            int room = count;
             long tick = _p.Tick; int bc = int.MaxValue; var mem = _m.Memory;
             for (int i = 0; i < mem.Count; i++)
             {
@@ -1211,6 +1239,15 @@ namespace God.Sim.Unified
                 if (_m.TakeMiss.TryGetValue(x.Id * 64 + (int)w, out long miss) && miss > tick) continue;
                 int c = _g.Distance(_p.Node, x.Node) * 7 + 10;
                 if (c < bc) { bc = c; step = new HPlanStep { Kind = HStep.Take, TargetKind = TargetKind.Building, TargetId = x.Id, Node = x.Node, Mem = i, Source = w, Count = Min(count, room), Cost = c, Depth = depth, Why = "take " + w + " for a site" }; }
+            }
+            // D25 WP2b (B2): a ground lot of the ware it saw (spilled from an expired site, or set down) is picked up before new raw is collected
+            int cls = HqOn ? CatalogueMeans.ClassOfWare(w) : -1;
+            for (int i = 0; i < mem.Count && cls > 0; i++)
+            {
+                var x = mem[i];
+                if (x.Kind != TargetKind.Lot || x.Class != cls || x.AvoidUntil > tick) continue;
+                int c = _g.Distance(_p.Node, x.Node) * 7 + 10;
+                if (c < bc) { bc = c; step = new HPlanStep { Kind = HStep.Take, TargetKind = TargetKind.Lot, TargetId = x.Id, Node = x.Node, Mem = i, Source = w, Count = Min(count, room), Cost = c, Depth = depth, Why = "pick up " + w + " for a site" }; }
             }
             return bc < int.MaxValue;
         }

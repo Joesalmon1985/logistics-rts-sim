@@ -337,10 +337,35 @@ namespace God.Sim.Unified
             if (i < 0) { _m.RoadBelief.Insert(~i, edge); RoadBeliefAdded++; }
         }
 
-        /// <summary>(b) A remembered own road site, at a node now in sight but no longer perceived: a believed road on its edge.</summary>
-        private void SiteGone(in HMemory x)
+        // (b) removed in D25 WP2b (B1): a remembered own road site that vanished from sight gave a believed road, but an expired site
+        // (idle, its materials spilled) vanishes exactly like a completed one, and progress is not perceivable (D25.22), so the
+        // vanishing is no evidence either way. A vanished site now gives no belief: the person goes back to the edge, and the motor's
+        // answer to its placement is the evidence: Accepted (the site expired; it is begun again) or Occupied where it sees no site
+        // (a road stands there: (c')). A wrong (c') belief is still dropped by (c).
+
+        /// <summary>D25 WP2b (B2): the ware class is a level-1 material of the road or the hall (the wares a founder brings to a site).</summary>
+        private bool SiteMaterialClass(int cls)
         {
-            if (HqOn && x.Kind == TargetKind.Site && x.Class == RoadRules.RoadDesign && x.Fac == OwnFac) BelieveRoad(RoadRules.EdgeAt(State, x.Node));
+            return cls > 0 && (MaterialOf(RoadRules.RoadDesign, cls) || MaterialOf(HqRules.HallDesign, cls));
+        }
+
+        private bool MaterialOf(ushort design, int cls)
+        {
+            var d = Means.Design(design);
+            if (d == null || d.Levels.Count == 0) return false;
+            foreach (var q in d.Levels[0].Materials) if (CatalogueMeans.ClassOfWare(q.Ware) == cls) return true;
+            return false;
+        }
+
+        /// <summary>D25 WP2b (B2): a ground lot of a site material seen (the percept's lot entity and its ware class; D25.22, no new
+        /// input): remembered like a place, refreshed while seen, dropped when its node is in sight and it is not (as any memory).</summary>
+        private void SeeGroundLot(int id, int node, int cls, long tick)
+        {
+            var m = _m;
+            int i = m.FindMem(TargetKind.Lot, id);
+            if (i >= 0) { var x = m.Memory[i]; x.Seen = tick; x.Node = node; x.Class = cls; m.Memory[i] = x; return; }
+            if (m.Memory.Count >= HeuristicMind.MemoryCap) Forget();
+            m.Memory.Add(new HMemory { Kind = TargetKind.Lot, Id = id, Node = node, Class = cls, Seen = tick });
         }
 
         /// <summary>(c') A road placement on an edge refused as occupied where it remembers no site on that edge: the edge is believed to

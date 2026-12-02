@@ -855,6 +855,18 @@ namespace God.Sim.Unified
             }
             if (!f.LabourDone && LabourKnownDone(_m.Memory[site].Id)) f.LabourDone = true; // D19 WP3 (d): it found the labour complete before
             if (!f.LabourDone && d.LabourRow != null) { step = LabourStep(site, d, dist, 1); return Ex.Step; }
+            if (HqOn && (d.Rule == PlacementRule.Road || d.Rule == PlacementRule.Settlement))
+            {
+                // D25 WP2b (B2): a material it knows lying in a store or on the ground is fetched before one it would have to make or collect
+                // (the materials in list order stalled an HQ site on a scarce first ware while the others lay in the hall bin)
+                int sid = -1 - _m.Memory[site].Id;
+                for (int i = 0; i < lv.Materials.Count && i < 30; i++)
+                {
+                    var q = lv.Materials[i];
+                    if ((f.Unneeded & (1 << i)) != 0 || KnownFull(sid, q.Ware)) continue;
+                    if (TakeForSite(q.Ware, q.Count, 1, out var ts)) { step = ts; return Ex.Step; }
+                }
+            }
             for (int i = 0; i < lv.Materials.Count && i < 30; i++)
             {
                 var q = lv.Materials[i];
