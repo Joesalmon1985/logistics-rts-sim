@@ -371,6 +371,10 @@ namespace God.Sim.Unified
         public int TerrainKnown;
         /// <summary>(d) Per site id: when it found the site's labour complete (a USE refused Full), so it brings materials instead.</summary>
         public readonly Dictionary<int, long> LabourFull = new Dictionary<int, long>();
+        /// <summary>D25 WP2.1 (D25.22): hex edges it believes carry a completed road of its own faction (ascending ids): an own road site it
+        /// remembered and now sees gone from where it stood. Dropped when the motor refuses a placement the belief made it try. Not a
+        /// percept of the road itself (completed roads are not perceivable; a Phase 3 percept item).</summary>
+        public readonly List<int> RoadBelief = new List<int>();
 
         /// <summary>D16.8: the mind's hash (personality, memory, intention, plan, goal stack and the learned tables, sorted keys).</summary>
         public void AddTo(ref StateHasher h)
@@ -434,6 +438,7 @@ namespace God.Sim.Unified
             // D19 WP3: only when used (the default run's hash is unchanged)
             if (StoreFull.Count > 0) { h.Add(0x57A3); AddMap(ref h, StoreFull); }
             if (LabourFull.Count > 0) { h.Add(0x57A5); AddMap(ref h, LabourFull); }
+            if (RoadBelief.Count > 0) { h.Add(0x25B1); h.Add(RoadBelief.Count); foreach (int e in RoadBelief) h.Add(e); } // D25 WP2.1 (HqMode 1 only)
             if (SiteMiss.Count > 0 || TerrainKnown != 0)
             {
                 h.Add(0x57A4); h.Add(TerrainKnown);

@@ -60,7 +60,7 @@ namespace God.Sim.Unified
         private void AddFound(int opportunity, long tick)
         {
             var m = _m; var P = m.P;
-            if (m.Frontier >= 0 && tick - m.FrontierSince > FoundKeepDays * DayTicks && !SettledAt(m.Frontier, 1)) { FoundAbandoned++; m.FrontierAvoid = m.Frontier; m.Frontier = -1; }
+            if (m.Frontier >= 0 && tick - m.FrontierSince > FoundKeepDays * DayTicks && !SettledAt(m.Frontier, 1) && !RoadWorkTo(m.Frontier)) { FoundAbandoned++; m.FrontierAvoid = m.Frontier; m.Frontier = -1; }
             if (m.Frontier >= 0 && HqOn && OwnHallAt(m.Frontier))
             {
                 // D20: its HQ stands complete: it lives there now; the area's buildings follow by the ordinary planners
@@ -88,6 +88,7 @@ namespace God.Sim.Unified
             int units = 0; foreach (var q in lv.Materials) units += q.Count;
             int push = m.Crowd * (300 + P.Curiosity / 4 + (1000 - P.RiskAversion) / 4 + (1000 - P.Sociability) / 8) / 1000;
             int cost = HqOn ? lv.Labour / FoundHqLabourDiv + units * FoundHqUnitCost : lv.Labour / 6 + units * 10; // D20: a whole new area, not one shelter
+            if (HqOn && m.FoundDesign == HqRules.HallDesign) cost += 2 * RoadCost(); // D25 WP2.1: the two roads that reach the vertex
             int v = push + PlacesValue(lv.SleepSpots, _housing > m.Crowd / 2 ? _housing : m.Crowd / 2) - cost - _g.Distance(_p.Node, m.Frontier) * 3;
             if (m.Bond != 0 && tick - m.BondSeen <= 600 && m.BondNode >= 0 && _g.Distance(_p.Node, m.BondNode) <= 3) v += 60 + P.Sociability / 10; // its company is with it
             if (v <= 0) return;
@@ -165,6 +166,12 @@ namespace God.Sim.Unified
             step = default;
             var m = _m;
             if (m.Frontier < 0) return false;
+            if (HqOn && m.FoundDesign == HqRules.HallDesign && !HallSiteAt(m.Frontier) && Corridor(State.Territory.Grid.CornerAtNode(m.Frontier), out int e1, out int e2, out _))
+            {
+                // D25 WP2.1: the vertex is reached by two roads from an own hall: the first edge it does not believe built is built first
+                int e = !Believed(e1) ? e1 : !Believed(e2) ? e2 : -1;
+                if (e >= 0) { RoadSteps++; return PlanBuild(RoadRules.RoadDesign, RoadRules.Midpoint(State, e), 0, out step); }
+            }
             if (_g.Distance(_p.Node, m.Frontier) > SettleRadius && !SettledAt(m.Frontier, 1))
             {
                 FoundSteps++;
@@ -212,6 +219,14 @@ namespace God.Sim.Unified
         {
             int f = OwnFac;
             foreach (var x in _m.Memory) if (x.Kind == TargetKind.Building && x.Class == HqRules.HallDesign && x.Fac == f && _g.InCircle(x.Node, n, HallR(x.Id))) return true;
+            // D25 WP2.1: the corridor of the own roads it believes built
+            int w = State.Tuning.Unification.D20.RoadCorridor;
+            foreach (int e in _m.RoadBelief)
+            {
+                var ns = RoadRules.EdgeNodes(State, e);
+                if (ns == null || _g.Distance(ns[RoadGeometry.Steps / 2], n) > RoadGeometry.Steps / 2 + 2 * w + 1) continue;
+                foreach (int v in ns) if (_g.InCircle(v, n, w)) return true;
+            }
             return false;
         }
 
@@ -276,6 +291,7 @@ namespace God.Sim.Unified
                 int dp = _g.Distance(_p.Node, v);
                 if (dp > FoundMaxWalk) continue;
                 if (!HqVertexBelief(v)) continue;
+                if (!Corridor(c, out _, out _, out int unbuilt)) continue; // D25 WP2.1: two land edges from a remembered own hall (Catan reach)
                 int raws = 0, fresh = 0, forage = 0, water = 0, others = 0; long seen = 0;
                 foreach (var x in m.Memory)
                 {
@@ -291,12 +307,118 @@ namespace God.Sim.Unified
                     else if (x.Kind == TargetKind.WaterPoint && x.Class == Percept.ClassFreshWater && _g.InCircle(v, x.Node, r)) water++;
                 }
                 if (raws + forage == 0) continue;
-                int score = 1000 - dp * 8 + raws * 60 + fresh * 120 + (forage > 3 ? 3 : forage) * 60 + (water > 0 ? 100 : 0) - others * 150;
+                int score = 1000 - dp * 8 + raws * 60 + fresh * 120 + (forage > 3 ? 3 : forage) * 60 + (water > 0 ? 100 : 0) - others * 150 - 150 * unbuilt;
                 if (score > bs || score == bs && v < best) { bs = score; best = v; }
             }
             if (best < 0) return false;
             m.Frontier = best; m.FrontierSince = tick; m.FoundDesign = HqRules.HallDesign;
             return true;
+        }
+
+        // ================================================================ D25 WP2.1: the minimal road step
+
+        public long RoadSteps, RoadBeliefAdded, RoadBeliefDropped;
+
+        /// <summary>The road design's level-1 cost as a founder weighs it (labour / <see cref="FoundHqLabourDiv"/> + unit cost per material unit).</summary>
+        private int RoadCost()
+        {
+            var d = Means.Design(RoadRules.RoadDesign);
+            if (d == null || d.Levels.Count == 0) return 0;
+            int units = 0; foreach (var q in d.Levels[0].Materials) units += q.Count;
+            return d.Levels[0].Labour / FoundHqLabourDiv + units * FoundHqUnitCost;
+        }
+
+        private bool Believed(int edge) => _m.RoadBelief.BinarySearch(edge) >= 0;
+
+        private void BelieveRoad(int edge)
+        {
+            if (edge < 0) return;
+            int i = _m.RoadBelief.BinarySearch(edge);
+            if (i < 0) { _m.RoadBelief.Insert(~i, edge); RoadBeliefAdded++; }
+        }
+
+        /// <summary>(b) A remembered own road site, at a node now in sight but no longer perceived: a believed road on its edge.</summary>
+        private void SiteGone(in HMemory x)
+        {
+            if (HqOn && x.Kind == TargetKind.Site && x.Class == RoadRules.RoadDesign && x.Fac == OwnFac) BelieveRoad(RoadRules.EdgeAt(State, x.Node));
+        }
+
+        /// <summary>(c') A road placement on an edge refused as occupied where it remembers no site on that edge: the edge is believed to
+        /// carry a road (physical feedback; a wrong belief is dropped by the next refusal as not connected).</summary>
+        private void RoadOccupied(int edge)
+        {
+            if (edge < 0 || _m.LastDesign != 0 && _m.LastDesign != RoadRules.RoadDesign) return;
+            foreach (var x in _m.Memory) if (x.Kind == TargetKind.Site && RoadRules.EdgeAt(State, x.Node) == edge) return;
+            BelieveRoad(edge);
+        }
+
+        /// <summary>(c) A placement the belief made it try was refused as not connected: the believed roads of the corridor to its chosen
+        /// vertex are dropped (physical feedback, like a refused placement node).</summary>
+        private void DropCorridorBelief()
+        {
+            var m = _m;
+            if (m.RoadBelief.Count == 0 || m.Frontier < 0) return;
+            if (!Corridor(State.Territory.Grid.CornerAtNode(m.Frontier), out int e1, out int e2, out _)) return;
+            int i = m.RoadBelief.BinarySearch(e1); if (i >= 0) { m.RoadBelief.RemoveAt(i); RoadBeliefDropped++; }
+            i = m.RoadBelief.BinarySearch(e2); if (i >= 0) { m.RoadBelief.RemoveAt(i); RoadBeliefDropped++; }
+        }
+
+        /// <summary>D25 WP2.1: road work toward a chosen HQ vertex (a road of its corridor believed built, or an own road site it remembers on
+        /// it): the place is being built, not abandoned.</summary>
+        private bool RoadWorkTo(int node)
+        {
+            if (!HqOn || _m.FoundDesign != HqRules.HallDesign || !Corridor(State.Territory.Grid.CornerAtNode(node), out int e1, out int e2, out int u)) return false;
+            if (u < 2) return true;
+            int f = OwnFac;
+            foreach (var x in _m.Memory)
+                if (x.Kind == TargetKind.Site && x.Class == RoadRules.RoadDesign && x.Fac == f) { int e = RoadRules.EdgeAt(State, x.Node); if (e == e1 || e == e2) return true; }
+            return false;
+        }
+
+        /// <summary>A remembered HQ site (any faction) on the node.</summary>
+        private bool HallSiteAt(int node)
+        {
+            foreach (var x in _m.Memory) if (x.Kind == TargetKind.Site && x.Class == HqRules.HallDesign && x.Node == node) return true;
+            return false;
+        }
+
+        /// <summary>The hex edge joining two corners, or -1.</summary>
+        private int EdgeBetween(int a, int b)
+        {
+            var topo = State.Board.Topology;
+            foreach (int e in topo.CornerHexEdges(a))
+            {
+                int o = topo.HexEdgeCornerA(e) == a ? topo.HexEdgeCornerB(e) : topo.HexEdgeCornerA(e);
+                if (o == b) return e;
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// D25 WP2.1: the two-edge path from the corner of a remembered completed own hall to corner <paramref name="vc"/> at corner distance 2
+        /// (map geometry, like <see cref="HqRules.VertexAt"/>), both land edges on the lattice: the one with the fewest edges it does not
+        /// believe built (ties: lower middle corner, then memory order). False when there is none.
+        /// </summary>
+        private bool Corridor(int vc, out int e1, out int e2, out int unbuilt)
+        {
+            e1 = e2 = -1; unbuilt = int.MaxValue;
+            if (vc < 0) return false;
+            var topo = State.Board.Topology; int f = OwnFac, bestMid = int.MaxValue;
+            foreach (var x in _m.Memory)
+            {
+                if (x.Kind != TargetKind.Building || x.Class != HqRules.HallDesign || x.Fac != f) continue;
+                int hc = State.Territory.Grid.CornerAtNode(x.Node);
+                if (hc < 0 || topo.CornerDistance(hc, vc) != 2) continue;
+                foreach (int a in topo.CornerHexEdges(hc))
+                {
+                    int mid = topo.HexEdgeCornerA(a) == hc ? topo.HexEdgeCornerB(a) : topo.HexEdgeCornerA(a);
+                    int b = EdgeBetween(mid, vc);
+                    if (b < 0 || !RoadRules.LandEdge(State, a) || !RoadRules.LandEdge(State, b)) continue;
+                    int u = (Believed(a) ? 0 : 1) + (Believed(b) ? 0 : 1);
+                    if (u < unbuilt || u == unbuilt && mid < bestMid) { unbuilt = u; bestMid = mid; e1 = a; e2 = b; }
+                }
+            }
+            return e1 >= 0;
         }
 
         /// <summary>At night, a roof near where it lives (its founded place) counts as this much nearer.</summary>

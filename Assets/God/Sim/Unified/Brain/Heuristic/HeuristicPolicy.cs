@@ -167,6 +167,8 @@ namespace God.Sim.Unified
                     if (m.LastTargetKind == TargetKind.Placement)
                     {
                         if (m.LastNodeTried >= 0) m.BadPlacement.Add(m.LastNodeTried);
+                        if (HqOn && st == MotorStatus.BadSite && m.LastNodeTried >= 0 && (m.LastNodeTried == m.Frontier || RoadRules.EdgeAt(State, m.LastNodeTried) >= 0)) DropCorridorBelief(); // D25 WP2.1 (c)
+                        if (HqOn && st == MotorStatus.Occupied && m.LastNodeTried >= 0) RoadOccupied(RoadRules.EdgeAt(State, m.LastNodeTried)); // D25 WP2.1 (c')
                         if (m.LastNodeTried >= 0 && m.LastNodeTried == m.Frontier && HqOn) { Finding("D20 HQ placement refused: " + st); m.FrontierAvoid = m.Frontier; m.Frontier = -1; FoundAbandoned++; } // D20: the vertex is not free after all (an HQ or HQ site it had not seen): choose again
                     }
                     else
@@ -180,6 +182,7 @@ namespace God.Sim.Unified
                             if (StockAware && m.LastEffect == EffectKind.Deposit && m.LastSource != Ware.None) NoteStoreFull(m.LastTargetId, m.LastSource, tick); // (a)
                             if (StockAware && m.LastEffect == EffectKind.CollectRaw && i >= 0) NoteCollectFull(m.Memory[i], tick); // (a): the shelters near it are full
                             if (SiteMemo && m.LastEffect == EffectKind.Labour && m.LastTargetKind == TargetKind.Site) NoteLabourDone(m.LastTargetId, tick); // (d)
+                            if (StockAware && HqOn && m.LastEffect == EffectKind.Contribute && m.LastTargetKind == TargetKind.Site && m.LastSource != Ware.None && i >= 0 && m.Memory[i].Class == RoadRules.RoadDesign) NoteStoreFull(-1 - m.LastTargetId, m.LastSource, tick); // D25 WP2.1: this road site holds enough of it
                         }
                         if (i >= 0)
                         {
@@ -188,7 +191,7 @@ namespace God.Sim.Unified
                                 : st == MotorStatus.NoRoom ? 300 : st == MotorStatus.OutOfReach ? 0 : 600;
                             if (m.LastTargetKind == TargetKind.ForagePlace && st == MotorStatus.NotEnough) { e.Empty = true; rest = BareRestTicks; } // D18.2: picked bare
                             e.AvoidUntil = tick + rest; e.LastRefusal = (byte)st;
-                            if (st == MotorStatus.Invalid) m.Memory.RemoveAt(i); else m.Memory[i] = e;
+                            if (st == MotorStatus.Invalid) { SiteGone(in e); m.Memory.RemoveAt(i); } else m.Memory[i] = e;
                         }
                     }
                     if (st == MotorStatus.NoRoom && (m.LastEffect == EffectKind.CollectRaw || m.LastEffect == EffectKind.Herd)) Finding("CollectRaw refused NoRoom (the unit does not fit the carry)");
@@ -258,7 +261,7 @@ namespace God.Sim.Unified
                 var x = m.Memory[i];
                 if (x.Seen == tick) continue;
                 int d = _g.Distance(here, x.Node);
-                if (d < sight && (!crowded || d < far)) m.Memory.RemoveAt(i);
+                if (d < sight && (!crowded || d < far)) { SiteGone(in x); m.Memory.RemoveAt(i); }
             }
             // its own need rates (rising pressure per 1000 ticks, smoothed)
             if (m.LastTick >= 0 && tick > m.LastTick)
@@ -1103,7 +1106,7 @@ namespace God.Sim.Unified
             step = default;
             var d = Means.Design(design);
             if (d == null || d.PlaceRow == null || !Knowledge.KnowsDesign(_b, design)) return false;
-            if (d.Rule == PlacementRule.Road || d.Rule == PlacementRule.Settlement && !HqOn)
+            if ((d.Rule == PlacementRule.Road || d.Rule == PlacementRule.Settlement) && !HqOn) // D25 WP2.1: a road with HqMode 1
             {
                 Finding("Build " + CatId.Code(design) + ": placement rule " + d.Rule + " is staged");
                 return false;
@@ -1116,6 +1119,7 @@ namespace God.Sim.Unified
                 var x = mem[i];
                 if (x.Kind != TargetKind.Site || x.Class != design || x.AvoidUntil > _p.Tick) continue;
                 if (anchorNode >= 0 && _g.Distance(x.Node, anchorNode) > (d.Collects != Ware.None ? d.Radius : SettleRadius) + 1) continue;
+                if (d.Rule == PlacementRule.Road && anchorNode >= 0 && RoadRules.EdgeAt(State, x.Node) != RoadRules.EdgeAt(State, anchorNode)) continue; // D25 WP2.1: the site on that edge
                 int c = _g.Distance(_p.Node, x.Node);
                 if (c < sc) { sc = c; site = i; }
             }
@@ -1125,13 +1129,16 @@ namespace God.Sim.Unified
                 {
                     int slot = CarrySlotOf(q.Ware);
                     if (slot < 0) continue;
+                    if (d.Rule == PlacementRule.Road && KnownFull(-1 - mem[site].Id, q.Ware)) continue; // D25 WP2.1
                     foreach (var r in d.ContributeRows)
                         if (r.Source == SourceReq.Ware && r.SourceArg == (int)q.Ware) { step = UseOf(site, r, q.Ware, sc * 7 + r.Ticks, depth, "contribute " + q.Ware); return true; }
                 }
                 if ((mem[site].LastRefusal == (byte)MotorStatus.Full || LabourKnownDone(mem[site].Id)) && d.Materials.Count > 0)
                 {
                     // labour is done: the materials are what is missing
-                    foreach (var q in d.Materials) if (depth < MaxDepth && PlanWare(q.Ware, depth + 1, out var ms)) { step = ms; return true; }
+                    bool road = d.Rule == PlacementRule.Road; int sid = -1 - mem[site].Id;
+                    if (road) foreach (var q in d.Materials) if (!KnownFull(sid, q.Ware) && TakeForSite(q.Ware, q.Count, depth + 1, out var ts)) { step = ts; return true; } // D25 WP2.1: first from a store where it saw the ware
+                    foreach (var q in d.Materials) if (depth < MaxDepth && !(road && KnownFull(sid, q.Ware)) && PlanWare(q.Ware, depth + 1, out var ms)) { step = ms; return true; }
                     return false;
                 }
                 if (d.LabourRow == null) { Finding("Build " + CatId.Code(design) + ": no empty-hand labour row"); return false; }
@@ -1141,7 +1148,7 @@ namespace God.Sim.Unified
             }
             // a placement node from its own terrain memory
             int anchor = anchorNode;
-            int radius = d.Collects != Ware.None ? d.Radius : d.Rule == PlacementRule.InSettlement ? SettleRadius : d.Rule == PlacementRule.Settlement ? 0 : 3;
+            int radius = d.Collects != Ware.None ? d.Radius : d.Rule == PlacementRule.InSettlement ? SettleRadius : d.Rule == PlacementRule.Settlement ? 0 : d.Rule == PlacementRule.Road ? RoadGeometry.Steps / 2 : 3;
             int best = -1, bc = int.MaxValue;
             bool memoSkipped = false, searched = false;
             if (anchor < 0 && d.Collects != Ware.None)
@@ -1187,6 +1194,25 @@ namespace God.Sim.Unified
             }
             step = new HPlanStep { Kind = HStep.Place, Node = best, Design = design, Row = d.PlaceRow, Effect = EffectKind.PlaceSite, Cost = bc * 7 + d.PlaceRow.Ticks + d.Labour, Depth = depth, Why = "place " + CatId.Code(design) };
             return true;
+        }
+
+        /// <summary>D25 WP2.1: a take of a site material from the nearest store where it saw the ware lying (its own fresh sighting), as the
+        /// Obtain frame does; false when it knows none or has no room.</summary>
+        private bool TakeForSite(Ware w, int count, int depth, out HPlanStep step)
+        {
+            step = default;
+            int room = Room(w);
+            if (room <= 0) return false;
+            long tick = _p.Tick; int bc = int.MaxValue; var mem = _m.Memory;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                var x = mem[i];
+                if (x.Kind != TargetKind.Building || x.Empty || SeenSlot(in x, w, tick) == 0) continue;
+                if (_m.TakeMiss.TryGetValue(x.Id * 64 + (int)w, out long miss) && miss > tick) continue;
+                int c = _g.Distance(_p.Node, x.Node) * 7 + 10;
+                if (c < bc) { bc = c; step = new HPlanStep { Kind = HStep.Take, TargetKind = TargetKind.Building, TargetId = x.Id, Node = x.Node, Mem = i, Source = w, Count = Min(count, room), Cost = c, Depth = depth, Why = "take " + w + " for a site" }; }
+            }
+            return bc < int.MaxValue;
         }
 
         /// <summary>S1: the nearest node (to the person) within <paramref name="radius"/> of a listed anchor whose own ground is unseen
@@ -1242,18 +1268,18 @@ namespace God.Sim.Unified
             {
                 if (_m.Terrain[n] <= 0 || _m.Passable[n] != 1 && !(d.Rule == PlacementRule.Settlement && _m.Passable[n] == 0) || _m.BadPlacement.Contains(n)) continue; // D20: a vertex seen as land, not yet stood next to, may be chosen
                 if (_g.Distance(n, anchor) > radius) continue;
-                if (!RuleHolds(d, n)) continue;
+                if (!RuleHolds(d, n, anchor)) continue;
                 if (EntityOnOrNext(n)) continue;
-                int c = _g.Distance(_p.Node, n);
+                int c = d.Rule == PlacementRule.Road ? _g.Distance(_p.Node, anchor) + _g.Distance(n, anchor) : _g.Distance(_p.Node, n); // D25 WP2.1: a road is placed at its midpoint (where its site will stand, in sight)
                 if (c < bc) { bc = c; best = n; }
                 if (++_expansions > MaxExpansions * 4) break;
             }
             return best;
         }
 
-        private bool RuleHolds(DesignMeans d, int n)
+        private bool RuleHolds(DesignMeans d, int n, int anchor = -1)
         {
-            if (HqOn && d.Rule != PlacementRule.Settlement && !InDevBelief(n)) return false; // D20.3: inside an own completed HQ area it saw
+            if (HqOn && d.Rule != PlacementRule.Settlement && d.Rule != PlacementRule.Road && !InDevBelief(n)) return false; // D20.3: inside an own completed HQ area it saw (D23.4: a road needs the network, not the area)
             switch (d.Rule)
             {
                 case PlacementRule.Terrain: return _m.Terrain[n] - 1 == d.RuleArg;
@@ -1262,6 +1288,7 @@ namespace God.Sim.Unified
                     return false;
                 case PlacementRule.InSettlement: return InSettlementBelief(n);
                 case PlacementRule.Settlement: return HqOn && HqVertexBelief(n);
+                case PlacementRule.Road: { int e = RoadRules.EdgeAt(State, n); return HqOn && e >= 0 && e == RoadRules.EdgeAt(State, anchor); } // D25 WP2.1: an interior node of the anchor's edge
                 default: return true;
             }
         }
