@@ -86,14 +86,17 @@ Review evidence (2e7b778, 30 d, 900001-900004; `docs/unification/experiments/REV
   - Recordings were made and checked in the viewer.
   - Owner questions: HQ cost and the log limit on expansion.
 - [ ] **2 Dec run plan (owner D25; 12 h, about 09:00-21:00; sequential agents on unity/poc).** Every WP gets the targeted tests plus a 0-error compile. The full suite runs only at WP0 and WP7, alone. The lead runs legacy neutrality in the background after each code WP when nothing else is building.
-  - [ ] **WP0 Checkpoint (lead + Opus, 09:00-12:00).**
+  - [x] **WP0 Checkpoint (lead + Opus, 09:00-12:00).** Done 2 Dec: a qualified checkpoint (R115, D25_WP0_CHECKPOINT.md). WP1a (ccff788) is an extra package for D25.16 recipe restoration.
     - Objective: verify 1 Dec.
     - Steps: run the full suite alone (out/suite_start.txt). Then investigate H1-H3 and classify it under D25.5 (no site / materials / heuristic).
     - Accept: legacy neutrality green. Every failure is fixed, or ruled as load-sensitive, or ruled as an open behavioural gate with evidence, with no test weakened.
     - Stop: 12:30.
     - Fallback: record a qualified checkpoint in R115 and continue.
     - In parallel (read-only, no builds): an Opus design note for WP1-WP3 and the D24 instrumentation.
-  - [ ] **WP1 D23 Slice 2 revised (Opus, 12:00-14:30).**
+  - [x] **WP1 D23 Slice 2 revised (Opus, 12:00-14:30).** Done 2 Dec (36f1057, ba4aa31, b6624d7; R116).
+    - The lead verified 0 compile errors and 235/235 targeted and legacy tests.
+    - dev:6 is 20/20, with 6 cities per seed.
+    - Open: the expiry **rule** (counters only). The A/B shows 174 of 182 expired road sites in A and 164 of 171 in B had 40% progress or more, so the D25.10 investigation says viable progress is lost. Next: the progress-scaled rule (D25_WP1_3_DESIGN §WP1.6).
     - Scope:
       - D25.6 costs;
       - remove the road speed bonus (D25.10);
@@ -105,7 +108,11 @@ Review evidence (2e7b778, 30 d, 900001-900004; `docs/unification/experiments/REV
     - Accept: D23 tests plus new roll and city tests; dev:6 20/20 with no relaxation; legacy neutral.
     - Stop: 15:00.
     - Fallback: commit what is verified; the remaining items move to the next run.
-  - [ ] **WP2 D23 Slices 3-4 (Opus implementation, then Sonnet runs, 14:30-16:30).**
+  - [ ] **WP2 D23 Slices 3-4 (Opus implementation, then Sonnet runs, 14:30-16:30).** Partial, 2 Dec (d6551c0, 804cdd8, 1cd27e1, 00ea33c, a094525, 754db9e; D20_HQ.md WP2, A/B and WP2b sections).
+    - The road step, `--endow-missing` and the FoundingObserver are built. The B1 false-road-belief fix and the B2 ground-lot fix are in.
+    - The fixture reaches road, second road and HQ site. **The HQ is never completed**: Sheep is stuck at 1/5 (heuristic). `D25_FoundingFixture` stays `[Explicit]`, an open gate.
+    - 20-seed A/B (30 d, pre-WP2b): 0/120 new HQs in both arms. Completed roads: 1 in A, 22 in B. Crowd ≥ 450 on 98% of faction-days, so this is not motive.
+    - Not done: the corridor-access tool (`hq-geometry --d23`, WP2.3); B3 shared corridor choice; material-origin trace; a 20-seed A/B rerun after WP2b.
     - Scope:
       - the minimal heuristic road step (D25.1 allows it);
       - bootstrapping runs A/B (D25.9) on 6 × 1 HQ × 12 adults, 20 seeds;
@@ -113,14 +120,16 @@ Review evidence (2e7b778, 30 d, 900001-900004; `docs/unification/experiments/REV
       - a D20_HQ.md section.
     - Accept: the mechanics are reachable, and the A/B results are recorded honestly.
     - Stop: 17:00.
-  - [ ] **WP3 D24 baseline (Sonnet after the Opus note, 16:30-18:00).**
+  - [ ] **WP3 D24 baseline (Sonnet after the Opus note, 16:30-18:00).** Partial, 2 Dec (cc2d81a, 4c3a15d, 5f2692f).
+    - Done: TimeBudgetObserver, the `time-budget` mode, invariant and hash tests, and the 20-seed 10-day actual shares in D24_BASELINE.md.
+    - Not done: the per-need table (`--needs`), the physical model, retroactive failed-episode attribution (failed 1.0% is a lower bound), and per-need critical ticks and deaths.
     - Scope:
       - a god-train time-budget report (D25.20 categories) over the existing action stream;
       - the per-need table;
       - the 10-day primitive baseline (D25.18), split into physical, actual and waste.
     - Accept: the report runs deterministically, and the findings are written in docs/unification/experiments/D24_BASELINE.md.
     - Stop: 18:15.
-  - [ ] **WP4 P2-0 widening (Opus, 18:00-19:30, only if WP0-WP2 are verified).**
+  - [ ] **WP4 P2-0 widening (Opus, 18:00-19:30, only if WP0-WP2 are verified).** Not started 2 Dec. The time went to WP2b (founding blockers), per DIR-1, which puts D23 first. Next run.
     - Scope: choose the range under D25.17; follow P20_WIDEN_DESIGN.md.
     - Accept: Wares_LayoutNeutral and the legacy pins are byte-identical; save/load holds.
     - Stop: 19:45.

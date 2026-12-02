@@ -1,4 +1,4 @@
-# Next run prompt (D21 roadmap: D23 Phase 1 corrections, then finish Phase 2)
+# Next run prompt (D25: finish D23 founding, D24, then P2-0 and Phase 2)
 
 To start the next run, open a new Claude Code session in `C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs` and paste the block below. It is self-contained. The plan in force is the checklist: its D21 Roadmap section at the top, then the D19/D20 block. The D19 12-hour plan that this prompt replaced is in git history (24fa245).
 
@@ -9,86 +9,94 @@ C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs on branch unity/poc.
 Work autonomously and do not ask questions that have a reasonable default;
 record the defaults you choose in LEAD_RULINGS.
 
-GOAL AND PHASE ORDER (owner D21, register; it controls everything)
-1. Physical world: D20 HQ mechanics DONE 1 Dec. D23 corrections (Catan
-   roads, costs, cities, roll accounting) IN PROGRESS: Slice 1 done
-   (afe4b4a..858bfc0), Slices 2-4 are the first work of this run.
-2. Complete catalogue, mechanically: all 138 goods and 65 buildings, each
-   with interactions, recipes, a use path, effects and an automated
-   mechanical test. Autonomous use by the heuristic is NOT required here.
-   IN PROGRESS: T0-T5 done (79 objects, 26 buildings defined), see
-   docs/unification/catalogue/PHASE2_REPORT.md.
-3. Heuristic reference intelligence, with demonstrations in order: single
-   chains -> 1 settlement of 15 -> 1 developed faction (75) -> several
-   factions -> 6 factions (450) -> mixed -> wilderness.
-4. Neural imitation learning. 5. Independent learning across generations.
+GOAL AND PHASE ORDER (owner D21 and D25.1; it controls everything)
+1. Physical world: D20 HQ mechanics DONE. D23 corrections: Slices 1-2 DONE
+   (D25 WP1, 2 Dec). Slice 3 (heuristic road step) and Slice 4
+   (bootstrapping) are PARTIAL: road step, --endow-missing, FoundingObserver
+   and the B1/B2 founding fixes are in, but no faction founds a 2nd HQ yet
+   (fixture reaches the HQ site; Sheep stalls at 1/5). Finish this first.
+2. Complete catalogue, mechanically (D25.2 row-complete bar): all 138 goods
+   and 65 buildings. IN PROGRESS: T0-T5 done, see PHASE2_REPORT.md.
+   D24 time audit runs alongside (D25.3, D25.18-21): baseline started.
+3. Heuristic reference intelligence (only when world and catalogue are
+   mechanically complete). 4. Neural imitation. 5. Independent learning.
 Neural training stays paused until Phase 4.
 
 READ FIRST, and nothing else up front:
 1. CLAUDE.md.
-2. docs/civdiv/OWNER_DECISION_REGISTER.md D20-D24 (skim D19 headings).
-3. docs/unification/IMPLEMENTATION_CHECKLIST.md: Roadmap (D21) and the
-   D19/D20 block.
-4. docs/civdiv/LEAD_RULINGS.md R108-R114.
-5. docs/unification/catalogue/PHASE2_REPORT.md (procedure per batch, what
-   is staged and why, owner questions).
-6. docs/unification/experiments/D20_HQ.md (HQ mechanics, W 120 d result,
-   "D23 Slice 1" section) and docs/unification/experiments/D23_DESIGN.md
-   (slices 2-4). docs/unification/catalogue/P20_WIDEN_DESIGN.md before P2-0.
-7. git log --oneline -15.
+2. docs/civdiv/OWNER_DECISION_REGISTER.md D23-D25 (D25 = owner answers of
+   2 Dec; they override earlier lead defaults).
+3. docs/unification/IMPLEMENTATION_CHECKLIST.md: Roadmap (D21), the
+   "2 Dec run plan (owner D25)" block with its status notes, the D23/D24
+   items.
+4. docs/civdiv/LEAD_RULINGS.md R114-R116.
+5. docs/unification/experiments/D20_HQ.md, the sections from "D25 WP1"
+   to the end (WP1, WP2, A/B 20 seeds, WP2b founding blockers), and
+   docs/unification/experiments/D25_WP1_3_DESIGN.md (WP1.6 expiry rule,
+   WP2.3 corridor tool, WP3 spec).
+6. docs/unification/experiments/D24_BASELINE.md.
+7. docs/unification/catalogue/PHASE2_REPORT.md (last section: D25.16
+   recipe restoration) and P20_WIDEN_DESIGN.md before P2-0.
+8. git log --oneline -20.
 
-FACTS (checked 1 Dec; verify, don't re-derive)
+FACTS (checked 2 Dec; verify, don't re-derive)
 - Unified heuristic brain: Brain.Kind 3, Assets/God/Sim/Unified/Brain/
   Heuristic/. Runner: DotNet/God.Train (heuristic, trace, scenario-check,
-  hq-geometry, row-status); HeuristicRun.FromArgs is the shared spec.
-- D20/D23: the HQ is BLD-001 at a legal vertex (3L, 2L+1S, 1L+2S, coastal
-  included), distance rule across all factions and sites, vertex
-  reservation in world generation, stale sites expire after 4 days.
-  D23 Slice 1 (provisional tuning): HQ 1 Log + 1 Clay + 1 Sheep + 1 Hay +
-  600 labour; development radius 6; a new HQ needs a completed own road to
-  its vertex (start HQs need none). Road = BLD-063 site on a hex-edge
-  midpoint, 1 Log + 1 Clay + 120 labour, completing into the legacy
-  TerritoryState.Road record (13 nodes, FlagA=FlagB=0);
-  Assets/God/Sim/Unified/Construction/RoadRules.cs (Network BFS from own
-  completed HQs, blocked at foreign HQ corners; RoadStatus). Area = r6
-  circle or within 2 of a completed own road; road step 4 ticks vs 6.
-  Unification.D20.HqMode is 0 in the sim and turned on by the runner
-  (--hq 0 for the old world). D20 runs at radius 10 need it explicit.
-  The heuristic does not plan roads yet, so wilderness founding is 0 until
-  Slice 3.
+  hq-geometry, row-status, time-budget); HeuristicRun.FromArgs is the
+  shared spec. Tests: DotNet/God.Runner.Tests (most) and God.Sim.Tests.
+- D25 values (provisional, owner-approved): road 3 Log + 3 Clay + 120
+  labour; HQ L1 5 Log + 5 Clay + 5 Sheep + 5 Hay + 600; city = BLD-001 L2
+  10 Hay + 15 Stone + 900, radius 10 (Hq.Citadel), storage 80, sleep 20,
+  fixtures 20, upgrade row on slot 3; settlement radius 6; corridor 2
+  along completed own roads; NO road speed bonus; road/HQ sites expire
+  after 4 idle days (rule unchanged; counters road_sites_expired and
+  sites_expired_progress_*). BLD-062 rejected (D25.11).
+- Roll accounting (AllowanceRules, HqMode 1 only): k = max(1, sum of
+  completed HQ weights on the hex's corners; settlement 1, city 2); the
+  grant, Pending cap and materialise rate scale by k; RawNodeCap does not.
+- Heuristic road step (HqMode 1): RoadBelief edge list; beliefs come only
+  from physical placement answers (B1 removed the vanished-site source);
+  ground lots of road/HQ wares are remembered and taken for sites (B2).
+  --endow-missing 1 puts 2 roads + 1 HQ worth of each missing raw type in
+  the start hall bin.
+- Recipes: original workbook recipes, selected by recipe id
+  (Audits.RecipesSelectableById); deferred deviations in R116.
+- Pins in DotNet/God.Runner.Tests/D18Tests.cs: default 2d 03e10ab1b1dc0a22,
+  --hq 0 ef04e6d722428bc3, OldDefault 003fa1414182708a. CatalogueHash
+  d318f167, 333 interaction rows.
 - Catalogue: hand-edit docs/unification/catalogue/catalogue.json; tool
   DotNet/God.Catalogue (format, generate, validate, report,
-  manifest-status); generated Assets/God/Sim/Unified/Catalogue/Generated.
-  Mechanical test: DotNet/God.Runner.Tests/CatalogueMechanicsTests.cs (one
-  case per row, fails on an uncovered row kind); Audits.SourceSink in
-  validate. Free ware ids: see PHASE2_REPORT (block up to 159; never
-  touch PersonalCount/UnifiedLast; widening is a separate ledger step).
-- Pins in DotNet/God.Runner.Tests/D18Tests.cs (default 2d, --hq 0,
-  OldDefault) move with every catalogue batch; current values are in the
-  latest PHASE2_REPORT section.
-- Configurations: W = default (HQ on, encounter paternity, nurse);
-  P = --provision 1 --food-portions 6 --lean-reserve 2; --scenario dev:N
-  [,prim:M]. Seeds: probes 900001-900008, validation 900001-900020.
-- Viewer: tools/replay-viewer/index.html, served by the replay-review
-  entry in RhytmDrama/.claude/launch.json (port 8766); load with
-  fetch('/LocalData/...json').then(r=>r.json()).then(t=>loadTrace(t,'x')).
+  manifest-status). Ware ids up to 159 only; widening is P2-0 (D25.17:
+  investigate a future-proof range larger than 256).
+- Open gates (never weaken): HeuristicBrainTests.H1_H2_H3 (radius 6, R115,
+  classified no legal site); D25_FoundingFixture [Explicit] (HQ never
+  completed, Sheep heuristic). Machine-sensitive timing tests:
+  World_Scale_NoAllPairs, LabAll_UnderSixtySecondsOnOneCore (R115).
+- Configurations: W = default; P = --provision 1 --food-portions 6
+  --lean-reserve 2; --scenario dev:N[,prim:M]. Seeds: probes
+  900001-900008, validation 900001-900020.
+- Viewer: tools/replay-viewer/index.html via the replay-review entry in
+  RhytmDrama/.claude/launch.json (port 8766).
 
 WORK, in order
-A0. D23 PHASE 1 CORRECTIONS, Slices 2-4 (owner D23 before Phase 3; design
-   in D23_DESIGN.md; checklist D23-a..f):
-   - Slice 2 (Sonnet after an Opus check): city = BLD-001 level 2 (2 Hay +
-     3 Stone + labour, provisional), Hq.Citadel, radius 10, production x2,
-     more accommodation and storage; the Catan roll grant weighted per
-     adjacent settlement (1) and city (2) in Allowance.cs, one accounting
-     across hexes, settlements, cities and extractors; scenario cities.
-   - Slice 3 (Opus): minimal heuristic road step (build a connected road
-     toward a legal vertex, then found). Reachability only; no
-     optimisation (Phase 3).
-   - Slice 4: D23-d bootstrapping measurement on 900001-900020 (can a
-     3-hex start obtain all 4 HQ resources by exchange, cooperation,
-     acquisition, or a limited endowment, scarcity kept); hq-geometry
-     --d23; W 120 d and dev:6 runs; full suite; D20_HQ.md section.
-   Then Phase 2.
+A0. FINISH D23 SLICES 3-4 (Opus; reachability, not optimisation):
+   1. Founding fixture: diagnose the Sheep stall (2 sheep left in the hall
+      bin, 2 untraced; few persons choose Found) and make
+      D25_FoundingFixture pass, then remove [Explicit]. Classify any
+      remaining blocker (no legal site / materials / heuristic).
+   2. Expiry rule (D25.10): the A/B shows 174/182 (A) and 164/171 (B)
+      expired road sites had >= 40% progress, so viable progress IS lost.
+      Implement the progress-scaled rule (D25_WP1_3_DESIGN WP1.6) with its
+      test, gated HqMode 1.
+   3. B3 shared corridor choice, if the fixture still needs it.
+   4. hq-geometry --d23 corridor-access tool (WP2.3).
+   5. Rerun the 20-seed A/B (30 d, then 60 d if time) and report new HQs
+      per arm honestly, with a material-origin trace for HQ sites.
+A1. D24 completion (Sonnet): the per-need table (--needs), the physical
+   model, retroactive failed-episode attribution, per-need critical ticks
+   and deaths; update D24_BASELINE.md. Then the developed benchmark
+   (D25.21).
+A2. P2-0 ware-id widening (Opus), under D25.17.
 A. Lead start (0:20): Release build, check-game-compile.ps1 (0 errors),
    the D18 pin tests. If the last full suite is older than HEAD, run it once
    with output to out/suite_start.txt and nothing else running.
@@ -145,10 +153,13 @@ B. PHASE 2 COMPLETION (owner D22; the main work of the run)
    P2-0 Ware-id widening. Free ids run out after T5: about 66 objects
         remain and only ids up to 159 exist. This is a ledger layout change
         behind Wares_LayoutNeutral (legacy byte-identical). Do it first.
-   P2-1 Dependency corrections (D22.3).
+   P2-1 Dependency corrections (D22.3, D25.14, D25.16): reed from wetland
+        (not hay); then the R116 deferred recipe rows (E1b toy, carved
+        ornament, stone pick, stone axe 1+1, sleeping mat on reed).
         - Reed: a wetland raw node/collection (or a reed yard with a
           Terrain wetland rule) replaces 1 hay -> 2 reed.
-        - Restore water inputs (charcoal, mortar) once P2-2 exists.
+        - Restore water (D25.13: mortar, bread, beer, infusion) once P2-2
+          finite containers exist.
    P2-2 Containers and water transport (code).
         - Mechanic: fill a container at a water point, carry it, pour or
           use the water as a recipe input or a drink, with the accounting
@@ -158,7 +169,8 @@ B. PHASE 2 COMPLETION (owner D22; the main work of the run)
           BLD-056 with pottery 064, brick 065 (give brick and pottery
           consumers, e.g. building costs), building block 066 (a
           construction input).
-   P2-3 Agriculture (code: planting, growth over days, harvest; fields
+   P2-3 Agriculture (D25.12: real growth over days; seed comes from
+        fields or seed plots, never from hay) (code: planting, growth, harvest; fields
         hex rule). Skip whatever T5 already did.
         - Seed plot 064, wheat seed 052, farm 033, wheat 040, scythe 032.
         - Grinding stone 109, flour 110, bakery 011, bread 029, bread
@@ -174,11 +186,10 @@ B. PHASE 2 COMPLETION (owner D22; the main work of the run)
         - Rows: wood tongs 071, fire tongs 011, hammer 018, pick 028,
           shovel 034, felling, sharp and broad axe 010/033/006, fishing rod
           013, hunting spear 020.
-        - Worn slots beyond one, if needed (helmet vs armour).
+        - Worn slots (D25.15): one offensive and one defensive slot.
    P2-5 Transport and logistics (code; roads themselves are done by D23).
         - Mechanics: carts and transport; ferry and ship crossing.
-        - Rows: warehouse 024, market 036, settlement 062 (decide
-          its relation to the BLD-001 HQ), ferry yard 015 / ferry 073,
+        - Rows: warehouse 024, market 036, settlement 062 (rejected, D25.11), ferry yard 015 / ferry 073,
           shipyard 020 / ship 074, port 050.
    P2-6 Mining and metallurgy (code: finite deposits, mine depth levels).
         - Coal 009; ores 015, 022, 057, 059; metals 014, 021, 058, 060,
