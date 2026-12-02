@@ -253,10 +253,13 @@ namespace God.Runner.Tests
             int lot = Give(f, a, Ware.Log, 1);
             Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Site, x.Id), src: lot));
             int tpd = SimCalendar.Of(f.S).TicksPerDay, days = f.S.Tuning.Unification.D20.HqSiteExpireDays;
-            long day0 = (x.LastWork / tpd + 1) * tpd;
-            f.S.Tick = day0 + (long)(days - 1) * tpd; HqRules.ExpireSites(f.S, null);
+            // D25.10: the idle time scales with progress (1 log of 20 units, no labour: 25 permille, 4 x 1.075 days); checked once a day
+            long due = x.LastWork + HqRules.ExpireAfterTicks(f.S, days, tpd, HqRules.Progress(f.S, x));
+            Assert.Greater(due - x.LastWork, (long)days * tpd, "a little progress: a little longer than the flat 4 days");
+            long dueDay = (due + tpd - 1) / tpd * tpd;
+            f.S.Tick = dueDay - tpd; HqRules.ExpireSites(f.S, null);
             Assert.IsTrue(f.U.Sites.Contains(x), "not yet stale");
-            f.S.Tick = day0 + (long)days * tpd; HqRules.ExpireSites(f.S, null);
+            f.S.Tick = dueDay; HqRules.ExpireSites(f.S, null);
             Assert.IsFalse(f.U.Sites.Contains(x), "a stale HQ site is removed");
             Assert.IsNull(t.HqOf(x.Hq), "its HQ record too");
             Assert.AreEqual(MotorStatus.Accepted, Sites.SiteStatus(f.S, Hall, v), "the vertex is free again");

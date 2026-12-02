@@ -824,7 +824,9 @@ namespace God.Sim.Unified
                 if (x.Kind != TargetKind.Site || x.Class != f.Design) continue;
                 int dd = _g.Distance(_p.Node, x.Node);
                 if (fa >= 0 && _g.Distance(x.Node, _m.Frontier) > SettleRadius) continue; // S6: a founding works a site at the new place only
-                if (dd < sd && dd <= 20) { sd = dd; site = i; }
+                // D25 A0: the HQ site at its chosen vertex is worked from however far it is (a founder away for water or food searched
+                // for a new site instead, as the site was beyond the 20 steps of an ordinary build)
+                if (dd < sd && (dd <= 20 || HqOn && fa >= 0 && d.Rule == PlacementRule.Settlement)) { sd = dd; site = i; }
             }
             if (site >= 0) { f.Placed = true; return WorkSite(ref f, d, d.Levels[0], site, sd, out step); }
             if (f.Count != 0 && f.Placed) return Ex.Done; // S5: the site it worked is gone: the new building stands (or the site was lost)
@@ -860,12 +862,16 @@ namespace God.Sim.Unified
                 // D25 WP2b (B2): a material it knows lying in a store or on the ground is fetched before one it would have to make or collect
                 // (the materials in list order stalled an HQ site on a scarce first ware while the others lay in the hall bin)
                 int sid = -1 - _m.Memory[site].Id;
-                for (int i = 0; i < lv.Materials.Count && i < 30; i++)
-                {
-                    var q = lv.Materials[i];
-                    if ((f.Unneeded & (1 << i)) != 0 || KnownFull(sid, q.Ware)) continue;
-                    if (TakeForSite(q.Ware, q.Count, 1, out var ts)) { step = ts; return Ex.Step; }
-                }
+                // D25 A0: a led material (the HQ's sheep: five slow trips, one at a time) is fetched before the carried ones, so the longest
+                // chain starts first (in list order the sheep began only after the last log and clay, a week after the labour was done)
+                for (int pass = 0; pass < 2; pass++)
+                    for (int i = 0; i < lv.Materials.Count && i < 30; i++)
+                    {
+                        var q = lv.Materials[i];
+                        if ((pass == 0) != Means.LedWares.Contains(q.Ware)) continue;
+                        if ((f.Unneeded & (1 << i)) != 0 || KnownFull(sid, q.Ware)) continue;
+                        if (TakeForSite(q.Ware, q.Count, 1, out var ts)) { step = ts; return Ex.Step; }
+                    }
             }
             for (int i = 0; i < lv.Materials.Count && i < 30; i++)
             {

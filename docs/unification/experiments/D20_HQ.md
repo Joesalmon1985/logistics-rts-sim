@@ -583,3 +583,55 @@ WP2 figures are taken from out/d25_ab/A.json and B.json for the same 5 seeds. Ad
 - New test: `D25_B1_ExpiredRoadSite_GivesNoRoadBelief` passes (it fails with the old rule (b), as checked above).
 - Process note: a first suite start ran on a stale incremental build (a source file restored with an older timestamp); it was stopped, rebuilt with `--no-incremental` and rerun; the figures above are from the rerun. The smoke binary was built with `--no-incremental` from the final source.
 - Not run: the full suite, God.Sim.Tests, the 20-seed A/B with WP2b.
+
+# D25 A0 founding chain and expiry rule (2 Dec night)
+2 Dec 2026, Opus agent, tree after a25bd6e. Heuristic rule outcomes of a hand-written policy, not learned or emergent behaviour. Every change is on the HqMode 1 path (`HqOn` in the brain, `HqRules.On` in the sim); the shared observation schema is unchanged (D25.22).
+
+## Diagnosis of the Sheep stall (fixture, seed 900001)
+A scratch trace of every sheep move and of each sheep carrier's intention (not committed) gave three heuristic causes. None is a lack of legal site or of materials: all five sheep were in the hall bin from tick 0.
+- **The sheep were fetched last.** `WorkSite` fetched the materials from stores in list order (Log, Clay, Sheep, Hay). The labour was done on day 3, but Log and Clay stayed at 4/5 until day 9-10, so no sheep was taken before day 9. The sheep are the longest chain: five separate trips, each led one at a time at the haul permille (2500, about 15 ticks a step, about 360 ticks for the 24 steps from the hall to the vertex).
+- **A led sheep went back to the hall bin.** A walk with a sheep is longer than the gap between a person's needs. When hunger broke the walk, foraging needed a free hand, and `MakeRoom` stored the sheep in the nearest store, the hall, 24 steps back. In the trace with only the expiry rule, 7 of 12 withdrawals went back to the hall bin and 5 were contributed. (These were the "2 untraced" sheep of WP2b: in transit or back in the bin, not lost.)
+- **Founders far from the vertex searched for a new site.** `ExpandBuild` works a remembered site only within 20 steps. A founder who had gone 45 steps away for water or food did not count the HQ site it remembered, tried to place its own hall at the vertex (refused by its own belief: a hall site stands there), and explored "look for a site" for days (1,553 findings `Build BLD-001: no remembered node satisfies its placement rule`). These were the persons who chose Found most often, so "few persons choose Found" was partly "the persons who chose Found did not work the site".
+
+## Fixes (heuristic, HqMode 1)
+1. **Led materials first** (`WorkSite`): for a road or HQ site, a led material it knows in a store or on the ground is fetched before the carried ones.
+2. **A led site animal is set down, not led back** (`MakeRoom`): an animal its stack needs for a site is set down where the person stands when it must free its hands. The ground lot is remembered and picked up again for the site (B2), so the walk already done is kept.
+3. **The HQ site is worked from any distance** (`ExpandBuild`): a founding's site at its chosen vertex is worked however far the founder is (the 20-step limit stays for every other build).
+
+Tried and dropped (each made the fixture worse in the trace): keeping the sheep in hand (deaths of carriers that could not forage), a second commitment bonus while leading, and a gate that took a sheep only when no survival need would trigger during the trip (needs almost always would, and the take also ran through the Obtain frame).
+
+Ablation on the fixture (scratch trace, all with the expiry rule): expiry rule only: HQ day 27; + fix 2: 25; + fixes 2 and 3: 29; + fixes 1 and 3: not reached; + fixes 1 and 2: 28; all three: **day 8**. Other seeds with the same fixture setup (all three fixes): 900005 day 5, 900003 day 15, 900002 not reached (its first road site was never worked), 900004 not reached (Hay 4/5: the fixture puts only 4 Hay in the bin). The fixture test runs seed 900001 only.
+
+## Expiry rule (D25.10, WP1.6)
+`HqRules.ExpireSites`: a level-1 road or HQ site expires when idle for `HqSiteExpireDays x (1000 + ExpireProgressScale x progress) / 1000` days (in ticks, integer; `HqRules.ExpireAfterTicks`), progress = `HqRules.Progress` (mean of labour and material permille). New tuning `D20.ExpireProgressScale` = 3 (provisional); 0 gives the flat rule. It is written to the JSON only when not 3 (`ShouldSerializeExpireProgressScale`), and `ExpireSites` runs only with HqMode 1, so `--hq 0` and legacy runs are unchanged. Upgrade sites still never expire. Empty site 4 days, half-done 10, nearly done 16.
+
+## Smoke (`god-train heuristic --tribes 6 --persons 12 --days 30 --hq 1 --seeds 900001-900005 --endow-missing 0|1`; out/a0_smoke, not committed)
+Adults 72 on every seed in both arms. WP2b figures from the section above.
+
+| sum over 5 seeds (30 factions) | WP2b A | A0 A | WP2b B | A0 B |
+|---|---|---|---|---|
+| road sites placed / completed / expired | 72 / 0 / 54 | 51 / 0 / 31 | 59 / 10 / 38 | 46 / 9 / 19 |
+| factions with a completed road | 0 | 0 | 6 | 5 |
+| HQ sites placed / expired / open at day 30 | 0 / 0 / 0 | 0 / 0 / 0 | 3 / 1 / 2 | 3 / 0 / 3 |
+| expired sites by progress 0/20/40/60/80 % | 2/3/35/14/0 | 2/0/24/5/0 | 3/1/11/20/4 | 4/0/2/13/0 |
+| factions with a new HQ | 0 | 0 | 0 | **0** |
+| alive day 10 / end | 503 / 981 | 503 / 983 | 496 / 950 | 496 / 969 |
+
+- The expiry rule keeps more sites alive (expired road sites 54 -> 31 in A, 38 -> 19 in B), and no HQ site expired in B; but in 30 days no faction completes a second HQ in either arm. The fixture's fix does not carry over to the 6-tribe runs within 30 days. Not diagnosed further (no per-site material trace).
+- 5 seeds, 30 days; no significance test.
+
+## B3 (shared corridor choice): not done
+Not needed by the fixture (the second road goes on the corridor's second edge).
+
+## Fixture result
+`D25_FoundingFixture` passes and is no longer `[Explicit]`: road site d0, road d0, second road site d0, second road d1, HQ site d2, **HQ completed d8**.
+
+## Pins
+No re-pin was needed: the unified default (`PinnedDefault2dValue`) **03e10ab1b1dc0a22 holds** (a 2-day run reaches neither a led HQ material nor a 4-day expiry). `--hq 0` ef04e6d722428bc3, OldDefault 003fa1414182708a and the legacy pins (SmokeParity, C1) hold.
+
+## Tests (Debug)
+- `check-game-compile.ps1`: 0 errors.
+- Targeted set `D25|D23|D20|D18Tests|D19|HeuristicBrain|SmokeParity|C1Run|WP4_OldDefault`: **71/72**, 26 min (out/a0/targeted_1.txt). The one failure is `HeuristicBrainTests.H1_H2_H3` (`Collected >= 2`, was 1): the R115 open gate, unchanged.
+- New: `D25_Expiry_EmptyRoadSite_ExpiresAtDay4`, `D25_Expiry_HalfDoneRoadSite_SurvivesDay4_ExpiresAtDay10` (scale 3: day 10; scale 0: day 4), `D25_Expiry_ScaleOmittedFromJsonWhenDefault`. `D20_StaleHqSite_Expires_AndFreesTheVertex` now computes its expiry day from the scaled rule (1 log of 20 units: 4 x 1.075 days) and asserts it is longer than the flat 4 days.
+- God.Sim.Tests `StaticAudit|UN0Foundation`: 23/23.
+- Not run: the full suite, the 20-seed A/B, hq-geometry --d23.

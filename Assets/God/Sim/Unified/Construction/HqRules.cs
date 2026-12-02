@@ -160,9 +160,18 @@ namespace God.Sim.Unified
             return (lab + mat) / 2;
         }
 
+        /// <summary>D25.10 / WP1.6: the idle ticks after which a site of this progress (permille) expires:
+        /// <c>days x dayTicks x (1000 + ExpireProgressScale x progress) / 1000</c>. Integer; scale 0 gives the flat rule.</summary>
+        public static long ExpireAfterTicks(GodState s, int days, int dayTicks, int progressPermille)
+        {
+            long scale = System.Math.Max(0, s.Tuning.Unification.D20.ExpireProgressScale);
+            int pm = System.Math.Max(0, System.Math.Min(1000, progressPermille));
+            return (long)days * dayTicks * (1000L + scale * pm) / 1000L;
+        }
+
         /// <summary>
-        /// Once a day (HqMode 1): an unfinished HQ site (new, level 1) with no labour or material contributed for
-        /// <see cref="D20Tuning.HqSiteExpireDays"/> days is removed, its bin spilled on the ground, its HQ record removed (the vertex is free
+        /// Once a day (HqMode 1): an unfinished HQ or road site (new, level 1) with no labour or material contributed for
+        /// <see cref="ExpireAfterTicks"/> (<see cref="D20Tuning.HqSiteExpireDays"/> days, scaled up by its progress, D25.10) is removed, its bin spilled on the ground, its HQ record removed (the vertex is free
         /// again). Sites in id order: deterministic.
         /// </summary>
         public static void ExpireSites(GodState s, EventBuffer ev)
@@ -178,7 +187,8 @@ namespace God.Sim.Unified
                 var x = u.Sites[i];
                 bool road = x.Hq == 0 && RoadRules.IsRoad(s, x.Design); // D23: an idle road site expires the same way
                 if (x.Hq == 0 && !road || x.UpgradeOf != 0 || s.Tick - x.LastWork < (long)days * dayTicks) continue;
-                int pm = Progress(s, x); // D25 WP1: measured before the rule changes (counter only)
+                int pm = Progress(s, x);
+                if (s.Tick - x.LastWork < ExpireAfterTicks(s, days, dayTicks, pm)) continue; // D25.10 / WP1.6: progress-scaled
                 if (u.ExpiredByProgress != null) u.ExpiredByProgress[pm >= 1000 ? 4 : pm / 200]++;
                 if (road) u.RoadSitesExpired++;
                 var bin = Goods.BinById(s.Population, x.Bin);

@@ -1082,6 +1082,9 @@ namespace God.Sim.Unified
             {
                 var w = _carryWare[k];
                 if (w == Ware.None || w == wanted || !Means.RawWares.Contains(w)) continue;
+                // D25 A0: an animal led for the stack's site (a sheep for the HQ) is set down where it stands, not led back to a store: the
+                // part of the walk already done is kept (a ground lot of a site material is picked up again for the site, B2)
+                if (HqOn && Means.LedWares.Contains(w) && StackNeeds(w)) { step = new HPlanStep { Kind = HStep.Drop, Source = w, Cost = 2, Why = "set down the led " + w + " (for the site)" }; return true; }
                 if (PlanDeposit(w, out step)) return true;
                 step = new HPlanStep { Kind = HStep.Drop, Source = w, Cost = 2, Why = "set down " + w };
                 return true;

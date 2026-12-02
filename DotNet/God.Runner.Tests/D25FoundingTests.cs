@@ -121,8 +121,10 @@ namespace God.Runner.Tests
             Assert.GreaterOrEqual(d[1], 0, "a road completed: " + report);
         }
 
-        /// <summary>The whole chain (WP2.1 spec). Not reached at 900001 in 30 days: see D20_HQ.md "D25 WP2" and "D25 WP2b"; explicit until it is.</summary>
-        [Test, Explicit("D25 WP2b: the chain reaches the HQ site (day 2) but not the HQ: Log/Clay/Hay complete, Sheep 1 of 5, the site expires idle (D20_HQ.md D25 WP2b)")]
+        /// <summary>The whole chain (WP2.1 spec): road site, road, second road, HQ site and the HQ completed within the fixture's 30 days.
+        /// Reached since D25 A0 (D20_HQ.md "D25 A0"): the sheep are fetched first, a led sheep is set down rather than led back to the hall
+        /// when a need breaks the walk, and the HQ site is worked from however far the founder is.</summary>
+        [Test]
         public void D25_FoundingFixture()
         {
             var d = Chain(out string report);

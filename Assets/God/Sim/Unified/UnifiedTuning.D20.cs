@@ -27,5 +27,11 @@ namespace God.Sim.Unified
         /// <summary>D25.9 / WP2.2 (experiment arm): 1 = at game start each start hall's storage bin gets, for each of Log, Clay, Sheep and Hay
         /// that no hex of its own vertex produces, 2 x the road's and 1 x the HQ's level-1 count of it (from the Book). 0 = none (today).</summary>
         public int StartEndowMissing;
+        /// <summary>D25.10 / WP1.6 (provisional): an unfinished road or HQ site expires when it has been idle for
+        /// <c>HqSiteExpireDays x (1 + ExpireProgressScale x progress / 1000)</c> days (<see cref="HqRules.Progress"/>, permille), so an empty
+        /// site goes after 4 days, a half-done one after 10 and a nearly done one after 16. 0 = the flat rule (4 idle days whatever the
+        /// progress). Written to the JSON only when it is not the default.</summary>
+        public int ExpireProgressScale = 3;
+        public bool ShouldSerializeExpireProgressScale() => ExpireProgressScale != 3;
     }
 }

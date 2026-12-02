@@ -382,6 +382,66 @@ namespace God.Runner.Tests
             Assert.AreEqual(MotorStatus.Accepted, Sites.SiteStatus(f.S, Road, RoadRules.Midpoint(f.S, Edge(f, c, m)), 0), "the edge is free again");
         }
 
+        /// <summary>The day (after its last work) on which an idle site expires under ExpireSites, checked once a day; -1 if not by day 30.
+        /// Its last work is set to the tick just before a day boundary, so "day N" is N whole idle days (plus one tick).</summary>
+        static int ExpiryDay(PrimitiveFixture f, ConstructionSite x)
+        {
+            int tpd = SimCalendar.Of(f.S).TicksPerDay;
+            long day0 = (f.S.Tick / tpd + 1) * tpd;
+            x.LastWork = day0 - 1;
+            for (int d = 1; d <= 30; d++)
+            {
+                f.S.Tick = day0 + (long)(d - 1) * tpd; HqRules.ExpireSites(f.S, null);
+                if (!f.U.Sites.Contains(x)) return d - 1;
+            }
+            return -1;
+        }
+
+        /// <summary>D25.10 / WP1.6: an idle empty road site expires after HqSiteExpireDays (4) days, as before.</summary>
+        [Test]
+        public void D25_Expiry_EmptyRoadSite_ExpiresAtDay4()
+        {
+            var f = Hq();
+            Assert.AreEqual(3, f.S.Tuning.Unification.D20.ExpireProgressScale, "D25.10 default scale");
+            Assert.AreEqual(4, f.S.Tuning.Unification.D20.HqSiteExpireDays);
+            var (c, m, _) = Link(f.S, 0);
+            var x = PlaceRoadSite(f, f.People().First(p => (int)p.Faction == 0), Edge(f, c, m));
+            Assert.AreEqual(0, HqRules.Progress(f.S, x));
+            Assert.AreEqual(4, ExpiryDay(f, x), "an empty site: 4 idle days");
+            Assert.AreEqual(1, f.U.ExpiredByProgress[0]);
+        }
+
+        /// <summary>D25.10 / WP1.6: a half-done road site (labour done, no materials: progress 500 permille) survives day 4 and expires
+        /// after 4 x (1 + 3 x 0.5) = 10 idle days; with ExpireProgressScale 0 it expires at day 4 (the flat rule).</summary>
+        [Test]
+        public void D25_Expiry_HalfDoneRoadSite_SurvivesDay4_ExpiresAtDay10()
+        {
+            foreach (int scale in new[] { 3, 0 })
+            {
+                var f = Hq();
+                f.S.Tuning.Unification.D20.ExpireProgressScale = scale;
+                var (c, m, _) = Link(f.S, 0);
+                var x = PlaceRoadSite(f, f.People().First(p => (int)p.Faction == 0), Edge(f, c, m));
+                x.LabourDone = x.LabourNeed; // fixture: the labour half of the progress (no materials held)
+                Assert.AreEqual(500, HqRules.Progress(f.S, x), "half done");
+                Assert.AreEqual(scale == 3 ? 10 : 4, ExpiryDay(f, x), "scale " + scale);
+                Assert.AreEqual(1, f.U.RoadSitesExpired);
+                Assert.AreEqual(1, f.U.ExpiredByProgress[2], "counted in the 40-59% bucket");
+            }
+        }
+
+        /// <summary>D25.10: the scale is written to the JSON only when it is not the default (3), so the D20 block of a run that never sets
+        /// it is unchanged.</summary>
+        [Test]
+        public void D25_Expiry_ScaleOmittedFromJsonWhenDefault()
+        {
+            var d = new D20Tuning { HqMode = 1 };
+            string a = Newtonsoft.Json.JsonConvert.SerializeObject(d);
+            StringAssert.DoesNotContain("ExpireProgressScale", a);
+            d.ExpireProgressScale = 0;
+            StringAssert.Contains("\"ExpireProgressScale\":0", Newtonsoft.Json.JsonConvert.SerializeObject(d));
+        }
+
         // ---------------- the developed scenarios ----------------
 
         [Test]
