@@ -431,6 +431,7 @@ namespace God.Train.Trace
             d["carry_weight"] = sp.CarryWeight; d["life_scale"] = sp.LifeScale; d["conflict"] = sp.Conflict; d["housing"] = sp.Housing; d["found"] = sp.Found; d["takecost"] = sp.TakeCost;
             d["netvalue"] = sp.NetValue; d["disputenet"] = sp.DisputeNet; d["amenitygate"] = sp.AmenityGate; d["homenights"] = sp.HomeNights;
             if (sp.Scenario != null) d["scenario"] = sp.Scenario.ToString(); // D19 WP2
+            if (sp.EndowMissing != 0) d["endow_missing"] = sp.EndowMissing; // D25 WP2.2 (omitted at 0: today's meta)
             return Newtonsoft.Json.JsonConvert.SerializeObject(d, Newtonsoft.Json.Formatting.None);
         }
 

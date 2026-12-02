@@ -24,5 +24,8 @@ namespace God.Sim.Unified
         /// <summary>D20 owner default (lead): an unfinished HQ site with no labour or material for this many days is removed (its
         /// bin spills on the ground), so a stale site cannot block a vertex forever. 0 = never.</summary>
         public int HqSiteExpireDays = 4;
+        /// <summary>D25.9 / WP2.2 (experiment arm): 1 = at game start each start hall's storage bin gets, for each of Log, Clay, Sheep and Hay
+        /// that no hex of its own vertex produces, 2 x the road's and 1 x the HQ's level-1 count of it (from the Book). 0 = none (today).</summary>
+        public int StartEndowMissing;
     }
 }

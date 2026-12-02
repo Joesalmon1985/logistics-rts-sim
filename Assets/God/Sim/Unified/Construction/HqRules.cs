@@ -109,8 +109,35 @@ namespace God.Sim.Unified
                 if (hq.Site) continue;
                 var b = Buildings.Create(s, null, HallDesign, 1, hq.Node, 0, 0, null, s.Tick);
                 b.Faction = (int)hq.Faction; b.Hq = hq.Id;
+                if (s.Tuning.Unification.D20.StartEndowMissing != 0) EndowMissing(s, b, hq);
             }
             s.Unification.Index.Reset();
+        }
+
+        /// <summary>The wares the D25.9 endowment covers (the road and HQ materials).</summary>
+        public static readonly Ware[] EndowWares = { Ware.Log, Ware.Clay, Ware.Sheep, Ware.Hay };
+
+        /// <summary>D25.9 / WP2.2: for each of <see cref="EndowWares"/> that no hex of the HQ's vertex produces (<see cref="HexTypes.RawOf"/>),
+        /// 2 x the road's and 1 x the hall's level-1 count of it into the hall's storage bin (the founders' endowment, ProduceReason.Founder).</summary>
+        public static void EndowMissing(GodState s, Building hall, Hq hq)
+        {
+            var u = s.Unification; var kinds = u.HexKinds;
+            var own = new System.Collections.Generic.HashSet<Ware>();
+            foreach (int h in s.Board.Topology.VertexHexes(hq.Corner)) if (kinds != null && h >= 0 && h < kinds.Length) own.Add(HexTypes.RawOf(kinds[h]));
+            var road = u.Book.Building(RoadRules.RoadDesign); var hd = u.Book.Building(HallDesign);
+            foreach (var w in EndowWares)
+            {
+                if (own.Contains(w)) continue;
+                int n = 2 * LevelOneCount(road, w) + LevelOneCount(hd, w);
+                if (n > 0) Goods.Produce(s, null, Holder.Bin(hall.Storage), w, n, -1, 0, Owner.None, ProduceReason.Founder, 0, 0);
+            }
+        }
+
+        private static int LevelOneCount(BuildingDef d, Ware w)
+        {
+            if (d == null || d.Levels.Count == 0) return 0;
+            int n = 0; foreach (var m in d.Levels[0].Materials) if (m.Ware == w) n += m.Count;
+            return n;
         }
 
         /// <summary>The hall bound to an HQ, or null.</summary>
