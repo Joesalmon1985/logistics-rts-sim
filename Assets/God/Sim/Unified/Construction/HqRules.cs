@@ -115,7 +115,7 @@ namespace God.Sim.Unified
         }
 
         /// <summary>The wares the D25.9 endowment covers (the road and HQ materials).</summary>
-        public static readonly Ware[] EndowWares = { Ware.Log, Ware.Clay, Ware.Sheep, Ware.Hay };
+        public static readonly ReadOnlyArray<Ware> EndowWares = new ReadOnlyArray<Ware>(Ware.Log, Ware.Clay, Ware.Sheep, Ware.Hay);
 
         /// <summary>D25.9 / WP2.2: for each of <see cref="EndowWares"/> that no hex of the HQ's vertex produces (<see cref="HexTypes.RawOf"/>),
         /// 2 x the road's and 1 x the hall's level-1 count of it into the hall's storage bin (the founders' endowment, ProduceReason.Founder).</summary>
