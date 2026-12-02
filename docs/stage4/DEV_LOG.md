@@ -2121,3 +2121,35 @@ Paste the block in `docs/unification/NEXT_RUN_PROMPT.md` and start at WP0.
   1. Read the owner's answers in OWNER_REVIEW_2026-12-01.md.
   2. Run the full suite alone.
   3. Follow NEXT_RUN_PROMPT, starting with work A0 (D23 Slices 2-4).
+
+## 2 Dec 2026: owner D25 applied; D23 Slice 2, founding chain, D24 baseline (unity/poc)
+- **Owner:** D25 (answers to OWNER_REVIEW_2026-12-01) recorded in the register at 2a10805. The run plan WP0-WP7 is in the checklist.
+- **Commits:**
+  - WP0 checkpoint: 22fe5d1, 9959024 and 02ac5dd (R115, qualified).
+  - WP1a recipe restoration and recipe-id audit: ccff788 and 5a8916b.
+  - WP1, D23 Slice 2: 36f1057, ba4aa31 and b6624d7. D25 costs, no road speed, AllowanceRules roll weight, city L2, scenario cities, BLD-062 rejected.
+  - WP2 road step, `--endow-missing` and FoundingObserver: d6551c0, 804cdd8 and 1cd27e1.
+  - A/B: 00ea33c.
+  - WP3 D24 observer and baseline: cc2d81a, 4c3a15d and 5f2692f.
+  - WP2b B1/B2: a094525 and 754db9e.
+  - StaticAudit fix: a25bd6e.
+  - A0 fixture to HQ, plus expiry rule: b8ab33a.
+  - A0b per-site trace and diagnosis: 3cf1cd8 and d4b61c5.
+  - D24 needs table and physical model: 76dd75e.
+  - Rulings R116-R118.
+- **Pins:** default 2d 51f60036 → 15c5b0de → 272d1d30 → 03e10ab1. `--hq 0` and OldDefault were unchanged all day. Legacy pins held.
+- **Full suite alone at 754db9e** (R117): God.Sim 676/678, God.Runner 694/698.
+  - StaticAudit was a real WP2 regression, fixed in a25bd6e.
+  - Otherwise only the known gates: H1_H2_H3 and machine timing.
+- **Final targeted and legacy set at 76dd75e:** God.Sim StaticAudit/UN0/FloatingPoint/Rng 37/37. The God.Runner targeted and legacy part was started at 22:19 but **not completed**: the owner shut down at about 22:50. Each code commit after 754db9e had its own targeted run by its agent (71/72 with only H1_H2_H3 failing, D25TimeBudget 3/3) plus the lead's D25 and pin checks (22/22). **The next run must start with the full suite.**
+- **Results:**
+  - dev:6 is 20/20, with 6 cities per seed.
+  - The founding fixture completes the HQ on day 8.
+  - Natural founding is 0/120 at 30 d in both arms, and 2 HQs at 60 d (endow 1, 10 seeds).
+  - D24 baseline: sleep 20%, food and water 14%, other needs 26%, travel 22%, waiting 16.5%.
+  - The needs table flags 5 channels with no basic relief.
+- **Not done:** P2-0 widening; `hq-geometry --d23`; the remaining D24 items; P2 tiers.
+- **Resume here:**
+  1. Answer R118 Q1-4 and the D24 five-channel question.
+  2. Run the full suite alone.
+  3. Follow NEXT_RUN_PROMPT work A0 (remaining), then A1, then A2 (P2-0).

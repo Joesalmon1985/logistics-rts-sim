@@ -14,7 +14,8 @@ GOAL AND PHASE ORDER (owner D21 and D25.1; it controls everything)
    (D25 WP1, 2 Dec). Slice 3 (heuristic road step) and Slice 4
    (bootstrapping) are PARTIAL: road step, --endow-missing, FoundingObserver
    and the B1/B2 founding fixes are in, but no faction founds a 2nd HQ yet
-   (fixture reaches the HQ site; Sheep stalls at 1/5). Finish this first.
+   in 30 d (the fixture now completes an HQ; natural runs stall on
+  materials, R118). Finish this first.
 2. Complete catalogue, mechanically (D25.2 row-complete bar): all 138 goods
    and 65 buildings. IN PROGRESS: T0-T5 done, see PHASE2_REPORT.md.
    D24 time audit runs alongside (D25.3, D25.18-21): baseline started.
@@ -69,8 +70,8 @@ FACTS (checked 2 Dec; verify, don't re-derive)
   manifest-status). Ware ids up to 159 only; widening is P2-0 (D25.17:
   investigate a future-proof range larger than 256).
 - Open gates (never weaken): HeuristicBrainTests.H1_H2_H3 (radius 6, R115,
-  classified no legal site); D25_FoundingFixture [Explicit] (HQ never
-  completed, Sheep heuristic). Machine-sensitive timing tests:
+  classified no legal site). D25_FoundingFixture now passes (seed
+  900001 only); natural founding is the open behavioural gate. Machine-sensitive timing tests:
   World_Scale_NoAllPairs, LabAll_UnderSixtySecondsOnOneCore (R115).
 - Configurations: W = default; P = --provision 1 --food-portions 6
   --lean-reserve 2; --scenario dev:N[,prim:M]. Seeds: probes
@@ -79,22 +80,22 @@ FACTS (checked 2 Dec; verify, don't re-derive)
   RhytmDrama/.claude/launch.json (port 8766).
 
 WORK, in order
-A0. FINISH D23 SLICES 3-4 (Opus; reachability, not optimisation):
-   1. Founding fixture: diagnose the Sheep stall (2 sheep left in the hall
-      bin, 2 untraced; few persons choose Found) and make
-      D25_FoundingFixture pass, then remove [Explicit]. Classify any
-      remaining blocker (no legal site / materials / heuristic).
-   2. Expiry rule (D25.10): the A/B shows 174/182 (A) and 164/171 (B)
-      expired road sites had >= 40% progress, so viable progress IS lost.
-      Implement the progress-scaled rule (D25_WP1_3_DESIGN WP1.6) with its
-      test, gated HqMode 1.
-   3. B3 shared corridor choice, if the fixture still needs it.
-   4. hq-geometry --d23 corridor-access tool (WP2.3).
-   5. Rerun the 20-seed A/B (30 d, then 60 d if time) and report new HQs
-      per arm honestly, with a material-origin trace for HQ sites.
-A1. D24 completion (Sonnet): the per-need table (--needs), the physical
-   model, retroactive failed-episode attribution, per-need critical ticks
-   and deaths; update D24_BASELINE.md. Then the developed benchmark
+A0. FINISH D23 SLICES 3-4 (Opus; reachability, not optimisation). Done
+   2 Dec night: the fixture completes the HQ (day 8); progress-scaled
+   expiry; per-site trace (GOD_HQTRACE). Remaining:
+   1. Apply the owner's R118 answers. Natural founding is 0/120 at 30 d
+      and 2 HQs at 60 d (10 seeds). Stalls are materials-led: Hay locked in
+      never-expiring city-upgrade sites, no Clay collector, founders blind
+      to what a site still needs, split frontiers.
+   2. Trace the road placement failures ("no remembered node satisfies
+      its placement rule" x228) and the 25 factions with a vertex but no
+      road site.
+   3. hq-geometry --d23 corridor-access tool (WP2.3).
+   4. 20-seed A/B at 60 d after the fixes; report honestly.
+A1. D24 completion (Sonnet): the needs table and the travel-free physical
+   model are done (76dd75e). Remaining: travel in the model, retroactive
+   failed-episode attribution, per-need critical ticks and deaths, a
+   per-row breakdown of "other needs"; update D24_BASELINE.md. Then the developed benchmark
    (D25.21).
 A2. P2-0 ware-id widening (Opus), under D25.17.
 A. Lead start (0:20): Release build, check-game-compile.ps1 (0 errors),
@@ -254,6 +255,39 @@ WORKING RULES
   are reference/mechanical evidence, never "learned" or "emergent".
 - Owner questions go in LEAD_RULINGS with a default; keep working.
 ```
+
+## State at hand-over (2 Dec 2026, about 23:30)
+
+- **Owner first.** Answer the four owner questions in LEAD_RULINGS R118 (lead defaults are in force until then):
+  1. L2 site expiry, or deferring the city upgrade;
+  2. the endowment scope;
+  3. may a site show what it still needs;
+  4. a shared frontier choice.
+
+  Also answer the D24 question raised by the needs table: five channels have no basic relief without manufactured goods.
+- **HEAD:** 76dd75e plus the hand-over docs. Pushed.
+- **Verification:**
+  - Full suite alone at 754db9e (R117): God.Sim 676/678, God.Runner 694/698.
+    - Known gates: H1_H2_H3; machine-timing World_Scale and LabAll.
+    - StaticAudit was a real regression, fixed in a25bd6e.
+  - Everything after 754db9e was verified by targeted sets only; the final Runner set was not completed (shut down). **Start the next run with a full suite.**
+- **Pins:** default 2d 03e10ab1b1dc0a22; `--hq 0` ef04e6d722428bc3; OldDefault 003fa1414182708a. CatalogueHash d318f167.
+- **Done 2 Dec:**
+  - WP0 checkpoint;
+  - WP1a recipe restoration;
+  - D23 Slice 2 (costs, no road speed, roll weight, city L2, scenario cities);
+  - the road step and endowment;
+  - the founding fixture, through to HQ completed;
+  - the progress-scaled expiry rule;
+  - the per-site trace;
+  - the D24 observer, the 10-day baseline, the needs table and the travel-free physical model.
+- **Open:**
+  - natural founding: 0/120 at 30 d; 2 HQs at 60 d on 10 seeds;
+  - `hq-geometry --d23`;
+  - the remaining D24 items;
+  - P2-0 widening, never started;
+  - P2-1 to P2-8;
+  - the R116 deferred recipes.
 
 ## State at hand-over (1 Dec 2026, about 22:30)
 

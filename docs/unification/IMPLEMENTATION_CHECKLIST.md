@@ -112,7 +112,14 @@ Review evidence (2e7b778, 30 d, 900001-900004; `docs/unification/experiments/REV
     - The road step, `--endow-missing` and the FoundingObserver are built. The B1 false-road-belief fix and the B2 ground-lot fix are in.
     - The fixture reaches road, second road and HQ site. **The HQ is never completed**: Sheep is stuck at 1/5 (heuristic). `D25_FoundingFixture` stays `[Explicit]`, an open gate.
     - 20-seed A/B (30 d, pre-WP2b): 0/120 new HQs in both arms. Completed roads: 1 in A, 22 in B. Crowd ≥ 450 on 98% of faction-days, so this is not motive.
-    - Not done: the corridor-access tool (`hq-geometry --d23`, WP2.3); B3 shared corridor choice; material-origin trace; a 20-seed A/B rerun after WP2b.
+    - 2 Dec night (b8ab33a, 3cf1cd8, d4b61c5; R118):
+      - the fixture now **completes the HQ on day 8** and is no longer `[Explicit]`;
+      - the progress-scaled expiry rule is in;
+      - a per-site trace was added.
+    - 20-seed A/B, 30 d, final code: 0/120 new HQs in both arms (B: 42 roads, 12 HQ sites). Sites stall mainly on materials: Hay locked in city-upgrade sites, no Clay collector, and founders who cannot see what a site still needs.
+    - 60 d endow-1 on 10 seeds: the **first 2 natural second HQs** (days 44 and 47).
+    - Owner questions 1-4 are in R118.
+    - Not done: `hq-geometry --d23` (WP2.3); the road-placement failures, untraced.
     - Scope:
       - the minimal heuristic road step (D25.1 allows it);
       - bootstrapping runs A/B (D25.9) on 6 × 1 HQ × 12 adults, 20 seeds;
@@ -122,7 +129,9 @@ Review evidence (2e7b778, 30 d, 900001-900004; `docs/unification/experiments/REV
     - Stop: 17:00.
   - [ ] **WP3 D24 baseline (Sonnet after the Opus note, 16:30-18:00).** Partial, 2 Dec (cc2d81a, 4c3a15d, 5f2692f).
     - Done: TimeBudgetObserver, the `time-budget` mode, invariant and hash tests, and the 20-seed 10-day actual shares in D24_BASELINE.md.
-    - Not done: the per-need table (`--needs`), the physical model, retroactive failed-episode attribution (failed 1.0% is a lower bound), and per-need critical ticks and deaths.
+    - 2 Dec night (76dd75e): the per-need table (`--needs`) and a travel-free physical model.
+    - Five channels have no basic relief: Warmth, Social, Fun, Comfort and Room. This is an open question against D25.18.
+    - Not done: travel in the physical model; retroactive failed-episode attribution (failed 1.0% is a lower bound); per-need critical ticks and deaths; a per-row breakdown of "other needs".
     - Scope:
       - a god-train time-budget report (D25.20 categories) over the existing action stream;
       - the per-need table;
