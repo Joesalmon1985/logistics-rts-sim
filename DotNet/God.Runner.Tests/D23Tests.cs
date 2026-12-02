@@ -377,6 +377,8 @@ namespace God.Runner.Tests
             f.S.Tick = day0 + (long)days * tpd; HqRules.ExpireSites(f.S, null);
             Assert.IsFalse(f.U.Sites.Contains(x1), "a stale road site is removed");
             Assert.AreEqual(0, f.U.HqSitesExpired, "no HQ expired");
+            Assert.AreEqual(1, f.U.RoadSitesExpired, "D25 WP1 counter: one road site expired");
+            Assert.AreEqual(1, f.U.ExpiredByProgress[0], "with no work done: progress bucket 0-19%");
             Assert.AreEqual(MotorStatus.Accepted, Sites.SiteStatus(f.S, Road, RoadRules.Midpoint(f.S, Edge(f, c, m)), 0), "the edge is free again");
         }
 
@@ -403,6 +405,11 @@ namespace God.Runner.Tests
                 Assert.AreEqual(0, rep.OnRoads(s));
                 Assert.AreEqual(0, rep.OutsideArea(s));
                 foreach (var b in s.Unification.Buildings) Assert.IsFalse(RoadRules.OnRoad(s, b.Node), "building " + b.Id + " on a road");
+                // D25.7: one city per developed faction (the most road links), Citadel exactly at hall level 2
+                Assert.AreEqual(6, rep.Settlements.Count(x => x.City), seed + ": 6 cities");
+                for (int f = 0; f < 6; f++) Assert.AreEqual(1, rep.Settlements.Count(x => x.Faction == f && x.City));
+                foreach (var x in rep.Settlements.Where(x => x.City)) { Assert.AreEqual(2, Buildings.ById(s.Unification, x.HallId).Level); Assert.IsTrue(s.Territory.HqOf(x.HqId).Citadel); Assert.AreEqual(10, x.Radius(s)); }
+                Assert.AreEqual(0, God.Train.Scenario.ScenarioReport.CitadelMismatch(s));
             }
         }
     }

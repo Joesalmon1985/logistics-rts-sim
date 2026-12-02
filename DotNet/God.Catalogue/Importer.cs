@@ -153,7 +153,7 @@ namespace God.Catalogue
             void N(List<Note> l, string k, string t) => l.Add(new Note { Key = k, Text = t });
             var c = doc.Conventions;
             N(c, "ids", "OBJ-nnn and BLD-nnn are the sheet position at the pinned workbook hash (nnn from 001); catId is 1000+nnn for objects and 2000+nnn for buildings; ids are immutable and a rename adds an alias");
-            N(c, "status", "implemented: active generated content (UA-initial with its corrections applied); staged: UB, defined later, needs ware ids or inputs beyond UA; deferred: Later; rejected: none yet");
+            N(c, "status", "implemented: active generated content (UA-initial with its corrections applied); staged: UB, defined later, needs ware ids or inputs beyond UA; deferred: Later; rejected: retired rows kept for their workbook position (BLD-062, D25.11)");
             N(c, "needChannels", "Effect arguments name a need channel by name: Hunger 0, Energy 1, Warmth 2, Safety 3, Pain 4, Thirst 5, Hygiene 6, Bladder 7, Social 8, Fun 9, Comfort 10, Room 11 (contracts 23.6). Relief amounts are permille of the channel range");
             N(c, "slots", "Slot 0 means the first matching row; 1-3 disambiguate rows with the same target and source. Names used: deposit/install/input/occupy/drink/place/work 1-3 as listed per row; the slot only selects the row, the effect kind defines the behaviour");
             N(c, "sourceArg", "Source Ware: SourceArg is the ware (name in this file, enum value in the table); Source Tool: SourceArg is the tool's object CatId; Source Any: any carried lot; EmptyHand: SourceArg unused");

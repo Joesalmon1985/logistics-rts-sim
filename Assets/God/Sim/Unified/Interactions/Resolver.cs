@@ -275,7 +275,15 @@ namespace God.Sim.Unified
         }
 
         private readonly ReadOnlyArray<int> _frozen;
-        private static bool LateRow(InteractionDef r) => (r.TargetCat == 2001 || r.TargetCat == 2063) && (r.TargetKind == TargetKind.Placement || r.TargetKind == TargetKind.Site); // D23: + the road's rows
+        private static bool LateRow(InteractionDef r) => (r.TargetCat == 2001 || r.TargetCat == 2063) && (r.TargetKind == TargetKind.Placement || r.TargetKind == TargetKind.Site) // D23: + the road's rows
+            || r.TargetCat == 2001 && r.TargetKind == TargetKind.Building && HasPlaceSite(r); // D25.7: the hall's upgrade-l2 row (city)
+
+        private static bool HasPlaceSite(InteractionDef r)
+        {
+            if (r.Effects == null) return false;
+            foreach (var e in r.Effects) if (e.Kind == EffectKind.PlaceSite) return true;
+            return false;
+        }
 
         /// <summary>D20: the row's number in the index as it was before rows were added to existing designs (what the state hash records), -1 none.</summary>
         public int FrozenIndex(int row) => row >= 0 && row < _frozen.Count ? _frozen[row] : row;

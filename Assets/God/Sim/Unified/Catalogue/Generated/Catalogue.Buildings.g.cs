@@ -16,6 +16,7 @@ namespace God.Sim.Unified
                     new BuildingLevelDef[]
                     {
                         new BuildingLevelDef(600, new WareQty[] { new WareQty(Ware.Log, 5), new WareQty(Ware.Clay, 5), new WareQty(Ware.Sheep, 5), new WareQty(Ware.Hay, 5) }, 40, 12, 15, Ware.None, 0),
+                        new BuildingLevelDef(900, new WareQty[] { new WareQty(Ware.Hay, 10), new WareQty(Ware.Stone, 15) }, 80, 20, 20, Ware.None, 0),
                     },
                     PlacementRule.Settlement, 0,
                     Capabilities.Storage | Capabilities.Sleep | Capabilities.Fixtures | Capabilities.Hearth | Capabilities.Shelter,
@@ -51,7 +52,9 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Site, 2001, 1, SourceReq.Ware, (int)Ware.Sheep, 1, 10,
                             new EffectDef(EffectKind.Contribute, (short)Ware.Sheep, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2001, 1, SourceReq.Ware, (int)Ware.Hay, 1, 10,
-                            new EffectDef(EffectKind.Contribute, (short)Ware.Hay, (short)0, (short)0))
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Hay, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2001, 3, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.PlaceSite, (short)2001, (short)2, (short)0))
                     },
                     new RecipeDef[]
                     {

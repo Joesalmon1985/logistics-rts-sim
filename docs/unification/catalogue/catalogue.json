@@ -10,7 +10,7 @@
     },
     {
       "key": "status",
-      "text": "implemented: active generated content (UA-initial with its corrections applied); staged: UB, defined later, needs ware ids or inputs beyond UA; deferred: Later; rejected: none yet"
+      "text": "implemented: active generated content (UA-initial with its corrections applied); staged: UB, defined later, needs ware ids or inputs beyond UA; deferred: Later; rejected: retired rows kept for their workbook position (BLD-062, D25.11)"
     },
     {
       "key": "needChannels",
@@ -6901,7 +6901,7 @@
         "F: alternatives are separate recipes; TBD costs stay inactive; L2 and L3 numbers are configurable defaults"
       ],
       "status": "implemented",
-      "reason": "Founder building: storage 40, 12 sleeping spots, integral hearth, 15 fixture slots; D20: the settlement HQ, built on a legal vertex (placement Settlement); D23.1, D25.6 (provisional): 5 log + 5 clay + 5 sheep + 5 hay + 600 labour ticks, and the vertex must be reached by a completed own road; the endowment ledger is UN5's (G6); E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
+      "reason": "Founder building: storage 40, 12 sleeping spots, integral hearth, 15 fixture slots; D20: the settlement HQ, built on a legal vertex (placement Settlement); D23.1, D25.6 (provisional): 5 log + 5 clay + 5 sheep + 5 hay + 600 labour ticks, and the vertex must be reached by a completed own road; D25.7 (provisional): level 2 is the city, 10 hay + 15 stone + 900 labour ticks, storage 80, 20 sleeping spots, 20 fixture slots, radius 10 and production weight 2, only for a hall bound to an HQ with HqMode 1 (upgrade-l2, a late frozen row); the endowment ledger is UN5's (G6); E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
       "def": {
         "founder": true,
         "placement": "Settlement",
@@ -6937,6 +6937,24 @@
             "storage": 40,
             "sleepSpots": 12,
             "fixtureSlots": 15,
+            "collectRadius": 0
+          },
+          {
+            "level": 2,
+            "labour": 900,
+            "materials": [
+              {
+                "ware": "Hay",
+                "count": 10
+              },
+              {
+                "ware": "Stone",
+                "count": 15
+              }
+            ],
+            "storage": 80,
+            "sleepSpots": 20,
+            "fixtureSlots": 20,
             "collectRadius": 0
           }
         ],
@@ -7174,6 +7192,22 @@
                 "kind": "Contribute",
                 "a": "Hay",
                 "b": 0
+              }
+            ]
+          },
+          {
+            "name": "upgrade-l2",
+            "target": "Building",
+            "targetCat": "BLD-001",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-001",
+                "b": 2
               }
             ]
           }
@@ -14246,8 +14280,8 @@
       ],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: cost TBD stays inactive until set (F); corrections AF to apply before activation",
+      "status": "rejected",
+      "reason": "D25.11: retired duplicate of BLD-001 (the settlement HQ, placement Settlement); one settlement mechanic",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "",

@@ -15,6 +15,9 @@ namespace God.Sim.Unified
         /// <summary>R110: the development radius of a completed HQ (lattice steps, Euclidean circle as the build circle). D23.2 (owner,
         /// provisional): 6 for an ordinary HQ (was 10).</summary>
         public int HqDevRadius = 6;
+        /// <summary>D25.7 (owner, provisional): the development radius of a city (an HQ whose bound hall is BLD-001 level 2,
+        /// <c>Hq.Citadel</c>).</summary>
+        public int CityDevRadius = 10;
         /// <summary>D23.4 (provisional): a completed own road extends the development area to every node within this many lattice steps
         /// of one of its nodes (the corridor; 2 gives five lanes along the edge). Unfinished roads extend nothing.</summary>
         public int RoadCorridor = 2;

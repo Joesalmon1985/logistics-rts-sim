@@ -198,7 +198,7 @@ BLD-058,2058,Sheep pen,building,UB,implemented,FG
 BLD-059,2059,Tannery,building,UB,implemented,
 BLD-060,2060,Copper Mine,building,Later,deferred,
 BLD-061,2061,Primitive forge,building,Later,deferred,G
-BLD-062,2062,Settlement,building,UB,staged,AF
+BLD-062,2062,Settlement,building,UB,rejected,AF
 BLD-063,2063,Road,building,UB,implemented,F
 BLD-064,2064,Seed plot,building,UB,implemented,E
 BLD-065,2065,Tin Mine,building,Later,deferred,

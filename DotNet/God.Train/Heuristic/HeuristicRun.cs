@@ -710,10 +710,12 @@ namespace God.Train.Heuristic
                 res.Family["found_chosen"] = heur.FoundChosen; res.Family["found_walk_steps"] = heur.FoundSteps; res.Family["found_place_steps"] = heur.FoundBuilt; res.Family["found_settled"] = heur.FoundSettled; res.Family["found_abandoned"] = heur.FoundAbandoned; // S6
                 if (sim.State.Tuning.Unification.D20.HqMode != 0) { var uh = sim.State.Unification; res.Family["found_hq_chosen"] = heur.FoundHqChosen; res.Family["found_hq_joined"] = heur.FoundHqJoined; res.Family["found_hq_placed"] = uh.HqSitesPlaced; res.Family["found_hq_completed"] = uh.HqsCompleted; res.Family["hq_sites_expired"] = uh.HqSitesExpired; res.Family["hqs_completed_end"] = sim.State.Territory.Hqs.Count(h => !h.Site); res.Family["hq_sites_end"] = sim.State.Territory.Hqs.Count(h => h.Site);
                     // buildings standing in the areas of HQs built during the run (halls with a founder), the hall itself excepted
-                    var gq = sim.State.Territory.Grid; int rq = sim.State.Tuning.Unification.D20.HqDevRadius;
+                    var gq = sim.State.Territory.Grid; var stq = sim.State; // D25.7: per-HQ radius (city 10)
                     var newHalls = uh.Buildings.Where(b => b.Hq != 0 && b.Founder != 0).ToList();
-                    res.Family["buildings_in_new_hq_areas"] = uh.Buildings.Count(b => b.Hq == 0 && newHalls.Any(h => gq.InCircle(h.Node, b.Node, rq)));
-                    res.Family["sites_in_new_hq_areas"] = uh.Sites.Count(x => x.Hq == 0 && newHalls.Any(h => gq.InCircle(h.Node, x.Node, rq)));
+                    res.Family["buildings_in_new_hq_areas"] = uh.Buildings.Count(b => b.Hq == 0 && newHalls.Any(h => gq.InCircle(h.Node, b.Node, HqRules.RadiusOf(stq, stq.Territory.HqOf(h.Hq)))));
+                    res.Family["sites_in_new_hq_areas"] = uh.Sites.Count(x => x.Hq == 0 && newHalls.Any(h => gq.InCircle(h.Node, x.Node, HqRules.RadiusOf(stq, stq.Territory.HqOf(h.Hq)))));
+                    res.Family["cities_end"] = sim.State.Territory.Hqs.Count(h => !h.Site && h.Citadel); // D25.7
+                    res.Family["road_sites_expired"] = uh.RoadSitesExpired; for (int pb = 0; pb < 5; pb++) res.Family["sites_expired_progress_" + (pb * 20) + "pct"] = uh.ExpiredByProgress[pb]; // D25 WP1: expired HQ and road sites by progress (counter for the expiry decision)
                     // the HQ materials' sources: factions with a completed log / stone collection shelter of their own (affiliation) by the end
                     res.Family["factions_with_log_shelter"] = uh.Buildings.Where(b => b.Cat == CatId.Building(5) && b.Faction >= 0).Select(b => b.Faction).Distinct().Count();
                     res.Family["factions_with_stone_shelter"] = uh.Buildings.Where(b => b.Cat == CatId.Building(6) && b.Faction >= 0).Select(b => b.Faction).Distinct().Count();

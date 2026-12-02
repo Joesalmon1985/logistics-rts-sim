@@ -21,7 +21,21 @@ namespace God.Sim.Unified
 
         public static bool On(GodState s) => s.Unification != null && s.Tuning.Unification.D20.HqMode != 0;
 
+        /// <summary>The settlement radius (<see cref="D20Tuning.HqDevRadius"/>). A city's is <see cref="RadiusOf"/>.</summary>
         public static int Radius(GodState s) => s.Tuning.Unification.D20.HqDevRadius;
+
+        /// <summary>D25.7: the development radius of one HQ: <see cref="D20Tuning.CityDevRadius"/> for a city (<c>Hq.Citadel</c>), else
+        /// <see cref="D20Tuning.HqDevRadius"/>.</summary>
+        public static int RadiusOf(GodState s, Hq h) => h != null && h.Citadel ? s.Tuning.Unification.D20.CityDevRadius : s.Tuning.Unification.D20.HqDevRadius;
+
+        /// <summary>D25.7: a hall bound to an HQ is a city at level 2 or more; keeps <c>Hq.Citadel == (hall.Level &gt;= 2)</c>. The legacy
+        /// <c>Hq.Citadel</c> is authoritative for area and production weight, the hall's level for storage, sleep and fixtures.</summary>
+        public static void SyncCity(GodState s, Building b)
+        {
+            if (b == null || b.Hq == 0 || b.Cat != HallDesign) return;
+            var h = s.Territory.HqOf(b.Hq);
+            if (h != null) h.Citadel = b.Level >= 2;
+        }
 
         private static bool LandHex(GodState s, int hex)
         {
@@ -71,7 +85,17 @@ namespace God.Sim.Unified
         /// <summary>The development-area part: a node inside a completed HQ area of the faction, or (D23.4) within
         /// <see cref="D20Tuning.RoadCorridor"/> steps of a node of a completed own road (the corridor).</summary>
         public static bool InArea(GodState s, int faction, int node) =>
-            faction >= 0 && (s.Territory.InDevArea((Faction)faction, node, Radius(s)) || RoadRules.InCorridor(s, faction, node, s.Tuning.Unification.D20.RoadCorridor));
+            faction >= 0 && (InHqCircle(s, faction, node) || RoadRules.InCorridor(s, faction, node, s.Tuning.Unification.D20.RoadCorridor));
+
+        /// <summary>D25.7: inside the circle of a completed own HQ, at that HQ's radius (<see cref="RadiusOf"/>; city 10, settlement 6).
+        /// The legacy <c>TerritoryState.InDevArea</c> is untouched.</summary>
+        public static bool InHqCircle(GodState s, int faction, int node)
+        {
+            var g = s.Territory.Grid;
+            if (node < 0 || node >= g.Count) return false;
+            foreach (var h in s.Territory.Hqs) if ((int)h.Faction == faction && !h.Site && g.InCircle(h.Node, node, RadiusOf(s, h))) return true;
+            return false;
+        }
 
         /// <summary>
         /// The hall standing on each completed start HQ (game start, HqMode 1): BLD-001 on the HQ node, bound to it (<c>Building.Hq</c>) and
@@ -96,6 +120,19 @@ namespace God.Sim.Unified
             return null;
         }
 
+        /// <summary>D25 WP1: a site's progress in permille: the mean of labour done / needed and material units held / needed (each 1000
+        /// when nothing is needed). Integer, deterministic.</summary>
+        public static int Progress(GodState s, ConstructionSite x)
+        {
+            int lab = x.LabourNeed > 0 ? (int)System.Math.Min(1000L, 1000L * x.LabourDone / x.LabourNeed) : 1000;
+            var def = s.Unification.Book.Building(x.Design);
+            int need = 0, held = 0;
+            if (def != null && x.Level >= 1 && x.Level <= def.Levels.Count)
+                foreach (var m in def.Levels[x.Level - 1].Materials) { need += m.Count; held += System.Math.Min((int)m.Count, Sites.Held(s, x.Bin, m.Ware)); }
+            int mat = need > 0 ? 1000 * held / need : 1000;
+            return (lab + mat) / 2;
+        }
+
         /// <summary>
         /// Once a day (HqMode 1): an unfinished HQ site (new, level 1) with no labour or material contributed for
         /// <see cref="D20Tuning.HqSiteExpireDays"/> days is removed, its bin spilled on the ground, its HQ record removed (the vertex is free
@@ -114,6 +151,9 @@ namespace God.Sim.Unified
                 var x = u.Sites[i];
                 bool road = x.Hq == 0 && RoadRules.IsRoad(s, x.Design); // D23: an idle road site expires the same way
                 if (x.Hq == 0 && !road || x.UpgradeOf != 0 || s.Tick - x.LastWork < (long)days * dayTicks) continue;
+                int pm = Progress(s, x); // D25 WP1: measured before the rule changes (counter only)
+                if (u.ExpiredByProgress != null) u.ExpiredByProgress[pm >= 1000 ? 4 : pm / 200]++;
+                if (road) u.RoadSitesExpired++;
                 var bin = Goods.BinById(s.Population, x.Bin);
                 if (bin != null)
                     for (int k = bin.Lots.Count - 1; k >= 0; k--)

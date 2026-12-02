@@ -320,3 +320,86 @@ All on the code of the two D23 commits, radius 6 (one batch had to be rerun beca
 
 ## Provisional tuning (D23)
 Road 1 Log + 1 Clay + 120 labour; HQ 1 Log + 1 Clay + 1 Sheep + 1 Hay + 600 labour; `D20.HqDevRadius` 6 (was 10; D20 runs need an explicit 10 to reproduce); `D20.RoadCorridor` 2; `UN2.RoadStepTicks` 4 against `StepTicks` 6; road site expiry = `HqSiteExpireDays` 4.
+
+# D25 WP1 (D23 Slice 2 revised; 2 Dec 2026)
+
+Spec: owner D25.6-D25.11 (OWNER_DECISION_REGISTER.md), the design note `D25_WP1_3_DESIGN.md` (WP1). Unified only; every new rule is gated on `D20.HqMode = 1`.
+
+## What was done
+- **Costs (D25.6).** BLD-063 Road L1 3 Log + 3 Clay + 120 labour; BLD-001 L1 5 Log + 5 Clay + 5 Sheep + 5 Hay + 600 labour (hand-edited `catalogue.json`, reasons updated). Every sheep is led on its own (`CollectRawHandler(lead:true)`), so the five sheep are five separate herd, walk and contribute trips: physical and intended, and the dominant cost of an HQ. The minimum expansion (two roads and an HQ) is 11 Log, 11 Clay, 5 Sheep, 5 Hay and 840 labour.
+- **No road speed (D25.10).** `Motor.Step` no longer uses `UN2.RoadStepTicks` on a completed road: every step is `StepTicks` 6 (times the haul permille when hauling or leading). `UN2.RoadStepTicks` and `RoadRules.SameRoad` are kept, unused, for Phase 3 road-weighted pathing. View: `NpcLayer.cs:226` still animates `NodeRoad != 0` at `Population.RoadStepTicks` 4, but that path interpolates along `npc.Path`, which the unified motor never sets (unified people move one primitive step at a time, so `to == from` and the factor is 0): no visible mismatch, left unchanged (legacy view only).
+- **Production accounting (D25.8),** see the subsection below: `AllowanceRules` (new file), wired into the UN1 roll and materialisation.
+- **City (D25.7).** BLD-001 level 2: 10 Hay + 15 Stone + 900 labour, storage 80, sleep 20, fixtures 20. New catalogue row `upgrade-l2` (Building target, **slot 3**, empty hand, PlaceSite BLD-001 b 2), appended last. Slot 3 instead of the note's slot 1: the resolver takes the first row matching slot and source, and slot 1 / empty hand is `occupy` (slot 2 / empty hand is `cook`); slot 3 / empty hand was free (`fuel` needs a log).
+  - `HqRules.SyncCity` keeps `Hq.Citadel == (hall.Level >= 2)` for a bound hall; called by `Sites.TryComplete` after an upgrade and by the scenario builder. `Hq.Citadel` gives the radius and the production weight; the hall's level gives storage, sleep and fixtures.
+  - `D20.CityDevRadius` 10 (new tuning), `HqRules.RadiusOf(s, hq)`; `HqRules.InArea` now loops the HQs itself at each HQ's radius (`InHqCircle`); the legacy `TerritoryState.InDevArea` is untouched.
+  - `--hq 0` gates: `InteractionBook.LateRow` also numbers a BLD-001 Building row with a PlaceSite effect late (the frozen index is unchanged); `Sites.UpgradeLegal` (the actor-free part of `UpgradeStatus`, now shared) returns `Disabled` for the hall unless HqMode 1 and the hall is bound to an HQ; the heuristic upgrade loop skips the hall when HqMode is 0. With HqMode 1 the brain values the city as any upgrade (storage, fixtures, places); `InDevBelief` and `NearOwnArea` use 10 for a hall it believes is at level 2.
+  - Upgrade sites never expire (`UpgradeOf != 0`, unchanged).
+- **Scenario cities.** `ScenarioBuilder.MakeCity`: per developed faction the settlement with the most road links in its tree (ties: most room, then the lowest corner; the note's "room at r=10" tie-break was not implemented, the existing r=6 room is used), upgraded through `Sites.UpgradeLegal` + `Buildings.SetLevel` + `HqRules.SyncCity` (the sim's own legality and completion path, applied instantly like the builder's halls), after the road network and before the extractors. Extractors and `PlaceInside` see the per-HQ radius through `HqRules.InArea`; the observer radii (corridor buildings, occupancy, `HeuristicRun` new-HQ areas) are per HQ. A settlement still short of 15 places the remainder as dwellings in its faction's city (inside the city's legal area only) and reports `overflow_to_city`; what does not fit stays short. JSON: `cities_dev`, `cities_citadel_l2`, `citadel_level_mismatch`, `roll_weight_max`, `overflow_to_city`; per settlement `radius`, `city`, `links`, `overflow_to_city`, `overflow_in`, `buildings_own`, `room_left`. scenario-check prints a D25.7 footer.
+- **BLD-062 (D25.11).** Status `rejected`, reason "D25.11: retired duplicate of BLD-001 (the settlement HQ, placement Settlement); one settlement mechanic"; no alias added (the alias audit would resolve "Settlement" to two ids). The conventions text ("rejected: none yet") is updated in catalogue.json and `Importer.cs`. Manifest and catalogue.csv show it as rejected; `Audits.Counts` counts stages, so UB stays 13.
+- **Road and HQ site expiry:** the rule is unchanged (4 idle days). Counter only: `UnifiedState.RoadSitesExpired` and `ExpiredByProgress[5]` (buckets of 20% of `HqRules.Progress`, the mean of labour done / needed and units held / needed), not saved or hashed, reported by `HeuristicRun` as `road_sites_expired` and `sites_expired_progress_{0,20,40,60,80}pct`, so the WP2 runs can decide.
+- `HeuristicRun` also reports `cities_end`.
+
+## Production accounting (D25.8)
+
+Code: `Assets/God/Sim/Unified/World/AllowanceRules.cs`, used by the UN1 roll and materialisation in `World/Allowance.cs`. Active only with `D20.HqMode = 1`; with HqMode 0 there is no factor table, every factor is 1 and the arithmetic is the UN1 rule unchanged (the `--hq 0` pin holds).
+
+- **Roll** (unchanged clock): every `DiceIntervalTicks` (60) a 2d6 from `Rng.Fork("dice", RollCount)`; nothing on 7.
+- **Hex weight** `W(hex)` = the sum over completed HQs (`!Hq.Site`) standing on one of the hex's three corners of 1 for a settlement and 2 for a city (`Hq.Citadel`, set by BLD-001 level 2). HQ sites count 0. The sum is commutative, so the order of `Territory.Hqs` does not matter. Sea hexes (fish) are weighted like land; desert has no supply.
+- **Factor** `k = max(1, W)`: the unclaimed baseline is neutral. Unclaimed 1; one settlement 1 (founding never lowers production); two settlements 2; a city 2; a city and a settlement 3; and so on.
+- **Grant** for each hex whose number was rolled: `AllowancePerRoll × k` (6k; Pastures `SheepAllowancePerRoll × k`, 2k). `IssuedEver += 6k`.
+- **Pending cap** `AllowanceCap × k` (30k, still five rolls' worth); the part of a grant above it is `Wasted`.
+- **Materialisation** every `MaterialiseIntervalTicks` (30): up to `MaterialiseUnits × k` (k) units of Pending move to the hex's emptiest raw node, never past the node's room. The cap and the rate scale with the same k as the grant, so a city's ×2 is not throttled by either.
+- **Stock is physical.** `RawNodeCap` 12 per node (4 nodes per hex) is stock room, not production; it does not scale. A full, uncollected hex keeps its units Pending and wastes above the cap: a storage limit.
+- **Extraction is distinct from production.** Extractors (collection shelters) add no weight and create nothing: collection (`World.TakeRaw`, also the D18 tool yield) takes `min(n, Stock)` from a node and an empty node gives nothing (`NotEnough`). Extractors raise throughput only, which is what realises a city's ×2 once collection drains faster than the base rate.
+- **State:** none new. The weights are derived from the territory HQs on each roll and materialisation; nothing is added to the hash.
+
+Tests (`D25RollTests`, all on the HqMode 1 fixture unless named): weights (unclaimed 0 → k 1, grant 6, sheep 2; a site 0; settlement 1; two settlements 2 → 12 / 4; city + settlement 3 → 18 / 6; a city alone 2; HQ list reversed gives the same table; HqMode 0 has no table); same-seed fixtures run 6 days with the hex drained every tick: unclaimed and settlement issue and materialise the same, the city exactly twice (issued, materialised, pending, wasted); the cap at k 1 (pending 25 + 6 → 30, 1 wasted, as before D25.8) and k 2 (pending 25 + 12 → 37, nothing wasted); an extractor beside the node leaves the weights unchanged, an empty node gives 0 and a take is capped by stock. The `--hq 0` pin (`D20_Hq0_...`) covers HqMode 0.
+
+## Tuning (all provisional)
+Road 3 Log + 3 Clay + 120 labour; HQ (BLD-001 L1) 5 Log + 5 Clay + 5 Sheep + 5 Hay + 600 labour; city (BLD-001 L2) 10 Hay + 15 Stone + 900 labour, storage 80, sleep 20, fixtures 20; `D20.HqDevRadius` 6, `D20.CityDevRadius` 10 (new); roll weight settlement 1, city 2, site 0, factor max(1, Σw) applied to `AllowancePerRoll` 6, `SheepAllowancePerRoll` 2, `AllowanceCap` 30 and `MaterialiseUnits` 1 (`RawNodeCap` 12 not scaled); no road speed (`UN2.RoadStepTicks` 4 kept, unused); `D20.RoadCorridor` 2; site expiry `HqSiteExpireDays` 4 (unchanged, counter added).
+
+## Pins and hash
+| | old | new |
+|---|---|---|
+| CatalogueHash | 107963de... | 7ab936f0... (costs, commit 1) -> d318f167... (city row, BLD-062) |
+| unified default 2d (`PinnedDefault2dValue`) | 51f60036e34f8ab5 | **15c5b0de01a588ac** (re-pinned once, in the city/roll commit; the cost and speed commit left it unchanged) |
+| `--hq 0` (`PinnedPreHq2dValue`) | ef04e6d722428bc3 | holds (D20_Hq0 passed) |
+| OldDefault (`PinnedOldDefault2dValue`) | 003fa1414182708a | holds (WP4 passed) |
+| legacy pins | | hold (legacy neutrality set passed) |
+
+## scenario-check, dev:6, seeds 900001-900020 (radius 6 / city 10, no placement relaxation)
+`god-train scenario-check --factions 6 --seeds 900001-900020` (raw JSON not committed).
+
+| measure | value |
+|---|---|
+| fits (30 placed, 15 founders each, every site legal), problems | **20/20**, 0 on every seed |
+| completed HQs | 600 (30/seed); adult founders 9,000 |
+| cities | **120 (6/seed on 20/20 seeds)**, every one Citadel and hall level 2; Citadel/level mismatches 0 |
+| roads | 929 (45-48 per seed); every faction's network connected on 20/20 seeds; roads at a foreign HQ corner 0 |
+| buildings outside the faction area / on road nodes | 0 / 0 |
+| own buildings per settlement | min 13, mean 14.99; **6 of 600 short of 15** (the same six as Slice 1: 900001 5/4 14, 900010 4/4 13, 900011 2/4 14 and 4/4 14, 900015 5/3 13, 900018 2/3 13) |
+| with overflow to the faction's city | min 15, mean 15.00, 0 short; 9 overflow dwellings, all inside the city's legal radius-10 area |
+| corridor buildings (outside the circles) | 553 (Slice 1: 662; the cities' radius 10 absorbs some) |
+| room at the corner choice (greedy, r=6) | min 9, median 26 (cities: min 9, median 35.5) |
+| room left in the radius at the end (free legal dwelling sites) | settlements min 0, median 27; cities min 43, median 225 |
+| road links | city mean 2.55, settlement mean 1.36 |
+| extractors per productive hex | mean 1.40; =2 65%, =1 10%, =0 25% (Slice 1: 1.31, 61/10/29%); city hexes mean 1.68 (=0 13%), settlement hexes 1.33 (=0 28%) |
+| roll weight (max over hexes) | 5 |
+
+## Tests (Debug, this tree)
+- `check-game-compile.ps1`: 0 errors (after each slice and on the final tree).
+- New: `D25RollTests` 5/5 (above); `D25CityTests` 2/2: (a, b, e, f, g) the hall's `upgrade-l2` placed through the motor, 10 hay and 14 stone contributed and 30 labour units done leave the site open with no Citadel and radius 6; the site survives 30 idle days (upgrade sites never expire); the 15th stone completes it: hall level 2, Citadel, storage 80, fixtures 20, sleep 20 (catalogue level), radius 10 (10 in, 11 out, 7 now in), the corner's hexes gain weight 1 each (HQ weight 2); (c, d) `UpgradeLegal` is `Disabled` for an unbound hall and with HqMode 0 (even a hall bound to an HQ record). `D23_Dev6_...` extended: 6 cities per seed, each level 2 + Citadel + radius 10, 0 Citadel/level mismatches. `D23_StaleRoadSite_Expires` checks the new counters.
+- Rewritten: `D23_StepTicks_4OnACompletedRoad_...` -> `D25_NoRoadSpeed_StepTicks6OnAndBesideACompletedRoad_HaulStillSlows`. Cost tests: D23 road and hall, D20 hall, `Catalogue_UARowsMatchDecisions` (5/5/5/5, 3/3, L2, one placement row and one upgrade row), `Catalogue_Tests` row count 332 -> 333 and the report line (BLD-062 rejected).
+- Targeted batch `D18|D19|D20|D23|D25|Catalogue|S2Physics|E1|WP3|WP4|HeuristicBrain` on the city/roll tree: **283/287** before the re-pin; the failures were the default pin (`D18_DefaultSpec_...`, `D19S_EmptyScenario_KeepsThePin`, `D19_EvidenceCounters_...`, all `15c5b0de01a588ac`) and `HeuristicBrainTests.H1_H2_H3` (`Collected >= 2`, was 1: the known R115 gate). After the re-pin the three pin tests pass (rerun individually), with `D20_Hq0` and the D25 tests. Earlier batch on the cost/speed commit: 279/281 (the catalogue cost assert, fixed and rerun, and H1_H2_H3).
+- God.Sim.Tests `UN0Foundation|FloatingPointStability|Rng`: 35/35.
+- Legacy neutrality `C1Run|C3Run|F1Neutrality|M5Neutrality|SmokeParity`: 19/19 (7 min); `Wares_LayoutNeutral` 1/1.
+- God.Catalogue format, generate, validate OK, report, manifest-status for both catalogue batches; `god-train row-status` (once, at the end; BLD-001 2 levels and 14 rows, BLD-062 listed with its D25.11 reason, stone now "material of BLD-001").
+- Not run: the full suite, a dev:3 paired run, any W or wilderness behaviour run with the new costs.
+
+## Not done
+- **Road-site expiry rule** (WP1.6): not changed; only the counter (above). WP2 runs should read `sites_expired_progress_*`.
+- The brain plans no roads (Slice 3 / WP2.1), so wilderness founding is still refused at every vertex and no city arises in a wilderness run; the brain values a city upgrade like any upgrade (storage, fixtures, places), not its radius or roll weight (Phase 3).
+- The city tie-break "room at r=10" (design note 1.7) uses the existing r=6 room instead.
+- No `AllowanceGranted.Weight` field and no per-weight issued counters in the observer (derivable from `LastTotal` + `AllowanceRules.Weights`).
+- The sea/desert ruling (fish supplies weighted like land, desert no supply) is recorded here, not yet in LEAD_RULINGS.
+- `hq-geometry --d23`, `--endow-missing`, WP2 and WP3.

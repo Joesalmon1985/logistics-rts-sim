@@ -194,6 +194,8 @@ namespace God.Sim.Unified
 
         private bool HqOn => State.Tuning.Unification.D20.HqMode != 0;
         private int HqR => State.Tuning.Unification.D20.HqDevRadius;
+        /// <summary>D25.7: the radius the person believes a remembered hall has: the city radius at a believed level 2, else the settlement's.</summary>
+        private int HallR(int hallId) => LevelOf(hallId) >= 2 ? State.Tuning.Unification.D20.CityDevRadius : HqR;
         private int OwnFac { get { var me = State.Population.Find(_p.Actor); return me != null ? (int)me.Faction + 1 : 0; } }
 
         /// <summary>A remembered completed hall of its own faction (its affiliation seen) on or next to the node.</summary>
@@ -208,16 +210,16 @@ namespace God.Sim.Unified
         /// remembers (its own sight of the hall and its affiliation sign; never the world's list).</summary>
         private bool InDevBelief(int n)
         {
-            int f = OwnFac, r = HqR;
-            foreach (var x in _m.Memory) if (x.Kind == TargetKind.Building && x.Class == HqRules.HallDesign && x.Fac == f && _g.InCircle(x.Node, n, r)) return true;
+            int f = OwnFac;
+            foreach (var x in _m.Memory) if (x.Kind == TargetKind.Building && x.Class == HqRules.HallDesign && x.Fac == f && _g.InCircle(x.Node, n, HallR(x.Id))) return true;
             return false;
         }
 
         /// <summary>A remembered own HQ area reaches within <paramref name="extra"/> steps of the node (a source an extractor inside could serve).</summary>
         private bool NearOwnArea(int n, int extra)
         {
-            int f = OwnFac, r = HqR + extra;
-            foreach (var x in _m.Memory) if (x.Kind == TargetKind.Building && x.Class == HqRules.HallDesign && x.Fac == f && _g.InCircle(x.Node, n, r)) return true;
+            int f = OwnFac;
+            foreach (var x in _m.Memory) if (x.Kind == TargetKind.Building && x.Class == HqRules.HallDesign && x.Fac == f && _g.InCircle(x.Node, n, HallR(x.Id) + extra)) return true;
             return false;
         }
 

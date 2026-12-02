@@ -128,6 +128,19 @@ namespace God.Sim.Unified
         /// </summary>
         public static MotorStatus UpgradeStatus(GodState s, int actor, ushort design, int level, int building)
         {
+            var st = UpgradeLegal(s, design, level, building);
+            if (st != MotorStatus.Accepted) return st;
+            var b = Buildings.ById(s.Unification, building);
+            var npc = s.Population.Find(actor);
+            if (npc == null || !npc.Alive) return MotorStatus.Dead;
+            if (s.Territory.Grid.Distance(npc.Node, b.Node) > Reach.Touch) return MotorStatus.OutOfReach;
+            return MotorStatus.Accepted;
+        }
+
+        /// <summary>The actor-free part of <see cref="UpgradeStatus"/>: the building, its design and level, operational, no upgrade begun;
+        /// D25.7: the hall's level 2 (the city) only for a hall bound to an HQ, only with HqMode 1 (<c>Disabled</c> otherwise).</summary>
+        public static MotorStatus UpgradeLegal(GodState s, ushort design, int level, int building)
+        {
             var u = s.Unification;
             var b = Buildings.ById(u, building);
             if (b == null) return MotorStatus.Invalid;
@@ -136,10 +149,8 @@ namespace God.Sim.Unified
             if (def == null || level > def.Levels.Count) return MotorStatus.NoInteraction;
             if (!Buildings.Operational(s, b)) return MotorStatus.Blocked;
             if (b.Level != level - 1) return MotorStatus.BadSite;
+            if (design == HqRules.HallDesign && (!HqRules.On(s) || b.Hq == 0)) return MotorStatus.Disabled; // D25.7: only a bound HQ hall becomes a city, only with HqMode 1
             foreach (var x in u.Sites) if (x.UpgradeOf == b.Id) return MotorStatus.Occupied;
-            var npc = s.Population.Find(actor);
-            if (npc == null || !npc.Alive) return MotorStatus.Dead;
-            if (s.Territory.Grid.Distance(npc.Node, b.Node) > Reach.Touch) return MotorStatus.OutOfReach;
             return MotorStatus.Accepted;
         }
 
@@ -233,6 +244,7 @@ namespace God.Sim.Unified
             {
                 // S2: an upgrade raises the standing building's level (its stores, places and fixture slots grow at once)
                 Buildings.SetLevel(s, b, x.Level);
+                HqRules.SyncCity(s, b); // D25.7: a bound hall at level 2 is a city (Hq.Citadel)
                 for (int i = 0; i < x.Contributors.Count && b.Contributors.Count < ConstructionSite.MaxContributors; i++) b.Contributors.Add(x.Contributors[i]);
             }
             else

@@ -21,6 +21,16 @@ namespace God.Train.Scenario
         public int HqId;
         public int WaterCleared;
         public int Resources => Cand.Resources;
+        /// <summary>D25.7: road links of this settlement in its faction's tree (both ends counted); the city has the most.</summary>
+        public int Links;
+        /// <summary>D25.7: this settlement's hall was upgraded to level 2 (Hq.Citadel): radius 10, production weight 2.</summary>
+        public bool City;
+        /// <summary>D25.7: dwellings placed in the faction's city because this settlement had no room left for its 15 (reported, never silent).</summary>
+        public int OverflowToCity;
+        /// <summary>D25.7: dwellings this city holds for other settlements of its faction (overflow received).</summary>
+        public int OverflowIn;
+        /// <summary>D25.7: the development radius of this settlement (city 10, settlement 6).</summary>
+        public int Radius(GodState s) => HqRules.RadiusOf(s, s.Territory.HqOf(HqId));
     }
 
     /// <summary>What a scenario built (runner side; read by the JSON blocks, scenario-check and tests).</summary>
@@ -68,13 +78,38 @@ namespace God.Train.Scenario
             };
         }
 
+        /// <summary>D25.7 invariant: bound halls whose HQ's Citadel differs from (level &gt;= 2).</summary>
+        public static int CitadelMismatch(GodState s)
+        {
+            int n = 0;
+            foreach (var b in s.Unification.Buildings)
+            {
+                if (b.Cat != ScenarioBuilder.Hall || b.Hq == 0) continue;
+                var h = s.Territory.HqOf(b.Hq);
+                if (h != null && h.Citadel != (b.Level >= 2)) n++;
+            }
+            return n;
+        }
+
+        /// <summary>D25.7: free legal dwelling sites left inside the settlement's own radius (nearest this hall, the hall ring kept free), at the end.</summary>
+        public int RoomLeft(GodState s, SettlementPlan x)
+        {
+            if (x.HallId == 0 || !HqRules.On(s)) return 0;
+            var g = s.Territory.Grid; int r = x.Radius(s), n = 0;
+            foreach (int v in CornerSearch.Within(g, x.Hall, r))
+                if (g.InCircle(x.Hall, v, r) && g.Distance(v, x.Hall) > 1 && ScenarioBuilder.Nearest(s, this, x.Faction, v) == x && Sites.SiteStatus(s, ScenarioBuilder.Dwelling, v, x.Faction) == MotorStatus.Accepted) n++;
+            return n;
+        }
+
         public Dictionary<string, object> Settlement(GodState s, SettlementPlan x) => new Dictionary<string, object>
         {
+            ["room_left"] = RoomLeft(s, x),
             ["faction"] = x.Faction, ["index"] = x.Index, ["corner"] = x.Corner, ["hall_node"] = x.Hall, ["hall_id"] = x.HallId,
             ["hexes"] = x.Cand.AllHexes.Select(h => s.Unification.HexKinds[h].ToString()).ToList(), ["resources"] = x.Resources,
             ["raw"] = x.Cand.Wares.Select(w => w.ToString()).ToList(), ["room"] = x.Room, ["buildings"] = x.Buildings.Count,
             ["designs"] = x.Buildings.Select(b => CatId.Code(b.cat)).ToList(), ["extractor_hall_distances"] = x.ExtractorDistances,
-            ["corridor_buildings"] = HqRules.On(s) ? x.Buildings.Count(b => !s.Territory.Grid.InCircle(x.Hall, b.node, HqRules.Radius(s))) : 0,
+            ["corridor_buildings"] = HqRules.On(s) ? x.Buildings.Count(b => !s.Territory.Grid.InCircle(x.Hall, b.node, x.Radius(s))) : 0,
+            ["radius"] = HqRules.On(s) ? x.Radius(s) : 0, ["city"] = x.City, ["links"] = x.Links, ["overflow_to_city"] = x.OverflowToCity, ["overflow_in"] = x.OverflowIn, ["buildings_own"] = x.Buildings.Count - x.OverflowIn,
             ["water_points_cleared"] = x.WaterCleared, ["founders"] = x.Founders.Count, ["hq_id"] = x.HqId, ["extractors_per_hex"] = x.ExtractorsPerHex,
             ["fresh_water_distance"] = s.Unification.WaterPoints.Where(w => w.Fresh).Select(w => s.Territory.Grid.Distance(w.Node, x.Hall)).DefaultIfEmpty(-1).Min(),
         };
@@ -90,6 +125,9 @@ namespace God.Train.Scenario
             ["hqs_completed_all"] = s.Territory.Hqs.Count(h => !h.Site), ["buildings_outside_area"] = OutsideArea(s),
             ["roads_dev"] = Roads.Count, ["networks_connected"] = Enumerable.Range(0, Spec.Dev).Count(f => NetworkConnected(s, f)),
             ["roads_at_foreign_hq"] = RoadsAtForeignHq(s), ["buildings_on_roads"] = OnRoads(s),
+            ["cities_dev"] = Settlements.Count(x => x.City), ["cities_citadel_l2"] = Settlements.Count(x => x.City && s.Territory.HqOf(x.HqId)?.Citadel == true && Buildings.ById(s.Unification, x.HallId)?.Level == 2),
+            ["citadel_level_mismatch"] = CitadelMismatch(s), ["roll_weight_max"] = HqRules.On(s) ? AllowanceRules.Weights(s).DefaultIfEmpty(0).Max() : 0,
+            ["overflow_to_city"] = Settlements.Sum(x => x.OverflowToCity),
             ["settlements"] = Settlements.Select(x => Settlement(s, x)).ToList(),
         };
 
@@ -145,10 +183,11 @@ namespace God.Train.Scenario
         /// <summary>Per developed settlement: living persons asleep within the settlement radius of its hall, and living persons there at all.</summary>
         public List<Dictionary<string, object>> Occupancy(GodState s)
         {
-            var g = s.Territory.Grid; int r = HqRules.On(s) ? HqRules.Radius(s) : s.Tuning.Unification.UN5.SettlementRadius;
+            var g = s.Territory.Grid;
             var rows = new List<Dictionary<string, object>>();
             foreach (var x in Settlements)
             {
+                int r = HqRules.On(s) ? x.Radius(s) : s.Tuning.Unification.UN5.SettlementRadius; // D25.7: per HQ
                 int asleep = 0, here = 0, founders = 0;
                 foreach (var n in s.Population.Npcs)
                 {
@@ -225,6 +264,9 @@ namespace God.Train.Scenario
             // D23: per developed faction the lowest corner's HQ is put down as a start HQ; then a spanning tree of the group's links (BFS from
             // it, ascending corners) builds two completed roads per link (RoadRules legality) and the next HQ (its vertex now connected).
             if (hqm) for (int f = 0; f < sc.Dev; f++) BuildNetwork(s, rep, f);
+            // D25.7: one city per developed faction, the settlement with the most road links (ties: most room, then the lowest corner),
+            // through the sim's upgrade legality (Sites.UpgradeLegal) and the completion path (Buildings.SetLevel + HqRules.SyncCity)
+            if (hqm) for (int f = 0; f < sc.Dev; f++) MakeCity(s, rep, f);
             foreach (var x in rep.Settlements)
             {
                 if (hqm) continue;
@@ -294,6 +336,15 @@ namespace God.Train.Scenario
             // 4. dwellings up to 15 buildings
             foreach (var x in rep.Settlements)
                 while (x.Buildings.Count < ScenarioSpec.BuildingsPerSettlement && PlaceInside(s, rep, x, Dwelling)) { }
+            // D25.7: a settlement still short of 15 places the remainder as dwellings in its faction's city (inside the city's legal area
+            // only), reported per settlement as overflow_to_city; what does not fit stays short
+            if (hqm)
+                foreach (var x in rep.Settlements)
+                {
+                    var city = rep.Settlements.FirstOrDefault(c => c.Faction == x.Faction && c.City);
+                    if (city == null || city == x) continue;
+                    while (x.Buildings.Count + x.OverflowToCity < ScenarioSpec.BuildingsPerSettlement && PlaceInside(s, rep, city, Dwelling, overflow: true)) { x.OverflowToCity++; city.OverflowIn++; }
+                }
             // 5. founders: each developed faction's founders in id order, 15 per settlement, spread on free nodes near the hall
             for (int f = 0; f < sc.Dev; f++)
             {
@@ -379,11 +430,26 @@ namespace God.Train.Scenario
                     int m = CornerSearch.Middle(topo, x.Corner, y.Corner, rep.EdgeOk);
                     if (m < 0) continue;
                     if (!PlaceRoad(s, rep, f, x.Corner, m) || !PlaceRoad(s, rep, f, m, y.Corner)) continue;
-                    done.Add(y.Corner);
+                    done.Add(y.Corner); x.Links++; y.Links++;
                     if (PlaceHall(s, rep, y, f)) q.Enqueue(y);
                 }
             }
             foreach (var y in mine) if (!done.Contains(y.Corner)) { rep.Problems.Add("settlement at corner " + y.Corner + " not connected by road"); rep.AllLegal = false; }
+        }
+
+        /// <summary>D25.7: the faction's city: its settlement with the most road links (ties: most room, then the lowest corner), upgraded to
+        /// BLD-001 level 2 when the sim's upgrade rule allows it (HqMode 1, the hall bound to a completed HQ, level 1, operational).</summary>
+        static void MakeCity(GodState s, ScenarioReport rep, int f)
+        {
+            var x = rep.Settlements.Where(y => y.Faction == f && y.HallId != 0).OrderByDescending(y => y.Links).ThenByDescending(y => y.Room).ThenBy(y => y.Corner).FirstOrDefault();
+            if (x == null) return;
+            var st = Sites.UpgradeLegal(s, Hall, 2, x.HallId);
+            if (st != MotorStatus.Accepted) { rep.Problems.Add("city at corner " + x.Corner + ": " + st); rep.AllLegal = false; return; }
+            var b = Buildings.ById(s.Unification, x.HallId);
+            Buildings.SetLevel(s, b, 2);
+            HqRules.SyncCity(s, b);
+            s.Unification.Index.Reset();
+            x.City = true;
         }
 
         /// <summary>Distinct recipe inputs of a processor that are raw wares collected at the settlement's own hexes.</summary>
@@ -427,17 +493,17 @@ namespace God.Train.Scenario
         }
 
         /// <summary>An in-settlement building at the legal node nearest the hall (within the settlement radius); false when none is left.</summary>
-        static bool PlaceInside(GodState s, ScenarioReport rep, SettlementPlan x, ushort cat)
+        static bool PlaceInside(GodState s, ScenarioReport rep, SettlementPlan x, ushort cat, bool overflow = false)
         {
             if (x.HallId == 0) return false;
-            var g = s.Territory.Grid; bool hqm = HqRules.On(s); int r = hqm ? HqRules.Radius(s) : s.Tuning.Unification.UN5.SettlementRadius;
+            var g = s.Territory.Grid; bool hqm = HqRules.On(s); int r = hqm ? x.Radius(s) : s.Tuning.Unification.UN5.SettlementRadius; // D25.7: per HQ
             int reach = hqm ? Math.Max(r, RoadGeometry.Steps + s.Tuning.Unification.D20.RoadCorridor) : r; // D23: the corridors of its roads too
             foreach (int n in CornerSearch.Within(g, x.Hall, reach))
             {
                 if (hqm && (!HqRules.InArea(s, x.Faction, n) || g.Distance(n, x.Hall) <= 1 || Nearest(s, rep, x.Faction, n) != x)) continue; // D20/D23: in the faction's area (circle or corridor) nearest this HQ, the hall's ring kept free
                 if (Sites.SiteStatus(s, cat, n, hqm ? x.Faction : -1) == MotorStatus.Accepted) return Place(s, rep, x, cat, n);
             }
-            if (cat != Dwelling) rep.Problems.Add("no room for " + CatId.Code(cat) + " in settlement " + x.Faction + "/" + x.Index);
+            if (cat != Dwelling && !overflow) rep.Problems.Add("no room for " + CatId.Code(cat) + " in settlement " + x.Faction + "/" + x.Index);
             return false;
         }
     }

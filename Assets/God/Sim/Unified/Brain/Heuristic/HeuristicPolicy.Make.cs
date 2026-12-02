@@ -392,6 +392,7 @@ namespace God.Sim.Unified
                 if (m.MakeGaveUp.TryGetValue(-x.Id, out long g2) && g2 > tick) continue;
                 var d = Means.Design((ushort)x.Class);
                 if (d == null) continue;
+                if (!HqOn && x.Class == HqRules.HallDesign) continue; // D25.7: the hall becomes a city only with HqMode 1
                 int lv = LevelOf(x.Id);
                 if (lv >= d.Levels.Count || lv + 1 >= d.UpgradeRow.Length || d.UpgradeRow[lv + 1] == null) continue;
                 var now = d.Levels[lv - 1]; var next = d.Levels[lv];
