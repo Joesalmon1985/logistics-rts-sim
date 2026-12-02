@@ -1,3 +1,4 @@
+using System.Linq;
 using God.Train.Heuristic;
 using NUnit.Framework;
 
@@ -29,6 +30,22 @@ namespace God.Runner.Tests
             Assert.That(obs.Hash, Is.EqualTo(plain.Hash), "the hash with the observer equals the hash without it");
             var two = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 2, TimeBudget = true });
             Assert.That(two.Hash, Is.EqualTo(God.Runner.Tests.D18Tests.PinnedDefault2dValue), "the pinned default holds with the observer attached");
+        }
+
+        [Test]
+        public void D25_TimeBudget_NeedsTableHasTwelveChannelsEachWithBasicReliefOrFlag()
+        {
+            var rows = NeedsTable.Build(out int tpd, out double sf, out double sfh);
+            Assert.That(rows.Count, Is.EqualTo(12));
+            Assert.That(tpd, Is.GreaterThan(0));
+            Assert.That(sf, Is.InRange(0.05, 0.6)); Assert.That(sfh, Is.LessThan(sf));
+            foreach (var r in rows) Assert.That(r.Best != null || !string.IsNullOrEmpty(r.Flag), r.Channel + " has a basic relief or is flagged");
+            Assert.That(rows.Single(r => r.Channel == "Thirst").Best, Is.Not.Null);
+            Assert.That(rows.Single(r => r.Channel == "Energy").Best.Owner, Does.Contain("SLEEP"));
+            NeedsTable.PhysicalByCategory(rows, out double total);
+            Assert.That(total, Is.GreaterThan(0).And.LessThan(tpd));
+            var again = NeedsTable.Build(out _, out _, out _);
+            Assert.That(NeedsTable.Markdown(again, tpd, sf, sfh), Is.EqualTo(NeedsTable.Markdown(rows, tpd, sf, sfh)), "deterministic");
         }
     }
 }

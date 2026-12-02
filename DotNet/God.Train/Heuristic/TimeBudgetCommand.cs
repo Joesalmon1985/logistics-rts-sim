@@ -12,6 +12,7 @@ namespace God.Train.Heuristic
     {
         public static int Command(Dictionary<string, string> a, TextWriter o, TextWriter e)
         {
+            if (a.ContainsKey("needs")) return NeedsTable.Command(a, o, e);
             var seeds = God.Train.Honesty.SeedPolicy.ParseSeeds(a.TryGetValue("seeds", out var sv) ? sv : "900001-900020");
             int workers = a.TryGetValue("workers", out var wv) ? int.Parse(wv) : 4;
             string outFile = a.TryGetValue("json", out var jv) ? jv : "out/time_budget.json";

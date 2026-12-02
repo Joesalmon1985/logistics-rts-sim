@@ -29,8 +29,48 @@ Observer and runs by a Sonnet agent, runner side only (no sim change). The numbe
 
 Travel by goal (summed ticks over 20 seeds): Relieve 592,974; StockFood 63,415; Upgrade 54,514; Accompany 12,710; Care 11,275; Visit 3,990. Travel for a need relief is about 80% of all travel (the walk to water, a toilet, a bed or a fun source). Alive at the end: 14-21 persons per seed (12 founders plus births).
 
-## Physical model
-Not built (see not-done list). Nothing here says what the minimum physical time for each need is.
+## Per-need table and physical model
+Command: `god-train time-budget --needs [--json out/d24/needs.json] [--md out/d24/needs.md]` (static, no stepping; `NeedsTable.cs`, runner side). Rates and modifiers are read from `SimTuning` defaults, reliefs from the generated catalogue through `CatalogueMeans.ByNeed`. A relief is basic when its owner is a natural object (not produced by any recipe), it needs no building and its source ware is not made; the SLEEP primitive is basic. Relief per tick = amount / (row ticks + acquire ticks), where acquire ticks are the forage or collect row of the source ware, per unit. All figures are hypotheses read from tuning and catalogue rows, not pass or fail.
+
+| channel | rate/day | asleep permille | NeedMul range | basic reliefs (owner: amount / ticks = per tick) | advanced reliefs | best basic | uses/day | travel-free ticks/day |
+|---|---|---|---|---|---|---|---|---|
+| Hunger | 500 | 1000 | 1000-1000 | OBJ Mushroom (Mushroom): 120 / 20+30 acquire = 2.40; OBJ Roots (Roots): 200 / 20+45 acquire = 3.08; OBJ WildEgg (WildEgg): 180 / 20+40 acquire = 3.00; OBJ Rabbit (Rabbit): 350 / 20+90 acquire = 3.18; OBJ WildVeg (WildVeg): 160 / 20+30 acquire = 3.20; OBJ CactusFruit (CactusFruit): 100 / 20+40 acquire = 1.67; OBJ Seaweed (Seaweed): 90 / 20+35 acquire = 1.64 | 6 rows (OBJ Beer, OBJ Meat, OBJ Bread, OBJ Ration, OBJ CookedFish, OBJ HerbalInfusion) | OBJ WildVeg | 3.12 | 156 |
+| Energy | 450 | 1000 | 1000-1000 | SLEEP primitive: 2000 / 1200 = 1.67 | 12 rows (OBJ Bedding, OBJ Bed, OBJ SleepingMat, OBJ Cradle, BLD 2001, BLD 2002, ...) | SLEEP primitive | 1.00 | 374 |
+| Warmth | 3600 | 1000 | 1000-1000 | none | 9 rows (OBJ SleepingMat, BLD 2001, BLD 2002, BLD 2005, BLD 2006, BLD 2008, ...) | FLAG no basic relief in the catalogue | - | - |
+| Safety | event/state | 1000 | 1000-1000 | none | 8 rows (BLD 2001, BLD 2002, BLD 2005, BLD 2006, BLD 2008, BLD 2051, ...) | FLAG no catalogue relief; falls by itself in peace | - | - |
+| Pain | event/state | 1000 | 1000-1000 | OBJ Herbs (Herbs): 500 / 60+30 acquire = 5.56 | none | OBJ Herbs | 0.00 | 0 |
+| Thirst | 800 | 500 | 900-1400 | OBJ Water: 400 / 20 = 20.00 | none | OBJ Water | 1.69 | 34 |
+| Hygiene | 250 | 500 | 900-1100 | OBJ Water: 400 / 20 = 20.00 | 1 rows (OBJ CleaningCloth) | OBJ Water | 0.53 | 11 |
+| Bladder | 600 | 500 | 900-1400 | OBJ Waste: 1000 / 30 = 33.33 | 2 rows (OBJ WastePit, OBJ Latrine) | OBJ Waste | 0.51 | 15 |
+| Social | 200 | 500 | 800-1200 | none | 10 rows (OBJ DrinkCounter, OBJ MemorialStone, BLD 2001, BLD 2002, BLD 2005, BLD 2006, ...) | FLAG no basic relief in the catalogue | - | - |
+| Fun | 250 | 500 | 800-1200 | none | 11 rows (OBJ HideBall, OBJ Hoop, OBJ StrategyBoard, OBJ JumpPlatform, OBJ ModelHut, OBJ ClimbingFrame, ...) | FLAG no basic relief in the catalogue | - | - |
+| Comfort | 150 | 1000 | 800-1200 | none | 14 rows (OBJ Bedding, OBJ Bed, OBJ SleepingMat, OBJ Stool, OBJ Cradle, OBJ Bench, ...) | FLAG no basic relief in the catalogue | - | - |
+| Room | 100 | 1000 | 900-1100 | none | 6 rows (OBJ PaintingEasel, OBJ WorkSurface, OBJ CarvedOrnament, OBJ WallArt) | FLAG no basic relief in the catalogue | - | - |
+
+Ticks per day 1200; sleep fraction 31.2% open air, 21.0% in a hut (awake fatigue rise = base + 35% x night extra).
+
+Notes on the table:
+- Warmth, Social, Fun, Comfort and Room have no basic relief (every catalogue relief needs a building, a made object or an installed fixture); Safety has no relief at all and falls by itself in peace. They are flagged, not modelled, so the physical total below is a floor for the primitive standard, not an estimate of it. Whether D25.18 "all twelve needs at a basic level without manufactured goods" is reachable in the catalogue is therefore an open question this table raises (5 of 12 channels have no basic row).
+- Pain: Herbs treat it (500 per 60+30 ticks), but pain has no daily rate in peace, so no uses are modelled.
+- Hunger: the best basic row by relief per tick is WildVeg (160 per 20+30 ticks). Work adds +200/day hunger; not included. Household hook (child eats less) not tabulated.
+- NeedMul range is analytic (hash variation, temperament, child or elder extra on Thirst and Bladder), not sampled.
+- Energy: the SLEEP primitive relieves 2000/day in the open (3400 in a hut). Awake fatigue rise is taken as 450 + 1300 x 35% (dusk and night are 35% of the day), which gives a sleep share of 31.2% in the open and 21.0% in a hut.
+- Multi-channel basic rows are counted once (same owner, target, slot, ticks and source takes the largest need; the water drink and wash slots are separate rows). In this catalogue no basic row serves two channels, so nothing was merged.
+
+### Physical against actual (ticks per person-day of 1200; actual from the 20-seed baseline above)
+| observer category | physical (travel-free) | actual mean | actual minus physical |
+|---|---|---|---|
+| sleep | 374 open air (252 in a hut) | 241 (20.1%) | -133 against open air, -11 against hut |
+| food and water | 190 (WildVeg 156 + water 34) | 166 (13.8%) | -24 |
+| other needs | 26 (hygiene 11 + bladder 15; Pain not modelled) | 308 (25.7%) | +282 |
+| travel | not modelled | 264 (22.0%) | n/a |
+
+Reading, as hypotheses:
+- Sleep: the observed 20% is near the hut figure (21%), consistent with people sleeping in the start hall; the open-air model would predict 31%. Not tested per person.
+- Food and water: actual is 24 ticks under the physical figure. The physical model's acquire ticks are the forage rows' duration, and the observer files a Forage in progress under food and water, so the two should be comparable; the shortfall may mean people eat fewer or richer items than WildVeg, or run below the rate (hunger at high pressure). Not checked.
+- Other needs: actual is about 12 times the physical figure. The five channels without a basic row (Warmth, Social, Fun, Comfort, Room) and the Occupy and fixture uses in the start hall are in this category but not in the physical model, so most of the +282 is unmodelled need relief, not proven waste. Unknown how much is waste (repeated uses, relieving at low pressure) and how much is need the physical model has no row for. A per-row breakdown of the actual ticks would separate them.
+- Travel: 264 ticks per day, not compared; 80% of it is walks for need goals (Relieve, StockFood). Travel is excluded from the physical model because the observer gives no median source distance cheaply (it records travel by goal, not source distance). Adding a travel term needs a distance sample per need.
+- Discretionary: physical total (travel-free, modelled channels only) is 590 ticks, 49.1% of the day; adding actual travel gives about 71%, leaving about 29%, but this ignores the unmodelled channels and the +282 above, so no reading against D25.18 (10-20% discretionary) or D24.3 (85% maintenance) is drawn here.
 
 ## Waste
 - Failed and searching (Explore steps only): mean 1.0%, range 0.6-2.0%. This is a lower bound: the retroactive re-attribution of failed episodes (refused actions, give-ups, detours) was not done, so travel that ended in a refusal is still counted as travel.
@@ -50,7 +90,7 @@ Not built (see not-done list). Nothing here says what the minimum physical time 
 
 ## Not done
 - The retroactive failed-episode re-attribution and the detour accounting.
-- The static per-need table (`--needs`) and the physical model (uses per day, relief per use, ticks per need).
+- Travel in the physical model (no per-need source distance from the observer); the per-row breakdown of actual "other needs" ticks; physical ticks for the five channels with no basic relief.
 - Per-need state: ticks at critical pressure (>= 800), preventable deaths by cause, named vulnerable individuals.
 - Verification of category assignment per catalogue row.
 
