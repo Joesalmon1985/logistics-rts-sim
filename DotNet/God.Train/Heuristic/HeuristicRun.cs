@@ -357,7 +357,7 @@ namespace God.Train.Heuristic
             int OtherParentOfLast(int f) { var lf = L(f); if (lf == null || lf.Children.Count == 0) return 0; var lc = L(lf.Children[lf.Children.Count - 1]); return lc == null ? 0 : lc.Mother == f ? lc.Father : lc.Mother; }
             var geo6 = FoodObserver.Geography(s, 6); var geo10 = FoodObserver.Geography(s, 10); // D18: raws near each start hall (settlement radius 6, and 10)
             void Act(int person, long tick, string what) { var key = (person, (int)(tick / winTicks)); if (!act.TryGetValue(key, out var dd)) act[key] = dd = new Dictionary<string, int>(); dd[what] = (dd.TryGetValue(what, out int q) ? q : 0) + 1; }
-            var found25 = s.Tuning.Unification.D20.HqMode != 0 ? new FoundingObserver(s) : null; // D25 WP2.2 (observer only)
+            var found25 = s.Tuning.Unification.D20.HqMode != 0 ? new FoundingObserver(s, spec.Seed) : null; // D25 WP2.2 (observer only)
             var tb24 = spec.TimeBudget ? new TimeBudgetObserver(s) : null; // D24 (observer only)
             for (long t = 0; t < end; t++)
             {
