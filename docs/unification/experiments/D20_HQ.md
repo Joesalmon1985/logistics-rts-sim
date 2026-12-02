@@ -635,3 +635,111 @@ No re-pin was needed: the unified default (`PinnedDefault2dValue`) **03e10ab1b1d
 - New: `D25_Expiry_EmptyRoadSite_ExpiresAtDay4`, `D25_Expiry_HalfDoneRoadSite_SurvivesDay4_ExpiresAtDay10` (scale 3: day 10; scale 0: day 4), `D25_Expiry_ScaleOmittedFromJsonWhenDefault`. `D20_StaleHqSite_Expires_AndFreesTheVertex` now computes its expiry day from the scaled rule (1 log of 20 units: 4 x 1.075 days) and asserts it is longer than the flat 4 days.
 - God.Sim.Tests `StaticAudit|UN0Foundation`: 23/23.
 - Not run: the full suite, the 20-seed A/B, hq-geometry --d23.
+
+# D25 A0b natural founding (2 Dec night)
+2 Dec 2026, Opus agent, tree after b8ab33a. Heuristic rule outcomes of a hand-written policy, not learned or emergent behaviour. **No sim or brain behaviour was changed**: the only code change is a runner-side, read-only trace. The shared observation schema is unchanged (D25.22).
+
+## Trace (runner side, read-only)
+`FoundingObserver` writes a daily trace when the environment variable `GOD_HQTRACE` names a folder (one file `hqtrace_<seed>.txt` per seed; off by default, so runs, hashes and pins are unchanged).
+- Per open level-1 HQ site and day: units held per ware against the cost, labour done, progress, distinct contributors, persons of the faction with the site as frontier, with Found as goal, within 6 steps, and remembering the site. For each missing ware, where it lies: the faction's hall bins, its other bins, other factions' bins, unaffiliated bins, ground lots (with the nearest distance), carried (all / by the faction). Bins of construction sites are excluded.
+- Per faction and day: alive, Found goals, distinct hall frontiers, road sites (worked / unworked), completed roads, road believers, HQ sites, open city (upgrade) sites and the Hay they hold, the start vertex's native raws, and collection buildings of Log/Clay/Sheep/Hay affiliated with the faction.
+- Every 10 ticks, what persons with Found as goal are doing (top stack frame and step reason), summed per day.
+
+## Diagnosis (endow 1, 20 seeds, 30 days; `out/a0b_ab/traceB`, the B arm below)
+
+### The faction funnel (120 factions)
+| stage reached (furthest) | factions |
+|---|---|
+| no hall vertex ever chosen | 5 |
+| vertex chosen, no road site ever placed | 25 |
+| road site(s), no road completed | 68 |
+| 1 road, no HQ site | 6 |
+| 2+ roads, no HQ site | 6 |
+| HQ site placed (12 sites in 10 factions) | 10 |
+| HQ completed | 0 |
+
+- **Factions without an HQ site do choose a vertex**: 115 of 120 held a hall frontier at some point (`found_hq_chosen` 619). But 342 frontiers were abandoned after the 4-day keep without road work (`found_abandoned`), and the road step often found no placement: findings `Build BLD-063: no remembered node satisfies its placement rule near the source` x228 and `gave up (no legal site found near any remembered source)` x124. The road placement search wants a node on the corridor edge that the person knows to be passable. This was not traced further.
+- **Roads placed but not worked**: 21 factions had an unworked road site on some day (52 faction-days). Road sites expired: 83, by progress 0/20/40/60/80 % = 10/1/29/42/3 (mostly labour done, materials missing).
+- **Split frontiers**: in 81 of 120 factions, persons held 2 or more distinct hall vertices at the same time (up to 5). 4 factions built 3 roads. The endowment covers exactly 2 roads and 1 hall (Log 11, Clay 11 when not native), so a third road eats the hall's Clay (see the sites below).
+
+### Per HQ site (12 placed; 2 expired, 10 open at day 30; 0 completed)
+Missing wares at the site's last day. L = locked in the faction's own open city (L2 upgrade) site; X = the faction holds none (only other factions' stores, distant ground lots, or nobody); H = in the faction's own stores or hands, not brought; Y = placed on day 25 or later.
+
+| seed / site / faction | placed | progress, labour | missing at the end | class |
+|---|---|---|---|---|
+| 900002 / 48 / f3 | d16 | 750, done | Log 0/5 (3 carried by own members, no own store), Hay 0/5 (own Hay: the 5 endowed, in its city site since d3) | L + H |
+| 900002 / 52 / f2 | d19 | 800, done | Clay 2/5 (3 roads built; none held by f2), Hay 0/5 (5 in its city site) | L + X |
+| 900003 / 56 / f0 | d29 | 575, done | all four short | Y |
+| 900006 / 49 / f3 | d12 | 800, done | Sheep 2/5 (none held by f3), Hay 0/5 (5 in its city site) | L + X |
+| 900007 / 48 / f3 | d11 | 825, done | Log 4/5, Clay 0/5 (11 in own stores), Sheep 4/5 (13 in own stores) | H |
+| 900009 / 44 / f2 | d10, expired d23 | 600, done | Log and Clay (none held), Sheep (ground only), Hay (2 carried) | X + H |
+| 900009 / 52 / f2 | d13, expired d24 | 500, done | all four (Clay, Log, Sheep only on the ground; Hay carried) | X + H |
+| 900009 / 70 / f2 | d28 | 450, 540/600 | all four | Y |
+| 900012 / 28 / f0 | d5 | 800, done | Clay 2/5 (3 roads built; none held), Hay 0/5 (10 in its city site) | L + X |
+| 900016 / 47 / f3 | d13 | 725, done | Log 1/5, Clay 3/5 (2 in own store), Hay 0/5 (14 carried by own members, 10 in its city site) | H + L |
+| 900018 / 59 / f4 | d28 | 300, 330/600 | all four (all in own stores) | Y |
+| 900019 / 38 / f0 | d6 | 775, done | Clay 0/5 (3 roads built; none held), Hay 1/5 (27 in own stores) | X + H |
+
+- **No site failed for want of a legal site** (all were placed; labour was complete on all 9 stalled sites that are not young). The binding gate is materials.
+- **Hay locked in the city upgrade site.** The hall's level 2 needs Hay 10 and Stone 15. In 41 factions the hall's city site already held exactly 5 Hay on day 3 (the endowment). At day 30, 80 of 120 factions had an open city site holding Hay (5 in 51, 10 in 28). Upgrade sites never expire (D25.10 applies to level-1 road and HQ sites), and only 5 of 106 city sites completed. This took the HQ's Hay in 5 of the 9 stalled sites.
+- **Clay: no collector is built.** Only 5 of 120 factions had a Clay collection building by day 30 (Log 39, Sheep 40, Hay 32). Factions whose vertex has a clay hex get no Clay endowment and collect none. Factions endowed with Clay spend it on roads, and a third road (split frontiers) leaves the hall short (900002 f2, 900012 f0 and 900019 f0 built 3 roads each).
+- **Founders search for wares the site already holds.** Site contents are not perceivable (D25.22): a founder learns a ware is complete only from a refused contribution, and its plan restarts at the material list (Log, Clay, Sheep, Hay) after each interruption. Activity sample, seed 900006 f3 (10-seed run with this trace): from d19 the site held Log 5/5 and Clay 5/5, yet to d29 the founders' top activities were `Obtain Clay: look for Clay` and `contribute Log` (walking to give a Log the site no longer needs), while Sheep 2/5 and Hay 0/5 were missing. Seed 900002 f3: 42% of Found samples were `Obtain Log: look for Log` (no own Log anywhere).
+- **Classification by site:** 3 young (Y). Of the 9 stalled: 5 have Hay locked in their own city site (L), 6 lack a ware the faction does not hold at all (X), 5 have a missing ware in their own stores or hands (H). Most sites have more than one cause, so a single fix does not complete them (see the experiment below). In the task's terms: no "no legal site" case among HQ sites; "materials inaccessible" (L, X) at 8 of 9; "heuristic" (H) at 5 of 9.
+
+### Compared with the fixture
+`D25_FoundingFixture` forces Crowd 1000 and the same vertex for all 12 persons every tick (no 4-day abandonment, no split frontiers). It puts Log 20, Clay 11, Sheep 5 and Hay 4 in the hall bin (more Log than the endowment), with no other tribe. The natural runs differ on each point: 342 of 619 frontiers abandoned, 81 factions with 2+ vertices at once, an endowment of exactly 2 roads + 1 hall, and the endowed Hay taken by the city site before any HQ site exists.
+
+## Fixes tried and dropped (not committed)
+1. **A site's Full refusal skips that ware in `WorkSite`** (contribute-carried loop and Obtain loop; road and HQ sites; HqMode 1). 10-seed endow-1 smoke: road sites 105 placed / 19 completed, HQ sites 8 / 0 completed (baseline 97 / 18 and 8 / 0). A new fixture test (the HQ site's Log and Clay filled; repeated Full refusals counted) saw 6 Full refusals and 0 repeats **with and without** the change, so it did not tell the rules apart. Dropped: no measurable effect and no discriminating test. (`PlanBuild` already skips Full wares for road and HQ sites; the waste is the walk before the first refusal, which needs the site's contents to be known.)
+2. **B3 corridor join**: in `ChooseHqVertex`, an own road site remembered on a corridor edge counted like a believed road. 10-seed smoke: counts and alive totals identical to the baseline (the bonus never changed a choice). Dropped.
+3. Scratch experiment only (not a fix; source restored): no hall L2 (city) upgrade candidate. 10 seeds: road sites 110 / 24 completed, factions with a road 12, HQ sites 8 / 0 completed (baseline 97 / 18, 9, 8 / 0). Freeing the Hay is not enough: Clay held by nobody and sheep on the ground still stop the sites.
+
+## Owner questions
+1. **City sites lock HQ materials.** Should a level-2 (upgrade) site expire like level-1 sites (D25.10, materials spilled), or should the hall's city upgrade not start before the founding (a heuristic priority)? Either needs a ruling: the first is a sim rule, the second is policy. Evidence: 80 of 120 factions hold Hay in an open city site at day 30; 5 of 106 city sites complete.
+2. **The endowment's scope (D25.9).** It endows only wares the start vertex does not produce, and exactly 2 roads + 1 hall. Native Clay is never collected (5 of 120 factions build a Clay collector in 30 days), and any extra road or city use drains the endowment. Should all four wares be endowed, or with a margin? Or is collection the intended gate (in which case 30 days is too short to judge)?
+3. **Site contents (D25.22).** Founders cannot see what a site still needs, so they fetch wares it already holds. Should a percept field for a site's missing material class be allowed, or should it stay as is and the persons learn by refusal?
+4. **Split frontiers (B3).** 81 factions held 2+ vertices at once, and the simple join (fix 2) did not change choices. A faction-wide shared choice needs a rule for how persons agree (communication or a shared sign), which is a design decision.
+
+## 20-seed A/B (final code: b8ab33a behaviour plus the trace; Release build `out/bin_a0b_final`, built with `--no-incremental`; outputs `out/a0b_ab/A.json`, `B.json`, traces `traceA`, `traceB`; not committed)
+Command (both arms): `god-train heuristic --tribes 6 --persons 12 --days 30 --hq 1 --seeds 900001-900020 --endow-missing 0|1`. All 20 seeds finished in both arms (about 5 min each). Adults were 72 on every seed. The B arm's 20 run hashes equal those of an earlier B run in this session made without the later trace additions, so the trace does not change the run. WP2 figures are from the "D25 WP2 A/B, 20 seeds" section (tree cc2d81a).
+
+| sum over 20 seeds (120 factions) | WP2 A | A0b A (endow 0) | WP2 B | A0b B (endow 1) |
+|---|---|---|---|---|
+| road sites placed / completed / expired | 231 / 1 / 182 | 196 / 3 / 110 | 233 / 22 / 171 | 199 / **42** / 83 |
+| factions with a completed road | 1 | 1 | 12 | **22** |
+| HQ sites placed / completed / expired / open at day 30 | 0 / 0 / 0 / 0 | 1 / 0 / 0 / 1 | 11 / 0 / 6 / 5 | 12 / 0 / 2 / 10 |
+| `found_hq_chosen` / `found_hq_joined` | 563 / 0 | 568 / 0 | 616 / 14 | 619 / 21 |
+| city (upgrade) sites placed / completed | 98 / 5 | 98 / 6 | 106 / 7 | 106 / 5 |
+| **factions with one or more new HQs by day 30** | **0** | **0** | **0** | **0** |
+| alive at day 10 / at the end | 2023 / 4012 | 2026 / 4030 | 2010 / 3984 | 2023 / 3959 |
+
+- The changes since WP2 (WP2b B1/B2, A0's three fixes and the expiry rule) doubled the completed roads in B (22 -> 42) and the factions with a road (12 -> 22), and cut expired road sites (171 -> 83). HQ sites are placed about as often (11 -> 12) and expire less (6 -> 2), but **none completes in 30 days in either arm**.
+- Arm A (no endowment) still completes almost no roads (3, in 1 faction). One HQ site was placed.
+- 2 arms, the same 20 seeds; no significance test.
+
+## 60 days, endow 1, seeds 900001-900010 (`out/a0b_ab/B60.json`, `trace60`; not committed)
+| sum over 10 seeds (60 factions) | 60 days |
+|---|---|
+| road sites placed / completed / expired | 194 / 31 / 122 |
+| factions with a completed road | 14 |
+| HQ sites placed / completed / expired / open at day 60 | 12 / **2** / 6 / 4 |
+| factions with a new HQ | **2** (900003 f0 on day 44, 900007 f3 on day 47) |
+| alive at day 10 / at the end | 997 / 3256 |
+
+- **The first natural second HQs**: both completed sites were the ones classed H or Y at day 30 (900007 site 48: the missing Clay and Sheep lay in its own stores; 900003 site 56: young). The sites classed L or X at day 30 (900002 sites 48 and 52, 900006 site 49) expired by day 52, with Hay 0/5 and the faction holding no Hay outside its city site. This fits the classification: H sites complete slowly; L and X sites do not.
+- At day 60, 41 of 60 factions still had Hay in an open city site.
+- 10 seeds, one arm; no significance test. Adults were 72 on every seed.
+
+## Pins
+No re-pin: no sim or brain code changed. The unified default (`PinnedDefault2dValue`) **03e10ab1b1dc0a22 holds**; `--hq 0` ef04e6d722428bc3, OldDefault 003fa1414182708a and the legacy pins (SmokeParity, C1) hold.
+
+## Tests (Debug, fresh `--no-incremental` build)
+- `check-game-compile.ps1`: 0 errors.
+- Targeted set `D25|D23|D20|D18Tests|D19|HeuristicBrain|SmokeParity|C1Run|WP4_OldDefault`: **71/72**, 27 min (out/a0b/targeted.txt). The one failure is `HeuristicBrainTests.H1_H2_H3` (`Collected >= 2`, was 1): the R115 open gate, unchanged. `D25_FoundingFixture` passes.
+- God.Sim.Tests `StaticAudit|UN0Foundation`: 23/23.
+- No new test: the observer is diagnostic, and the two fixes tried were dropped (the test written for fix 1 did not tell the rules apart and was removed with it).
+
+## Not done
+- No fix committed (see "Fixes tried and dropped" and the owner questions).
+- The road step's placement failures (findings x228 / x124) and the 25 factions with a vertex but no road site were not traced per site.
+- The full suite and hq-geometry --d23 were not run.
