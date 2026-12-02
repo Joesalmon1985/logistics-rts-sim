@@ -77,6 +77,8 @@ namespace God.Train.Heuristic
         /// <summary>D25.9 / WP2.2: --endow-missing 0|1 (1: each start hall gets, in its bin, the road and HQ materials among Log, Clay, Sheep
         /// and Hay that its own hexes do not produce; 0: today).</summary>
         public int EndowMissing;
+        /// <summary>D24: attach the TimeBudgetObserver (observer only; not part of the run, not in SpecMeta).</summary>
+        public bool TimeBudget;
         /// <summary>D23: the HQ development radius for this run (0: the sim default, 6 since D23.2); tests of other mechanisms that need the
         /// pre-D23 start areas set 10. Not a world option of the parsed command line.</summary>
         public int HqRadius;
@@ -356,9 +358,11 @@ namespace God.Train.Heuristic
             var geo6 = FoodObserver.Geography(s, 6); var geo10 = FoodObserver.Geography(s, 10); // D18: raws near each start hall (settlement radius 6, and 10)
             void Act(int person, long tick, string what) { var key = (person, (int)(tick / winTicks)); if (!act.TryGetValue(key, out var dd)) act[key] = dd = new Dictionary<string, int>(); dd[what] = (dd.TryGetValue(what, out int q) ? q : 0) + 1; }
             var found25 = s.Tuning.Unification.D20.HqMode != 0 ? new FoundingObserver(s) : null; // D25 WP2.2 (observer only)
+            var tb24 = spec.TimeBudget ? new TimeBudgetObserver(s) : null; // D24 (observer only)
             for (long t = 0; t < end; t++)
             {
                 sim.Step(1);
+                tb24?.Tick(heur);
                 events.Clear(); sim.DrainInto(events);
                 found25?.Tick(s, heur, ids);
                 foreach (var e in events)
@@ -724,6 +728,7 @@ namespace God.Train.Heuristic
                     res.Family["sites_in_new_hq_areas"] = uh.Sites.Count(x => x.Hq == 0 && newHalls.Any(h => gq.InCircle(h.Node, x.Node, HqRules.RadiusOf(stq, stq.Territory.HqOf(h.Hq)))));
                     res.Family["cities_end"] = sim.State.Territory.Hqs.Count(h => !h.Site && h.Citadel); // D25.7
                     found25?.Into(sim.State, res.Family); // D25 WP2.2
+                tb24?.Into(res.Family);
                     res.Family["road_sites_expired"] = uh.RoadSitesExpired; for (int pb = 0; pb < 5; pb++) res.Family["sites_expired_progress_" + (pb * 20) + "pct"] = uh.ExpiredByProgress[pb]; // D25 WP1: expired HQ and road sites by progress (counter for the expiry decision)
                     // the HQ materials' sources: factions with a completed log / stone collection shelter of their own (affiliation) by the end
                     res.Family["factions_with_log_shelter"] = uh.Buildings.Where(b => b.Cat == CatId.Building(5) && b.Faction >= 0).Select(b => b.Faction).Distinct().Count();
