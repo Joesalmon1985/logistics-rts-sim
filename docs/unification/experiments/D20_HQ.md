@@ -500,7 +500,7 @@ Runs by a Sonnet agent, 2 Dec 2026, tree at cc2d81a (Release build, `out/bin_ab`
 
 Notes on the table:
 - Progress buckets are the progress of an expired site when it expired (the sim's `ExpiredByProgress`). Arm B's expired road sites are further along (60-80%: 90 of 171) than arm A's (28 of 182).
-- City counts are upgrade sites of start halls; the observer files them under faction -1 (it could not find the site's faction), and the 98 / 106 placed against 5 / 7 completed are mostly sites that were still open or abandoned at day 30. They are not new settlements.
+- City counts are upgrade sites of start halls; the observer files them under faction -1 (it could not find the site's faction), and 98 / 106 placed against 5 / 7 completed was not broken down further (open, abandoned or refused were not separated). They are not new settlements.
 - "Left in start hall bins" for A counts Log/Clay/Sheep/Hay the start halls hold anyway (their own stock); only B's endowed units are comparable to "endowed".
 
 ## Reading (honest)
