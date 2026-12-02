@@ -477,3 +477,34 @@ No catalogue change (CatalogueHash unchanged). `--endow-missing 0` is byte-ident
 - Material-origin tracing, foreign-bin takes, exchanges between factions and wares collected per type in the observer; the share of persons above CrowdFound (only the daily max is measured); B-access (types with no reachable extractor site).
 - `hq-geometry --d23` (WP2.3), WP3, the 20-seed 30/60-day A/B runs.
 - Save/load of `RoadBelief` relies on the generic world serialization of `HMinds` (a public field like `StoreFull`); no save/load test was added for it.
+
+# D25 WP2 A/B, 20 seeds
+Runs by a Sonnet agent, 2 Dec 2026, tree at cc2d81a (Release build, `out/bin_ab`; outputs `out/d25_ab/A.json`, `B.json`, not committed). Heuristic rule outcomes of a hand-written policy, not learned or emergent behaviour.
+- Command (both arms): `god-train heuristic --tribes 6 --persons 12 --days 30 --hq 1 --seeds 900001-900020 --endow-missing 0|1`. 30 days, not 60. All 20 seeds finished in both arms (A: 5 min, B: 5 min), so nothing was cut. 120 factions per arm.
+- adults == 72 on every seed in both arms.
+
+| measure (sum over 20 seeds, 120 factions) | A: endow 0 | B: endow 1 |
+|---|---|---|
+| road sites placed / completed / expired | 231 / 1 / 182 | 233 / 22 / 171 |
+| expired road sites by progress 0 / 20 / 40 / 60 / 80 % | 6 / 2 / 146 / 28 / 0 | 7 / 6 / 74 / 77 / 13 |
+| factions with a completed road | 1 | 12 |
+| first-road day (day of first completed road per faction) | 27 | 4, 5, 7, 9, 9, 9, 10, 10, 18, 20, 28, 29 |
+| HQ sites placed / completed (second HQs) / expired / open at end | 0 / 0 / 0 / 0 | 11 / 0 / 6 / 5 |
+| `found_hq_chosen` / `found_hq_joined` | 563 / 0 | 616 / 14 |
+| city (upgrade) sites placed / completed | 98 / 5 | 106 / 7 |
+| `SitePlaceFailed` Road / Settlement | 0 / 6 (all Occupied) | 0 / 9 (all Occupied) |
+| endowed units / endowment wares left in start hall bins at end / consumed Built | 0 / 460 / 260 | 1964 / 1343 / 591 |
+| alive persons at day 10 / at end | 2023 / 4012 | 2010 / 3984 |
+| days with daily max Crowd >= 450 (of 600 faction-seed days) | 590 | 592 |
+| **factions with one or more new HQs by day 30** | **0 of 120** | **0 of 120** |
+
+Notes on the table:
+- Progress buckets are the progress of an expired site when it expired (the sim's `ExpiredByProgress`). Arm B's expired road sites are further along (60-80%: 90 of 171) than arm A's (28 of 182).
+- City counts are upgrade sites of start halls; the observer files them under faction -1 (it could not find the site's faction), and the 98 / 106 placed against 5 / 7 completed are mostly sites that were still open or abandoned at day 30. They are not new settlements.
+- "Left in start hall bins" for A counts Log/Clay/Sheep/Hay the start halls hold anyway (their own stock); only B's endowed units are comparable to "endowed".
+
+## Reading (honest)
+- **Founding is 0 in both arms**: 0 completed new HQs in 120 factions per arm. As WP2 classified, founding is gated by the heuristic road step, not by motive: daily max Crowd was at least 450 on 590 and 592 of 600 faction-days, and founding was chosen 563 and 616 times.
+- The endowment moves the road step but does not finish founding. Roads completed rose from 1 to 22 and factions with a road from 1 to 12; HQ sites were placed only in B (11, with 14 joins), none was completed: 6 expired and 5 were still open at day 30. So in B the next gate is the HQ site's own materials and labour (and the same belief and ground-lot problems WP2 found for roads), not reaching the vertex. This was not diagnosed further; no per-site material trace exists (not built).
+- A: 182 of 231 road sites expired unfinished, with most (146) at 40% progress, i.e. labour done and materials missing. In B this shifts to 60-80%.
+- Alive counts at day 10 and at the end are within 1% between arms (no demographic cost seen from the endowment). 2 arms, same 20 seeds; no significance test was done.
