@@ -238,3 +238,76 @@ Catalogue_Tests.cs: objects/buildings/recipes 79/25/72, active 104, rows 324, he
 4. Flour at the stone workshop (not the hearth), and 2 flour + 1 charcoal -> 3 bread as the milling gain: keep?
 5. Bread reuses legacy ware 11; wheat, beer and ration take the free ids 140, 141 and 142 (no R88 ids): keep?
 6. Water is dropped from bread, beer and infusion because it cannot be carried: keep until a container mechanic exists?
+
+---
+
+# D25.16 recipe restoration (WP1a, 2 Dec 2026)
+
+Owner rule D25.16: keep the workbook's physical recipes; never change ingredients only because two recipes share an input set; select recipes explicitly through USE and recipe ids; restore dependencies substituted only to avoid ambiguity; record what remains. Lead ruling R115 (3) put this in WP1a.
+
+**CatalogueHash** 3778cd88... -> 107963de24ae7d2db0298e5be8234e5221d77e538e6eed0f6457258c02f27826. Counts unchanged (no row activated or staged); only recipe inputs and reasons changed.
+
+## Audit of substitutions
+Sources read: every object's and building's `reason`, `fix` and `corrections` in catalogue.json, this report (T3, T1/T2, T4, T5), LEAD_RULINGS R113 question 9, and the workbook source of every active recipe's output.
+
+### Restored to the workbook inputs (12 recipes)
+| recipe | station | substitute -> restored (workbook) | shares inputs with |
+|---|---|---|---|
+| 1133 Toy box | carpenter | 1 log + 1 hay -> **1 plank** | toy (1132, 1 plank, E1b) |
+| 1118 Medicine box | carpenter | 1 plank + 1 hay -> **1 log** | planks (1063) |
+| 1094 Tally token | carpenter | 1 plank + 1 clay -> **1 log** | planks |
+| 1130 Message token | carpenter | 1 plank + 1 reed -> **1 log** | planks |
+| 1102 Work surface | carpenter | 2 plank + 1 log -> **2 plank** | storage chest (1107) |
+| 1121 Notice board | carpenter | 1 plank + 2 log -> **2 plank** | storage chest |
+| 1095 Record rack | carpenter | 2 plank + 1 stone -> **2 plank** | storage chest |
+| 1119 Toy cart | carpenter | 2 log + 1 hay -> **2 log** | stool (1097) |
+| 1105 Low jump platform | carpenter | 3 log + 1 reed -> **3 log** | bench (1127) |
+| 1098 Strategy board | carpenter | 2 log + 1 stone -> **1 log + 1 stone** | stone hammer (1068) |
+| 1078 Bow | carpenter | 2 log + 1 leather -> **2 log + 1 cloth** | painting board (1085) |
+| 1113 Waste basket | weaving mill | 3 reed -> **2 reed** | reed cloth (11008) |
+
+Each row's `reason` now names the old substitute and D25.16; the bow's `corrections` F text was updated too.
+
+Staged rows whose reason cited a collision: grinding stone (OBJ-109) and training stone (OBJ-135). The collision is no longer a reason (their reasons now say so); both stay staged for their other recorded reason (no grinding/tool use; no training mechanic).
+
+### Remaining deviations, with reasons
+- **Sleeping mat 1093** stays 2 hay + 1 cloth (workbook 2 hay + 1 reed): lead instruction, until wetland reed exists (P2-1); the reed yard's settlement reed is provisional.
+- **Bow 1078** station: carpenter, not the workbook's metal workshop (Later station). Inputs are now the workbook's.
+- **E1b carpenter rows, not restored in this package:** toy 1132 (workbook 1 wood, now 1 plank), carved ornament 1108 (workbook 1 wood, now 1 wood + 1 plank), stone pick 1070 (workbook 1 wood + 1 stone, now 1 plank + 1 stone). They are E1b (not Phase 2) substitutions made only to avoid shared inputs, so D25.16 covers them, but E1Tests (E1b_FunMeans / E1b_Dispute: "a plank is the toy's input"), UN3bFurnishingTests (the toy line from a plank) and WP3Tests (a toy from a carried plank) are built on that premise. Restoring them changes those tests' fixtures; left for the lead to schedule.
+- **Stone axe 1069** stays 1 wood + 2 stone (workbook 1 wood + 1 stone). The extra stone dates from UN3a with no recorded reason; it probably only distinguished the axe from the stone hammer, but S2PhysicsTests.ByInputs_LogAndTwoStone_Axe asserts that bench, so it is recorded, not changed.
+- **Justified alternatives kept** (not collision driven): second recipes 11083 (hide garment), 11084 (bedding from hide + hay at the tannery), 11029 (bread from flour), 11051/11017 (kilns), the tavern's three rations, flour at the stone workshop; water dropped from leather, mortar, bread, beer and infusion (no container mechanic).
+- **Wood tongs OBJ-071 and bread paddle OBJ-005** (workbook 1 wood at the carpenter): not activated, nothing to restore. Their blocker is a mechanic (a RecipeWork tool bonus), not the input collision; the tongs' T3 note citing the collision is obsolete.
+
+## Audit change
+`Audits.RecipeInputsDistinct` (E1b) is replaced by `Audits.RecipesSelectableById` (also run by `validate`): every active recipe has a nonzero id that fits the design control (1-65535), unique among active recipes, at a station whose RecipeWork rows can carry the design (a row with A 0, or one naming that recipe). `Workstations.RecipeOf` selects the recipe whose id equals the design first (T0), so each recipe is reachable by its id.
+- `Catalogue_StationRecipesTakeDistinctInputs` is renamed `Catalogue_StationRecipesSelectableByRecipeId_ByInputsDeterministic` (owner-directed premise change, D25.16, documented in the test): the audit is clean; seeded failures (duplicate id, id over 65535, a station whose work rows name another recipe) are reported; in a fixture carpenter, 1 plank with no design makes the toy and with design 1133 the toy box; 2 planks with no design make the storage chest (first in catalogue order) and with design 1121 the notice board.
+- The no-match rule is unchanged: `S2PhysicsTests.ByInputs_Mismatch_Refused` (1 log + 1 hay) passes unchanged.
+
+## Brain change (D25.1 minimal)
+`HeuristicPolicy`: when the planned recipe shares its exact input set with another recipe of the same station (`SharesInputs`), the make frame's work USE step carries the recipe id, and after decoding `PatchRecipe` sets it as the control's design when the control is a USE on a building (the same pattern as `PatchGesture`). A recipe whose inputs are unique at its station is worked as before, with no design (the bench decides). Naming the design for every recipe was tried first: a named recipe runs with a foreign leftover on the bench (`CanRun` checks inputs present, not exactness), which broke the E1b control case `E1b_Brain_ClearsAForeignLeftoverOffTheBench_ThenCooks` ("without clearing the bench never cooks"), so the naming is limited to the shared-input case. The Act v1 design head names only known building designs, so a neural or fallback brain still names no recipe and gets the S2 bench rule (first exact match in catalogue order, deterministic; no match refused). Open point for the lead: the Act v1 schema has no recipe channel, so a trained brain cannot choose between shared-input recipes.
+
+
+## Pins (unified 2-day, seed 900001; D18Tests constants), re-pinned once
+| pin | old | new |
+|---|---|---|
+| default 2d (`PinnedDefault2dValue`) | 506b6c17a7314ac2 | 51f60036e34f8ab5 |
+| `--hq 0` (`PinnedPreHq2dValue`) | 79dd4f3ee5d9462d | ef04e6d722428bc3 |
+| OldDefault (`PinnedOldDefault2dValue`) | df82536c7e2c0a2a | 003fa1414182708a |
+
+Flags unchanged; catalogue content (and the shared-input recipe naming) moved them. The values were the same with the first (name-every-recipe) brain variant and the final one. Legacy pins: see the tests below.
+
+## New mechanical test
+`D23Tests.D23_Radius6_Extractor_PlaceContributeLabour_ThenCollect` (WP0 note item 4): on the `Hq()` fixture at the default radius 6, the first log node (by id) with a woodcutter site inside faction 0's area within the collect radius (`World.RuleFits`, `SiteStatus(..., 0) == Accepted`, `InArea(0)`); the site is placed through the motor, its level-1 materials contributed (the woodcutter has none), laboured until complete; then with stock on the node the person collects one log (`Accepted`, stock -1) and deposits it in the extractor (1 log in its storage). `HeuristicBrainTests.H1_H2_H3` is untouched and stays the open behavioural gate (R115 (4)).
+
+## Other runs
+- God.Catalogue format, generate, validate (OK), report, manifest-status (no status change). CatalogueHash 3778cd88... -> 107963de....
+- `god-train row-status` (no run file, so the autonomous columns read 0): 79 objects defined, 77 mechanical; 26 buildings defined, 26 mechanical. Tally token and low jump platform moved from round 5 to round 4 (fewer inputs).
+
+## Tests that ran (Debug, this tree)
+- check-game-compile: 0 errors (after the final brain change).
+- God.Runner.Tests `S2Physics|Catalogue|E1Tests|D18|D19|D20|D23|WP3|WP4|HeuristicBrain` (includes CatalogueMechanicsTests and the new D23 test), after the re-pin: **280/281**. The one failure is `HeuristicBrainTests.H1_H2_H3_...` (`Collected.Count >= 2`, was 1): the known radius-6 geography gate of R115 (4), unchanged by this package.
+  - `S2PhysicsTests` 16/16, including `ByInputs_Mismatch_Refused` (unchanged test).
+  - First run (before the re-pin and with the name-every-recipe variant): 274/281; failures were the three pins (and the two D19 tests that compare against the default pin), H1_H2_H3, and `E1b_Brain_ClearsAForeignLeftoverOffTheBench_ThenCooks` (fixed by limiting the naming to shared-input recipes; it passes now).
+- God.Sim.Tests `UN0Foundation|FloatingPointStability|Rng` (includes `Wares_LayoutNeutral`): 35/35.
+- Legacy neutrality `C1Run|C3Run|F1Neutrality|M5Neutrality|SmokeParity`: 19/19 (7 min); legacy pins unchanged.
+- Not run: the full suite; the timing tests of R115 (1)(2); a dev:3 paired check.
