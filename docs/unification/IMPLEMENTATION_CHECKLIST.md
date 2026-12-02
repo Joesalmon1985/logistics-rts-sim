@@ -85,6 +85,55 @@ Review evidence (2e7b778, 30 d, 900001-900004; `docs/unification/experiments/REV
   - Alive at d120 is 384, against 462 with `--hq 0`: a cost not yet explained.
   - Recordings were made and checked in the viewer.
   - Owner questions: HQ cost and the log limit on expansion.
+- [ ] **2 Dec run plan (owner D25; 12 h, about 09:00-21:00; sequential agents on unity/poc).** Every WP gets the targeted tests plus a 0-error compile. The full suite runs only at WP0 and WP7, alone. The lead runs legacy neutrality in the background after each code WP when nothing else is building.
+  - [ ] **WP0 Checkpoint (lead + Opus, 09:00-12:00).**
+    - Objective: verify 1 Dec.
+    - Steps: run the full suite alone (out/suite_start.txt). Then investigate H1-H3 and classify it under D25.5 (no site / materials / heuristic).
+    - Accept: legacy neutrality green. Every failure is fixed, or ruled as load-sensitive, or ruled as an open behavioural gate with evidence, with no test weakened.
+    - Stop: 12:30.
+    - Fallback: record a qualified checkpoint in R115 and continue.
+    - In parallel (read-only, no builds): an Opus design note for WP1-WP3 and the D24 instrumentation.
+  - [ ] **WP1 D23 Slice 2 revised (Opus, 12:00-14:30).**
+    - Scope:
+      - D25.6 costs;
+      - remove the road speed bonus (D25.10);
+      - city L2 (D25.7);
+      - roll accounting with a neutral baseline (D25.8), documented and tested;
+      - BLD-062 alias (D25.11);
+      - road-site expiry check;
+      - scenario cities, with dev:6 revalidated on 20 seeds.
+    - Accept: D23 tests plus new roll and city tests; dev:6 20/20 with no relaxation; legacy neutral.
+    - Stop: 15:00.
+    - Fallback: commit what is verified; the remaining items move to the next run.
+  - [ ] **WP2 D23 Slices 3-4 (Opus implementation, then Sonnet runs, 14:30-16:30).**
+    - Scope:
+      - the minimal heuristic road step (D25.1 allows it);
+      - bootstrapping runs A/B (D25.9) on 6 × 1 HQ × 12 adults, 20 seeds;
+      - the corridor-access check;
+      - a D20_HQ.md section.
+    - Accept: the mechanics are reachable, and the A/B results are recorded honestly.
+    - Stop: 17:00.
+  - [ ] **WP3 D24 baseline (Sonnet after the Opus note, 16:30-18:00).**
+    - Scope:
+      - a god-train time-budget report (D25.20 categories) over the existing action stream;
+      - the per-need table;
+      - the 10-day primitive baseline (D25.18), split into physical, actual and waste.
+    - Accept: the report runs deterministically, and the findings are written in docs/unification/experiments/D24_BASELINE.md.
+    - Stop: 18:15.
+  - [ ] **WP4 P2-0 widening (Opus, 18:00-19:30, only if WP0-WP2 are verified).**
+    - Scope: choose the range under D25.17; follow P20_WIDEN_DESIGN.md.
+    - Accept: Wares_LayoutNeutral and the legacy pins are byte-identical; save/load holds.
+    - Stop: 19:45.
+    - Fallback: design note only.
+  - [ ] **WP5+ Phase 2 tiers.** Only if time remains (unlikely today). P2-1 reed from wetland first.
+  - [ ] **WP7 Final (lead, 19:30-21:00).**
+    - The full suite alone.
+    - Coverage (row-status).
+    - Blockers list.
+    - DEV_LOG.
+    - NEXT_RUN_PROMPT.
+    - Memory.
+    - Push.
 - [ ] **Phase 1 corrections (owner D23, 1 Dec evening): Catan construction, roads, cities, production accounting.** These come before Phase 3, and catalogue work is kept. Provisional tuning is listed at the end of D23.
   - [ ] D23-a Costs and radii: road 1 Log + 1 Clay; HQ 1 Log + 1 Clay + 1 Sheep + 1 Hay; city upgrade 2 Hay + 3 Stone. Ordinary radius 6. City radius 10, with more accommodation and storage and production x2. Every cost is material plus labour. *1 Dec: road, HQ and radius 6 done in Slice 1 (afe4b4a); city level 2 is open (Slice 2).*
   - [ ] D23-b Roads on hex edges, reusing the existing topology and road representation:

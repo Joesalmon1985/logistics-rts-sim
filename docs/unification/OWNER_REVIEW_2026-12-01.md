@@ -1,5 +1,7 @@
 # Owner review: direction and design questions (1 Dec 2026, end of run)
 
+> **Answered 2 Dec 2026: see register D25** (it overrides the lead defaults below).
+
 Use this page to pick tomorrow's long run.
 - Each question has the **lead default** that is in force now.
 - Write your answer after **Answer:**.

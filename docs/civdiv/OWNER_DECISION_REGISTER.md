@@ -582,3 +582,214 @@ D24.7 **Cooperation follows from the arithmetic.** Shared provisioning, speciali
 **Evidence cited by the owner:** D18 cooked-fish relief per tick rose from 0.7 at 1 portion to 4.0 at 6 portions, against basic foraging at 1.7 (earlier D18 measurements, not re-measured on the current world).
 
 **Provisional:** the stage shares in D24.3 and any thresholds derived from them.
+
+## D25: Owner answers to the 1 Dec review, and direction for 2 Dec (owner, 2 Dec 2026)
+
+These answer docs/unification/OWNER_REVIEW_2026-12-01.md (DIR-1..4, Q1-Q15). They supersede the lead defaults there, and D23/D24 where they differ. All numbers are provisional balancing values, to be evaluated through D24 and the bootstrapping experiments.
+
+D25.1 **Order (DIR-1).**
+1. Verify the unfinished 1 Dec checkpoint.
+2. D23 Slices 2-4.
+3. P2-0 widening.
+4. P2-1..P2-8 in dependency order, with the D24 audit started early alongside.
+5. Phase 3 only once the world and catalogue are mechanically complete.
+6. Neural stays paused until Phase 3 capabilities are shown.
+
+Minimal heuristic changes needed to demonstrate new mechanics are allowed in Phases 1-2.
+
+D25.2 **Phase 2 row complete (DIR-2).** A row is complete when all of these hold:
+- its physical mechanics are implemented and tested;
+- it has a meaningful source and purpose;
+- its dependencies are reachable;
+- it can be legally made, built or introduced through a scenario;
+- it has a meaningful physical effect;
+- its cost and benefit are recorded through D24;
+- relevant buildings fit developed scenarios.
+
+A passing recipe test alone is not enough. Rows that duplicate a mechanic are resolved explicitly as aliases or upgrades.
+
+D25.3 **D24 stage shares accepted (DIR-3)** as experimental targets: maintenance 85/70/55/40/25%. They are not allocations.
+
+D25.4 **Run (DIR-4).** A 12-hour run: verify D23, then widening, then catalogue. Do not rush foundations. Reserve time for final verification and hand-over.
+
+D25.5 **Radius (Q1).** Keep 6 for a settlement and 10 for a city. Classify each failing construction test as one of:
+- no legal site: a world or geography problem;
+- materials inaccessible: an economic problem;
+- site and materials available but no build: a heuristic problem.
+
+Mechanical tests must prove that legal construction works. Unmet behavioural gates stay explicitly open. Never raise the radius or weaken a test to make the heuristic pass.
+
+D25.6 **Costs (Q2).**
+
+| Building | Log | Clay | Sheep | Hay | Labour ticks |
+|---|---|---|---|---|---|
+| Road | 3 | 3 | 0 | 0 | 120 |
+| Settlement HQ | 5 | 5 | 5 | 5 | 600 |
+
+The minimum expansion (two roads plus an HQ) is therefore 11 Log, 11 Clay, 5 Sheep, 5 Hay and 840 labour. All of it is physically obtained, carried and contributed.
+
+D25.7 **City (Q3).** BLD-001 level 2: 10 Hay + 15 Stone + 900 labour. It has radius 10, production weight 2, storage 80, sleep 20 and fixtures 20. The communal hall is level 1. The upgrade must pay economically.
+
+D25.8 **Roll accounting (Q4).**
+- Per productive hex: 6 × (sum of adjacent HQ weights), where a settlement weighs 1 and a city 2.
+- Prefer a neutral unclaimed baseline. Founding a settlement must not reduce production; the proposed unclaimed weight of 2 is rejected unless justified.
+- Also required:
+  - multiple HQs add correctly;
+  - stocks stay physical;
+  - extractors raise throughput, not stock;
+  - caps and materialisation rates do not nullify the city's ×2;
+  - production and extraction stay distinct;
+  - no output from empty stocks.
+- The rules are documented and tested.
+
+D25.9 **Wilderness bootstrapping (Q5).**
+- Each faction starts with 1 completed HQ, 12 adults, and the primitive equipment and knowledge.
+- Paired runs:
+  - A: no extra endowment;
+  - B: a minimal physical stock of the otherwise inaccessible materials for one expansion, recalculated at D25.6 costs.
+- Investigate whether road corridors reach inaccessible raws before a second HQ exists.
+- Exchange, cooperation, exploration and acquisition are legitimate routes.
+- No invisible faction inventories and no guaranteed expansion. Scarcity is kept.
+
+D25.10 **Roads (Q6).**
+- Catan edges, connected to the own network.
+- A new HQ needs a completed road connection, and the distance rule stays.
+- Each road gets a corridor 2 steps wide.
+- Unfinished roads give nothing.
+- **Remove the road speed bonus for now.** Roads are territorial infrastructure and do not move goods.
+- Keep the 4-day site expiry, but check whether it destroys viable progress.
+- Revalidate the developed scenarios.
+
+D25.11 **BLD-062 (Q7)** is an alias or retired duplicate of BLD-001. There is one settlement mechanic, and the catalogue audit records this.
+
+D25.12 **Agriculture (Q8).**
+- Real crop growth over simulation days. Labour covers planting, maintenance and harvest, never growth itself.
+- The chain: seed plot → wheat seed → planting → growth → harvest → wheat and replacement seeds.
+- Seeds come from field resources or seed plots, never from hay.
+- There must be a viable first seed source, physical accounting, sustainable generations, and a meaningful productivity and reliability gain.
+- Nutrition values (bread 400, ration 500, beer 150 + Thirst 400, infusion Thirst 300) and flour at the stone workshop remain provisional.
+
+D25.13 **Water (Q9).**
+- Physical water from springs and wells, carried in reusable finite containers that need refilling and are consumed by drinking or by recipes. A jug is never an unlimited well.
+- Restore water to mortar, bread, beer and infusion. Do not add water without a physical reason.
+- Pottery, its containers, consumers and construction sinks form one dependency group.
+
+D25.14 **Secondary extraction (Q10).**
+- Primary Catan raws come from terrain. Secondary raws come from terrain-specific buildings:
+  - mountain: coal, iron, gold, copper, tin, granite;
+  - wetland: reeds (clay is the primary);
+  - fields: seeds and produce;
+  - pasture: husbandry;
+  - sea: further marine resources.
+- Reed yards take reeds from wetlands, never from hay. Mines need mountain terrain and an available resource.
+- Secondary extractors need construction, labour and a physically accounted operating food requirement. Do not double-charge nutrition.
+- Document whether each secondary resource is a finite deposit, a regenerating stock or a roll allowance. No unaccounted production.
+
+D25.15 **Equipment (Q11).**
+- One offensive slot (sword, spear, axe, bow, sling) and one defensive slot (shield, armour, helmet). No further slots for now.
+- Anyone can equip; "soldier" describes behaviour, not a class.
+- Productive tools stay separate where appropriate.
+- Armour values are provisional.
+- Ranged rows are complete only with proper ranged mechanics; reach is an interim approximation.
+
+D25.16 **Recipes (Q12).**
+- Keep the original catalogue's physical recipes.
+- Never change ingredients only because two recipes share an input set. Use explicit recipe selection through USE and recipe ids; several recipes may share inputs at one station.
+- Restore dependencies that were substituted only to avoid ambiguity.
+- Justified alternatives are allowed. Record every deviation.
+
+D25.17 **Ware ids (Q13).** Widening is approved as P2-0.
+- Investigate a future-proof range, preferring a larger one if its cost is comparable.
+- Preserve: stable ids, deterministic hashing, legacy compatibility, save/load, and efficient inventory, perception and neural encodings.
+- Avoid another migration later.
+
+D25.18 **Primitive standard (Q14).**
+- All twelve needs at a basic level without manufactured goods, leaving about 10-20% discretionary time for a competent primitive adult.
+- Assess per need, not by one mean threshold:
+  - hunger, thirst and warmth: no prolonged critical pressure and no systematic preventable deaths;
+  - energy: sustainable sleep;
+  - safety and pain: manageable in peace;
+  - social, fun and comfort: basic satisfaction possible;
+  - hygiene, bladder and room: natural solutions;
+  - vulnerable individuals named;
+  - time left for investment.
+- Use a 10-day baseline first, then longer runs.
+- Separate three things:
+  1. physically achievable maintenance with competent reference actions;
+  2. actual heuristic maintenance;
+  3. time lost to bad decisions, failed actions and needless journeys.
+
+D25.19 **Payback (Q15).**
+- Count the full cost: acquisition, processing, labour, transport, maintenance, replacement, spoilage and waste.
+- Weigh it against realised benefits over the useful lifetime: time, capacity, health, access, reliability.
+- Hypothesis targets in days:
+
+  | Investment | Days |
+  |---|---|
+  | Stone tools | 1-3 |
+  | Bedding and shelter | 2-5 |
+  | Extraction buildings | 3-10 |
+  | Workshops | 5-15 |
+  | Roads | 5-15 |
+  | New HQ | 10-30 |
+  | City | 15-40 |
+
+- These are not thresholds or decision rules.
+
+D25.20 **D24 reporting.**
+- Per need:
+  - rate and modifiers (age, personality, activity, environment);
+  - basic and advanced reliefs;
+  - relief per use and duration;
+  - travel and resources;
+  - effective relief per tick.
+- Per productive infrastructure:
+  - units per labour tick;
+  - chain labour;
+  - transport;
+  - availability;
+  - operating food;
+  - multipliers;
+  - investment;
+  - net benefit.
+- A daily NPC time-budget report in these categories, with no double counting:
+  - sleep;
+  - food and water;
+  - other needs;
+  - childcare and social;
+  - travel;
+  - extraction;
+  - manufacturing;
+  - construction;
+  - exchange;
+  - failed actions and searching;
+  - waiting and discretionary.
+- Compare across stages.
+
+D25.21 **Benchmarks.**
+- **Developed:**
+  - 5 connected settlements per faction × 15 adults;
+  - about 15 buildings, growing towards 30;
+  - complementary chains and completed roads, with legal HQs and cities;
+  - 1, 2, 3 and 6 factions, plus mixed;
+  - 6 × 30 validated on at least 20 seeds;
+  - real construction rules only;
+  - mechanics added as they land.
+- **Wilderness:** 6 factions × 1 HQ × 72 adults. The goal is the 12-step autonomous progression, from subsistence to multiple generations, with some factions growing to several settlements and a possible dominant faction through genuine advantage.
+- No scripted winner and no forced conflict. The carrying capacity target is about 600 and is not a cap.
+
+D25.22 **Phases 3-5** are as D21. Reference policies may differ in emphasis but never use professions, classes or central roles. They use the same perception, memory, interactions and 12 controls as the neural brains. No artificial rewards for particular behaviours.
+
+D25.23 **Execution.**
+- Each work package states its objective, dependencies, agent and model, time, acceptance, tests, stop condition and fallback.
+- Opus does architecture and mechanics; Sonnet does bounded implementation, data, tests and experiments. Sequential agents work directly on unity/poc.
+- Provisional choices are recorded in LEAD_RULINGS.
+- Required deliverables are listed in the 2 Dec brief §9:
+  - register, checklist and verified checkpoint;
+  - D23 results;
+  - catalogue coverage;
+  - remaining blockers;
+  - D24 baseline findings;
+  - developed-scenario validation;
+  - recordings where useful;
+  - DEV_LOG and NEXT_RUN_PROMPT.
