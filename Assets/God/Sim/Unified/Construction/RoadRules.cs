@@ -50,8 +50,8 @@ namespace God.Sim.Unified
     /// in the placer's network that holds no foreign HQ.</item>
     /// <item>A new HQ needs its vertex in the network (a completed own road reaching it); start HQs and scenario roots are put down
     /// directly.</item>
-    /// <item>Completed own roads extend the development area by <see cref="D20Tuning.RoadCorridor"/> steps and make steps along them
-    /// faster (<see cref="UN2Tuning.RoadStepTicks"/>).</item>
+    /// <item>Completed own roads extend the development area by <see cref="D20Tuning.RoadCorridor"/> steps. D25.10: no speed bonus
+    /// (<see cref="SameRoad"/> is unused since D25.10; kept for Phase 3 road-weighted pathing).</item>
     /// </list>
     /// Affiliation (<c>Road.Faction</c>) is not ownership: anyone walks any road.
     /// </summary>
@@ -204,7 +204,7 @@ namespace God.Sim.Unified
         }
 
         /// <summary>True when a step from <paramref name="a"/> to <paramref name="b"/> runs along one completed road (both interior
-        /// nodes of it, or one interior and the other its end node).</summary>
+        /// nodes of it, or one interior and the other its end node). Unused by the motor since D25.10 (no road speed bonus).</summary>
         public static bool SameRoad(GodState s, int a, int b)
         {
             var t = s.Territory;

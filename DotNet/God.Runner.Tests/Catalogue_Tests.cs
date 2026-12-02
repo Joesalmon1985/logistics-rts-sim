@@ -373,14 +373,14 @@ namespace God.Runner.Tests
             var hall = Cat.Building(2001);
             Assert.AreEqual(40, hall.Levels[0].Storage); Assert.AreEqual(12, hall.Levels[0].SleepSpots); Assert.AreEqual(15, hall.Levels[0].FixtureSlots);
             Assert.IsTrue((hall.Capabilities & Capabilities.Hearth) != 0);
-            // D20: the hall is the settlement HQ: placement Settlement (a legal vertex); D23.1 (owner, provisional): 1 log + 1 clay + 1 sheep + 1 hay + 600 labour ticks
+            // D20: the hall is the settlement HQ: placement Settlement (a legal vertex); D25.6 (owner, provisional): 5 log + 5 clay + 5 sheep + 5 hay + 600 labour ticks
             Assert.AreEqual(PlacementRule.Settlement, hall.Placement);
             Assert.AreEqual(600, hall.Levels[0].Labour);
-            CollectionAssert.AreEqual(new[] { (Ware.Log, 1), (Ware.Clay, 1), (Ware.Sheep, 1), (Ware.Hay, 1) }, hall.Levels[0].Materials.Select(m => (m.Ware, (int)m.Count)).ToArray());
-            // D23.4: the road: placement Road (a hex edge), 1 log + 1 clay + 120 labour ticks, no building capabilities
+            CollectionAssert.AreEqual(new[] { (Ware.Log, 5), (Ware.Clay, 5), (Ware.Sheep, 5), (Ware.Hay, 5) }, hall.Levels[0].Materials.Select(m => (m.Ware, (int)m.Count)).ToArray());
+            // D23.4: the road: placement Road (a hex edge), D25.6: 3 log + 3 clay + 120 labour ticks, no building capabilities
             var road = Cat.Building(2063);
             Assert.AreEqual(PlacementRule.Road, road.Placement); Assert.AreEqual(120, road.Levels[0].Labour);
-            CollectionAssert.AreEqual(new[] { (Ware.Log, 1), (Ware.Clay, 1) }, road.Levels[0].Materials.Select(m => (m.Ware, (int)m.Count)).ToArray());
+            CollectionAssert.AreEqual(new[] { (Ware.Log, 3), (Ware.Clay, 3) }, road.Levels[0].Materials.Select(m => (m.Ware, (int)m.Count)).ToArray());
             Assert.AreEqual(1, hall.Interactions.Count(i => i.Effects.Any(e => e.Kind == EffectKind.PlaceSite)), "one placement row");
             // the hearth: 1 stone, 120 ticks; cook slot 60 ticks; fish and wood in, cooked fish out; fuel 1 wood per 1,200 ticks; warms within 2 nodes
             var hearth = Cat.Building(2054);

@@ -6901,7 +6901,7 @@
         "F: alternatives are separate recipes; TBD costs stay inactive; L2 and L3 numbers are configurable defaults"
       ],
       "status": "implemented",
-      "reason": "Founder building: storage 40, 12 sleeping spots, integral hearth, 15 fixture slots; D20: the settlement HQ, built on a legal vertex (placement Settlement); D23.1 (provisional): 1 log + 1 clay + 1 sheep + 1 hay + 600 labour ticks, and the vertex must be reached by a completed own road; the endowment ledger is UN5's (G6); E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
+      "reason": "Founder building: storage 40, 12 sleeping spots, integral hearth, 15 fixture slots; D20: the settlement HQ, built on a legal vertex (placement Settlement); D23.1, D25.6 (provisional): 5 log + 5 clay + 5 sheep + 5 hay + 600 labour ticks, and the vertex must be reached by a completed own road; the endowment ledger is UN5's (G6); E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
       "def": {
         "founder": true,
         "placement": "Settlement",
@@ -6919,19 +6919,19 @@
             "materials": [
               {
                 "ware": "Log",
-                "count": 1
+                "count": 5
               },
               {
                 "ware": "Clay",
-                "count": 1
+                "count": 5
               },
               {
                 "ware": "Sheep",
-                "count": 1
+                "count": 5
               },
               {
                 "ware": "Hay",
-                "count": 1
+                "count": 5
               }
             ],
             "storage": 40,
@@ -14274,7 +14274,7 @@
         "D23.4: a road runs along one hex edge and connects to its faction's HQ or road network; one representation, the territory road record; cost provisional"
       ],
       "status": "implemented",
-      "reason": "D23.4 (provisional cost): road on a hex edge, 1 log + 1 clay + 120 labour ticks; legal when one end corner is in the placer's network (completed own HQs and roads; a foreign HQ corner blocks); completed it is a territory road record (no building): steps along it take 4 ticks against 6 and the development area extends 2 steps round it; an unfinished road gives nothing",
+      "reason": "D23.4, D25.6 (provisional cost): road on a hex edge, 3 log + 3 clay + 120 labour ticks; legal when one end corner is in the placer's network (completed own HQs and roads; a foreign HQ corner blocks); completed it is a territory road record (no building; D25.10: no speed bonus, roads are territorial infrastructure): the development area extends 2 steps round it; an unfinished road gives nothing",
       "def": {
         "founder": false,
         "placement": "Road",
@@ -14286,11 +14286,11 @@
             "materials": [
               {
                 "ware": "Log",
-                "count": 1
+                "count": 3
               },
               {
                 "ware": "Clay",
-                "count": 1
+                "count": 3
               }
             ],
             "storage": 0,

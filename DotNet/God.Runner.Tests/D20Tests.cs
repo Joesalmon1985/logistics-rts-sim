@@ -216,9 +216,11 @@ namespace God.Runner.Tests
             Assert.AreEqual(hqs + 1, t.Hqs.Count); Assert.IsTrue(t.HqOf(x.Hq).Site);
             int near = g.CircleNodes(v, r).First(n => g.Distance(n, v) > 2 && Sites.SiteStatus(f.S, Dwelling, n) == MotorStatus.Accepted && !HqRules.InArea(f.S, (int)a.Faction, n));
             Assert.AreEqual(MotorStatus.BadSite, Sites.SiteStatus(f.S, Dwelling, near, (int)a.Faction), "no area while unfinished");
-            // D23.1 materials: 1 log, 1 clay, 1 sheep, 1 hay; a person of the other faction contributes and labours too (affiliation is not access control)
+            // D25.6 materials: 5 log, 5 clay, 5 sheep, 5 hay (one unit per trip); a person of the other faction contributes and labours too (affiliation is not access control)
             foreach (var (who, w) in new[] { (other, Ware.Log), (other, Ware.Sheep), (a, Ware.Clay), (a, Ware.Hay) })
+            for (int k = 0; k < 5; k++)
             {
+                Rest(f);
                 int got = Give(f, who, w, 1);
                 Assert.AreEqual(MotorStatus.Accepted, Use(f, who, T(TargetKind.Site, x.Id), src: got), "contribute " + w);
             }

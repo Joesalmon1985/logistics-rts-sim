@@ -160,11 +160,13 @@ namespace God.Runner.Tests
             // missing materials: labour alone completes nothing
             for (int i = 0; i < 4; i++) { Rest(f); Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Site, x1.Id))); }
             Assert.IsTrue(f.U.Sites.Contains(x1), "labour done, no materials: no road");
-            int log = Give(f, a, Ware.Log, 1); Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Site, x1.Id), src: log));
-            Assert.IsTrue(f.U.Sites.Contains(x1), "no clay yet");
+            for (int k = 0; k < 3; k++) { Rest(f); int log = Give(f, a, Ware.Log, 1); Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Site, x1.Id), src: log)); }
+            for (int k = 0; k < 2; k++) { Rest(f); int clay0 = Give(f, a, Ware.Clay, 1); Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Site, x1.Id), src: clay0)); }
+            Assert.IsTrue(f.U.Sites.Contains(x1), "D25.6: 3 log + 2 clay of 3: no road yet");
+            Rest(f);
             int buildings = f.U.Buildings.Count;
             int clay = Give(f, a, Ware.Clay, 1); Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Site, x1.Id), src: clay));
-            Assert.IsFalse(f.U.Sites.Contains(x1), "1 log + 1 clay + 120 labour: complete");
+            Assert.IsFalse(f.U.Sites.Contains(x1), "3 log + 3 clay + 120 labour: complete");
             var r = t.Roads.Single();
             Assert.AreEqual(0, r.FlagA); Assert.AreEqual(0, r.FlagB); Assert.AreEqual((Faction)0, r.Faction);
             CollectionAssert.AreEqual(n1, r.Nodes);
@@ -173,7 +175,7 @@ namespace God.Runner.Tests
             Assert.AreEqual(buildings, f.U.Buildings.Count, "a road is no unified building");
             Assert.AreEqual(1, f.Of<SiteCompleted>().Count(e => e.Design == Road && e.Building == 0));
             Assert.AreEqual(1, f.Of<RoadBuilt>().Count(e => e.RoadId == r.Id));
-            Assert.AreEqual(2, f.Of<Consumed>().Count(e => e.Reason == ConsumeReason.Built && e.RefId == x1.Id), "log and clay consumed Built");
+            Assert.AreEqual(6, f.Of<Consumed>().Where(e => e.Reason == ConsumeReason.Built && e.RefId == x1.Id).Sum(e => e.Count), "3 log and 3 clay consumed Built");
             // the completed road connects the next edge; the same edge is occupied; a building on its node is refused
             Assert.AreEqual(MotorStatus.Accepted, Sites.SiteStatus(f.S, Road, RoadRules.Midpoint(f.S, e2), 0), "connected through the completed road");
             Assert.AreEqual(MotorStatus.Occupied, Sites.SiteStatus(f.S, Road, n1[5], 0), "a road on the edge");
@@ -237,13 +239,17 @@ namespace God.Runner.Tests
             Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Site, x.Id), src: sheep), "the sheep is contributed");
             Assert.AreEqual(0, CarryCount(a, Ware.Sheep));
             Assert.AreEqual(1, Sites.Held(f.S, x.Bin, Ware.Sheep), "the sheep is in the site bin");
-            foreach (var w in new[] { Ware.Log, Ware.Clay, Ware.Hay }) { int lot = Give(f, a, w, 1); Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Site, x.Id), src: lot), "contribute " + w); }
+            // D25.6: 5 of each; every sheep is led on its own
+            for (int k = 1; k < 5; k++) { Rest(f); int sh = Give(f, a, Ware.Sheep, 1); Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Site, x.Id), src: sh), "sheep " + k); }
+            foreach (var w in new[] { Ware.Log, Ware.Clay, Ware.Hay }) for (int k = 0; k < 5; k++) { Rest(f); int lot = Give(f, a, w, 1); Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Site, x.Id), src: lot), "contribute " + w); }
+            Assert.AreEqual(5, Sites.Held(f.S, x.Bin, Ware.Sheep));
+            Assert.IsTrue(f.U.Sites.Any(s => s.Id == x.Id), "materials alone complete nothing");
             int units = 0;
             while (f.U.Sites.Any(s => s.Id == x.Id)) { Rest(f); Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Site, x.Id))); Assert.Less(++units, 100); }
             Assert.AreEqual(20, units, "600 labour ticks in 30-tick units");
             Assert.IsFalse(t.HqOf(x.Hq).Site, "the HQ is complete");
-            Assert.AreEqual(1, f.Of<Consumed>().Count(e => e.Reason == ConsumeReason.Built && e.Ware == Ware.Sheep && e.RefId == x.Id), "the sheep consumed Built");
-            Assert.AreEqual(4, f.Of<Consumed>().Count(e => e.Reason == ConsumeReason.Built && e.RefId == x.Id));
+            Assert.AreEqual(5, f.Of<Consumed>().Where(e => e.Reason == ConsumeReason.Built && e.Ware == Ware.Sheep && e.RefId == x.Id).Sum(e => e.Count), "five sheep consumed Built");
+            Assert.AreEqual(20, f.Of<Consumed>().Where(e => e.Reason == ConsumeReason.Built && e.RefId == x.Id).Sum(e => e.Count), "D25.6: 5 log + 5 clay + 5 sheep + 5 hay");
             Assert.IsEmpty(Bad(f));
         }
 
@@ -323,10 +329,10 @@ namespace God.Runner.Tests
             Assert.IsEmpty(Bad(f));
         }
 
-        // ---------------- road speed ----------------
+        // ---------------- D25.10: no road speed ----------------
 
         [Test]
-        public void D23_StepTicks_4OnACompletedRoad_6BesideIt_HaulStillSlows()
+        public void D25_NoRoadSpeed_StepTicks6OnAndBesideACompletedRoad_HaulStillSlows()
         {
             var f = Hq();
             var g = f.Grid;
@@ -334,12 +340,12 @@ namespace God.Runner.Tests
             var n = RoadRules.EdgeNodes(f.S, Edge(f, c, m));
             var a = f.Person(0); SendAway(f, n[6], a);
             int stepT = f.S.Tuning.Unification.UN2.StepTicks, roadT = f.S.Tuning.Unification.UN2.RoadStepTicks;
-            Assert.AreEqual(6, stepT); Assert.AreEqual(4, roadT);
+            Assert.AreEqual(6, stepT); Assert.AreEqual(4, roadT, "the tuning value predates D23 and stays; the motor no longer uses it");
             Assert.AreEqual(stepT, StepTicksFrom(f, a, n[4], n[5]), "no road yet");
             TerritoryRules.AddEdgeRoad(f.S, (Faction)0, n, null); f.U.Index.Reset();
-            Assert.AreEqual(roadT, StepTicksFrom(f, a, n[4], n[5]), "along the road");
+            Assert.AreEqual(stepT, StepTicksFrom(f, a, n[4], n[5]), "D25.10: along the road, no bonus");
             bool mAtB = n[12] == g.CornerNode(m); // the middle corner (no hall) is the free end
-            Assert.AreEqual(roadT, mAtB ? StepTicksFrom(f, a, n[11], n[12]) : StepTicksFrom(f, a, n[1], n[0]), "onto its end corner");
+            Assert.AreEqual(stepT, mAtB ? StepTicksFrom(f, a, n[11], n[12]) : StepTicksFrom(f, a, n[1], n[0]), "D25.10: onto its end corner, no bonus");
             // beside the road: a neighbour of n[5] not on the road, stepping to another node off it
             int off = -1, off2 = -1;
             for (int d = 0; d < 6 && off2 < 0; d++)
@@ -352,7 +358,7 @@ namespace God.Runner.Tests
             Assert.AreEqual(stepT, StepTicksFrom(f, a, off, off2), "beside the road");
             Assert.AreEqual(stepT, StepTicksFrom(f, a, off, n[5]), "onto the road from the side");
             Give(f, a, Ware.Sheep, 1);
-            Assert.AreEqual(roadT * f.S.Tuning.Unification.UN5.DragStepPermille / 1000, StepTicksFrom(f, a, n[4], n[5]), "leading a sheep along the road: the haul permille still applies");
+            Assert.AreEqual(stepT * f.S.Tuning.Unification.UN5.DragStepPermille / 1000, StepTicksFrom(f, a, n[4], n[5]), "leading a sheep along the road: the haul permille still applies to the normal step");
         }
 
         // ---------------- road site expiry ----------------

@@ -61,7 +61,7 @@ namespace God.Sim.Unified
             int to = StepNode(s.Territory.Grid, npc.Node, u.Facing, c.Control);
             if (to < 0 || !Passable(s, to)) return MotorStatus.Blocked;
             int ticks = s.Tuning.Unification.UN2.StepTicks;
-            if (s.Territory.Roads.Count > 0 && HqRules.On(s) && RoadRules.SameRoad(s, npc.Node, to)) ticks = s.Tuning.Unification.UN2.RoadStepTicks; // D23.4: along a completed road
+            // D25.10: no road speed bonus (roads are territorial infrastructure); D23.4 used UN2.RoadStepTicks along a completed road
             // S2b / R95 (b): dragging an object heavier than the strength slows every step
             // S3 / R96 (4): a led animal slows its leader by the same factor
             if (UnifiedGoods.Hauling(s, npc)) { int t = ticks * s.Tuning.Unification.UN5.DragStepPermille / 1000; ticks = t > ticks ? t : ticks; }

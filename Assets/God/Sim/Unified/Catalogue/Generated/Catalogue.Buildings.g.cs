@@ -15,7 +15,7 @@ namespace God.Sim.Unified
                 new BuildingDef(2001,
                     new BuildingLevelDef[]
                     {
-                        new BuildingLevelDef(600, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Clay, 1), new WareQty(Ware.Sheep, 1), new WareQty(Ware.Hay, 1) }, 40, 12, 15, Ware.None, 0),
+                        new BuildingLevelDef(600, new WareQty[] { new WareQty(Ware.Log, 5), new WareQty(Ware.Clay, 5), new WareQty(Ware.Sheep, 5), new WareQty(Ware.Hay, 5) }, 40, 12, 15, Ware.None, 0),
                     },
                     PlacementRule.Settlement, 0,
                     Capabilities.Storage | Capabilities.Sleep | Capabilities.Fixtures | Capabilities.Hearth | Capabilities.Shelter,
@@ -880,7 +880,7 @@ namespace God.Sim.Unified
                 new BuildingDef(2063,
                     new BuildingLevelDef[]
                     {
-                        new BuildingLevelDef(120, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Clay, 1) }, 0, 0, 0, Ware.None, 0),
+                        new BuildingLevelDef(120, new WareQty[] { new WareQty(Ware.Log, 3), new WareQty(Ware.Clay, 3) }, 0, 0, 0, Ware.None, 0),
                     },
                     PlacementRule.Road, 0,
                     Capabilities.None,
