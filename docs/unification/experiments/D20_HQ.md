@@ -508,3 +508,78 @@ Notes on the table:
 - The endowment moves the road step but does not finish founding. Roads completed rose from 1 to 22 and factions with a road from 1 to 12; HQ sites were placed only in B (11, with 14 joins), none was completed: 6 expired and 5 were still open at day 30. So in B the next gate is the HQ site's own materials and labour (and the same belief and ground-lot problems WP2 found for roads), not reaching the vertex. This was not diagnosed further; no per-site material trace exists (not built).
 - A: 182 of 231 road sites expired unfinished, with most (146) at 40% progress, i.e. labour done and materials missing. In B this shifts to 60-80%.
 - Alive counts at day 10 and at the end are within 1% between arms (no demographic cost seen from the endowment). 2 arms, same 20 seeds; no significance test was done.
+
+# D25 WP2b founding blockers
+2 Dec 2026, Opus agent, tree after 5f2692f. Heuristic rule outcomes of a hand-written policy, not learned or emergent behaviour. Every change is on the HqMode 1 path (`HqOn`); the shared observation schema is unchanged (D25.22).
+
+## B1: an expired road site no longer makes a road belief
+- **Rule:** source (b) of `RoadBelief` is removed. A remembered own road site that vanished from sight gave a believed road, but an expired site (idle, its materials spilled) vanishes exactly as a completed one does, and site progress is not in the percept. So the vanishing is no evidence either way. The person goes back to the corridor edge, and the motor's answer to its placement is the evidence:
+  - Accepted: the site had expired, and it is begun again.
+  - Occupied where it sees no site: a road stands there, which is (c').
+  - A wrong (c') belief is still dropped by (c).
+- This is the simplest deterministic rule: no new mind state, so nothing new to hash or save. The cost is one walk and one refused placement per person per completed road.
+- **Test** `D25_B1_ExpiredRoadSite_GivesNoRoadBelief` (fixture world 900001; the first road site is back-dated so that it expires at the next day boundary; no hall materials added):
+  - 6 persons who remembered the site saw it gone, and 0 of them believe a road on its edge.
+  - With rule (b) put back temporarily, the same test fails with 6 of 6 believing a road. So the test tells the two rules apart.
+
+## B2: ground lots and site materials
+- **Lots are perceivable without a schema change.** The percept already encodes a ground lot as an entity (`SpatialKind.Lot`, the ware class in field 0). The heuristic skipped them in `Perceive`.
+  - Now, in HqMode 1, a seen ground lot whose ware is a level-1 material of the road or the hall (`SiteMaterialClass`) is remembered as a `TargetKind.Lot` memory.
+  - Like any memory, it is dropped when its node is in sight and the lot is not there.
+  - It lives in `HMinds.Memory`, which is already hashed and saved, so no new field was added.
+- `TakeForSite`:
+  - A remembered ground lot of the ware competes with the stores it saw holding the ware, nearest first, before new raw is collected (the `PlanWare` fallback).
+  - With no room, it makes room first (`MakeRoom`) when it knows a source.
+  - A led ware (sheep) is taken one at a time with empty hands (`FreeHands` first), as `PlanWare` leads one.
+  - A refused Take of a lot avoids that lot for 600 ticks, or forgets it if Invalid.
+- Two further heuristic blockers found in the fixture trace and fixed:
+  - (i) **A road site refused Full was avoided whole for 900 ticks.** After one Full contribution (for example Log), the person ignored the site and tried to place a new one on the same edge (Occupied), so the Clay never came. A road or HQ site refused Full is now not avoided: the refusal is already remembered per site and ware (`StoreFull`, keys `-1 - siteId`), and that now covers HQ sites too.
+  - (ii) **The HQ site took its materials in list order** (`WorkSite`: Log, Clay, Sheep, Hay through Obtain frames). It stalled on scarce Log while Clay, Sheep and Hay lay in the hall bin. For road and HQ sites, a material it knows lying in a store or on the ground is now fetched first. `TakeForSite` is also used for HQ sites. Side effect: `WorkSite` also serves the hall's L2 upgrade (city) sites, and the hall design has the Settlement rule, so city upgrade sites also get the store/ground-lot-first fetch (HqMode 1 only; not measured separately).
+
+## B3 (one shared corridor choice): not done
+The second road now goes on the corridor's second edge in the fixture: edges 32 then 23, with beliefs +17 / -0. No corridor tie-break was added.
+
+## Fixture `D25_FoundingFixture` (seed 900001, 30 days)
+
+| step | WP2 | WP2b |
+|---|---|---|
+| road site / first road | d0 / d4 | d0 / d0 |
+| second road site / second road | d4 (wrong edge) / not reached | d0 / **d1** |
+| HQ site | not reached | **d2** |
+| HQ completed | not reached | **not reached** |
+
+- **The next blocker is Sheep for the HQ site.** By d10 the HQ site holds Log 5, Clay 5 and Hay 5 of 5 each, with labour 600/600. It has Sheep 1 of 5 from d12 on, and no work after d12, so it expires idle (gone after d15). 2 sheep were still in the hall bin at the end. The other 2 were not traced.
+- In the d12-d15 trace most persons were on Relieve (thirst, warmth, food) or Upgrade, and few chose Found. Persons who had not seen the hall's wares lately do not know which material is missing: they plan by the material list and go to collect Log, which the site no longer needs.
+- **Classification: heuristic.** The causes are which material a person believes the site needs, and how one led sheep at a time competes with needs. Motive is forced in this fixture. It is not a lack of legal sites and not a lack of materials (the materials were in the hall bin). It is also bounded by the 4-day idle expiry. The fixture stays `[Explicit]`; its reason string was updated.
+- Deaths: 1 of the 12 fixture adults was dead at the end of the run (the fixture stops at day 30). WP2 had 4 deaths. Not investigated.
+
+## Smoke (`god-train heuristic --tribes 6 --persons 12 --days 30 --hq 1 --seeds 900001-900005 --endow-missing 0|1`; out/wp2b_smoke, not committed)
+WP2 figures are taken from out/d25_ab/A.json and B.json for the same 5 seeds. Adults were 72 on every seed in all four runs.
+
+| sum over 5 seeds (30 factions) | WP2 A | WP2b A | WP2 B | WP2b B |
+|---|---|---|---|---|
+| road sites placed / completed / expired | 52 / 0 / 43 | 72 / 0 / 54 | 58 / 1 / 47 | 59 / **10** / 38 |
+| factions with a completed road | 0 | 0 | 1 | **6** |
+| HQ sites placed / completed / expired | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | **3** / 0 / 1 |
+| factions with a new HQ | 0 | 0 | 0 | 0 |
+
+- Arm A (no endowment) is unchanged in outcome: no road is completed. Clay and Log must still be collected raw, and the placements rise (52 -> 72) because a vanished site now sends people back to place again.
+- Arm B: roads completed rise from 1 to 10 and factions with a road from 1 to 6. HQ sites are placed in 3 factions, and none is completed.
+- 5 seeds and 30 days; no significance test.
+
+## Pins
+| pin | old | new |
+|---|---|---|
+| unified default (`PinnedDefault2dValue`) | 272d1d30834287dd | **03e10ab1b1dc0a22** (re-pinned once) |
+| `--hq 0` (`D20_Hq0_ReproducesThePreviousDefault`) | ef04e6d722428bc3 | holds |
+| OldDefault (`WP4_OldDefault_StillReproducesThePreviousPin`) | 003fa1414182708a | holds |
+| legacy pins (SmokeParity `RunCheckSmoke_MatchesTheOldSmokeRun_Seeds1To4`, C1 `C1_Warehouse_Reconciles`) | | hold |
+
+## Tests
+- `check-game-compile.ps1`: 0 errors.
+- Targeted batch (Debug, fresh `--no-incremental` build), filter `D25|D23|D18Tests|D19|HeuristicBrain|SmokeParity|C1Run` plus `D20_Hq0_ReproducesThePreviousDefault` and `WP4_OldDefault_StillReproducesThePreviousPin`, after the re-pin: **59/60**, about 26 min.
+  - The one failure is `HeuristicBrainTests.H1_H2_H3` (`Collected >= 2`, was 1): the R115 open gate, with the same assertion and value as before WP2b.
+  - `D25_FoundingFixture` (full chain) is `[Explicit]` and is not in the batch. It was run by name, and it fails at "the HQ completed" (see the fixture section).
+- New test: `D25_B1_ExpiredRoadSite_GivesNoRoadBelief` passes (it fails with the old rule (b), as checked above).
+- Process note: a first suite start ran on a stale incremental build (a source file restored with an older timestamp); it was stopped, rebuilt with `--no-incremental` and rerun; the figures above are from the rerun. The smoke binary was built with `--no-incremental` from the final source.
+- Not run: the full suite, God.Sim.Tests, the 20-seed A/B with WP2b.
