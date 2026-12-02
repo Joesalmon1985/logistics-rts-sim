@@ -403,3 +403,77 @@ Road 3 Log + 3 Clay + 120 labour; HQ (BLD-001 L1) 5 Log + 5 Clay + 5 Sheep + 5 H
 - No `AllowanceGranted.Weight` field and no per-weight issued counters in the observer (derivable from `LastTotal` + `AllowanceRules.Weights`).
 - The sea/desert ruling (fish supplies weighted like land, desert no supply) is recorded here, not yet in LEAD_RULINGS.
 - `hq-geometry --d23`, `--endow-missing`, WP2 and WP3.
+
+# D25 WP2 (D23 Slices 3-4; 2 Dec 2026)
+Spec: `D25_WP1_3_DESIGN.md` WP2.1 and WP2.2; owner D25.1, D25.9, D25.10, D25.22. Heuristic results here are rule outcomes of a hand-written policy, not learned behaviour.
+
+## What was built
+- **WP2.1 road step** (`HeuristicPolicy.Found.cs`, `HeuristicPolicy.cs`, `HeuristicMind.cs`; every path gated on HqMode 1):
+  - `HeuristicMind.RoadBelief`: sorted edge ids, hashed only when non-empty, saved with the minds (`HMinds`, generic world serialization). Sources, from the percept only (D25.22): (b) an own road site remembered and now in sight but gone becomes a believed road; (c) a placement refused `BadSite` at the chosen vertex or on a road edge drops the corridor's beliefs; (c') a road placement refused `Occupied` on an edge where it remembers no site adds a belief (a road or an unseen site stands there; a wrong belief is dropped by (c)). Completed roads themselves are still not perceivable: **Phase 3 percept item**.
+  - `ChooseHqVertex`: only vertices at corner distance 2 from a remembered own hall's corner over a middle corner whose two edges are land edges (`Corridor`, map geometry like `VertexAt`); score -150 per unbuilt edge; founding cost + 2 x (road labour / 12 + 5 x road units) = +80.
+  - `PlanFound`: before the walk, the first corridor edge not believed built is built (`PlanBuild(Road, midpoint)`); when both are believed, today's walk and hall frame follow. The corridor is chosen by fewest unbuilt edges, then the lower middle corner (not `FindCornerPath`, which ignores land edges).
+  - `PlanBuild`: Road admitted with HqMode 1; a begun road site counts only on the same edge; placement radius 6 around the midpoint, the node nearest the midpoint (so the site stands where it is seen); `RuleHolds` Road case = same edge (no area check: a road needs the network, not the area). Materials once labour is done: first a take from a store where it saw the ware (`TakeForSite`, as the Obtain frame does), then `PlanWare`; a contribution refused Full is remembered per site and ware (keys `-1 - siteId` in `StoreFull`).
+  - `InDevBelief` adds the believed corridor (w = 2); the per-hall radius (city 10) was already there. A chosen vertex with road work on its corridor is not abandoned after `FoundKeepDays`.
+- **WP2.2 `--endow-missing 0|1`**: `HRunSpec.EndowMissing` (parsed, `WorldFrom`, `D18Default` requires 0, `SpecMeta` key only when non-zero), `D20Tuning.StartEndowMissing` (default 0, omitted from JSON), `HqRules.EndowMissing` called from `StartHalls`: for each of Log, Clay, Sheep, Hay not produced by the hall vertex's hexes, 2 x road L1 + 1 x hall L1 from the Book (11 / 11 / 5 / 5) into the hall's storage bin, `ProduceReason.Founder` (there is no separate endowment reason in the ledger enum). Sheep stay in the bin as lots: no ground-lot fallback was needed.
+- **Observer** `FoundingObserver` (runner only; `res.Family["d25_*"]` in HqMode 1 runs): per faction road / hq / city sites placed, completed, expired (placed, not completed, not open at the end), first road day, second HQ day; `SitePlaceFailed` for Road and Settlement by reason; daily max Crowd buckets and max; alive at day 10 and at the end; Founder-produced Log/Clay/Sheep/Hay, those wares left in start hall bins at the end and consumed Built. Material-origin tracing, foreign-bin takes, exchanges between factions and wares collected per type were **not** added.
+
+## Fixture `D25_FoundingFixture` (seed 900001, one tribe of 12 adults, HqMode 1)
+Setup: the founding intention is set on every mind each tick (Crowd 1000, Frontier = the lowest free legal vertex at corner distance 2 from the hall over two land edges): this tests reachability, not motive. Hall bin: 20 Log, 11 Clay, 5 Sheep, 4 Hay (storage 40; 11 Log were not enough in the first runs).
+
+| step | day reached (30 days) |
+|---|---|
+| road site | 0 |
+| road completed | 4 (labour from the brain, Log and Clay taken from the hall bin and contributed) |
+| second road site (another edge) | 4, but on the **other first-ring edge**, not on the corridor's second edge |
+| second road completed, HQ site, HQ | **not reached** |
+
+`D25_FoundingFixture_FirstRoad` (road site + first road) passes and is in the targeted set; the full-chain `D25_FoundingFixture` is `[Explicit]` until it passes. Why the chain stops (classification: **heuristic**, with **materials made inaccessible by the heuristic**; not "no legal site"):
+- Beliefs diverge: a road site that **expires** (idle 4 days) looks exactly like one that was completed, so (b) creates false beliefs; persons who never saw the first site try to place on its edge (Occupied, 60-100 refusals) and some pick the other first-ring corridor. Two first-ring edges get sites; the duplicate ones stall and expire. (c)/(c') correct beliefs only slowly (+32 / -12 belief changes in 30 days).
+- Materials leak: of 20 Log put in the bin, 3 were consumed Built, 3 were carried at day 30 and 0 were left in the bin; the rest were spilled from expired road sites or set down, and the heuristic does not perceive ground lots (Perceive skips Lot entities), so they are lost to it. Clay stalled at 3 in the stuck site.
+- Next fixes (not done): a road-site expiry that does not mimic completion in the percept (or a percept of completed own roads, Phase 3), ground-lot pick-up for site materials, and one shared corridor choice (e.g. the corridor with a remembered own road site wins ties).
+- Side effect seen: 4 of the 12 fixture adults died by day 30 (Crowd forced at 1000 every tick keeps Found high in the utility; not investigated).
+
+## Smoke A/B (30 days, 6 tribes x 12, `--hq 1`, seeds 900001-900003; output under out/, not committed)
+`god-train heuristic --tribes 6 --persons 12 --days 30 --hq 1 --seeds 900001-900003 --endow-missing 0|1`; adults 72 on every seed.
+
+| measure (sum of 3 seeds unless per seed) | A: endow 0 | B: endow 1 |
+|---|---|---|
+| road sites placed / completed / expired | 37 / 0 / 30 | 34 / 1 / 29 |
+| first road | none | 900002 faction 2, day 9 |
+| HQ sites placed / second HQs | 0 / 0 | 0 / 0 |
+| `SitePlaceFailed` Settlement (all Occupied) / Road | 2 / 0 | 3 / 0 |
+| city sites placed / completed | 16 / 2 | 15 / 2 |
+| `found_hq_chosen` per seed | 26, 29, 26 | 29, 25, 31 |
+| endowed units per seed | 0 | 107, 96, 107 |
+| Log/Clay/Sheep/Hay in start hall bins at the end, per seed | 20, 37, 19 | 65, 68, 61 |
+| Log/Clay/Sheep/Hay consumed Built, per seed | 0, 10, 10 | 0, 28, 19 |
+| days with daily max Crowd >= 450 (of 30), per seed | 29, 30, 30 | 29, 30, 30 |
+| alive persons at day 10 / end, per seed | 89/176, 102/197, 98/196 | 90/177, 103/201, 101/199 |
+
+Too few seeds and days for an A/B conclusion; the 20-seed 60-day runs are for a later agent.
+
+## Crowd finding
+In the smoke runs the **daily maximum Crowd over all founders' minds reaches 450 or more on 89 of 90 seed-days** (max 1000) in both arms, and founding is chosen 25-31 times per seed. So with 12 adults per hall the CrowdFound gate is crossed by some persons every day: in these runs founding is **not** gated by motive but by the road step not completing (beliefs and materials, as in the fixture). The observer measures only the daily maximum, not the share of persons above 450. The threshold was not changed.
+
+## Pins and hash
+| pin | old | new |
+|---|---|---|
+| unified default (`PinnedDefault2dValue`, D18Tests.cs) | 15c5b0de01a588ac | **272d1d30834287dd** (the road step; re-pinned once) |
+| `--hq 0` (`PinnedPreHq2dValue`) | ef04e6d722428bc3 | holds |
+| OldDefault (`PinnedOldDefault2dValue`) | 003fa1414182708a | holds |
+| legacy pins (C1/C3/F1/M5/SmokeParity/Wares_LayoutNeutral) | | hold |
+
+No catalogue change (CatalogueHash unchanged). `--endow-missing 0` is byte-identical to the run without the flag (`D25_EndowMissing0_IsTodaysRun`).
+
+## Tests (Debug, this tree)
+- `check-game-compile.ps1`: 0 errors.
+- New (`D25FoundingTests`): `D25_FoundingFixture_FirstRoad`, `D25_EndowMissing_HallBinGetsTheMissingRoadAndHqWares`, `D25_EndowMissing_SheepInTheHallBin_NoDeathNoSpoilage` (heuristic run, 3 days: none spoiled or eaten as a lot; no person withdrew a sheep in those 3 days), `D25_EndowMissing_SheepInTheHallBin_TakenAndLed` (motor: 5 endowed sheep stay 5 after a day; one taken with empty hands, quantity 1, is carried/led; a whole-lot take is refused NoRoom), `D25_EndowMissing0_IsTodaysRun`. `D25_FoundingFixture` (full chain) is `[Explicit]` and was not run in the batch.
+- Targeted batch `D25|D23|D18Tests|D19|D20|HeuristicBrain|C1Run|C3Run|F1Neutrality|M5Neutrality|SmokeParity|Wares_LayoutNeutral` after the re-pin: **77/78**, 28 min. The one failure is `HeuristicBrainTests.H1_H2_H3` (`Collected >= 2`, was 1): the known open gate, same assertion and value as before WP2 (that test runs the S1 world, not HqMode 1 founding; the road step is not on its path).
+- `D18Tests` before the re-pin: 8/9 (only the default pin, 15c5b0de01a588ac -> 272d1d30834287dd).
+- Not run: the full suite, God.Sim.Tests, the 20-seed A/B runs.
+
+## Not done
+- The full founding chain in the fixture (second road on the corridor, HQ site, HQ): see the fixture section for the cause and next fixes.
+- Material-origin tracing, foreign-bin takes, exchanges between factions and wares collected per type in the observer; the share of persons above CrowdFound (only the daily max is measured); B-access (types with no reachable extractor site).
+- `hq-geometry --d23` (WP2.3), WP3, the 20-seed 30/60-day A/B runs.
+- Save/load of `RoadBelief` relies on the generic world serialization of `HMinds` (a public field like `StoreFull`); no save/load test was added for it.
