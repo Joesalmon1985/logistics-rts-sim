@@ -82,10 +82,12 @@ namespace God.Sim.Unified
             PerceiveHousing(p.Tick); // S5
             PerceiveConflict(p.Tick); // S5
             if (FoundOn) PerceiveCrowding(p.Tick); // S6
+            _recipeDesign = 0;
             var choice = InfantBody(in m) ? InfantChoice(in m, p.Tick) : Choose(in m, ref rng); // S3: an infant's body only waits, sleeps or cries
             LastChoice = choice;
             var ctl = Body != null ? Body.Decode(State, in p, in choice) : new PrimitiveControl { Control = (Prim)choice.Control, Actor = p.Actor };
             PatchGesture(ref ctl); // S4: a gesture names its referents directly (a remote place, a design, a carried lot)
+            PatchRecipe(ref ctl); // D25.16: a work USE names its recipe id directly
             return ctl;
         }
 
@@ -1332,6 +1334,7 @@ namespace God.Sim.Unified
                 var c = BrainChoice.Of(Prim.Use);
                 c.Target = slot; c.Source = s.Source == Ware.None ? Motor.SourceEmpty : CarrySlotOf(s.Source); c.Slot = s.Row != null ? s.Row.Slot : 0; c.Design = Motor.DesignNone;
                 if (s.Effect == EffectKind.Strike) StrikesTried++;
+                _recipeDesign = s.Effect == EffectKind.RecipeWork ? s.Design : (ushort)0;
                 return Remember(c, s.TargetKind, s.TargetId, s.Effect);
             }
             bool footprint = s.TargetKind == TargetKind.Building;
@@ -1360,6 +1363,19 @@ namespace God.Sim.Unified
             }
             if (d == 0) return Remember(Sidestep(in mask, ref rng));
             return Navigate(P, 1, 1, in mask, ref rng);
+        }
+
+        // D25.16 (2 Dec): the recipe id a work USE this decision names (0 = none). The Act v1 design head names only known building
+        // designs, so like a gesture's referents (PatchGesture) the recipe id is set on the decoded control directly. With no design the
+        // motor makes what the bench holds (S2 ByInputs: the first exact match in catalogue order); with it, the named recipe, so
+        // recipes of one station that share an input set each produce their own output.
+        private ushort _recipeDesign;
+
+        private void PatchRecipe(ref PrimitiveControl c)
+        {
+            ushort r = _recipeDesign;
+            _recipeDesign = 0;
+            if (r != 0 && c.Control == Prim.Use && c.Target.Kind == TargetKind.Building) c.Design = r;
         }
 
         /// <summary>The option of the design head naming <paramref name="design"/>: its rank among the designs the person knows.</summary>

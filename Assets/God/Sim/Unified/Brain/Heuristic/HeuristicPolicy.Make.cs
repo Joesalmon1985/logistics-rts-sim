@@ -617,7 +617,34 @@ namespace God.Sim.Unified
                 return Push(new HFrame { Kind = HFrameKind.Obtain, Ware = q.Ware, Count = need });
             }
             step = UseOf(sm, dm.RecipeRow, Ware.None, dist * 7 + r.LabourTicks, index, "make " + w);
+            if (SharesInputs(r)) step.Design = r.Id; // D25.16: the work USE names the planned recipe where the bench alone cannot tell it
             return Ex.Step;
+        }
+
+        /// <summary>
+        /// D25.16: true when another recipe of the same station takes exactly the same inputs (wares and counts), so what lies on the
+        /// bench cannot select it; the work USE then names the recipe id as its design. Otherwise it names none and the bench decides
+        /// (S2 ByInputs), as before.
+        /// </summary>
+        private static bool SharesInputs(RecipeDef r)
+        {
+            var st = Catalogue.Building(r.Station);
+            if (st == null) return false;
+            foreach (var o in st.Recipes)
+            {
+                if (o.Id == r.Id || o.Inputs.Count != r.Inputs.Count) continue;
+                bool same = true;
+                foreach (var q in r.Inputs)
+                {
+                    int n = 0;
+                    foreach (var x in o.Inputs) if (x.Ware == q.Ware) n += x.Count;
+                    int m = 0;
+                    foreach (var x in r.Inputs) if (x.Ware == q.Ware) m += x.Count;
+                    if (n != m) { same = false; break; }
+                }
+                if (same) return true;
+            }
+            return false;
         }
 
         /// <summary>E1b: decisions of a make frame within which leftovers are cleared from its bench (a bound on take-and-set-down).</summary>

@@ -202,25 +202,34 @@ namespace God.Catalogue
         }
 
         /// <summary>
-        /// E1b: what lies on a bench decides the product (S2: a work USE that names no recipe makes the first recipe whose inputs
-        /// equal the bench's contents), so two recipes of one station with the same inputs leave the later one unreachable by any
-        /// person. Every active station's recipes must differ in their input wares or counts.
+        /// D25.16 (2 Dec; replaces the E1b audit that every station's recipes take distinct inputs): several recipes of one station may
+        /// share an input set, and a work USE selects one by its recipe id (the control's design; <c>Workstations.RecipeOf</c> takes
+        /// the recipe whose id equals the design first). So every active recipe must be selectable by its id: a nonzero id that fits
+        /// the design control (1-65535) and is unique among the active recipes (unique at its station, so the design names exactly
+        /// one), at a station whose RecipeWork rows can carry the design (a row with A 0, or a row whose A names that recipe). A bench
+        /// that names no recipe still makes the first exact match in catalogue order, or nothing (S2 <c>ByInputs</c>).
         /// </summary>
-        public static List<string> RecipeInputsDistinct(CatalogueDoc d)
+        public static List<string> RecipesSelectableById(CatalogueDoc d)
         {
             var e = new List<string>();
+            var all = new Dictionary<int, string>();
             foreach (var b in Rows.ActiveBuildings(d))
             {
-                var seen = new Dictionary<string, string>();
+                var work = b.Def.Interactions.Where(i => i.Effects.Count > 0 && i.Effects[0].Kind == "RecipeWork").ToList();
                 foreach (var r in b.Def.Recipes)
                 {
-                    string key = string.Join("+", r.Inputs.GroupBy(q => q.Ware).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => g.Sum(q => q.Count) + " " + g.Key));
-                    if (seen.TryGetValue(key, out var first)) e.Add(b.Id + ": recipe " + r.Name + " takes the same inputs (" + key + ") as " + first + ": it can never be made there");
-                    else seen[key] = r.Name;
+                    string at = b.Id + ": recipe " + r.Name + " (" + r.Id + ")";
+                    if (r.Id <= 0 || r.Id > ushort.MaxValue) { e.Add(at + ": its id does not fit the design control (1-65535)"); continue; }
+                    if (all.TryGetValue(r.Id, out var first)) { e.Add(at + ": the same recipe id as " + first + ": a design cannot select it"); continue; }
+                    all[r.Id] = b.Id + " " + r.Name;
+                    if (!work.Any(i => ArgInt(i.Effects[0].A) == 0 || ArgInt(i.Effects[0].A) == r.Id))
+                        e.Add(at + ": no RecipeWork row of the station can name it (every row's A names another recipe)");
                 }
             }
             return e;
         }
+
+        static int ArgInt(object a) => Spec.Resolve(a, ArgType.Int, null, null, out int v, out _) ? v : -1;
 
         static readonly HashSet<string> SourceKinds = new HashSet<string> { "CollectRaw", "Herd", "Forage", "DrinkWash" };
         static readonly HashSet<string> UseKinds = new HashSet<string> { "Eat", "Treat", "Equip", "Play", "NeedRelief", "Occupy", "Relieve", "Strike", "Deposit", "DrinkWash" };

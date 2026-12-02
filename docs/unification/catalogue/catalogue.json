@@ -3647,10 +3647,10 @@
         "F"
       ],
       "corrections": [
-        "F: Phase 2 (D21.2): station metal workshop -> carpenter (Later station), workbook 2 wood + 1 cloth -> 2 wood + 1 leather (the painting board takes 2 wood + 1 cloth at the carpenter: one bench, one product per input set); ranged strike approximated by row reach 3, provisional"
+        "F: Phase 2 (D21.2): station metal workshop -> carpenter (Later station), workbook 2 wood + 1 cloth kept (D25.16: the leather substitute, which only avoided the painting board's input set, was restored); ranged strike approximated by row reach 3, provisional"
       ],
       "status": "implemented",
-      "reason": "Phase 2: carpenter 2 wood + 1 leather (a rawhide string) -> 1 (the metal workshop is Later); a strike with attack 3 at reach 3 (provisional ranged reach)",
+      "reason": "Phase 2: carpenter 2 wood + 1 cloth -> 1 (workbook inputs; D25.16 restored them from the substitute 2 wood + 1 leather, which only avoided the painting board's input set; the station stays the carpenter, the metal workshop is Later); a strike with attack 3 at reach 3 (provisional ranged reach)",
       "def": {
         "ware": "Bow",
         "weight": 2,
@@ -4493,7 +4493,7 @@
         "C: a stored lot or surface only; a hand-over is a separate physical transfer; no enforced debt, no atomic trade"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 1 plank + 1 clay -> 1 (the workbook 1 wood is the planks recipe's input set); stored as a lot in a notice board or record rack. It records nothing and is no currency (no information mechanic exists)",
+      "reason": "Phase 2 T4: carpenter 1 log -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 1 plank + 1 clay: the station's recipes may share inputs and are selected by recipe id); stored as a lot in a notice board or record rack. It records nothing and is no currency (no information mechanic exists)",
       "def": {
         "ware": "TallyToken",
         "weight": 1,
@@ -4531,7 +4531,7 @@
         "E: explicit deposit and install slots; tokens are stored lots, no information mechanic"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 2 plank + 1 stone -> 1 (the workbook 2 plank is the storage chest's input set); installed, it stores up to 20 tally and message tokens as lots and relieves Room 80 (provisional; knowledge artefacts are not modelled)",
+      "reason": "Phase 2 T4: carpenter 2 plank -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 2 plank + 1 stone: the station's recipes may share inputs and are selected by recipe id); installed, it stores up to 20 tally and message tokens as lots and relieves Room 80 (provisional; knowledge artefacts are not modelled)",
       "def": {
         "ware": "RecordRack",
         "weight": 10,
@@ -4718,7 +4718,7 @@
         "D: no flag gates play; shared play needs a second actor's actions"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 2 log + 1 stone -> 1 (the workbook 1 wood + 1 stone is the stone hammer's input set); a game on it relieves Fun 300 and it is kept (provisional; shared play against another person is not modelled)",
+      "reason": "Phase 2 T4: carpenter 1 log + 1 stone -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 2 log + 1 stone: the station's recipes may share inputs and are selected by recipe id); a game on it relieves Fun 300 and it is kept (provisional; shared play against another person is not modelled)",
       "def": {
         "ware": "StrategyBoard",
         "weight": 3,
@@ -4861,7 +4861,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 2 plank + 1 log -> 1 (the workbook 2 plank is the storage chest's input set at one bench); installed, standing at it relieves Room 100 (provisional; the work and display use is not modelled)",
+      "reason": "Phase 2 T4: carpenter 2 plank -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 2 plank + 1 log: the station's recipes may share inputs and are selected by recipe id); installed, standing at it relieves Room 100 (provisional; the work and display use is not modelled)",
       "def": {
         "ware": "WorkSurface",
         "weight": 12,
@@ -5033,7 +5033,7 @@
         "G: names normalised by alias; Phase 2 T4: the carpenter recipe is kept, the platform is dry (no water-play placement)"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 3 log + 1 reed -> 1 (the workbook 3 wood is the bench's input set); installed, a jump relieves Fun 250 (provisional; the water-play placement is not modelled, so it is a dry platform)",
+      "reason": "Phase 2 T4: carpenter 3 log -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 3 log + 1 reed: the station's recipes may share inputs and are selected by recipe id); installed, a jump relieves Fun 250 (provisional; the water-play placement is not modelled, so it is a dry platform)",
       "def": {
         "ware": "JumpPlatform",
         "weight": 12,
@@ -5301,7 +5301,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "staged",
-      "reason": "UB: stays staged (Phase 2 T5): its workbook input set (2 stone) collides with the memorial stone at the stone workshop, and no tool or grinding mechanic would use it (flour is made by labour at the workshop)",
+      "reason": "UB: stays staged (Phase 2 T5): no tool or grinding mechanic would use it (flour is made by labour at the workshop); its workbook input set (2 stone) equals the memorial stone's, which D25.16 allows (selection by recipe id), so that is no longer a reason",
       "workbook": {
         "type": "Furnishing",
         "source": "Stone workshop: 2 stone → 1",
@@ -5460,7 +5460,7 @@
         "A: physically free to any able person; capacity is physical, first come first served; no title to what is stored"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: weaving mill 3 reed -> 1 (the workbook 2 reed is the reed cloth recipe's input set); installed, it takes up to 10 waste and relieves Room 150 (provisional)",
+      "reason": "Phase 2 T4: weaving mill 2 reed -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 3 reed: the station's recipes may share inputs and are selected by recipe id); installed, it takes up to 10 waste and relieves Room 150 (provisional)",
       "def": {
         "ware": "WasteBasket",
         "weight": 3,
@@ -5768,7 +5768,7 @@
         "A: physically free to any able person; capacity is physical, first come first served; no title to what is stored"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 1 plank + 1 hay -> 1 (the workbook 1 wood is the planks recipe's input set); installed, it stores up to 10 herbs as lots and relieves Room 60 (provisional; no health check or spoilage is modelled)",
+      "reason": "Phase 2 T4: carpenter 1 log -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 1 plank + 1 hay: the station's recipes may share inputs and are selected by recipe id); installed, it stores up to 10 herbs as lots and relieves Room 60 (provisional; no health check or spoilage is modelled)",
       "def": {
         "ware": "MedicineBox",
         "weight": 4,
@@ -5838,7 +5838,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 2 log + 1 hay -> 1 (the workbook 2 wood is the stool's input set); pushing it relieves Fun 300 and the toy is kept (provisional)",
+      "reason": "Phase 2 T4: carpenter 2 log -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 2 log + 1 hay: the station's recipes may share inputs and are selected by recipe id); pushing it relieves Fun 300 and the toy is kept (provisional)",
       "def": {
         "ware": "ToyCart",
         "weight": 4,
@@ -5914,7 +5914,7 @@
         "E: explicit deposit and install slots; tokens are stored lots, no information mechanic"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 1 plank + 2 log -> 1 (the workbook 2 plank is the storage chest's input set); installed, it stores up to 10 message and tally tokens as lots and relieves Social 80 (provisional; tokens are stored lots only, no reading or display of records is modelled)",
+      "reason": "Phase 2 T4: carpenter 2 plank -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 1 plank + 2 log: the station's recipes may share inputs and are selected by recipe id); installed, it stores up to 10 message and tally tokens as lots and relieves Social 80 (provisional; tokens are stored lots only, no reading or display of records is modelled)",
       "def": {
         "ware": "NoticeBoard",
         "weight": 8,
@@ -6437,7 +6437,7 @@
         "E: explicit deposit and install slots; tokens are stored lots, no information mechanic"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 1 plank + 1 reed -> 1 (the workbook 1 wood is the planks recipe's input set); stored as a lot in a notice board or record rack. It carries no message content (no information mechanic exists)",
+      "reason": "Phase 2 T4: carpenter 1 log -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 1 plank + 1 reed: the station's recipes may share inputs and are selected by recipe id); stored as a lot in a notice board or record rack. It carries no message content (no information mechanic exists)",
       "def": {
         "ware": "MessageToken",
         "weight": 1,
@@ -6593,7 +6593,7 @@
         "A: physically free to any able person; capacity is physical, first come first served; no title to what is stored"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 1 log + 1 hay -> 1 (the workbook 1 plank is the toy's input set); installed, it stores up to 10 toys as lots and relieves Room 80 (provisional)",
+      "reason": "Phase 2 T4: carpenter 1 plank -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 1 log + 1 hay: the station's recipes may share inputs and are selected by recipe id); installed, it stores up to 10 toys as lots and relieves Room 80 (provisional)",
       "def": {
         "ware": "ToyBox",
         "weight": 6,
@@ -6728,7 +6728,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "staged",
-      "reason": "UB: stays staged (Phase 2 T2): a training effect (fatigue for skill) has no mechanic; its 2 stone recipe also equals the memorial stone recipe at one bench",
+      "reason": "UB: stays staged (Phase 2 T2): a training effect (fatigue for skill) has no mechanic; its 2 stone recipe equals the memorial stone recipe at one bench, which D25.16 allows (selection by recipe id), so that is no longer a reason",
       "workbook": {
         "type": "Furnishing",
         "source": "Stone workshop: 2 stone → 1",
@@ -11072,7 +11072,7 @@
             "inputs": [
               {
                 "ware": "Reed",
-                "count": 3
+                "count": 2
               }
             ],
             "outputs": [
@@ -13025,7 +13025,7 @@
                 "count": 2
               },
               {
-                "ware": "Leather",
+                "ware": "Cloth",
                 "count": 1
               }
             ],
@@ -13067,10 +13067,6 @@
               {
                 "ware": "Plank",
                 "count": 2
-              },
-              {
-                "ware": "Log",
-                "count": 1
               }
             ],
             "outputs": [
@@ -13106,10 +13102,6 @@
             "inputs": [
               {
                 "ware": "Plank",
-                "count": 1
-              },
-              {
-                "ware": "Log",
                 "count": 2
               }
             ],
@@ -13129,10 +13121,6 @@
               {
                 "ware": "Plank",
                 "count": 2
-              },
-              {
-                "ware": "Stone",
-                "count": 1
               }
             ],
             "outputs": [
@@ -13149,11 +13137,7 @@
             "name": "Medicine box",
             "inputs": [
               {
-                "ware": "Plank",
-                "count": 1
-              },
-              {
-                "ware": "Hay",
+                "ware": "Log",
                 "count": 1
               }
             ],
@@ -13171,11 +13155,7 @@
             "name": "Toy box",
             "inputs": [
               {
-                "ware": "Log",
-                "count": 1
-              },
-              {
-                "ware": "Hay",
+                "ware": "Plank",
                 "count": 1
               }
             ],
@@ -13195,10 +13175,6 @@
               {
                 "ware": "Log",
                 "count": 2
-              },
-              {
-                "ware": "Hay",
-                "count": 1
               }
             ],
             "outputs": [
@@ -13261,10 +13237,6 @@
               {
                 "ware": "Log",
                 "count": 3
-              },
-              {
-                "ware": "Reed",
-                "count": 1
               }
             ],
             "outputs": [
@@ -13304,7 +13276,7 @@
             "inputs": [
               {
                 "ware": "Log",
-                "count": 2
+                "count": 1
               },
               {
                 "ware": "Stone",
@@ -13347,11 +13319,7 @@
             "name": "Tally token",
             "inputs": [
               {
-                "ware": "Plank",
-                "count": 1
-              },
-              {
-                "ware": "Clay",
+                "ware": "Log",
                 "count": 1
               }
             ],
@@ -13369,11 +13337,7 @@
             "name": "Message token",
             "inputs": [
               {
-                "ware": "Plank",
-                "count": 1
-              },
-              {
-                "ware": "Reed",
+                "ware": "Log",
                 "count": 1
               }
             ],

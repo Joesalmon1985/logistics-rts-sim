@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using God.Catalogue;
+using God.Runner.Tests.Support;
 using God.Sim;
 using God.Sim.Unified;
 using NUnit.Framework;
@@ -427,21 +428,63 @@ namespace God.Runner.Tests
             Assert.IsTrue(Cat.Object(1075).Interactions.Any(i => i.TargetKind == TargetKind.Self && i.Effects[0].Kind == EffectKind.Treat));
         }
 
-        // ---------- E1b ----------
+        // ---------- D25.16 (replaces E1b's distinct-inputs premise) ----------
         [Test]
-        public void Catalogue_StationRecipesTakeDistinctInputs()
+        public void Catalogue_StationRecipesSelectableByRecipeId_ByInputsDeterministic()
         {
-            // what lies on the bench decides the product: two recipes of one station with the same inputs leave the later unreachable
+            // D25.16 (owner, 2 Dec): keep the workbook's physical recipes; several recipes of one station may share an input set, and a
+            // work USE selects one by its recipe id (the control's design). This replaces the E1b premise "recipes of one station take
+            // distinct inputs" (an owner-directed premise change, not a weakening): the audit now asserts that every active recipe is
+            // selectable by its id, and the bench rule for a USE that names no recipe stays deterministic (the first exact match in
+            // catalogue order; no match is refused, S2PhysicsTests.ByInputs_Mismatch_Refused).
             var d = Doc();
-            Assert.IsEmpty(Audits.RecipeInputsDistinct(d));
+            Assert.IsEmpty(Audits.RecipesSelectableById(d));
             var carp = d.Buildings.First(b => b.Id == "BLD-055").Def.Recipes;
-            Assert.AreEqual("1 Plank", string.Join("+", carp.First(r => r.Name == "Toy").Inputs.Select(q => q.Count + " " + q.Ware)));
+            string Ins(int id) => string.Join("+", carp.First(r => r.Id == id).Inputs.Select(q => q.Count + " " + q.Ware));
+            Assert.AreEqual("1 Plank", Ins(1133), "toy box: the workbook's 1 plank, shared with the toy (D25.16 restored it)");
+            Assert.AreEqual(Ins(1132), Ins(1133));
+            // seeded failures: a duplicated id, an id the design control cannot carry, a station whose only work row names another recipe
             var bad = Store.Clone(d);
-            var toy = bad.Buildings.First(b => b.Id == "BLD-055").Def.Recipes.First(r => r.Name == "Toy");
-            toy.Inputs.Clear(); toy.Inputs.Add(new WareQtyData { Ware = "Log", Count = 1 });
-            var e = Audits.RecipeInputsDistinct(bad);
-            Assert.AreEqual(1, e.Count, string.Join("; ", e));
-            StringAssert.Contains("Toy", e[0]); StringAssert.Contains("Planks", e[0]);
+            var bc = bad.Buildings.First(b => b.Id == "BLD-055").Def.Recipes;
+            bc.First(r => r.Id == 1133).Id = 1132;
+            var e = Audits.RecipesSelectableById(bad);
+            Assert.AreEqual(1, e.Count, string.Join("; ", e)); StringAssert.Contains("Toy box", e[0]);
+            bad = Store.Clone(d);
+            bad.Buildings.First(b => b.Id == "BLD-055").Def.Recipes.First(r => r.Id == 1133).Id = 70000;
+            e = Audits.RecipesSelectableById(bad);
+            Assert.AreEqual(1, e.Count, string.Join("; ", e)); StringAssert.Contains("design control", e[0]);
+            bad = Store.Clone(d);
+            foreach (var i in bad.Buildings.First(b => b.Id == "BLD-055").Def.Interactions)
+                if (i.Effects.Count > 0 && i.Effects[0].Kind == "RecipeWork") i.Effects[0].A = 1063;
+            e = Audits.RecipesSelectableById(bad);
+            Assert.AreEqual(carp.Count - 1, e.Count, string.Join("; ", e));
+
+            // mechanics (scripted fixture): the same bench makes what the design names; unset, the first exact match in catalogue order
+            var f = UN3bWorld.Make(61, 2, 30);
+            int v = -1;
+            for (int x = 0; x < f.Grid.Count && v < 0; x++) if (UN3bWorld.Interior(f, x, 3) && Motor.Passable(f.S, x)) v = x;
+            Assert.GreaterOrEqual(v, 0);
+            var station = UN3bWorld.Build(f, 2055, v);
+            var a = f.Person(0);
+            UN3bWorld.SendAway(f, v, a);
+            f.Place(a, f.Grid.Neighbour(v, 0));
+            var at = UN3bWorld.T(TargetKind.Building, station.Id);
+            Ware Make(Ware w, int n, ushort design)
+            {
+                Assert.AreEqual(MotorStatus.Accepted, UN3bWorld.Use(f, a, at, UN3bWorld.Give(f, a, w, n), 1), "lay " + w);
+                Assert.AreEqual(MotorStatus.Accepted, UN3bWorld.Use(f, a, at, 0, 3, design), "work, design " + design);
+                Ware made = Ware.None;
+                foreach (var l in God.Sim.Population.Goods.BinById(f.S.Population, station.WorkOut).Lots) if (!l.Empty) made = l.Ware;
+                Assert.AreEqual(1, UN3bWorld.BinCount(f, station.WorkOut), "one product");
+                Assert.AreEqual(0, UN3bWorld.BinCount(f, station.WorkIn), "inputs consumed");
+                Assert.AreEqual(MotorStatus.Accepted, UN3bWorld.Take(f, a, at));
+                return made;
+            }
+            Assert.AreEqual(Ware.Toy, Make(Ware.Plank, 1, 0), "unset: 1 plank makes the first match in catalogue order (the toy)");
+            Assert.AreEqual(Ware.ToyBox, Make(Ware.Plank, 1, 1133), "design 1133 makes the toy box from the same bench");
+            Assert.AreEqual(Ware.StorageChest, Make(Ware.Plank, 2, 0), "unset: 2 planks make the storage chest (first in catalogue order)");
+            Assert.AreEqual(Ware.NoticeBoard, Make(Ware.Plank, 2, 1121), "design 1121: the notice board");
+            Assert.IsEmpty(UN3bWorld.Bad(f));
         }
 
         // ---------- Phase 2 (D21.2) ----------
