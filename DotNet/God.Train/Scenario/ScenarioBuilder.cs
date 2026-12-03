@@ -10,6 +10,8 @@ namespace God.Train.Scenario
     /// <summary>One placed settlement of a developed faction.</summary>
     public sealed class SettlementPlan
     {
+        /// <summary>D27 WP3 (<c>full:1</c>): buildings <see cref="ScenarioBuilder.PlaceRemaining"/> put in this settlement (after the dwellings: the 15-building quota is unchanged).</summary>
+        public int Extras;
         public int Faction, Index, Corner, Hall, HallId, Room;
         public CornerCand Cand;
         public List<(ushort cat, int node, int id, int hallDist)> Buildings = new List<(ushort, int, int, int)>();
@@ -34,7 +36,7 @@ namespace God.Train.Scenario
     }
 
     /// <summary>What a scenario built (runner side; read by the JSON blocks, scenario-check and tests).</summary>
-    public sealed class ScenarioReport
+    public sealed partial class ScenarioReport
     {
         public ScenarioSpec Spec;
         public CornerSearch.Result Search;
@@ -124,7 +126,9 @@ namespace God.Train.Scenario
             ["fresh_water_distance"] = s.Unification.WaterPoints.Where(w => w.Fresh).Select(w => s.Territory.Grid.Distance(w.Node, x.Hall)).DefaultIfEmpty(-1).Min(),
         };
 
-        public Dictionary<string, object> ToJson(GodState s) => new Dictionary<string, object>
+        public Dictionary<string, object> ToJson(GodState s) { var d = ToJsonBase(s); if (Spec.Full != 0 || Spec.Stock != 0) AddD27(s, d); return d; }
+
+        private Dictionary<string, object> ToJsonBase(GodState s) => new Dictionary<string, object>
         {
             ["spec"] = Spec.ToString(), ["developed_factions"] = Spec.Dev, ["primitive_factions"] = Spec.Prim,
             ["placed"] = Placed, ["needed"] = Needed, ["fits"] = Fits, ["all_legal"] = AllLegal, ["problems"] = Problems,
@@ -218,7 +222,7 @@ namespace God.Train.Scenario
     /// owner, founder 0) and moves each faction's founders, 15 per settlement in id order. No faction stock, no assigned work, no draws.
     /// A null spec does nothing, so the wilderness default stays byte-identical.
     /// </summary>
-    public static class ScenarioBuilder
+    public static partial class ScenarioBuilder
     {
         public static readonly ushort Hall = CatId.Building(1), Hearth = CatId.Building(54), Dwelling = CatId.Building(8);
         /// <summary>The five processors one each per faction (carpenter, hunter's hut, sheep pen, tannery, weaving mill).</summary>
@@ -326,10 +330,10 @@ namespace God.Train.Scenario
                 }
             }
             // 2b. P2-1 (D22.6): with deposits:1, one completed building of every deposit design per developed faction
-            if (sc.Deposits != 0) PlaceDeposits(s, rep);
-            if (sc.Metal != 0) PlaceMetal(s, rep); // P2-4/QW-B/C (D22.6)
-            if (sc.Pottery != 0) PlacePottery(s, rep); // P2-2 (D22.6)
-            if (sc.Farm != 0) PlaceFarm(s, rep); // P2-3 (D22.6)
+            if (sc.DepositsOn) PlaceDeposits(s, rep);
+            if (sc.MetalOn) PlaceMetal(s, rep); // P2-4/QW-B/C (D22.6)
+            if (sc.PotteryOn) PlacePottery(s, rep); // P2-2 (D22.6)
+            if (sc.FarmOn) PlaceFarm(s, rep); // P2-3 (D22.6)
             // 3. processors: a hearth in each; the five others one per settlement by local inputs (exact best permutation); a duplicate if room
             for (int f = 0; f < sc.Dev; f++)
             {
@@ -360,6 +364,8 @@ namespace God.Train.Scenario
                     if (city == null || city == x) continue;
                     while (x.Buildings.Count + x.OverflowToCity < ScenarioSpec.BuildingsPerSettlement && PlaceInside(s, rep, city, Dwelling, overflow: true)) { x.OverflowToCity++; city.OverflowIn++; }
                 }
+            // D27 WP3: full:1 places one building of every other active design per faction (site rules unchanged, refusals reported)
+            if (sc.Full != 0) PlaceRemaining(s, rep);
             // 5. founders: each developed faction's founders in id order, 15 per settlement, spread on free nodes near the hall
             for (int f = 0; f < sc.Dev; f++)
             {
@@ -377,6 +383,7 @@ namespace God.Train.Scenario
                     }
                 }
             }
+            if (sc.Stock > 0) PlaceStock(s, rep); // D27 WP3: start inputs in the halls' storage (ProduceReason.Founder, no owner)
             s.Population.IndexDirty = true;
             u.Index.MarkDirty();
             u.Index.Reset();

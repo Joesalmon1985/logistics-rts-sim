@@ -317,6 +317,7 @@ namespace God.Train.Heuristic
                 if (adult[id]) res.Adults++;
                 GrantStart(spec, s, id);
             }
+            if (scen != null && (spec.Scenario.Full != 0 || spec.Scenario.Stock != 0)) God.Train.Scenario.ScenarioBuilder.KnowledgeCheck(s, scen, spec, false); // D27 WP3: read-only
             var founders = new List<int>(ids);
             var founderDays = new Dictionary<int, SortedDictionary<string, int>>(); foreach (int fid in founders) founderDays[fid] = new SortedDictionary<string, int>(StringComparer.Ordinal); // D18: conception conditions per founder
             var per = ids.ToDictionary(i => i, i => new PersonStats());
@@ -374,7 +375,7 @@ namespace God.Train.Heuristic
             void Act(int person, long tick, string what) { var key = (person, (int)(tick / winTicks)); if (!act.TryGetValue(key, out var dd)) act[key] = dd = new Dictionary<string, int>(); dd[what] = (dd.TryGetValue(what, out int q) ? q : 0) + 1; }
             var found25 = s.Tuning.Unification.D20.HqMode != 0 ? new FoundingObserver(s, spec.Seed) : null; // D25 WP2.2 (observer only)
             var tb24 = spec.TimeBudget ? new TimeBudgetObserver(s) : null; // D24 (observer only)
-            long allowWasted = 0, allowWastedUnits = 0, cropRotted = 0; // D27 WP5 (observer only)
+            long allowWasted = 0, allowWastedUnits = 0, cropRotted = 0, cropRottedUnits = 0; // D27 WP5 (observer only)
             void SampleTerritory(int day)
             {
                 if (res.Territory.Count > 0 && (int)res.Territory[res.Territory.Count - 1]["day"] == day) return;
@@ -395,6 +396,7 @@ namespace God.Train.Heuristic
                     acq.OnEvent(e, s.Tick); evid.OnEvent(e, s.Tick); food.OnEvent(e, s.Tick); kin.OnEvent(e, ParentsOf);
                     // ---- E1: per-ware books of every ware (row status): foraged, consumed by reason, takes by ware and source, equipped ----
                     if (e is AllowanceWasted aw0) { allowWasted++; allowWastedUnits += aw0.Amount; }
+                    if (e is CropRotted cr0) { cropRotted++; cropRottedUnits += cr0.Units; } // P2-3 crop rot (observer only)
                     if (e is TeachingGesture tg0 && idset.Contains(tg0.Actor)) per[tg0.Actor].Teaches++;
                     if (e is ForageCollected fc0 && idset.Contains(fc0.Actor)) Inc(res.Foraged, fc0.Ware.ToString());
                     else if (e is Consumed cs0 && cs0.Count > 0) Inc(res.ConsumedBy, cs0.Ware + " " + cs0.Reason, cs0.Count);
@@ -806,7 +808,7 @@ namespace God.Train.Heuristic
                 FounderReport.AddD27(frow, s.Population.Find(f), per[f].TakesPersons, per[f].Teaches, per[f].Labour, lf.StrikesGiven, lf.StrikesTaken, lf.GivenTo, lf.GotFrom, acq.ByTaker.TryGetValue(f, out var abk) ? abk : null, mf);
                 res.Founders.Add(frow);
             }
-            res.Ledger = FounderReport.LedgerOf(s, allowWasted, allowWastedUnits, cropRotted);
+            res.Ledger = FounderReport.LedgerOf(s, allowWasted, allowWastedUnits, cropRotted, cropRottedUnits);
             if (tb24 != null) res.TimeBudget = FounderReport.TimeBudgetOf(tb24, founders, res.Founders);
             SampleTerritory((int)(s.Tick / tpd));
             for (int fq = 0; fq < s.FactionCount; fq++) res.Family["roads_faction_" + fq] = s.Territory.Roads.Count(rd => (int)rd.Faction == fq);

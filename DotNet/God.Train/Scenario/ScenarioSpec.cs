@@ -24,17 +24,39 @@ namespace God.Train.Scenario
         /// <summary>P2-3 (D22.6): <c>farm:1</c> also places, per developed faction, one completed farm (<see cref="ScenarioBuilder.FarmDesigns"/>)
         /// inside one of its settlements on a fields hex (<see cref="ScenarioBuilder.PlaceFarm"/>). 0 = none.</summary>
         public int Farm;
+        /// <summary>D27 WP3: <c>full:1</c> = deposits, metal, pottery and farm, plus <see cref="ScenarioBuilder.PlaceRemaining"/> (one completed
+        /// building of every other active design per developed faction, where the site rules allow; refusals reported). 0 = none.</summary>
+        public int Full;
+        /// <summary>D27 WP3: <c>stock:N</c> = N units of each raw input of the faction's placed stations that the settlement's extractors do
+        /// not collect, in each developed settlement hall's storage (capped at the bin's room; ProduceReason.Founder, no owner). 0 = none.</summary>
+        public int Stock;
+        public bool DepositsOn => Deposits != 0 || Full != 0;
+        public bool MetalOn => Metal != 0 || Full != 0;
+        public bool PotteryOn => Pottery != 0 || Full != 0;
+        public bool FarmOn => Farm != 0 || Full != 0;
+        /// <summary>D27 WP3: the developed-economy presets (no colon): <c>developed</c> = dev:6,full:1; <c>developed3</c>, <c>developed2</c>.</summary>
+        public static string Preset(string name)
+        {
+            switch (name.Trim().ToLowerInvariant())
+            {
+                case "developed": return "dev:6,full:1";
+                case "developed3": return "dev:3,full:1";
+                case "developed2": return "dev:2,full:1";
+                default: return null;
+            }
+        }
         public int Total => Dev + Prim;
         public int FoundersPerDevFaction => SettlementsPerFaction * FoundersPerSettlement;
 
-        public override string ToString() => "dev:" + Dev + (Prim > 0 ? ",prim:" + Prim : "") + (Deposits != 0 ? ",deposits:" + Deposits : "") + (Metal != 0 ? ",metal:" + Metal : "") + (Pottery != 0 ? ",pottery:" + Pottery : "") + (Farm != 0 ? ",farm:" + Farm : "");
+        public override string ToString() => "dev:" + Dev + (Prim > 0 ? ",prim:" + Prim : "") + (Deposits != 0 ? ",deposits:" + Deposits : "") + (Metal != 0 ? ",metal:" + Metal : "") + (Pottery != 0 ? ",pottery:" + Pottery : "") + (Farm != 0 ? ",farm:" + Farm : "") + (Full != 0 ? ",full:" + Full : "") + (Stock != 0 ? ",stock:" + Stock : "");
 
-        /// <summary>Parses <c>dev:N[,prim:M]</c> (either order); null or empty text = no scenario (null).</summary>
+        /// <summary>Parses <c>dev:N[,prim:M]</c> and the options (any order; a preset name expands in place); null or empty text = no scenario (null).</summary>
         public static ScenarioSpec Parse(string text)
         {
             if (string.IsNullOrWhiteSpace(text)) return null;
             var sc = new ScenarioSpec();
-            foreach (var part in text.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+            foreach (var raw in text.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+            foreach (var part in (raw.Contains(":") ? raw : Preset(raw) ?? raw).Split(','))
             {
                 var kv = part.Split(':');
                 if (kv.Length != 2 || !int.TryParse(kv[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) || v < 0) throw new ArgumentException("--scenario: dev:N[,prim:M]");
@@ -46,7 +68,9 @@ namespace God.Train.Scenario
                     case "metal": sc.Metal = v; break;
                     case "pottery": sc.Pottery = v; break;
                     case "farm": sc.Farm = v; break;
-                    default: throw new ArgumentException("--scenario: dev:N[,prim:M]");
+                    case "full": sc.Full = v; break;
+                    case "stock": sc.Stock = v; break;
+                    default: throw new ArgumentException("--scenario: dev:N[,prim:M][,deposits:1,metal:1,pottery:1,farm:1,full:1,stock:N] or developed|developed3|developed2");
                 }
             }
             if (sc.Total < 1 || sc.Total > 6) throw new ArgumentException("--scenario: 1 to 6 factions in all");

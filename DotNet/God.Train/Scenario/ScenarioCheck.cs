@@ -19,7 +19,12 @@ namespace God.Train.Scenario
     {
         public static ScenarioReport Build(long seed, ScenarioSpec sc, int perTribe, out GodState state)
         {
-            var spec = new HRunSpec { Seed = seed, Scenario = sc, Tribes = sc.Total, PerTribe = perTribe };
+            return Build(seed, sc, perTribe, out state, out _);
+        }
+
+        public static ScenarioReport Build(long seed, ScenarioSpec sc, int perTribe, out GodState state, out HRunSpec spec)
+        {
+            spec = new HRunSpec { Seed = seed, Scenario = sc, Tribes = sc.Total, PerTribe = perTribe };
             var tuning = new SimTuning();
             HeuristicRun.ApplyTuning(spec, tuning);
             tuning.Unification.Brain.Kind = BrainKind.Heuristic;
@@ -30,6 +35,37 @@ namespace God.Train.Scenario
             return ScenarioBuilder.Apply(sc, state);
         }
 
+        /// <summary>D27 WP3: designs placed and missing per faction, recipes reachable, start-input totals, knowledge.</summary>
+        static void D27Summary(Dictionary<string, object>[] rows, int[] counts, System.IO.TextWriter o)
+        {
+            foreach (int n in counts)
+            {
+                var rs = rows.Where(d => (int)d["developed_factions"] == n && d.ContainsKey("designs_placed")).ToList();
+                if (rs.Count == 0) continue;
+                o.WriteLine($"  dev:{n} D27 developed economy ({rs.Count} seeds):");
+                foreach (var d in rs)
+                {
+                    var pl = (List<Dictionary<string, object>>)d["designs_placed"];
+                    var ca = (List<Dictionary<string, object>>)d["chain_access"];
+                    var mi = (List<Dictionary<string, object>>)d["designs_missing"];
+                    string fac = string.Join(" ", pl.Select((p, i) => $"{((List<string>)p["designs"]).Count}/{mi.Count(m => (int)m["faction"] == i)}/{ca[i]["reachable"]}of{ca[i]["recipes"]}"));
+                    var tot = (SortedDictionary<string, int>)d["start_inputs_total"];
+                    o.WriteLine($"    {d["seed"]} designs held/missing/recipes reachable per faction: {fac} | start inputs {tot.Values.Sum()} units in {tot.Count} wares | know-all {d["knowledge_all"]}/{d["knowledge_checked"]}");
+                }
+                var miss = new SortedDictionary<string, (int n, string why)>(StringComparer.Ordinal);
+                foreach (var d in rs) foreach (var m in (List<Dictionary<string, object>>)d["designs_missing"]) { string k = (string)m["design"]; miss[k] = miss.TryGetValue(k, out var v) ? (v.n + 1, v.why) : (1, (string)m["reason"]); }
+                o.WriteLine($"    missing designs (faction-seeds of {rs.Sum(d => (int)d["developed_factions"])}):");
+                foreach (var kv in miss) o.WriteLine($"      {kv.Key} x{kv.Value.n}: {kv.Value.why}");
+                var blocked = new SortedDictionary<string, int>(StringComparer.Ordinal);
+                foreach (var d in rs) foreach (var c in (List<Dictionary<string, object>>)d["chain_access"]) foreach (var b in (List<Dictionary<string, object>>)c["blocked"]) { string k = $"{b["station"]} R{b["recipe"]} missing {string.Join("+", (List<string>)b["missing"])}"; blocked[k] = (blocked.TryGetValue(k, out int v) ? v : 0) + 1; }
+                o.WriteLine($"    blocked recipes (faction-seeds):");
+                foreach (var kv in blocked) o.WriteLine($"      {kv.Key} x{kv.Value}");
+                var st = new SortedDictionary<string, int>(StringComparer.Ordinal);
+                foreach (var d in rs) foreach (var kv in (SortedDictionary<string, int>)d["start_inputs_total"]) st[kv.Key] = (st.TryGetValue(kv.Key, out int v) ? v : 0) + kv.Value;
+                o.WriteLine($"    start inputs total: {string.Join(", ", st.Select(kv => kv.Key + " " + kv.Value))}");
+            }
+        }
+
         public static int Command(Dictionary<string, string> a, System.IO.TextWriter o, System.IO.TextWriter e)
         {
             var seeds = God.Train.Honesty.SeedPolicy.ParseSeeds(a.TryGetValue("seeds", out var sv) ? sv : "900001-900020");
@@ -37,6 +73,7 @@ namespace God.Train.Scenario
             int prim = a.TryGetValue("prim", out var pv) ? int.Parse(pv) : 0;
             int per = a.TryGetValue("persons", out var pp) ? int.Parse(pp) : 12;
             int workers = a.TryGetValue("workers", out var wv) ? int.Parse(wv) : 4;
+            string with = a.TryGetValue("with", out var wthv) ? wthv : ""; // D27 WP3: more scenario options, e.g. full:1,stock:2
             var jobs = new List<(long seed, int n)>();
             foreach (int n in counts) foreach (long sd in seeds) jobs.Add((sd, n));
             var rows = new Dictionary<string, object>[jobs.Count];
@@ -44,8 +81,9 @@ namespace God.Train.Scenario
             Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = workers }, j =>
             {
                 var t0 = System.Diagnostics.Stopwatch.StartNew();
-                var sc = new ScenarioSpec { Dev = jobs[j].n, Prim = prim };
-                var rep = Build(jobs[j].seed, sc, per, out var s);
+                var sc = with.Length == 0 ? new ScenarioSpec { Dev = jobs[j].n, Prim = prim } : ScenarioSpec.Parse("dev:" + jobs[j].n + ",prim:" + prim + "," + with);
+                var rep = Build(jobs[j].seed, sc, per, out var s, out var hs);
+                if (sc.Full != 0 || sc.Stock != 0) ScenarioBuilder.KnowledgeCheck(s, rep, hs, true); // D27 WP3: GrantStart as the run does, then count
                 var d = rep.ToJson(s);
                 d["seed"] = jobs[j].seed; d["ms"] = t0.ElapsedMilliseconds;
                 d["founders_adult"] = rep.Settlements.SelectMany(x => x.Founders).Count(id => s.Population.Find(id).Stage == LifeStage.Adult);
@@ -96,6 +134,7 @@ namespace God.Train.Scenario
                 }
                 if (ex.Count > 0) o.WriteLine($"    extractors per productive hex: mean {ex.Average():0.00}, =2 {100.0 * ex.Count(v => v >= 2) / ex.Count:0}%, =1 {100.0 * ex.Count(v => v == 1) / ex.Count:0}%, =0 {100.0 * ex.Count(v => v == 0) / ex.Count:0}%");
             }
+            if (with.Length > 0) D27Summary(rows, counts, o);
             o.WriteLine($"  {sw.Elapsed.TotalSeconds:0.0} s");
             if (a.TryGetValue("json", out var jf))
                 System.IO.File.WriteAllText(jf, Newtonsoft.Json.JsonConvert.SerializeObject(new Dictionary<string, object> { ["fits"] = foot, ["rows"] = rows }, Newtonsoft.Json.Formatting.Indented));

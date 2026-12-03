@@ -254,3 +254,49 @@ Either way, encounter paternity needs a rate calibration (a lower threshold, or 
 **Not done.**
 - No W120 with `--paternity 0` (the probable passing default) was run.
 - The trace command passes the run spec only for the heuristic brain or a non-default spec. A neural-brain trace with the default spec therefore lacks paternity and nursing, while the runner's neural arm has them. This was found, not fixed.
+
+## D27 developed world (D27 WP3, 3 Dec 2026)
+
+**Spec.** `--scenario dev:N[,prim:M],full:1[,stock:K]`, or the presets `developed` (= `dev:6,full:1`), `developed3` and `developed2` (combinable: `developed,stock:2`). `full:1` turns on `deposits`, `metal`, `pottery` and `farm`. It then runs `ScenarioBuilder.PlaceRemaining` after the dwellings and the city overflow:
+- per active design in catalogue order (placement Settlement and Road aside) and per developed faction that does not hold it, one completed level-1 building through `PlaceInside(..., overflow: true)`;
+- every site rule applies: in the faction's area, nearest that HQ, off roads, terrain and coast;
+- the 15-building dwelling quota is unchanged; extras are counted in `SettlementPlan.Extras`;
+- an extra whose recipes need a higher level (`RecipeDef.MinLevel`: brewery L2, tavern L3) is raised through `Sites.UpgradeLegal` + `Buildings.SetLevel`, as the city is;
+- a design the faction does not hold goes to `ExtraMissing` with its reason. Deposit and level-1 collector designs are placed by geography only (the deposit and extractor steps).
+
+**Endowments.** `stock:K`: into each developed settlement hall's storage, K units (capped at the bin's room) of each raw input of the faction's placed stations that the settlement's own buildings do not extract.
+- Raw means: extracted by some building, or made by no recipe, minus forage and natural water, which are open to anyone.
+- The goods go through `Goods.Produce(..., Owner.None, ProduceReason.Founder)`, as `HqRules.EndowMissing` does, so the ledger counts them.
+- No jobs, no faction inventory, no scripted production.
+- With `stock:2` on dev:6 the endowment is about 522 units per seed, across Clay, Coal, Fish, GoldOre, Hay, IronOre, Log, Reed, Sheep, Stone and WheatSeed. Each is recorded in `start_inputs` (faction, settlement, hall, ware, units).
+
+**Knowledge.** `HeuristicRun.GrantStart` (all designs with a placement row plus all recipes) gives every adult founder every placed design and recipe: 450/450 on every dev:6 seed (`knowledge_all`).
+
+**Placement (scenario-check `--seeds 900001-900020 --factions 1,2,3,6 --with full:1,stock:2`, 3.8 s).**
+- Fit is 20/20 for dev:1, dev:2, dev:3 and dev:6: 30 HQs, 450 adult founders, every network connected, one city per faction, 0 buildings outside an area or on roads, 0 roads at a foreign HQ.
+- Each faction holds 25-32 of the 34 placeable designs (mean 28.8).
+- dev:6 places 48 extras per seed: BLD-010, 011, 014, 016, 018, 022, 025 and 057 per faction. It makes 18 upgrades, with 0 refused.
+
+**Missing (geography, nothing relaxed).** dev:6, counted in faction-seeds out of 120:
+| Design | Faction-seeds | Reason |
+|---|---|---|
+| deposit mines BLD-040/041/042/043 (coal, gold, granite, iron) | 91-103 | no deposit node within reach of a legal node in the area |
+| reed yard BLD-019 | 54 | as above |
+| seed plot BLD-064 | 34 | as above |
+| collectors BLD-002/005/006/051/052/053 | 4-36 | no adjoining hex of that raw |
+| farm BLD-033 | 11 | no Fields node in the faction's area |
+
+`stock:K` substitutes for missing raws (ores, coal, reed, seed) physically.
+
+**Chain access** (fixpoint from forage, water, placed extractors and start inputs over the placed stations' recipes): 12719 of 12829 recipe-faction pairs are reachable over 20 dev:6 seeds.
+- The only blocked chain is grain: wheat, flour, bread and beer (BLD-011 R1029/R11029, BLD-018 R1003/R1036, BLD-022 R1026/R1030/R1035/R11026/R11035, BLD-057 R1110).
+- It is blocked exactly where a faction has no farm (11/120 faction-seeds). Wheat is a crop and is grown only at a Field building on a Fields hex.
+- It is not stocked, because stock covers raw inputs only and wheat is a made good. The chain cannot be represented there without relaxing geography.
+- dev:1 has no blocked recipes.
+
+**Determinism and runs.**
+- Applying the scenario twice gives an identical result (test).
+- The trace hash equals the runner hash for dev:3,full:1 over 2 days.
+- Pin: dev:3,full:1,stock:2 on seed 900001 over 2 days gives hash 4353801032223339810.
+- Smoke: dev:6,full:1,stock:2 on seed 900001 over 2 days gave hash 3128725141155003798 on both runs, about 27 s each.
+- Calibration: the same over 5 days took Seconds 66.5 (hash 16228655641099196953) on a shared machine. That is about 13 s per simulated day for 450 adults.
