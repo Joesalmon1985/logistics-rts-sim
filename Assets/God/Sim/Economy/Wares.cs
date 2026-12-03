@@ -175,6 +175,25 @@ namespace God.Sim
         StrongBeer = 150,     // OBJ-036 (prehistoric)
         Snack = 151,          // OBJ-035 (prehistoric)
         Meal = 152,           // OBJ-026 (prehistoric)
+        // ---- D27 WP2 batch A (R120 era allocator: God.Catalogue next-ware) ----
+        BronzeAxe = 153,      // OBJ-007 (prehistoric)
+        CopperOre = 154,      // OBJ-057 (prehistoric)
+        Copper = 155,         // OBJ-058 (prehistoric)
+        TinOre = 156,         // OBJ-059 (prehistoric)
+        Tin = 157,            // OBJ-060 (prehistoric)
+        BronzeBar = 158,      // OBJ-061 (prehistoric)
+        BattleAxe = 275,      // OBJ-001 (historical)
+        HeavyBattleAxe = 276, // OBJ-002 (historical)
+        BroadAxe = 277,       // OBJ-006 (historical)
+        SharpAxe = 278,       // OBJ-033 (historical)
+        WarriorsAxe = 279,    // OBJ-038 (historical)
+        // ---- D27 WP2 batch B (R120 era allocator: God.Catalogue next-ware) ----
+        Cattle = 159,         // OBJ-072 (prehistoric) (u)
+        WaterFeature = 160,   // OBJ-112 (prehistoric) (u)
+        PottedPlant = 161,    // OBJ-116 (prehistoric) (u)
+        BathingPool = 162,    // OBJ-129 (prehistoric) (u)
+        // ---- D27 WP2 batch C ----
+        TrainingStone = 135,  // OBJ-135 (u; R88 id)
     }
 
     /// <summary>How urgently a consumer wants one input ware. Stop means it asks for none.</summary>
@@ -247,6 +266,8 @@ namespace God.Sim
                 case Ware.FellingAxe: case Ware.FireTongs: case Ware.FishingRod: case Ware.Hammer: case Ware.HuntingSpear: case Ware.KitchenTools: case Ware.Pick: case Ware.CookingGrate:
                 case Ware.FiredPottery: case Ware.InfusionPot: case Ware.WashBasin: case Ware.WaterJug:
                 case Ware.Scythe: case Ware.Shovel:
+                case Ware.Cattle: case Ware.WaterFeature: case Ware.PottedPlant: case Ware.BathingPool:
+                case Ware.TrainingStone:
                     return true;
                 default: return false;
             }
@@ -401,6 +422,22 @@ namespace God.Sim
                 case Ware.StrongBeer: return "strong beer";
                 case Ware.Snack: return "snack";
                 case Ware.Meal: return "meal";
+                case Ware.BronzeAxe: return "bronze axe";
+                case Ware.CopperOre: return "copper ore";
+                case Ware.Copper: return "copper";
+                case Ware.TinOre: return "tin ore";
+                case Ware.Tin: return "tin";
+                case Ware.BronzeBar: return "bronze";
+                case Ware.BattleAxe: return "battle axe";
+                case Ware.HeavyBattleAxe: return "heavy battle axe";
+                case Ware.BroadAxe: return "broad axe";
+                case Ware.SharpAxe: return "sharp axe";
+                case Ware.WarriorsAxe: return "warriors axe";
+                case Ware.Cattle: return "cattle";
+                case Ware.WaterFeature: return "water feature";
+                case Ware.PottedPlant: return "potted plant";
+                case Ware.BathingPool: return "bathing pool";
+                case Ware.TrainingStone: return "training stone";
                 default: return "none";
             }
         }

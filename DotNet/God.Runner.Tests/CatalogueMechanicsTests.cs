@@ -323,8 +323,25 @@ namespace God.Runner.Tests
                     f.Step(row.Ticks * 2 + 1);
                     break;
                 case EffectKind.NeedRelief: case EffectKind.Relieve:
+                {
+                    // D27 batch B: a row that also spends the fixture's water (DrinkWash) needs it filled first; dry it refuses
+                    bool usesWater = row.Effects.Any(e => e.Kind == EffectKind.DrinkWash);
+                    ContainerRec box = null;
+                    if (usesWater)
+                    {
+                        Assert.AreEqual(MotorStatus.NotEnough, Use(f, a, fx, 0, row.Slot), "dry: " + CatId.Code(furn.CatId) + " needs its water");
+                        var dep = Cat.Objects.SelectMany(x => x.Interactions).First(r => r.TargetKind == TargetKind.Fixture && r.TargetCat == furn.CatId && r.Effects.Count > 0 && r.Effects[0].Kind == EffectKind.Deposit);
+                        GiveVessel(f, a);
+                        int wl = Give(f, a, Ware.Water, 2);
+                        Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, wl, dep.Slot), "pour water into the installed " + CatId.Code(furn.CatId));
+                        box = Fixtures.ContainerOf(f.U, fl);
+                        foreach (var ch in chs) Press(f, a, ch);
+                        foreach (var ch in chs) lv[ch] = Level(f, a, ch);
+                    }
                     Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, 0, row.Slot), "use the installed " + CatId.Code(furn.CatId));
+                    if (usesWater) Assert.AreEqual(1, Vessels.InBin(f.S, box.Bin), "one unit of its water used up");
                     break;
+                }
                 case EffectKind.DrinkWash:
                 {
                     // P2-2: an installed water container: empty it refuses; filled, one use takes one unit of its water
@@ -350,6 +367,15 @@ namespace God.Runner.Tests
                     int lot = Give(f, a, w, 1);
                     Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, lot, row.Slot), "deposit " + w + " into the installed " + CatId.Code(furn.CatId));
                     Assert.AreEqual(0, CarryCount(a, w), "deposited");
+                    break;
+                }
+                case EffectKind.Train: // D27 batch C: practice for Energy
+                {
+                    var ua = f.U.PersonOf(a.Id); var tr = row.Effects[0];
+                    int before = tr.A == TrainHandler.Strike ? ua.StrikePractice : ua.EvadePractice, fat = a.Drives[Drive.Fatigue];
+                    Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, 0, row.Slot), "train at the installed " + CatId.Code(furn.CatId));
+                    Assert.AreEqual(before + tr.B, tr.A == TrainHandler.Strike ? ua.StrikePractice : ua.EvadePractice, "practice gained");
+                    Assert.GreaterOrEqual(a.Drives[Drive.Fatigue] - fat, tr.C * 1000, "the session tires");
                     break;
                 }
                 default:

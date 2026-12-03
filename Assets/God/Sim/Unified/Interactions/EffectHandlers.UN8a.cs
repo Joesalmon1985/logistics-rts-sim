@@ -21,6 +21,42 @@ namespace God.Sim.Unified
             r.Register(EffectKind.Strike, new StrikeHandler());
             r.Register(EffectKind.Equip, new EquipHandler());   // E1 (D17.1, D17.4): worn goods
             r.Register(EffectKind.Treat, new TreatHandler());   // E1: medicine heals injury and pain
+            r.Register(EffectKind.Train, new TrainHandler());   // D27 batch C: practice at a training camp, arena or stone
+        }
+    }
+
+    /// <summary>
+    /// D27 batch C: <see cref="EffectKind.Train"/>, practice at a training camp, battle arena or training stone. A 0 strike practice, 1
+    /// evasion practice; B practice points one session gives (to <see cref="Cap"/>); C the Energy pressure it costs. Every
+    /// <see cref="PerPoint"/> points add one attack point to the person's blows (strike) or take one off the blows it takes (evasion).
+    /// A person who never trains fights as before (practice 0, hashed only when set).
+    /// </summary>
+    public sealed class TrainHandler : IEffectHandler
+    {
+        public const int Strike = 0, Evade = 1, Cap = 300, PerPoint = 100;
+
+        public static int Bonus(int practice) => practice <= 0 ? 0 : Math.Min(practice, Cap) / PerPoint;
+
+        public MotorStatus Validate(GodState s, in EffectCall c)
+        {
+            var npc = PhysFx.Actor(s, in c);
+            if (npc == null) return MotorStatus.Dead;
+            if (c.Effect.A < Strike || c.Effect.A > Evade || c.Effect.B <= 0) return MotorStatus.NoInteraction;
+            if (s.Unification.PersonOf(npc.Id) == null) return MotorStatus.Invalid;
+            if (c.SourceLot != 0 && !PhysFx.Carried(npc, c.SourceLot, out _)) return MotorStatus.Invalid;
+            return MotorStatus.Accepted;
+        }
+
+        public MotorStatus Apply(GodState s, EventBuffer ev, in EffectCall c)
+        {
+            var st = Validate(s, in c);
+            if (st != MotorStatus.Accepted) return st;
+            var npc = PhysFx.Actor(s, in c);
+            var p = s.Unification.PersonOf(npc.Id);
+            if (c.Effect.A == Strike) p.StrikePractice = Math.Min(Cap, p.StrikePractice + c.Effect.B);
+            else p.EvadePractice = Math.Min(Cap, p.EvadePractice + c.Effect.B);
+            if (c.Effect.C > 0) Needs.Apply(s, npc, NeedChannel.Energy, c.Effect.C); // the session tires
+            return MotorStatus.Accepted;
         }
     }
 
@@ -63,7 +99,7 @@ namespace God.Sim.Unified
             var t = s.Population.Find(c.Target.Id);
             int reach = c.Row != null ? c.Row.Reach : 1;
             if (s.Territory.Grid.Distance(npc.Node, t.Node) > reach) return MotorStatus.OutOfReach;
-            int attack = AttackOf(s, npc, in c);
+            int attack = AttackOf(s, npc, in c) + TrainHandler.Bonus(s.Unification.PersonOf(npc.Id)?.StrikePractice ?? 0); // D27 batch C: practised strikers hit harder
             Hit(s, ev, npc, t, attack, WareOf(npc, c.SourceLot), c.Origin);
             return MotorStatus.Accepted;
         }
@@ -100,6 +136,9 @@ namespace God.Sim.Unified
         {
             var tu = s.Tuning.Unification.UN8;
             int def = EquipHandler.WornDefence(s, t); // E1: worn armour takes its defence off the attack (at least 1 lands)
+            int cover = Occupancy.LevelOccupied(s, t)?.Defence ?? 0; // D27 batch C: an occupant of a fortified level takes its cover off the blow too
+            def += cover;
+            def += TrainHandler.Bonus(s.Unification.PersonOf(t.Id)?.EvadePractice ?? 0); // D27 batch C: practised evasion turns part of the blow
             if (def > 0) attack = Math.Max(1, attack - def);
             int dmg = (int)Math.Min(1000000L, (long)attack * tu.DamagePerAttack);
             bool handled = false;

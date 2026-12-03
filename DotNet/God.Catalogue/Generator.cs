@@ -121,7 +121,7 @@ namespace God.Catalogue
                 foreach (var l in d.Levels)
                     sb.Append("                        new BuildingLevelDef(").Append(N(l.Labour)).Append(", ").Append(Quantities(l.Materials)).Append(", ").Append(N(l.Storage)).Append(", ")
                       .Append(N(l.SleepSpots)).Append(", ").Append(N(l.FixtureSlots)).Append(", ").Append(l.CollectWare == null ? "Ware.None" : "Ware." + l.CollectWare).Append(", ").Append(N(l.CollectRadius))
-                      .Append(l.Plots.HasValue && l.Plots.Value > 0 ? ", " + N(l.Plots.Value) : "").Append("),\n"); // P2-3: plots only when set
+                      .Append(LevelArgs(l)).Append("),\n"); // P2-3: plots only when set; D27: collect units only when set
                 string arg = d.PlacementArg == null ? "0" : N(wares.Terrains[d.PlacementArg]) + " /* Terrain." + d.PlacementArg + " */";
                 sb.Append("                    },\n                    PlacementRule.").Append(d.Placement).Append(", ").Append(arg).Append(",\n");
                 sb.Append("                    ").Append(d.Capabilities.Count == 0 ? "Capabilities.None" : string.Join(" | ", d.Capabilities.Select(c => "Capabilities." + c))).Append(",\n");
@@ -144,6 +144,15 @@ namespace God.Catalogue
             }
             sb.Append("            };\n        }\n    }\n}\n");
             return sb.ToString();
+        }
+
+        /// <summary>P2-3 / D27 WP2: the optional BuildingLevelDef arguments (plots, collect units), only when set (every other level's text is unchanged).</summary>
+        static string LevelArgs(LevelData l)
+        {
+            int p = l.Plots ?? 0, u = l.CollectUnits ?? 0, d = l.Defence ?? 0, v = l.Vantage ?? 0;
+            if (d > 0 || v > 0) return ", " + N(p) + ", " + N(u) + ", " + N(d) + ", " + N(v); // D27 batch C
+            if (u > 0) return ", " + N(p) + ", " + N(u);
+            return p > 0 ? ", " + N(p) : "";
         }
 
         /// <summary>P2-3 / P2-3c: the optional RecipeDef arguments (grow ticks, minimum level), only when set (every other recipe's text is unchanged).</summary>

@@ -43,6 +43,9 @@ namespace God.Catalogue
 
         static void Expect(List<string> e, string what, int got, int want) { if (got != want) e.Add(what + " " + got + " != " + want); }
 
+        /// <summary>D27 batch C: the building has an Occupy row (cover and vantage act on occupants only).</summary>
+        static bool OccupyRow(BuildingRow b) => b.Def.Interactions.Any(r => r.Effects.Any(f => f.Kind == "Occupy"));
+
         public static IEnumerable<RowBase> AllRows(CatalogueDoc d) => d.Controls.Cast<RowBase>().Concat(d.Needs).Concat(d.Objects).Concat(d.Buildings);
 
         public static List<string> Ids(CatalogueDoc d)
@@ -156,6 +159,10 @@ namespace God.Catalogue
                     if (l.Storage < 0 || l.SleepSpots < 0 || l.SleepSpots > 255 || l.FixtureSlots < 0 || l.FixtureSlots > 255 || l.CollectRadius < 0 || l.CollectRadius > 255 || l.Labour < 0) e.Add(b.Id + ": level " + l.Level + " out of range");
                     foreach (var m in l.Materials) if (!wares.Has(m.Ware) || m.Count <= 0 || m.Count > short.MaxValue) e.Add(b.Id + ": material " + m.Ware);
                     if (l.CollectWare != null && !wares.Has(l.CollectWare)) e.Add(b.Id + ": collect ware " + l.CollectWare);
+                    if (l.CollectUnits.HasValue && (l.CollectUnits.Value < 1 || l.CollectUnits.Value > 255 || l.CollectWare == null || !df.Capabilities.Contains("Collect")))
+                        e.Add(b.Id + ": level " + l.Level + " collectUnits " + l.CollectUnits + " (1-255, a collecting level only)"); // D27 WP2
+                    if ((l.Defence.HasValue || l.Vantage.HasValue) && ((l.Defence ?? 1) < 1 || (l.Defence ?? 1) > 255 || (l.Vantage ?? 1) < 1 || (l.Vantage ?? 1) > 255 || !OccupyRow(b)))
+                        e.Add(b.Id + ": level " + l.Level + " defence/vantage (1-255, a level someone can occupy)"); // D27 batch C: cover and vantage act on occupants
                 }
                 if (df.Deposit != null) e.AddRange(Deposit(d, b, wares)); // P2-1
                 foreach (var r in df.Recipes)
@@ -224,7 +231,7 @@ namespace God.Catalogue
             if (x.Kind == "Finite" && (x.RegenPerDay != 0 || (x.Start != 0 && x.Start != x.Cap))) e.Add(at + ": a finite deposit starts at its cap and never regrows");
             if (x.Kind == "Regenerating" && (x.RegenPerDay < 1 || x.RegenPerDay > short.MaxValue)) e.Add(at + ": regenPerDay " + x.RegenPerDay);
             if (x.FoodPerUnits < 0 || x.FoodPerUnits > 1000) e.Add(at + ": foodPerUnits " + x.FoodPerUnits);
-            bool row = Rows.ActiveObjects(d).Any(o => o.Def.Ware == x.Ware && o.Def.Interactions.Any(i => i.Target == "RawNode" && i.Effects.Any(f => f.Kind == "CollectRaw" && Generator.Str(f.C) == b.Id)));
+            bool row = Rows.ActiveObjects(d).Any(o => o.Def.Ware == x.Ware && o.Def.Interactions.Any(i => i.Target == "RawNode" && i.Effects.Any(f => (f.Kind == "CollectRaw" || f.Kind == "Herd") && Generator.Str(f.C) == b.Id))); // D27 batch B: a herd deposit (wild cattle)
             if (b.Status == "implemented" && !row) e.Add(at + ": no active CollectRaw row on " + x.Ware + " names " + b.Id);
             return e;
         }
@@ -431,6 +438,7 @@ namespace God.Catalogue
             {
                 if (b.Stage != "Later") e.Add(b.Id + " " + b.Name + ": a mine is a Later row");
                 else if (b.Status == "implemented") { if (b.Def?.Deposit == null) e.Add(b.Id + " " + b.Name + ": an active mine needs a deposit block"); }
+                else if (b.Status == "rejected") { if (!b.Reason.Contains("level")) e.Add(b.Id + " " + b.Name + ": a rejected mine must name the mine level it is (D27 WP2)"); }
                 else if (!b.Reason.Contains("no bootstrap path") && !b.Reason.Contains("staged until")) e.Add(b.Id + " " + b.Name + ": a deferred mine must say 'no bootstrap path' or 'staged until'");
             }
             var depositWares = new HashSet<string>(Rows.ActiveBuildings(d).Where(b => b.Def.Deposit != null).Select(b => b.Def.Deposit.Ware));

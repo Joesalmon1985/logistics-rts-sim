@@ -204,6 +204,7 @@ namespace God.Sim.Unified
                 case EffectKind.DrinkWash:
                     // A: 0 drink (Thirst), 1 wash (Hygiene); B the relief. P2-2: a Self row uses carried water (its source ware, planned
                     // like a food: carried, else obtained by filling a vessel); a fixture row uses an installed container's water
+                    if (e0.A > 1) break; // D27: A 2, the fixture's own use of its water, relieves nobody's Thirst or Hygiene
                     ByNeed[e0.A == 0 ? (int)NeedChannel.Thirst : (int)NeedChannel.Hygiene].Add(new NeedMeans { Channel = e0.A == 0 ? NeedChannel.Thirst : NeedChannel.Hygiene, Amount = e0.B, Kind = r.TargetKind,
                         Cat = r.TargetKind == TargetKind.Self ? (ushort)0 : owner, Row = r, Source = r.TargetKind == TargetKind.Self && r.Source == SourceReq.Ware ? (Ware)r.SourceArg : Ware.None });
                     break;

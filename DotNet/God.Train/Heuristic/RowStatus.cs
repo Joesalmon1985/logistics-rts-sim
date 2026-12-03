@@ -128,12 +128,13 @@ namespace God.Train.Heuristic
                     switch (ef.Kind)
                     {
                         case EffectKind.NeedRelief: if (ef.A >= 0 && ef.A < NeedChannels.Count) channels.Add(ef.A); break;
-                        case EffectKind.DrinkWash: channels.Add(ef.A == 0 ? (int)NeedChannel.Thirst : (int)NeedChannel.Hygiene); break;
+                        case EffectKind.DrinkWash: if (ef.A < 2) channels.Add(ef.A == 0 ? (int)NeedChannel.Thirst : (int)NeedChannel.Hygiene); break; // D27: A 2, the fixture uses its own water
                         case EffectKind.Play: channels.Add((int)NeedChannel.Fun); break;
                         case EffectKind.Treat: channels.Add(ef.A >= 0 && ef.A < NeedChannels.Count ? ef.A : (int)NeedChannel.Pain); if (ef.C > 0 && !l.Contains("heals injury")) l.Add("heals injury"); break;
                         case EffectKind.Relieve: channels.Add(ef.A >= 0 && ef.A < NeedChannels.Count ? ef.A : (int)NeedChannel.Bladder); break;
                         case EffectKind.Equip: if (ef.A >= 0 && ef.A < NeedChannels.Count && ef.B > 0) { channels.Add(ef.A); l.Add("worn: " + (NeedChannel)ef.A + " rise -" + ef.B + " permille"); } break;
                         case EffectKind.Fill: if (row.Source == SourceReq.Tool && row.SourceArg == o.CatId && !l.Contains("vessel: holds " + ef.B + " water")) l.Add("vessel: holds " + ef.B + " water"); break; // P2-2
+                        case EffectKind.Train: { string t = "trains " + (ef.A == 0 ? "strike" : "evasion"); if (!l.Contains(t)) l.Add(t); } break; // D27 batch C
                         case EffectKind.Deposit: if (row.TargetKind == TargetKind.Fixture && ef.A == (short)Ware.Water && !l.Contains("water container " + ef.B)) l.Add("water container " + ef.B); break; // P2-2: a basin
                     }
                 }
@@ -168,7 +169,7 @@ namespace God.Train.Heuristic
             foreach (var o in Catalogue.Objects)
             {
                 var ch = new List<int>(); var b = Benefits(o, ch);
-                if (b.Count > 0) { useful[(int)o.Ware] = string.Join("; ", b); if (ch.Any(c => (mask & (1 << c)) != 0) || o.ToolMultiplier.Any(m => m.Permille < 1000) || o.StrikeAttack > 1 || o.Defence > 0 || Vessels.CapOf(InteractionBook.Default, o.Ware) > 0) activeUseful.Add((int)o.Ware); } // P2-2: a vessel carries water
+                if (b.Count > 0) { useful[(int)o.Ware] = string.Join("; ", b); if (ch.Any(c => (mask & (1 << c)) != 0) || o.ToolMultiplier.Any(m => m.Permille < 1000) || o.StrikeAttack > 1 || o.Defence > 0 || o.Interactions.Any(x => x.Effects.Any(e => e.Kind == EffectKind.Train)) || Vessels.CapOf(InteractionBook.Default, o.Ware) > 0) activeUseful.Add((int)o.Ware); } // P2-2: a vessel carries water
             }
             var usefulBuilding = new Dictionary<int, string>();
             for (int it = 0; it < 6; it++)
@@ -184,6 +185,10 @@ namespace God.Train.Heuristic
                     if (bd.Levels.Count > 0 && bd.Levels[0].CollectWare != Ware.None) { why.Add("collects " + bd.Levels[0].CollectWare); active = true; }
                     if (bd.Interactions.Any(x => x.Effects.Count > 0 && x.Effects[0].Kind == EffectKind.Fuel)) { why.Add("fuel warmth"); active = true; }
                     if ((bd.Capabilities & Capabilities.Water) != 0) { why.Add("fresh water point (Thirst)"); active = true; }
+                    if (bd.Levels.Count > 0 && bd.Levels[0].Defence > 0) { why.Add("cover " + bd.Levels[0].Defence); active = true; } // D27 batch C
+                    if (bd.Levels.Count > 0 && bd.Levels[0].Vantage > 0) { why.Add("vantage " + bd.Levels[0].Vantage); active = true; }
+                    foreach (int a in bd.Interactions.SelectMany(x => x.Effects).Where(e => e.Kind == EffectKind.Train).Select(e => (int)e.A).Distinct().OrderBy(a => a))
+                    { why.Add("trains " + (a == 0 ? "strike" : "evasion")); active = true; }
                     if ((bd.Capabilities & Capabilities.Field) != 0 && bd.Levels.Count > 0) why.Add("grows crops on " + bd.Levels[0].Plots + " plots over days"); // P2-3
                     var outs = bd.Recipes.SelectMany(rc => rc.Outputs).Where(q => useful.ContainsKey((int)q.Ware)).Select(q => q.Ware.ToString()).Distinct().ToList();
                     if (outs.Count > 0) { why.Add("makes " + string.Join(", ", outs)); if (bd.Recipes.SelectMany(rc => rc.Outputs).Any(q => activeUseful.Contains((int)q.Ware))) active = true; }

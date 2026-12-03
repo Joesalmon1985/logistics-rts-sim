@@ -608,3 +608,160 @@ Cause: catalogue content (seed plot deposit generated on fields, farm on fields,
 - Plot occupancy, crop ripeness and tends are not in the percept; which plot a Plant/Harvest acts on is chosen by the handler.
 - Recipe-id selection: the farm's crop by A or design; the shared iron-tool input set (scythe, shovel and the QW-C tools); tavern and brewery recipes gated by level (a level is not in the percept beyond the building's own level field).
 - The upgrade rows add two Act choices per station level; the design head is unchanged (no new known design: the seed plot and farm existed, BLD-027/028/029 never active).
+
+## D27 batch A: copper, tin, bronze, axes, workshop levels and deep mines (3 Dec; R129)
+Owner D27.3 (WP2), first batch by generic mechanic. Owner rules: recipes keep their workbook ingredients; identical inputs are selected by recipe id; mines need mountain terrain and deposits; no superficial rows. Commits: 4de52b0 (code, hash-neutral), then the catalogue batch (one re-pin). Script `p27a_batch.py` (run scratchpad), then `format`. New ware ids from `God.Catalogue next-ware` (R120), never a legacy id (R125).
+
+**Mechanic (4de52b0):** `BuildingLevelDef.CollectUnits` (0 = the collect row's B, as before). `CollectionGate.FindForRow` asks each candidate collector for its level's units (room counted with those) and returns them; `CollectRawHandler.Check` takes the units from the collector found, so the gate now comes before the carry-room, stock and food checks that read them. A level yield above the row's takes the last units of a nearly spent node (fewer than the level's units left). The D18 tool extra reads the same units. God.Catalogue: optional level `collectUnits` (emitted only when set; audit 1-255, collecting levels only). generate byte-identical (CatalogueHash 661e7458...), D18 pins unchanged.
+
+**Batch:**
+- Copper mine BLD-060 and tin mine BLD-065 (P2-1 mechanic, as the iron and gold mines): Mountain, 2 stone + 4 log (workbook) + 300 labour, storage 10, collect radius 2; finite mountain deposits, copper 1 node on 40% of mountain hexes, 30 units; tin 20%, 20 units (provisional); 1 food unit per 3 units. Copper ore OBJ-057 (CopperOre 154, collect 90 ticks) and tin ore OBJ-059 (TinOre 156, 120 ticks).
+- Smelting works BLD-021: copper OBJ-058 (Copper 155) 1058 = 2 copper ore + 1 charcoal -> 2; tin OBJ-060 (Tin 157) 1060 = 2 tin ore + 1 charcoal -> 2; bronze OBJ-061 (BronzeBar 158; the legacy stage-3 Bronze 13 stays) 1061 = 2 copper + 1 tin + 1 charcoal -> 1 (workbook).
+- Metal workshop BLD-017 levels (OQ-3 pattern of P2-3c): level 2 = ax workshop (BLD-026), level 3 = war mill (BLD-030); both rejected as separate designs. Upgrade rows upgrade-l2 (slot 1) and upgrade-l3 (slot 2), contribute-plank and contribute-buildingblock. Earlier recipes stay at every level.
+- Axes (workbook ingredients; recipe ids 1000 + row; offensive slot via an arm row; strike B 100; weapons in the workbook, so no felling multiplier):
+
+| Axe | Row | Ware id | Level | Recipe | Attack | Strike ticks | Weight |
+|---|---|---|---|---|---|---|---|
+| battle axe | OBJ-001 | BattleAxe 275 | 2 | 1 iron + 1 wood + 1 charcoal, 150 | 4 | 12 | 2 |
+| sharp axe | OBJ-033 | SharpAxe 278 | 2 | 2 iron + 1 wood + 1 charcoal, 180 | 6 | 12 | 2 |
+| broad axe | OBJ-006 | BroadAxe 277 | 2 | 2 iron + 2 wood + 1 charcoal, 210 | 7 | 16 | 3 |
+| bronze axe | OBJ-007 | BronzeAxe 153 | 3 | 2 bronze + 1 wood + 1 charcoal, 210 | 5 | 12 | 2 |
+| heavy battle axe | OBJ-002 | HeavyBattleAxe 276 | 3 | 2 steel + 1 wood + 1 charcoal, 240 | 8 | 16 | 3 |
+| warriors axe | OBJ-038 | WarriorsAxe 279 | 3 | 2 steel + 1 gold + 1 wood + 1 charcoal, 300 | 9 | 14 | 3 |
+
+  For comparison: sword 5, spear 4 (reach 2); armour defence 2-5 (a blow lands max(1, attack - defence)). The war mill is the consumer of bronze and a second consumer of gold and steel (with the warhelm).
+- Deep mines: the coal BLD-040, gold BLD-041 and iron BLD-043 mines get level 2 (deep mine: BLD-044/045/046) yielding 2 per collect and level 3 (deeper mine: BLD-047/048/049) yielding 3 (workbook "2 coal", "3 coal" etc.), same labour per collect, same deposit, same food rate per unit (1 per 3 units). BLD-044..049 rejected as levels. Copper and tin mines have no deep levels in the workbook.
+- Upgrade costs (workbook TBD; lead defaults, as P2-3c): level 2 = 4 log + 4 plank + 2 stone + 300 labour; level 3 = 4 plank + 4 building block + 4 stone + 600 labour (metal workshop and the three mines).
+- Counts: 125 objects, 37 buildings, 116 recipes. CatalogueHash 661e7458... -> 59ccde95c54372fa22aaa92c36d4200a41ad9f3f8dcbb1b9b174b099b68fc43a.
+
+**Rows newly mechanical:** OBJ-001, 002, 006, 007, 033, 038, 057, 058, 059, 060, 061; BLD-060, 065. Retired as levels: BLD-026, 030, 044, 045, 046, 047, 048, 049 (BLD-017, 040, 041, 043 gain levels 2-3).
+- row-status (no run file, autonomous columns 0): objects 125 defined, 124 reachable, 123 mechanical, 123 useful, 87 planner; buildings 37 / 36 / 37 / 36 / 37.
+- Planner: the six axes read "no producer row the planner reads" (MinLevel > 1 recipes are not RecipeWork means, R128 (5)); copper, tin and bronze "not valued by the planner"; the ores are raw wares (Collect intention).
+
+**Pins (re-pinned once):**
+
+| pin | before | D27 batch A |
+|---|---|---|
+| default 2d | 50cdd5eea6c9146c | 9d1038716c95464f |
+| OldDefault | e82c2ec3170a5ea5 | d750e0f486d4126b |
+| `--hq 0` | b08c3d127cab7f41 | 53371f4c1154d61f |
+
+Cause: catalogue content (two new deposit designs and their mountain deposits, new goods, recipes and level rows). R126 risk checked: the copper mine BLD-060 is a known design before the road BLD-063; the D25 founding fixtures (`D25_FoundingFixture`, `_FirstRoad`, `D25_B1_ExpiredRoadSite_GivesNoRoadBelief`) pass (`PatchPlace`).
+
+**Tests:**
+- New: `D27CatalogueATests` (3: copper and tin mines on mountain finite deposits collect their ore and the smelting/bronze recipes have the workbook inputs, bronze has its consumer; deep mines are levels yielding 1/2/3 per collect with food paid per 3 units, and a level-3 collect takes the last unit of a spent deposit; axes at MinLevel 2/3 with distinct attacks, offensive slot, no felling multiplier, bronze/gold/steel consumed at the war mill). Per-recipe and strike/arm mechanics: the generic `CatalogueMechanicsTests` cases (new recipes and rows included automatically).
+- Updated: Catalogue_Tests (counts 125/37/116, rows 561, active 162, report lines, mines: copper and tin active, BLD-044..049 rejected as levels, the deferred-mine audit probe now defers BLD-060 itself), P20 (next free prehistoric 159, historical 280), P21 deposit designs and scenario placement + copper and tin mines, S2 L1 collectors + 2060/2065, H0 raw wares 13, D18 pins. God.Catalogue audit: a rejected mine names its level.
+- Gates: compile 0 errors (both commits). God.Catalogue format, generate, validate (OK), report, manifest-status; `god-train row-status`. Code commit: generate byte-identical, D18Tests + P21 17/17. Batch tree: targeted God.Runner set (`D18Tests|.D25|.D26|P20|P21|P22|P23|P24|Catalogue|StaticAudit|WareWidthScan|S2World|E1Tests|WP4|D20|D27CatalogueA|HeuristicBrainTests`) 461/462, the one failure the known `H1_H2_H3` (Expected >= 2, was 1); the first pass had 14 expected updates (listed above) and two test-fixture fixes in the new tests (store room for food, Geo-6 in the spent-deposit setup). Full God.Sim.Tests 684/684 (the timing tests passed this time). Not run: the full God.Runner.Tests project, Unity EditMode, a heuristic run (autonomous columns not measured).
+
+**Open:**
+- The heuristic does not upgrade a mine or the workshop, and MinLevel > 1 recipes are not RecipeWork means (R128 (5)): the axes and deep yields are mechanical but not reached autonomously.
+- A level-3 collect needs room for its 3 units in the carry and in the collector's store (counting reservations and stored food), else `NoRoom`/`Full`; there is no partial collect except the last units of a node.
+- The battle axe's inputs (1 iron + 1 log + 1 charcoal) contain the iron-tool set (1 iron + 1 log): selected by recipe id, as the other shared sets.
+- row-status shows a mine's levels but not the per-level yield.
+
+**Phase 4 (neural Act encoding gaps):**
+- Recipe selection by id or level: the six axes (MinLevel 2/3); the iron-tool set inside the battle axe set.
+- A collector's level and its yield per collect are not in the percept.
+- The upgrade rows add two Act choices per level for the metal workshop and three mines.
+- Design head (32 options, R126): the copper mine BLD-060 sorts before the road BLD-063 (the tin mine BLD-065 after it); `PatchPlace` keeps the heuristic right, a neural policy cannot name designs past option 31.
+
+## D27 batch B: husbandry, storage and water fixtures (3 Dec; R130)
+Owner D27.3 (WP2), second batch. Owner rules as batch A; no superficial rows (the market is blocked, "train ox" is a blocker). Commits: dca0fae (code, hash-neutral), then the catalogue batch (one re-pin, with the recipe-choice fix below). Script `p27b_batch.py` (run scratchpad), then `format`. New ware ids from `next-ware Prehistoric 4`: Cattle 159, WaterFeature 160, PottedPlant 161, BathingPool 162 (all unique).
+
+**Mechanic (dca0fae):** `DrinkWash` A 2: an installed P2-2 water container uses up one unit of its own water (a fountain splashes it, a potted plant takes it up): Fixture targets only, `ConsumeReason.Poured`, `NotEnough` when dry, no relief to the actor (the row's other effects give it), no `WaterUsed` event; the heuristic does not count it as a Thirst/Hygiene means; God.Catalogue `ArgType.WaterMode` (0/1/2), relief channels only for 0/1. generate byte-identical, D18 pins unchanged. Batch-commit tool changes: the deposit audit accepts a Herd row (wild cattle); row-status lists no Hygiene for A 2.
+
+**Batch:**
+- Cattle OBJ-072 (weight 10, unique): herded on a lead (P1 Herd, empty hands, one at a time, 120 ticks) from a regenerating wild cattle population on pasture at the cattle farm (P2-1 deposit: 1 node on 30% of pasture hexes, start 2, cap 2, 1 a day, no operating food; provisional).
+- Cattle farm BLD-032 (pasture; 1 blackwood + 2 stone + 2 log, workbook, + 300 labour): Storage 6 (the enclosure) + Collect + Field with 2 pens (plots). Breeding with the P2-3 crop mechanic, recipe 1072: 2 cattle + 2 hay put in a pen (`breed`, Plant, 60 ticks) -> 3 cattle 7200 ticks (6 days) later (`take-calves`, Harvest A 0, 120 ticks; the cattle output is also an input, so it comes out in full). Time passes; nothing spawns from food. Untaken animals stray 2400 ticks after ripening (the crop rot; provisional). No tend row (no care need modelled).
+- Slaughter at the hunter's hut: recipe 21053, 1 cattle -> 4 raw meat + 2 hide, 180 ticks (the workbook gives no ratio: provisional, twice a sheep).
+- Warehouse BLD-024 (2 blackwood + 2 stone + 3 mortar + 3 wood + 1 reed, workbook, + 400 labour, in a settlement): storage 80, 3 fixture slots (its chests, racks, baskets). The workbook's "shelter and storage" is read as sheltered goods: no sleeping places and no occupy row (provisional; the alternative is a shelter occupy row without Energy).
+- Barracks BLD-012 (2 stone + 4 mortar + 4 wood + 1 reed, workbook, + 400 labour): dormitory 8 sleeping places with the dwelling's occupy relief, gear store 20, 2 fixture slots. The workbook's enlisting is not modelled (no unit or command mechanic); people equip their own gear.
+- Water feature OBJ-112 (pottery 3 clay + 1 charcoal, recipe 1112, selected by id): installed water container of 6; filling relieves Room 40; `enjoy` relieves Fun 200 and uses one unit (A 2).
+- Bathing pool OBJ-129 (stone workshop 4 stone + 2 clay, recipe 1129): installed container of 12; `bathe` is a wash (one unit, Hygiene as at a point) plus Fun 200.
+- Potted plant OBJ-116 (pottery 1 pottery + 1 water, recipe 1116): installed container of 2; `tend-plant` relieves Fun 150 and Room 40 and the plant takes up one unit (A 2), so it must be watered.
+- Unusual plant OBJ-120: rejected as an alias of OBJ-116 (the same recipe, use and needs). Not added as an alias name: the ids audit refuses a name resolving to two rows.
+- Market BLD-036: blocked (lead, R130), reason updated; "train ox" (BLD-032 produces) recorded as a blocker in the cattle and farm rows: no draught or traction mechanic.
+- Counts: 129 objects, 40 buildings, 121 recipes, 604 rows (+43). CatalogueHash 59ccde95... -> 93ccd7fbe5e19cd90a43facb47008b2428c0a53374ba3e66dd654929ae55ead4.
+
+**Rows newly mechanical:** OBJ-072, 112, 116, 129; BLD-012, 024, 032. Rejected: OBJ-120 (alias). Blocked: BLD-036 (market), "train ox".
+- row-status (no run file): objects 129 defined, 128 reachable, 127 mechanical, 127 useful, 91 planner; buildings 40 / 39 / 40 / 39 / 40.
+- Planner: cattle is a raw ware (Collect intention); the water feature and potted plant are valued as furnishings (Fun/Room), the bathing pool is not; breeding (Plant/Harvest) and the slaughter are not planned (R128 (5)).
+- Heuristic fix (batch commit, D27.5 narrow fix): the Make recipe choice (`HeuristicPolicy.Make.cs`) adds 1000 to a route whose inputs the person knows no means of (`InputsKnown`). Without it the cattle slaughter (4 raw meat per cattle) became the cheapest raw-meat route at the hunter's hut, people with no cattle source chose it, and no cooked food was made (`D18_FoodPortions_ARecipeBatchYieldsSeveralPortions`, `D18_Provision_IsAnOption_AndMeasured` failed; bisected to recipe 21053). A known route still wins as before; with the fix both tests pass.
+
+**Pins (re-pinned once):**
+
+| pin | before | D27 batch B |
+|---|---|---|
+| default 2d | 9d1038716c95464f | 505a73a21a0aa289 |
+| OldDefault | d750e0f486d4126b | f6e1c216ac259474 |
+| `--hq 0` | 53371f4c1154d61f | f26463332e743538 |
+
+Cause: catalogue content (the cattle farm design and its pasture deposits, new goods, recipes and rows) and the recipe-choice fix. R126: the D25 founding fixtures (`D25_FoundingFixture`, `_FirstRoad`, `D25_B1_ExpiredRoadSite_GivesNoRoadBelief`) pass.
+
+**Tests:**
+- New: `D27CatalogueBTests` (6: cattle herded from a wild pasture deposit at the cattle farm; breeding 2 cattle + 2 hay -> 3 cattle only after the grow time, hay consumed; slaughter ratios, warehouse 80 storage without sleeping places, barracks 8 places + storage, market absent, unusual plant absent; water feature, bathing pool and potted plant installed in the warehouse, dry -> NotEnough, filled from a jug, use relieves the need and spends one unit). `CatalogueMechanicsTests` fixture NeedRelief case: a row with a DrinkWash effect is first filled with 2 water through the fixture's Deposit row, and one unit must be used.
+- Updated: Catalogue_Tests (counts 129/40/121, rows 604, active 169, report lines), P20 (next free prehistoric 163), P21 (cattle farm 2032 in the deposit design lists; not mountain-only), S2 L1 collectors + 2032, H0 raw wares 14, UN0 `Wares_LayoutNeutral` unique list + the four new unique wares, D18 pins.
+- Gates: compile 0 errors (both commits). God.Catalogue format, generate, validate (OK), report, manifest-status; `god-train row-status`. Code commit dca0fae: generate byte-identical, D18 + P22 water tests 17/17. Batch tree: targeted God.Runner set (`D18Tests|.D25|.D26|P20|P21|P22|P23|P24|Catalogue|StaticAudit|WareWidthScan|S2World|E1Tests|WP4|D20|D27Catalogue|HeuristicBrainTests`) 477/482 before the re-pin, the failures the 4 pin tests (D18_DefaultSpec, D20_Hq0, D25_TimeBudget, WP4_OldDefault) and the known `H1_H2_H3` (Expected >= 2, was 1); the 4 pin tests 6/6 after the re-pin. Full God.Sim.Tests 684/684 after updating the UN0 unique-ware list (`Wares_LayoutNeutral` first failed on Cattle, as expected). Not run: the full God.Runner.Tests project, Unity EditMode, a heuristic run (autonomous columns not measured).
+
+**Open:**
+- The heuristic does not plan breeding (Plant/Harvest at the farm) or the slaughter (R128 (5)); cattle are collected as a raw ware but have no planned consumer, so the slaughter and calves are mechanical only.
+- The numbers are provisional: the pasture deposit (30% of pasture hexes, cap 2, 1 a day), the 6-day breeding time, 4 raw meat + 2 hide per animal, the fountain/pool/plant reliefs and capacities.
+- The warehouse's "shelter" is read as sheltered goods (no occupy row); the barracks' enlisting is not modelled.
+- "Train ox" (BLD-032) is a blocker: no draught or traction mechanic. The market BLD-036 is blocked until Phase 3 (exchange).
+- The recipe-choice fix ranks an unfed route last; it is not a planner of the input (no "go get cattle" step).
+
+**Phase 4 (neural Act encoding gaps):**
+- The pens' state (planted, ripe, strayed) and a container fixture's fill level are not in the percept.
+- Recipe selection by id: the water feature and potted plant share the pottery; cattle slaughter and the hunt share the hunter's hut.
+- Design head (32 options, R126): the cattle farm BLD-032 adds a known design; `PatchPlace` keeps the heuristic right, a neural policy cannot name designs past option 31.
+
+## D27 batch C: military, training and defence (3 Dec; R131)
+Owner D27.3 (WP2), third batch; lead timebox 70 minutes. Owner rules as batch A; generic mechanics only where they have a physical effect. Commits: 80c0404 (code, hash-neutral), then the catalogue batch (one re-pin). Script `p27c_batch.py` (run scratchpad), then `format`. The training stone keeps its R88 id 135 (its staged ware request; `next-ware` correctly skipped it).
+
+**Mechanics (80c0404):**
+- Cover: `BuildingLevelDef.Defence`. A person occupying a level (any of its places, `Occupancy.LevelOccupied`) takes it off every blow's attack in `StrikeHandler.Hit`, after worn armour (at least 1 lands).
+- Vantage: `BuildingLevelDef.Vantage`. A person occupying the level perceives that many nodes further (`Percept.Encode` sight).
+- Training: `EffectKind.Train` 26 (owner UN8a): A 0 strike or 1 evasion practice, B points per session (cap 300), C the Energy pressure it costs. Every 100 strike practice adds one attack point to the person's blows (`StrikeHandler.Apply`); every 100 evasion practice takes one off blows taken (`Hit`). `UnifiedNpc.StrikePractice`/`EvadePractice`, hashed only when set.
+- God.Catalogue: level `defence`/`vantage` (1-255, only on a building with an Occupy row; omitted from the JSON and the hash when null), the `Train` kind (`Spec`). No catalogue row used them: generate byte-identical, D18 pins unchanged. UN0 `Effect_RegistryDispatch`: 26 is now Train (UN8a), the reserved probe moves to 27.
+- Batch-commit tool change: row-status lists cover, vantage and training as uses.
+
+**Batch:**
+- Barrier BLD-013 (5 blackwood + 2 mortar, workbook, + 300 labour): 6 places (Occupy `take-cover`, Safety 60), cover 2.
+- Sentry BLD-009 (2 blackwood + 200 labour): 2 places (Safety 40, Warmth 20), cover 1, vantage 3; no territorial claim, no alarm.
+- Tower BLD-023 (7 blackwood + 4 stone + 1 wood + 400 labour): 3 places (Safety 60), cover 3, vantage 5.
+- Fortress BLD-034 (9 blackwood + 4 stone + 2 mortar + 5 wood + 500 labour): 10 places (Safety 80), store 20, cover 4, vantage 2. Level 2 is the citadel (BLD-039 rejected as a design, OQ-3 pattern; workbook cost TBD, provisional 6 stone + 4 building block + 4 mortar + 800 labour): 16 places, store 30, cover 6, vantage 3.
+- Training camp BLD-037 (4 gold + 4 stone + 6 mortar + 6 wood + 3 reed + 500 labour, in a settlement): `drill-strike` and `drill-guard` (Train 0/1, 25 practice, 150 Energy, 120 ticks), gear store 10, 2 fixture slots.
+- Battle arena BLD-031 (same cost): `spar` (Train 1, 35 practice, 150 Energy, Fun 60), 2 fixture slots; seating not modelled.
+- Training stone OBJ-135 (stone workshop 2 stone, recipe 1135; shares the memorial stone's inputs, selected by id): installed fixture, `lift-stone` Train 0 (10 practice, 100 Energy) + Fun 60.
+- Cover places are the level's spots (`sleepSpots`; Unif-6 bounds occupants by them); the rows relieve no Energy, so the heuristic does not read them as housing (`SleepDesign`).
+- Counts: 130 objects, 46 buildings, 122 recipes, 663 rows (+59). CatalogueHash 93ccd7fb... -> 6b33c03aabbe46b4a1677aa2dbc38980096088ec0753285d0f26eb3d9c45efca.
+
+**Rows newly mechanical:** OBJ-135; BLD-009, 013, 023, 031, 034, 037. Rejected: BLD-039 (fortress level 2).
+**Deferred / blocked:** fire warning station OBJ-128 stays deferred (vantage is a building level's, not a fixture's, and there is no alarm or signal mechanic); ranged combat stays blocked (no arrow row: bow and sling are arm rows with a melee reach).
+- row-status (no run file): objects 130 defined, 129 reachable, 128 mechanical, 128 useful, 92 planner; buildings 46 / 45 / 46 / 45 / 46.
+- Planner: the cover buildings read as occupancy (Safety), the camp and arena as Build only; nobody plans to train, take cover or keep watch (R128 (5)).
+
+**Pins (re-pinned once):**
+
+| pin | before | D27 batch C |
+|---|---|---|
+| default 2d | 505a73a21a0aa289 | 453a14c7106517c2 |
+| OldDefault | f6e1c216ac259474 | 188b2c4c66ba0317 |
+| `--hq 0` | f26463332e743538 | 06e584cac7e20814 |
+
+Cause: catalogue content (six new designs, the training stone and its recipe, new rows). R126: the D25 founding fixtures (`D25_FoundingFixture`, `_FirstRoad`, `D25_B1_ExpiredRoadSite_GivesNoRoadBelief`) pass.
+
+**Tests:**
+- New: `D27CatalogueCTests` (4): cover (an armed striker's attack 3 lands in full in the open and as 1 at an occupant of the barrier; the fortress levels 4/6; the citadel is not a design); vantage (a tower occupant's percept sight is 5 nodes more); training (a camp session adds 25 strike practice and at least 150 Energy pressure; 25 practice does not change the blow; practice caps at 300 and adds 3 attack points; 100 evasion practice turns one point; the arena trains evasion); the training stone installed in the camp and lifted adds 10 strike practice. `CatalogueMechanicsTests`: a fixture Train case (practice gained, the session tires).
+- Updated: Catalogue_Tests (counts 130/46/122, rows 663, active 176, report lines, effect kinds 1-26), UN0 `Wares_LayoutNeutral` unique list + the training stone, UN0 `Effect_RegistryDispatch` (26 Train, reserved probe 27; code commit), D18 pins. P20 unchanged (the training stone used its R88 id 135; next free prehistoric still 163).
+- Gates: compile 0 errors (both commits). God.Catalogue format, generate, validate (OK), report, manifest-status; `god-train row-status`. Code commit 80c0404: generate byte-identical; D18Tests, E1Tests, Catalogue_Tests, StaticAudit, P24 and combat tests 55/55; full God.Sim.Tests 684/684 (after the UN0 registry test update). Batch tree: targeted God.Runner set (`D18Tests|.D25|.D26|P20|P21|P22|P23|P24|Catalogue|StaticAudit|WareWidthScan|S2World|E1Tests|WP4|D20|D27Catalogue|HeuristicBrainTests`) 484/489 before the re-pin, the failures the 4 pin tests and the known `H1_H2_H3` (Expected >= 2, was 1); after the re-pin the pin tests and the D25 founding fixtures 9/9. Full God.Sim.Tests 684/684. Not run: the full God.Runner.Tests project, Unity EditMode, a heuristic run.
+
+**Open:**
+- Nobody plans to take cover, keep watch or train (R128 (5)); the mechanics are physical and scripted-tested, not autonomous.
+- Cover holds only while the occupancy holds; whether a blow whose pain breaks off the action also ends the occupancy is not tested (the test measures one blow).
+- Practice never decays (provisional); the numbers (cover, vantage, places, practice, Energy) are provisional.
+- Fire warning station OBJ-128 stays deferred; ranged combat stays blocked (no arrow row); "train ox" and the market stay as R130.
+
+**Phase 4 (neural Act encoding gaps):**
+- A person's practice, an occupied level's cover and vantage are not in the percept (vantage shows only as a larger sight).
+- Design head (32 options, R126): six more known designs; `PatchPlace` keeps the heuristic right, a neural policy cannot name designs past option 31.
