@@ -297,6 +297,6 @@ Either way, encounter paternity needs a rate calibration (a lower threshold, or 
 **Determinism and runs.**
 - Applying the scenario twice gives an identical result (test).
 - The trace hash equals the runner hash for dev:3,full:1 over 2 days.
-- Pin: dev:3,full:1,stock:2 on seed 900001 over 2 days gives hash 4353801032223339810.
+- Pin: dev:3,full:1,stock:2 on seed 900001 over 2 days gives hash 4353801032223339810 on d27-scen. It was re-pinned to 10595590888189749343 at the D27 merge (96d5ed9), because catalogue batches A-C add designs that PlaceRemaining places. The D27 experiments and recordings ran on the pre-merge catalogue (c87163c plus the scenario commits).
 - Smoke: dev:6,full:1,stock:2 on seed 900001 over 2 days gave hash 3128725141155003798 on both runs, about 27 s each.
 - Calibration: the same over 5 days took Seconds 66.5 (hash 16228655641099196953) on a shared machine. That is about 13 s per simulated day for 450 adults.

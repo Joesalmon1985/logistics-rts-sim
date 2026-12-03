@@ -249,7 +249,7 @@ Same percept, 12 controls and physics as the neural brains (`Brain.Kind` heurist
   - [x] **D27 WP4/WP5** behaviour slice (D27_BEHAVIOUR.md): exploratory, 3 seeds x 30 days plus extensions. [ ] Not done: configurations beyond one 120-day seed; any claim of learned evolution (none made).
   - [x] **D27 WP6** four recordings in `LocalData/demo_2026-12-03/` (not committed); [ ] viewer not checked in a browser; no ware id >= 256 appears in them.
   - [ ] **Heuristic planning of the new mechanics (Phase 3):** Plant, Tend, Harvest, level upgrades and MinLevel recipes, cover, training, breeding. Nobody smelts in the 30-day recordings; 14-17 building types are never used.
-  - [ ] **Verification debt:** a full suite on the final tree (the lead's run was in progress at hand-over); known failing gate `H1_H2_H3`; machine-timing `World_Scale_NoAllPairs` and `Motor_Scale_NoAllPairs`; Unity EditMode not run.
+  - [ ] **Verification debt:** Unity EditMode has not been run. The final full suite on 96d5ed9 was clean apart from the known failing gate `H1_H2_H3`. The machine-timing tests (`World_Scale_NoAllPairs`, `Motor_Scale_NoAllPairs`) are load-sensitive.
 
 ## Later slices (not started; branches kept)
 - Slice 3 exchange and conflict: `unity/un8a` (strike, equip, treat), UN7 (not started)

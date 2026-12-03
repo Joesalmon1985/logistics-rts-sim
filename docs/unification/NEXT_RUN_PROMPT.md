@@ -264,7 +264,7 @@ WORKING RULES
 Self-contained: read this before the block's older FACTS and WORK. Detail: DEV_LOG "3 Dec 2026", PHASE2_REPORT.md (sections P2-0 to D27 batch C), LEAD_RULINGS R118-R131, docs/unification/experiments/D27_BEHAVIOUR.md and D19_SCENARIO.md ("D27 developed world").
 
 **Where things stand**
-- **Last pushed verified commit:** PLACEHOLDER_COMMIT (the lead fills this in). The docs-only hand-over commit sits above it. Last full-suite result recorded: God.Sim 684/684, God.Runner 713 passed, 1 skipped, 1 failed at the P2-0 commits (R120); everything after was targeted sets plus compile at 0 errors. **Start the next run with a full suite alone** (out/suite_start.txt), unless the lead has recorded one for the final tree.
+- **Last pushed verified commit:** 3bb65c6 (code head 96d5ed9; later commits are docs and ROW_STATUS only). Final full suite alone on 96d5ed9 (out/suite_final.txt): God.Sim 684/684, God.Runner 934 passed, 1 skipped, 1 failed (H1_H2_H3, "Expected >= 2, was 1", unchanged). Earlier full suites on 3 Dec, each clean apart from H1_H2_H3: 33bcbeb, 543a89a, c87163c. 4005546 (P2-2) failed E1b as well, fixed in 459421d. Machine-timing tests passed in the final run. Still start the next run with a full suite alone (out/suite_start.txt).
 - **D18 pins now in DotNet/God.Runner.Tests/D18Tests.cs:**
   - default 2d: 453a14c7106517c2;
   - OldDefault: 188b2c4c66ba0317;
@@ -315,7 +315,7 @@ Self-contained: read this before the block's older FACTS and WORK. Detail: DEV_L
 6. Provisional values to confirm: cattle, cover, vantage, practice and Energy values, workbook-TBD costs (tavern L3, citadel), the water-container and farm numbers.
 
 **Recommended next steps (keep the D21 phase order; neural training stays paused)**
-1. Lead: full suite alone on the final tree; record the result in LEAD_RULINGS; fill PLACEHOLDER_COMMIT. Check the viewer on the four recordings in a browser.
+1. Full suite alone on the current head. (The 3 Dec final suite is recorded above. The viewer was checked in a browser on a_developed6: it plays to day 30 with no console errors. The other three recordings passed check-trace.js only.)
 2. Phase 2 close-out: get the owner's answer on the three retirements; decide for each blocked row whether a generic mechanic is wanted (sea nodes and vehicles; capture route for fish; draught; alarm and information tokens; arrow row). Build only mechanics with a physical function (D27.3: no superficial rows). Regenerate ROW_STATUS.
 3. Phase 3 (needs the owner's go on question 5): minimal heuristic planning for Plant, Tend and Harvest, level upgrades and MinLevel recipes, then cover, training and breeding, one chain at a time, measured on the developed scenario. Do not rewrite the brain; narrow fixes only where a functional interaction is inaccessible.
 4. Re-run the D27 paired experiments after each planning step, on the same seeds, reporting honestly; add 120-day runs for the most informative configurations. Keep the D24 time-budget report (time budget per need, discretionary share) alongside.

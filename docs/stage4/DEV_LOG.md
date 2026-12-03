@@ -2169,8 +2169,8 @@ Paste the block in `docs/unification/NEXT_RUN_PROMPT.md` and start at WP0.
 - **Verification (what ran):**
   - Full Release suite at the P2-0 commits (R120): God.Sim 684/684 after one fixture fix; God.Runner 713 passed, 1 skipped, 1 failed. The failure is `HeuristicBrainTests.H1_H2_H3` ("Expected >= 2, was 1"), the known R115 gate, unchanged since 1 Dec.
   - After that, each code commit and each catalogue batch had a targeted God.Runner set plus compile at 0 errors. The last, batch C, ran 484/489 before its re-pin (failures: the 4 pin tests and H1_H2_H3) and the pin tests and D25 founding fixtures 9/9 after it; full God.Sim.Tests 684/684.
-  - A full suite on the final tree was running when this entry was written; its result is not recorded here. Machine-timing tests `World_Scale_NoAllPairs` and `Motor_Scale_NoAllPairs` are load-sensitive (the latter failed once under load in P2-4 and passed alone).
-  - Not run: Unity EditMode, and any heuristic run on the final tree other than the D27 experiments below.
+  - Final full suite alone on 96d5ed9 (code head; 3bb65c6 is pushed and adds only docs): God.Sim 684/684, God.Runner 934 passed, 1 skipped, 1 failed (H1_H2_H3, unchanged). Earlier full suites on 33bcbeb, 543a89a and c87163c were clean apart from H1_H2_H3. 4005546 also failed E1b, fixed in 459421d. Machine-timing tests `World_Scale_NoAllPairs` and `Motor_Scale_NoAllPairs` are load-sensitive (the latter failed once under load in P2-4 and passed alone).
+  - Not run: Unity EditMode, and any heuristic run on the final tree. The D27 experiments and recordings below ran on c87163c plus the scenario commits, which is the catalogue before batches A-C.
 - **R118 answers applied (D26.1-D26.4, edc9309, R119):**
   - An unfinished city-upgrade site expires under the same progress-scaled rule as HQ and road sites; its materials spill at the site node (counter `city_sites_expired`).
   - Endowments: `--endow-missing 2` is a diagnostic arm (2 roads + 1 HQ of all four wares in the start hall bin); arms 0 and 1 unchanged.
