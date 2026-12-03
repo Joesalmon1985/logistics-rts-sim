@@ -65,7 +65,7 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-002 | 6 | Heavy battle axe | Weapon | War Mill: 2 steel + 1 wood + 1 charcoal -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | H | deferred |
 | OBJ-003 | 7 | Beer | Drink | Micro Brewery: 2 wheat + 2 water -> 2 | USE on self / recipe input | Drink or supply a food recipe [Thirst] | Later |  | implemented |
 | OBJ-004 | 8 | Blackwood | Material | Wood Hardener: 2 wood + 1 charcoal -> 1 | input |  | Later |  | implemented |
-| OBJ-005 | 9 | Bread paddle | Tool | Carpenter: 1 wood -> 1 / Metal Workshop: 1 iron + 1 wood -> 1 | tool | Baking | Later | F | deferred |
+| OBJ-005 | 9 | Bread paddle | Tool | Carpenter: 1 wood -> 1 / Metal Workshop: 1 iron + 1 wood -> 1 | tool | Baking | Later | F | implemented |
 | OBJ-006 | 10 | Broad axe | Weapon | Ax Workshop: 2 iron + 2 wood + 1 charcoal -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | H | deferred |
 | OBJ-007 | 11 | Bronze axe | Weapon | War Mill: 2 bronze + 1 wood + 1 charcoal -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | H | deferred |
 | OBJ-008 | 12 | Cloth | Material | Weaving Mill: 2 wool -> 1 / Weaving Mill: 2 reed -> 1 | input |  | UB | F | implemented |
@@ -131,7 +131,7 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-068 | 72 | Stone hammer | Tool | Carpenter: 1 wood + 1 stone -> 1 | tool | Early construction work | UA-initial | E | implemented |
 | OBJ-069 | 73 | Stone axe | Tool | Carpenter: 1 wood + 1 stone -> 1 | tool | Early wood collection; still needs a collection shelter | UA-initial | E | implemented |
 | OBJ-070 | 74 | Stone pick | Tool | Carpenter: 1 wood + 1 stone -> 1 | tool | Early mineral extraction | UB | E | implemented |
-| OBJ-071 | 75 | Wood tongs | Tool | Carpenter: 1 wood -> 1 | tool | Early heated material handling | UB | E | staged |
+| OBJ-071 | 75 | Wood tongs | Tool | Carpenter: 1 wood -> 1 | tool | Early heated material handling | UB | E | implemented |
 | OBJ-072 | 76 | Cattle | Animal | Cattle Farm: Existing suitable adult animals -> 1 / Cattle Farm: Wild cattle population -> 1 | USE hand on animal / enclosure | Herd, care or process through valid animal interaction; living identity | Later | F | deferred |
 | OBJ-073 | 77 | Ferry | Vehicle | Ferry Yard: 6 wood + 3 cloth -> 1 | USE hand on vehicle | Operate / transport people or goods; needs operator | Later | I | deferred |
 | OBJ-074 | 78 | Ship | Vehicle | Shipyard: 10 blackwood + 4 cloth + 2 wood -> 1 | USE hand on vehicle | Operate / transport people or goods; needs operator | Later | I | deferred |
@@ -169,7 +169,7 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-106 | 110 | Model hut | Portable good | Carpenter: 1 wood + 1 reed -> 1 | handheld | Imaginative play [Fun] | UB |  | implemented |
 | OBJ-107 | 111 | Storage chest | Furnishing | Carpenter: 2 planks -> 1 | install+use | Finite physical container [Room] | UA-initial | A | implemented |
 | OBJ-108 | 112 | Carved ornament | Portable good | Carpenter: 1 wood -> 1 | handheld | Display improves perceived surroundings [Room] | UA-initial |  | implemented |
-| OBJ-109 | 113 | Grinding stone | Furnishing | Stone workshop: 2 stone -> 1 | install+use | Supports grinding wheat [Hunger] | UB |  | staged |
+| OBJ-109 | 113 | Grinding stone | Furnishing | Stone workshop: 2 stone -> 1 | install+use | Supports grinding wheat [Hunger] | UB |  | implemented |
 | OBJ-110 | 114 | Flour | Processed food | Primitive hearth: 1 wheat -> 1 | USE on compatible recipe / storage target | Optional ingredient for baking; not automatic food [Hunger] | UB |  | implemented |
 | OBJ-111 | 115 | Food stall | Fixture | Carpenter: 3 wood + 1 cloth -> 1 | fixture | Holds goods for voluntary exchange [Hunger; Social] | Later | C | implemented |
 | OBJ-112 | 116 | Water feature | Fixture | Pottery: 3 clay + 1 charcoal -> 1 | fixture | Retains delivered water; decorative [Room; Fun] | Later | G | deferred |

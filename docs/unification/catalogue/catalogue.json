@@ -110,11 +110,15 @@
     },
     {
       "key": "Equip",
-      "text": "E1: A the need channel the worn good protects (number, Warmth 2), B permille of that channel's night rise removed while worn (Equipped); the object's Defence takes as many points off each blow"
+      "text": "E1: A the need channel the worn good protects (number, Warmth 2), B permille of that channel's night rise removed while worn; the object's Defence takes as many points off each blow. P2-4 (D25.15): two worn slots, one item each: defensive (an object with defence or a protected channel) and offensive (a strike attack and neither: an empty-hand blow strikes with it); a second item of a slot replaces the first"
     },
     {
       "key": "TreatSteps",
       "text": "E1: Treat C injury steps of UN8.TreatInjuryStep (100,000 micro) each; B permille lowers the extra pain"
+    },
+    {
+      "key": "toolTargets",
+      "text": "P2-4: a tool multiplier applies after the recipe labour (base -> recipe -> tool -> injury -> practice), to any effect of the row; targets (optional) name buildings, raw objects, recipe ids (digits) or * ; the generator emits one ToolMul per target and a Source Tool clone of each targeted empty-hand row; uses: a made unit wears out after that many sped-up uses (Wear)"
     }
   ],
   "defaults": [
@@ -794,10 +798,35 @@
       "fix": [
         "F"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: stays staged (Phase 2 T5): a bread paddle as a tool needs a RecipeWork tool multiplier and row, which no mechanic provides (tool multipliers only shorten timed rows)",
+      "fixApplied": [
+        "F"
+      ],
+      "corrections": [
+        "F: one recipe line per station; P2-4 RecipeWork multiplier on the two bread recipes"
+      ],
+      "status": "implemented",
+      "reason": "P2-4: carpenter 1 wood -> 1 (workbook; shares the 1-wood input set, selected by recipe id); a baking tool: bread labour x0.75 (recipes 1029 and 11029 at the bakery); wears out after 150 uses",
+      "def": {
+        "ware": "BreadPaddle",
+        "weight": 1,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "tool",
+        "endowmentOnly": false,
+        "toolMultipliers": [
+          {
+            "effect": "RecipeWork",
+            "permille": 750,
+            "targets": [
+              "1029",
+              "11029"
+            ]
+          }
+        ],
+        "interactions": [],
+        "uses": 150
+      },
       "workbook": {
         "type": "Tool",
         "source": "Carpenter: 1 wood → 1\nMetal Workshop: 1 iron + 1 wood → 1",
@@ -3502,10 +3531,37 @@
       "fix": [
         "E"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: no UA need and no UA closure role; defined after the first tier; corrections E to apply before activation",
+      "fixApplied": [
+        "E"
+      ],
+      "corrections": [
+        "E: tools only change durations (P2-4: RecipeWork multiplier with station targets)"
+      ],
+      "status": "implemented",
+      "reason": "P2-4: carpenter 1 wood -> 1 (workbook; shares the 1-wood input set, selected by recipe id); a tool for heated work: recipe labour x0.8 at the primitive hearth, charcoal kiln, lime kiln and wood hardener (tool rows generated on those stations); wears out after 100 uses",
+      "def": {
+        "ware": "WoodTongs",
+        "weight": 1,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "tool",
+        "endowmentOnly": false,
+        "toolMultipliers": [
+          {
+            "effect": "RecipeWork",
+            "permille": 800,
+            "targets": [
+              "BLD-054",
+              "BLD-014",
+              "BLD-016",
+              "BLD-025"
+            ]
+          }
+        ],
+        "interactions": [],
+        "uses": 100
+      },
       "workbook": {
         "type": "Tool",
         "source": "Carpenter: 1 wood → 1",
@@ -3736,7 +3792,7 @@
         "F: Phase 2 (D21.2): station metal workshop -> carpenter (Later station), workbook 2 wood + 1 cloth kept (D25.16: the leather substitute, which only avoided the painting board's input set, was restored); ranged strike approximated by row reach 3, provisional"
       ],
       "status": "implemented",
-      "reason": "Phase 2: carpenter 2 wood + 1 cloth -> 1 (workbook inputs; D25.16 restored them from the substitute 2 wood + 1 leather, which only avoided the painting board's input set; the station stays the carpenter, the metal workshop is Later); a strike with attack 3 at reach 3 (provisional ranged reach)",
+      "reason": "Phase 2: carpenter 2 wood + 1 cloth -> 1 (workbook inputs; D25.16 restored them from the substitute 2 wood + 1 leather, which only avoided the painting board's input set; the station stays the carpenter, the metal workshop is Later); a strike with attack 3 at reach 3 (provisional ranged reach); P2-4 (D25.15): worn in the offensive slot (arm row): an empty-hand blow then strikes with its attack",
       "def": {
         "ware": "Bow",
         "weight": 2,
@@ -3760,6 +3816,22 @@
                 "kind": "Strike",
                 "a": 3,
                 "b": 100
+              }
+            ]
+          },
+          {
+            "name": "arm",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Bow",
+            "reach": 0,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Equip",
+                "a": 0,
+                "b": 0
               }
             ]
           }
@@ -3791,7 +3863,7 @@
         "F: Phase 2 (D21.2): station metal workshop -> tannery (Later station); ranged strike approximated by row reach 2, provisional"
       ],
       "status": "implemented",
-      "reason": "Phase 2: tannery 1 leather + 1 cloth -> 1 (the metal workshop is Later); a strike with attack 2 at reach 2 (provisional ranged reach)",
+      "reason": "Phase 2: tannery 1 leather + 1 cloth -> 1 (the metal workshop is Later); a strike with attack 2 at reach 2 (provisional ranged reach); P2-4 (D25.15): worn in the offensive slot (arm row): an empty-hand blow then strikes with its attack",
       "def": {
         "ware": "Sling",
         "weight": 1,
@@ -3815,6 +3887,22 @@
                 "kind": "Strike",
                 "a": 2,
                 "b": 100
+              }
+            ]
+          },
+          {
+            "name": "arm",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Sling",
+            "reach": 0,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Equip",
+                "a": 0,
+                "b": 0
               }
             ]
           }
@@ -5386,8 +5474,28 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: stays staged (Phase 2 T5): no tool or grinding mechanic would use it (flour is made by labour at the workshop); its workbook input set (2 stone) equals the memorial stone's, which D25.16 allows (selection by recipe id), so that is no longer a reason",
+      "status": "implemented",
+      "reason": "P2-4: stone workshop 2 stone -> 1 (workbook; shares the 2-stone input set with the memorial stone, selected by recipe id); a grinding tool: flour labour (recipe 1110) x0.5; carried to the stone workshop and used there; wears out after 400 uses",
+      "def": {
+        "ware": "GrindingStone",
+        "weight": 5,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "tool",
+        "endowmentOnly": false,
+        "toolMultipliers": [
+          {
+            "effect": "RecipeWork",
+            "permille": 500,
+            "targets": [
+              "1110"
+            ]
+          }
+        ],
+        "interactions": [],
+        "uses": 400
+      },
       "workbook": {
         "type": "Furnishing",
         "source": "Stone workshop: 2 stone → 1",
@@ -13770,6 +13878,42 @@
             ],
             "labourTicks": 150,
             "toolBonus": 0
+          },
+          {
+            "id": 1071,
+            "name": "Wood tongs",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "WoodTongs",
+                "count": 1
+              }
+            ],
+            "labourTicks": 60,
+            "toolBonus": 0
+          },
+          {
+            "id": 1005,
+            "name": "Bread paddle",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "BreadPaddle",
+                "count": 1
+              }
+            ],
+            "labourTicks": 60,
+            "toolBonus": 0
           }
         ],
         "endowment": []
@@ -14082,6 +14226,24 @@
               }
             ],
             "labourTicks": 90,
+            "toolBonus": 0
+          },
+          {
+            "id": 1109,
+            "name": "Grinding stone",
+            "inputs": [
+              {
+                "ware": "Stone",
+                "count": 2
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "GrindingStone",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
             "toolBonus": 0
           }
         ],

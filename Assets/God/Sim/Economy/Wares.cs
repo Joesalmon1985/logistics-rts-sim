@@ -138,6 +138,10 @@ namespace God.Sim
         Ration = 142,         // OBJ-030 (no R88 id: free block)
         // ---- P2-1 / QW-A (R120 era allocator: God.Catalogue next-ware Prehistoric) ----
         Coal = 143,           // OBJ-009 (prehistoric)
+        // ---- P2-4 / QW-B/C (R120 era allocator: God.Catalogue next-ware; R88 ids where reserved) ----
+        WoodTongs = 103,      // OBJ-071 (u; R88 id)
+        BreadPaddle = 144,    // OBJ-005 (prehistoric) (u)
+        GrindingStone = 118,  // OBJ-109 (u; R88 id)
     }
 
     /// <summary>How urgently a consumer wants one input ware. Stop means it asks for none.</summary>
@@ -206,6 +210,7 @@ namespace God.Sim
                 case Ware.PaintingEasel: case Ware.HideBall: case Ware.Drum: case Ware.CleaningCloth:
                 case Ware.MemorialStone: case Ware.WallArt: case Ware.TargetGame: case Ware.StoryCircle: case Ware.WastePit:
                 case Ware.DrinkCounter: case Ware.Hoop: case Ware.TallyToken: case Ware.RecordRack: case Ware.StrategyBoard: case Ware.WorkSurface: case Ware.JumpPlatform: case Ware.ModelHut: case Ware.WasteBasket: case Ware.ClimbingFrame: case Ware.MedicineBox: case Ware.ToyCart: case Ware.NoticeBoard: case Ware.CoolChest: case Ware.MessageToken: case Ware.ToyBox: case Ware.FoodStall:
+                case Ware.WoodTongs: case Ware.BreadPaddle: case Ware.GrindingStone:
                     return true;
                 default: return false;
             }
@@ -326,6 +331,9 @@ namespace God.Sim
                 case Ware.Beer: return "beer";
                 case Ware.Ration: return "ration";
                 case Ware.Coal: return "coal";
+                case Ware.WoodTongs: return "wood tongs";
+                case Ware.BreadPaddle: return "bread paddle";
+                case Ware.GrindingStone: return "grinding stone";
                 default: return "none";
             }
         }

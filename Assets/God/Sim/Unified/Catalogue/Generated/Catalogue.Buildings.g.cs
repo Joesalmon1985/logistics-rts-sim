@@ -301,6 +301,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Building, 2011, 1, SourceReq.Any, 0, 1, 10,
                             new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2011, 3, SourceReq.EmptyHand, 0, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2011, 3, SourceReq.Tool, 1005, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
@@ -333,6 +335,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Building, 2014, 1, SourceReq.Any, 0, 1, 10,
                             new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2014, 3, SourceReq.EmptyHand, 0, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2014, 3, SourceReq.Tool, 1071, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
@@ -364,6 +368,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Building, 2016, 1, SourceReq.Any, 0, 1, 10,
                             new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2016, 3, SourceReq.EmptyHand, 0, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2016, 3, SourceReq.Tool, 1071, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
@@ -488,6 +494,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Building, 2025, 1, SourceReq.Any, 0, 1, 10,
                             new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2025, 3, SourceReq.EmptyHand, 0, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2025, 3, SourceReq.Tool, 1071, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
@@ -765,7 +773,9 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Building, 2054, 3, SourceReq.EmptyHand, 0, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2054, 2, SourceReq.Ware, (int)Ware.Coal, 1, 10,
-                            new EffectDef(EffectKind.Fuel, (short)2400, (short)2, (short)100))
+                            new EffectDef(EffectKind.Fuel, (short)2400, (short)2, (short)100)),
+                        new InteractionDef(TargetKind.Building, 2054, 3, SourceReq.Tool, 1071, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
                     {
@@ -836,6 +846,8 @@ namespace God.Sim.Unified
                         new RecipeDef(1094, 2055, new WareQty[] { new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.TallyToken, 1) }, 45, 0), // Tally token
                         new RecipeDef(1130, 2055, new WareQty[] { new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.MessageToken, 1) }, 45, 0), // Message token
                         new RecipeDef(1111, 2055, new WareQty[] { new WareQty(Ware.Log, 3), new WareQty(Ware.Cloth, 1) }, new WareQty[] { new WareQty(Ware.FoodStall, 1) }, 150, 0), // Food stall
+                        new RecipeDef(1071, 2055, new WareQty[] { new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.WoodTongs, 1) }, 60, 0), // Wood tongs
+                        new RecipeDef(1005, 2055, new WareQty[] { new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.BreadPaddle, 1) }, 60, 0), // Bread paddle
                     }),
                 // BLD-057 Stone workshop
                 new BuildingDef(2057,
@@ -860,6 +872,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Building, 2057, 1, SourceReq.Any, 0, 1, 10,
                             new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2057, 3, SourceReq.EmptyHand, 0, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2057, 3, SourceReq.Tool, 1109, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
@@ -870,6 +884,7 @@ namespace God.Sim.Unified
                         new RecipeDef(1134, 2057, new WareQty[] { new WareQty(Ware.Stone, 2), new WareQty(Ware.Clay, 1) }, new WareQty[] { new WareQty(Ware.WastePit, 1) }, 120, 0), // Waste pit
                         new RecipeDef(1115, 2057, new WareQty[] { new WareQty(Ware.Stone, 2) }, new WareQty[] { new WareQty(Ware.MemorialStone, 1) }, 120, 0), // Memorial stone
                         new RecipeDef(1110, 2057, new WareQty[] { new WareQty(Ware.Wheat, 1) }, new WareQty[] { new WareQty(Ware.Flour, 1) }, 90, 0), // Flour
+                        new RecipeDef(1109, 2057, new WareQty[] { new WareQty(Ware.Stone, 2) }, new WareQty[] { new WareQty(Ware.GrindingStone, 1) }, 120, 0), // Grinding stone
                     }),
                 // BLD-058 Sheep pen
                 new BuildingDef(2058,

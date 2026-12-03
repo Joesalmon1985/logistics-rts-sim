@@ -3,7 +3,7 @@ OBJ-001,1001,Battle axe,object,Later,deferred,H
 OBJ-002,1002,Heavy battle axe,object,Later,deferred,H
 OBJ-003,1003,Beer,object,Later,implemented,
 OBJ-004,1004,Blackwood,object,Later,implemented,
-OBJ-005,1005,Bread paddle,object,Later,deferred,F
+OBJ-005,1005,Bread paddle,object,Later,implemented,F
 OBJ-006,1006,Broad axe,object,Later,deferred,H
 OBJ-007,1007,Bronze axe,object,Later,deferred,H
 OBJ-008,1008,Cloth,object,UB,implemented,F
@@ -69,7 +69,7 @@ OBJ-067,1067,Leather,object,UB,implemented,
 OBJ-068,1068,Stone hammer,object,UA-initial,implemented,E
 OBJ-069,1069,Stone axe,object,UA-initial,implemented,E
 OBJ-070,1070,Stone pick,object,UB,implemented,E
-OBJ-071,1071,Wood tongs,object,UB,staged,E
+OBJ-071,1071,Wood tongs,object,UB,implemented,E
 OBJ-072,1072,Cattle,object,Later,deferred,F
 OBJ-073,1073,Ferry,object,Later,deferred,I
 OBJ-074,1074,Ship,object,Later,deferred,I
@@ -107,7 +107,7 @@ OBJ-105,1105,Low jump platform,object,UB,implemented,G
 OBJ-106,1106,Model hut,object,UB,implemented,
 OBJ-107,1107,Storage chest,object,UA-initial,implemented,A
 OBJ-108,1108,Carved ornament,object,UA-initial,implemented,
-OBJ-109,1109,Grinding stone,object,UB,staged,
+OBJ-109,1109,Grinding stone,object,UB,implemented,
 OBJ-110,1110,Flour,object,UB,implemented,
 OBJ-111,1111,Food stall,object,Later,implemented,C
 OBJ-112,1112,Water feature,object,Later,deferred,G

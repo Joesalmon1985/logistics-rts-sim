@@ -257,8 +257,11 @@ namespace God.Train.Heuristic
                     var kinds = o.Interactions.SelectMany(x => x.Effects).Select(x => x.Kind).Distinct().ToList();
                     var missing = kinds.Where(k => !EffectRegistry.Table.IsRegistered(k)).ToList();
                     bool input = Catalogue.Buildings.Any(b => b.Recipes.Any(rc => rc.Inputs.Any(q => q.Ware == o.Ware)) || b.Levels.Any(l => l.Materials.Any(q => q.Ware == o.Ware)));
+                    // P2-4: a tool's rows may be the generated Source Tool rows on the stations and objects its multiplier targets
+                    var toolKinds = o.ToolMultiplier.Count == 0 ? new List<EffectKind>() : Catalogue.Objects.SelectMany(x => x.Interactions).Concat(Catalogue.Buildings.SelectMany(x => x.Interactions))
+                        .Where(x => x.Source == SourceReq.Tool && x.SourceArg == id).SelectMany(x => x.Effects).Select(x => x.Kind).Distinct().Where(k => !kinds.Contains(k)).ToList();
                     if (missing.Count > 0) mechWhy = "missing handler: " + string.Join(", ", missing);
-                    else if (kinds.Count > 0) { mech = true; mechWhy = "rows: " + string.Join(", ", kinds); }
+                    else if (kinds.Count > 0 || toolKinds.Count > 0) { mech = true; mechWhy = (kinds.Count > 0 ? "rows: " + string.Join(", ", kinds) : "") + (kinds.Count > 0 && toolKinds.Count > 0 ? "; " : "") + (toolKinds.Count > 0 ? "tool rows: " + string.Join(", ", toolKinds) : ""); }
                     else if (input) { mech = true; mechWhy = "input or material only"; }
                     else mechWhy = "no interaction and no consumer";
                 }

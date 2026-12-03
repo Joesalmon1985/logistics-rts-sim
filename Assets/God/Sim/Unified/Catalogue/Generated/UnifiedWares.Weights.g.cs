@@ -41,6 +41,7 @@ namespace God.Sim.Unified
                 case Ware.Hide: weight = 2; break;
                 case Ware.Wool: weight = 1; break;
                 case Ware.StonePick: weight = 3; break;
+                case Ware.WoodTongs: weight = 1; break;
                 case Ware.PaintingEasel: weight = 4; break;
                 case Ware.DrinkCounter: weight = 12; break;
                 case Ware.HideBall: weight = 1; break;
@@ -52,6 +53,7 @@ namespace God.Sim.Unified
                 case Ware.WorkSurface: weight = 12; break;
                 case Ware.JumpPlatform: weight = 12; break;
                 case Ware.ModelHut: weight = 2; break;
+                case Ware.GrindingStone: weight = 5; break;
                 case Ware.Flour: weight = 2; break;
                 case Ware.WasteBasket: weight = 3; break;
                 case Ware.MemorialStone: weight = 15; break;
@@ -75,6 +77,7 @@ namespace God.Sim.Unified
                 case Ware.Beer: weight = 1; break;
                 case Ware.Ration: weight = 1; break;
                 case Ware.Coal: weight = 3; break;
+                case Ware.BreadPaddle: weight = 1; break;
             }
         }
     }
