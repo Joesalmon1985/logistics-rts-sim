@@ -822,3 +822,30 @@ Y1 is the default-personality world over the same 120 days and seed as Y2, so Y1
 - One seed per world, so these are indications, not results.
 
 
+
+## D27 planning fixes (R132, 3 Dec)
+
+Narrow heuristic fixes under D27.5 (details and scope in LEAD_RULINGS R132). Each is proved by a heuristic-brain fixture in `DotNet/God.Runner.Tests/D27PlanningTests.cs`, with the fix switched off as the control:
+
+- **Nested make.** A person beside a smelting works and a metal workshop, carrying 2 iron ore, 1 charcoal and 1 log, who has felled by hand often, smelts the ore and makes a felling axe. Without the fix, the axe goal is dropped once the ore is in the smelter's bin, and no axe is made.
+- **Better tools.** A use counts toward every better tool whose station the person knows. A tool is valued over the best tool already carried.
+- **Crop route.** A person carrying a wheat seed and no food lays the seed on a farm and plants it. After the crop ripens, it passes the farm and harvests the crop. Without the route, it never plants.
+
+**Autonomous run, before and after.** `heuristic --scenario developed3,stock:2 --seeds 900001 --days 10 --workers 1`. Before is 8fa7c27; after is this branch.
+
+| | before | after |
+|---|---|---|
+| iron bars smelted | 0 | 0 |
+| iron tools made | 0 | 0 |
+| crops planted / harvested | 0 / 0 | 0 / 0 |
+| RecipeWork / WorkInput submitted | 178 / 292 | 161 / 271 |
+| kinds of made goods | 16 | 14 |
+| alive end share | 1.267 | 1.32 |
+| mean Hunger | 274.0 | 272.2 |
+| run hash | 8dfc262b463968a2 | fc20abf3221115a7 |
+
+**Why the counts stay at 0.**
+- **Smelting.** No charcoal exists in the world. `stock:N` puts only raw inputs in the halls (30 iron ore lie unused), and nobody uses the charcoal kiln. Every iron recipe needs charcoal, so no iron chain can start. The fixture shows the chain works once charcoal is at hand.
+- **Crops.** The wheat seed lies in the hall store (16 units), and nobody carries one. The route starts from a carried seed. The next minimal step is to fetch seed from a known store, or collect wild seed, in order to plant.
+
+These two blockers are the open items. One seed and 10 days only.

@@ -1,0 +1,145 @@
+namespace God.Sim.Unified
+{
+    /// <summary>
+    /// R132 (D27.5 narrow fix, D25.1 minimal step for P2-3 crops): a person who knows a field building plants a seed it carries there
+    /// while Hunger is a standing concern (lays the seed on the field's bench, then plants), tends a crop it planted when it is at the
+    /// field, and harvests a crop it planted once it believes it ripe. Crop state is not in the percept: the beliefs are its own
+    /// (what it planted and when, what the field refused), kept in <see cref="HeuristicMind.Crop"/>. No other planning changes.
+    /// </summary>
+    public sealed partial class HeuristicPolicy
+    {
+        /// <summary>R132: the crop route is on (false: the planner never plants, tends or harvests, as before R132).</summary>
+        public bool CropRoute = true;
+        /// <summary>R132: Hunger level from which planting is worth it (a standing concern), and the farthest field it walks to.</summary>
+        public int CropHunger = 250, CropRange = 12;
+        public long CropsPlanted, CropsHarvested, CropsTended;
+
+        private long CropAt(int building, int k) => _m.Crop.TryGetValue(building * 4 + k, out long t) ? t : -1;
+
+        /// <summary>The nearest remembered field (Building memory with a crop recipe) passing the test, within <see cref="CropRange"/>.</summary>
+        private int CropField(System.Func<int, DesignMeans, bool> ok, out DesignMeans dm, int range = 0)
+        {
+            if (range <= 0) range = CropRange;
+            int best = -1, bd = int.MaxValue; dm = null;
+            var mem = _m.Memory;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                var x = mem[i];
+                if (x.Kind != TargetKind.Building || x.AvoidUntil > _p.Tick) continue;
+                var d = Means.Design((ushort)x.Class);
+                if (d == null || d.Crop == null || d.PlantRow == null || d.WorkInputRow == null) continue;
+                int dist = _g.Distance(_p.Node, x.Node);
+                if (dist > range || dist >= bd || !ok(i, d)) continue;
+                bd = dist; best = i; dm = d;
+            }
+            return best;
+        }
+
+        private bool CarriesCropInputs(RecipeDef r) { foreach (var q in r.Inputs) if (Carried(q.Ware) < q.Count) return false; return true; }
+
+        /// <summary>R132: Hunger is a standing concern: it presses (<see cref="CropHunger"/>) or the food it carries is below what it
+        /// wants to hold (the same want as <see cref="GoodValue"/>'s food).</summary>
+        private bool HungerStanding(int hunger)
+        {
+            if (hunger >= CropHunger) return true;
+            int food = 0;
+            foreach (var f in Means.Foods) food += Carried(f);
+            return food < 1 + _m.P.RiskAversion / 400;
+        }
+
+        private void AddCrops(int opportunity)
+        {
+            if (!CropRoute || Means.Designs.Count == 0) return;
+            long tick = _p.Tick;
+            int hunger = Need(NeedChannel.Hunger);
+            // on the Make scale (a food worth making): the crop's worth follows Hunger (capped), the work begun keeps a bonus
+            int pat = 500 + _m.P.Patience, v = FoodBase + (hunger < 500 ? hunger : 500);
+            int go = (v + 300) * MakePermille / 1000 * pat / 1000;
+            // harvest a crop it planted that it believes ripe (the most pressing: the crop rots)
+            int h = CropField((i, d) => d.HarvestRow != null && CropAt(_m.Memory[i].Id, 2) >= 0 && CropAt(_m.Memory[i].Id, 2) <= tick, out _, 2 * CropRange); // its own crop: worth a longer walk
+            if (h >= 0) _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 2, Score = go - opportunity / 2 });
+            // plant: a seed laid out goes in at once; else a carried seed is laid out while Hunger is a standing concern
+            int p = CropField((i, d) => CropAt(_m.Memory[i].Id, 0) >= 0, out _);
+            if (p >= 0) _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 0, Score = go - opportunity / 2 });
+            else if (HungerStanding(hunger) && CropField((i, d) => CarriesCropInputs(d.Crop) && CropAt(_m.Memory[i].Id, 3) <= tick, out _) >= 0)
+                _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 1, Score = go - opportunity });
+            // tend: only when cheap (at the field already) and it has a crop growing there
+            int t = CropField((i, d) => d.TendRow != null && CropAt(_m.Memory[i].Id, 2) > tick && CropAt(_m.Memory[i].Id, 1) <= tick && _g.Distance(_p.Node, _m.Memory[i].Node) <= 1, out _);
+            if (t >= 0) _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 3, Score = go - opportunity / 2 });
+        }
+
+        private bool PlanCrop(int arg, out HPlanStep step)
+        {
+            step = default;
+            long tick = _p.Tick;
+            DesignMeans d; int k;
+            switch (arg)
+            {
+                case 2:
+                    k = CropField((i, dd) => dd.HarvestRow != null && CropAt(_m.Memory[i].Id, 2) >= 0 && CropAt(_m.Memory[i].Id, 2) <= tick, out d, 2 * CropRange);
+                    if (k < 0) return false;
+                    step = UseOf(k, d.HarvestRow, Ware.None, _g.Distance(_p.Node, _m.Memory[k].Node) * 7 + d.HarvestRow.Ticks, 1, "harvest " + CatId.Code(d.Design));
+                    return true;
+                case 0:
+                    k = CropField((i, dd) => CropAt(_m.Memory[i].Id, 0) >= 0, out d);
+                    if (k < 0) return false;
+                    step = UseOf(k, d.PlantRow, Ware.None, _g.Distance(_p.Node, _m.Memory[k].Node) * 7 + d.Crop.LabourTicks, 1, "plant " + CatId.Code(d.Design));
+                    return true;
+                case 1:
+                    k = CropField((i, dd) => CarriesCropInputs(dd.Crop) && CropAt(_m.Memory[i].Id, 3) <= tick, out d);
+                    if (k < 0) return false;
+                    var seed = d.Crop.Inputs[0].Ware;
+                    step = UseOf(k, d.WorkInputRow, seed, _g.Distance(_p.Node, _m.Memory[k].Node) * 7 + d.WorkInputRow.Ticks, 1, "lay out " + seed + " to plant");
+                    return true;
+                case 3:
+                    k = CropField((i, dd) => dd.TendRow != null && CropAt(_m.Memory[i].Id, 2) > tick && CropAt(_m.Memory[i].Id, 1) <= tick && _g.Distance(_p.Node, _m.Memory[i].Node) <= 1, out d);
+                    if (k < 0) return false;
+                    step = UseOf(k, d.TendRow, Ware.None, d.TendRow.Ticks, 1, "tend " + CatId.Code(d.Design));
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>R132: the field's answer to its last crop use updates its own crop beliefs.</summary>
+        private void JudgeCrops(MotorStatus st, long tick)
+        {
+            var m = _m;
+            if (!CropRoute || m.LastControl != Prim.Use || m.LastTargetKind != TargetKind.Building || m.LastRow == null || m.LastRow.Effects.Count == 0) return;
+            var eff = m.LastRow.Effects[0].Kind;
+            if (eff != EffectKind.WorkInput && eff != EffectKind.Plant && eff != EffectKind.Tend && eff != EffectKind.Harvest) return;
+            int i = m.FindMem(TargetKind.Building, m.LastTargetId);
+            if (i < 0) return;
+            var d = Means.Design((ushort)m.Memory[i].Class);
+            if (d == null || d.Crop == null) return;
+            int b = m.LastTargetId * 4;
+            long day = DayTicksI;
+            switch (eff)
+            {
+                case EffectKind.WorkInput:
+                    if (st == MotorStatus.Accepted && m.LastSource == d.Crop.Inputs[0].Ware) m.Crop[b] = tick;
+                    else if (st != MotorStatus.Accepted && st != MotorStatus.Busy) m.Crop[b + 3] = tick + day / 2;
+                    break;
+                case EffectKind.Plant:
+                    m.Crop.Remove(b);
+                    if (st == MotorStatus.Accepted)
+                    {
+                        CropsPlanted++;
+                        long ripe = tick + d.Crop.GrowTicks;
+                        if (CropAt(m.LastTargetId, 2) < 0 || CropAt(m.LastTargetId, 2) > ripe) m.Crop[b + 2] = ripe;
+                        m.Crop[b + 1] = tick + day; // the field takes at most one tend a day, the first a day after planting
+                    }
+                    else m.Crop[b + 3] = tick + day / 2; // full or refused: not before half a day
+                    break;
+                case EffectKind.Tend:
+                    if (st == MotorStatus.Accepted) CropsTended++;
+                    m.Crop[b + 1] = tick + (st == MotorStatus.Accepted ? day : day / 4);
+                    break;
+                case EffectKind.Harvest:
+                    if (st == MotorStatus.Accepted) { CropsHarvested++; break; } // keeps the belief: another plot may be ripe too
+                    if (st == MotorStatus.NotEnough) m.Crop[b + 2] = tick + day / 4; // still growing
+                    else { m.Crop.Remove(b + 2); m.Crop.Remove(b + 1); } // no crop there (taken or rotted)
+                    break;
+            }
+        }
+    }
+}

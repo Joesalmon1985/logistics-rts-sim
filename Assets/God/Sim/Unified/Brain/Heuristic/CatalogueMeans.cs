@@ -61,6 +61,9 @@ namespace God.Sim.Unified
         public ReadOnlyArray<BuildingLevelDef> Levels;
         public InteractionDef ToolLabourRow; public Ware LabourTool;
         public bool Fixtures;
+        /// <summary>R132 (D27.5): a Field design's empty-hand Plant, Tend and Harvest rows and its first crop recipe (null when none).</summary>
+        public InteractionDef PlantRow, TendRow, HarvestRow;
+        public RecipeDef Crop;
     }
 
     /// <summary>S2: a row a carried tool makes faster (same target and effect as the empty-hand row).</summary>
@@ -177,6 +180,7 @@ namespace God.Sim.Unified
                         if (!Made.Contains(w.Ware)) Made.Add(w.Ware);
                     }
                 }
+                foreach (var rc in b.Recipes) if (rc.Crop && rc.MinLevel <= 1 && d.Crop == null) d.Crop = rc;
                 d.Levels = b.Levels;
                 d.Fixtures = (b.Capabilities & Capabilities.Fixtures) != 0;
                 foreach (var r in b.Interactions)
@@ -188,6 +192,12 @@ namespace God.Sim.Unified
                     else if (r.TargetKind == TargetKind.Building && e0.Kind == EffectKind.Install && e0.A == 0 && d.InstallRow == null) d.InstallRow = r;
                     else if (r.TargetKind == TargetKind.Building && e0.Kind == EffectKind.PlaceSite && e0.B >= 2 && e0.B < d.UpgradeRow.Length) d.UpgradeRow[e0.B] = r;
                     if (r.Source == SourceReq.Tool) AddToolRow(r, b.CatId);
+                    if (r.TargetKind == TargetKind.Building && r.Source == SourceReq.EmptyHand)
+                    {
+                        if (e0.Kind == EffectKind.Plant && d.PlantRow == null) d.PlantRow = r;
+                        else if (e0.Kind == EffectKind.Tend && d.TendRow == null) d.TendRow = r;
+                        else if (e0.Kind == EffectKind.Harvest && d.HarvestRow == null) d.HarvestRow = r;
+                    }
                     if (r.Source == SourceReq.Tool && r.TargetKind == TargetKind.Site && e0.Kind == EffectKind.Labour && d.ToolLabourRow == null)
                     { d.ToolLabourRow = r; var to = Catalogue.Object((ushort)r.SourceArg); d.LabourTool = to != null ? to.Ware : Ware.None; }
                 }
