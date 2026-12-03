@@ -37,9 +37,16 @@ namespace God.Sim.Unified
         /// (compatible and operational, but no room counting reservations), or <see cref="MotorStatus.Blocked"/> (none in radius, or
         /// only ruined ones).
         /// </summary>
-        public static MotorStatus Find(GodState s, RawNode raw, ushort design, int units, out Building best)
+        public static MotorStatus Find(GodState s, RawNode raw, ushort design, int units, out Building best) => Find(s, raw, design, units, false, out best, out _);
+
+        /// <summary>D27 WP2 (batch A): as <see cref="Find(GodState, RawNode, ushort, int, out Building)"/> for a collect row of
+        /// <paramref name="rowUnits"/>; each candidate is asked for the units its level yields (<see cref="BuildingLevelDef.CollectUnits"/>,
+        /// 0 = the row's), and <paramref name="units"/> returns those of the building found (the row's when none is found).</summary>
+        public static MotorStatus FindForRow(GodState s, RawNode raw, ushort design, int rowUnits, out Building best, out int units) => Find(s, raw, design, rowUnits, true, out best, out units);
+
+        static MotorStatus Find(GodState s, RawNode raw, ushort design, int units, bool byLevel, out Building best, out int found)
         {
-            best = null;
+            best = null; found = units;
             var u = s.Unification;
             var hits = u.Scratch;
             var g = s.Territory.Grid;
@@ -54,8 +61,9 @@ namespace God.Sim.Unified
                 int radius = lv.CollectRadius > 0 ? lv.CollectRadius : s.Tuning.Unification.UN3.CollectRadius;
                 if (g.Distance(b.Node, raw.Node) > radius) continue;
                 if (!Buildings.Operational(s, b)) continue;
-                if (Buildings.Room(s, b) < units) { full = true; continue; }
-                best = b;
+                int need = byLevel && lv.CollectUnits > 0 ? lv.CollectUnits : units;
+                if (Buildings.Room(s, b) < need) { full = true; continue; }
+                best = b; found = need;
                 return MotorStatus.Accepted;
             }
             return full ? MotorStatus.Full : MotorStatus.Blocked;

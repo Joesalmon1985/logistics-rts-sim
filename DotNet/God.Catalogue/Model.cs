@@ -114,6 +114,9 @@ namespace God.Catalogue
         public int CollectRadius { get; set; }
         /// <summary>P2-3: the crops a Field building of this level grows at once (null: none; omitted from the JSON and the hash).</summary>
         public int? Plots { get; set; }
+        /// <summary>D27 WP2 (batch A): the units one collection yields at a collector of this level (null: the collect row's B; omitted
+        /// from the JSON and the hash when null). Deep mines are levels of their mine.</summary>
+        public int? CollectUnits { get; set; }
     }
 
     public sealed class RecipeData

@@ -156,6 +156,8 @@ namespace God.Catalogue
                     if (l.Storage < 0 || l.SleepSpots < 0 || l.SleepSpots > 255 || l.FixtureSlots < 0 || l.FixtureSlots > 255 || l.CollectRadius < 0 || l.CollectRadius > 255 || l.Labour < 0) e.Add(b.Id + ": level " + l.Level + " out of range");
                     foreach (var m in l.Materials) if (!wares.Has(m.Ware) || m.Count <= 0 || m.Count > short.MaxValue) e.Add(b.Id + ": material " + m.Ware);
                     if (l.CollectWare != null && !wares.Has(l.CollectWare)) e.Add(b.Id + ": collect ware " + l.CollectWare);
+                    if (l.CollectUnits.HasValue && (l.CollectUnits.Value < 1 || l.CollectUnits.Value > 255 || l.CollectWare == null || !df.Capabilities.Contains("Collect")))
+                        e.Add(b.Id + ": level " + l.Level + " collectUnits " + l.CollectUnits + " (1-255, a collecting level only)"); // D27 WP2
                 }
                 if (df.Deposit != null) e.AddRange(Deposit(d, b, wares)); // P2-1
                 foreach (var r in df.Recipes)

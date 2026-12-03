@@ -135,11 +135,14 @@ namespace God.Sim.Unified
         public readonly byte CollectRadius;
         /// <summary>P2-3: the crops a <see cref="Capabilities.Field"/> building of this level grows at once (0: none).</summary>
         public readonly byte Plots;
+        /// <summary>D27 WP2 (batch A): the units one collection at a collector of this level yields (0: the collect row's B, as before).
+        /// A deep mine is a level of its mine with a larger yield per collect (same labour, same deposit).</summary>
+        public readonly byte CollectUnits;
 
-        public BuildingLevelDef(int labour, WareQty[] materials, int storage, byte sleepSpots, byte fixtureSlots, Ware collectWare, byte collectRadius, byte plots = 0)
+        public BuildingLevelDef(int labour, WareQty[] materials, int storage, byte sleepSpots, byte fixtureSlots, Ware collectWare, byte collectRadius, byte plots = 0, byte collectUnits = 0)
         {
             Labour = labour; Materials = new ReadOnlyArray<WareQty>(materials ?? new WareQty[0]); Storage = storage; SleepSpots = sleepSpots;
-            FixtureSlots = fixtureSlots; CollectWare = collectWare; CollectRadius = collectRadius; Plots = plots;
+            FixtureSlots = fixtureSlots; CollectWare = collectWare; CollectRadius = collectRadius; Plots = plots; CollectUnits = collectUnits;
         }
     }
 

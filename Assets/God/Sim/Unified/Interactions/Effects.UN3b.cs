@@ -176,9 +176,13 @@ namespace God.Sim.Unified
 
         static int UnitsOf(in EffectCall c) => c.Effect.B > 0 ? c.Effect.B : 1;
 
-        private MotorStatus Check(GodState s, in EffectCall c, out Npc npc, out RawNode raw, out Building at)
+        /// <summary>D27 WP2 (batch A): <paramref name="units"/> is the yield of this collection: the collector's level
+        /// <see cref="BuildingLevelDef.CollectUnits"/> when set (a deep mine), else the row's B. So the gate (which finds the collector)
+        /// comes before the carry room and stock checks, which read the units. A level yield larger than the row's takes the last units
+        /// of a node when fewer are left.</summary>
+        private MotorStatus Check(GodState s, in EffectCall c, out Npc npc, out RawNode raw, out Building at, out int units)
         {
-            npc = PhysFx.Actor(s, in c); raw = null; at = null;
+            npc = PhysFx.Actor(s, in c); raw = null; at = null; units = UnitsOf(in c);
             if (npc == null) return MotorStatus.Dead;
             if (c.Target.Kind != TargetKind.RawNode) return MotorStatus.Invalid;
             raw = World.RawNodeById(s.Unification, c.Target.Id);
@@ -186,9 +190,10 @@ namespace God.Sim.Unified
             if (c.Effect.A != 0 && c.Effect.A != raw.Ware) return MotorStatus.NoInteraction;
             int reach = c.Row != null ? c.Row.Reach : Reach.Touch;
             if (s.Territory.Grid.Distance(npc.Node, raw.Node) > reach) return MotorStatus.OutOfReach;
-            int units = UnitsOf(in c);
-            var st = CollectionGate.Find(s, raw, (ushort)c.Effect.C, units, out at);
+            int rowUnits = units;
+            var st = CollectionGate.FindForRow(s, raw, (ushort)c.Effect.C, rowUnits, out at, out units);
             if (st != MotorStatus.Accepted) return st;
+            if (units > rowUnits && raw.Stock > 0 && raw.Stock < units) units = System.Math.Max(rowUnits, raw.Stock); // a deep level takes the last units
             if (Lead) { foreach (var l in npc.Carry) if (!l.Empty) return MotorStatus.NoRoom; if (units != 1) return MotorStatus.Invalid; }
             else if (PopulationModule.Room(s, npc, (Ware)raw.Ware) < units) return MotorStatus.NoRoom;
             if (raw.Stock < units) return MotorStatus.NotEnough;
@@ -239,14 +244,14 @@ namespace God.Sim.Unified
             raw.Fed = raw.Fed > taken ? raw.Fed - taken : 0;
         }
 
-        public MotorStatus Validate(GodState s, in EffectCall c) => Check(s, in c, out _, out _, out _);
+        public MotorStatus Validate(GodState s, in EffectCall c) => Check(s, in c, out _, out _, out _, out _);
 
         public MotorStatus Apply(GodState s, EventBuffer ev, in EffectCall c)
         {
-            var st = Check(s, in c, out var npc, out var raw, out var at);
+            var st = Check(s, in c, out var npc, out var raw, out var at, out int units);
             if (st != MotorStatus.Accepted) return st;
             var w = (Ware)raw.Ware;
-            int taken = World.TakeRaw(s, raw.Id, UnitsOf(in c));
+            int taken = World.TakeRaw(s, raw.Id, units);
             if (taken <= 0) return MotorStatus.NotEnough;
             // D18 / D15.4: a collection made with a tool (a Tool row, its lot in hand) yields more, as far as the node and the carry allow (0 = today)
             int yieldPm = s.Tuning.Unification.D18.ToolYieldPermille;
@@ -254,7 +259,7 @@ namespace God.Sim.Unified
             bool fed = dep != null && dep.FoodPerUnits > 0;
             if (yieldPm > 0 && !Lead && !fed && c.SourceLot != 0 && c.Row != null && c.Row.Source == SourceReq.Tool) // P2-1: no unfed extra from a deposit
             {
-                int extra = System.Math.Min(UnitsOf(in c) * yieldPm / 1000, PopulationModule.Room(s, npc, w) - taken);
+                int extra = System.Math.Min(units * yieldPm / 1000, PopulationModule.Room(s, npc, w) - taken);
                 if (extra > 0 && CollectionGate.Find(s, raw, (ushort)c.Effect.C, taken + extra, out var at2) == MotorStatus.Accepted && at2 == at) taken += World.TakeRaw(s, raw.Id, extra); // the shelter has room for all of it
             }
             if (fed) PayFood(s, ev, in c, npc, raw, at, dep, taken);
