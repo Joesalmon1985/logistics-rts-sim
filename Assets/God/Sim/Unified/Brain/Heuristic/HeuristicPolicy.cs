@@ -1012,6 +1012,16 @@ namespace God.Sim.Unified
             {
                 if (++_expansions > MaxExpansions) break;
                 if (pr.Effect == EffectKind.RecipeWork) continue; // S2: a recipe is a multi-step intention (the goal stack), not a one-step means
+                if (pr.Effect == EffectKind.Fill)
+                {
+                    // P2-2 (D25.1 minimal step): water is drawn into a carried vessel with room at the nearest remembered fresh point
+                    if (Carried(pr.Vessel) <= 0 || Room(w) <= 0 || Carried(w) >= VesselCapacity(w)) continue;
+                    int k = Known(pr.Kind, pr.Cat);
+                    if (k < 0) continue;
+                    int c = _g.Distance(_p.Node, _m.Memory[k].Node) * 7 + pr.Row.Ticks;
+                    if (c < bestCost) { step = UseOf(k, pr.Row, pr.Vessel, c, depth, "fill " + pr.Vessel + " with " + w); bestCost = c; found = true; }
+                    continue;
+                }
                 int unitWeight = CatalogueMeans.Weight(w) * pr.Units;
                 if (pr.Led)
                 {
@@ -1075,6 +1085,31 @@ namespace God.Sim.Unified
                 }
             }
             return found;
+        }
+
+        /// <summary>P2-2: units of <paramref name="w"/> the carried vessels hold (each Fill means: vessels carried x what one holds).</summary>
+        private int VesselCapacity(Ware w)
+        {
+            int cap = 0;
+            foreach (var pr in Means.Producers(w)) if (pr.Effect == EffectKind.Fill) cap += Carried(pr.Vessel) * pr.Units;
+            return cap;
+        }
+
+        /// <summary>
+        /// P2-2: a ware drawn into vessels (water) the person could come to hold: a fresh point it remembers, and a vessel it carries or
+        /// knows how to come by (<paramref name="vessel"/>: the first such vessel it does not carry, None when it carries one).
+        /// </summary>
+        private bool FillRoute(Ware w, int depth, out Ware vessel)
+        {
+            vessel = Ware.None;
+            bool any = false;
+            foreach (var pr in Means.Producers(w))
+            {
+                if (pr.Effect != EffectKind.Fill || Known(pr.Kind, pr.Cat) < 0) continue;
+                if (Carried(pr.Vessel) > 0) { vessel = Ware.None; return true; }
+                if (!any && depth < 2 && WareKnown(pr.Vessel, depth + 1)) { vessel = pr.Vessel; any = true; }
+            }
+            return any;
         }
 
         /// <summary>P1 / R90.1: empties the hands for a lead: a carried raw ware goes to a store (or is set down), anything else is set down.</summary>

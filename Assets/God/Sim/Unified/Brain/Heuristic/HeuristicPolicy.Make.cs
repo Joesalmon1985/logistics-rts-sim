@@ -134,6 +134,7 @@ namespace God.Sim.Unified
                 if ((x.Kind == TargetKind.RawNode || x.Kind == TargetKind.ForagePlace) && x.Class == cls) return true;
                 if (x.Kind == TargetKind.Building && !x.Empty) { var d = Means.Design((ushort)x.Class); if (d != null && d.Collects == w || SeenSlot(in x, w, _p.Tick) > 0) return true; }
             }
+            if (FillRoute(w, depth, out _)) return true; // P2-2: water from a known fresh point into a vessel it has or can come by
             if (depth >= 2) return false;
             foreach (var pr in Means.Producers(w))
                 if (pr.Effect == EffectKind.RecipeWork && KnowsRecipe(pr.Recipe) && StationReachable(pr.Cat) && InputsKnown(pr.Recipe, depth + 1)) return true;
@@ -744,6 +745,8 @@ namespace God.Sim.Unified
             // forage or collect it, or build the collection shelter its source needs (never a step that sets goods down: the stack may need them)
             if (PlanWare(w, 1, out var s) && s.Kind != HStep.Drop && s.Effect != EffectKind.Deposit && s.Cost < bestCost) { step = s; found = true; }
             if (found) return Ex.Step;
+            // P2-2 (D25.1 minimal step): water needs a vessel in the hand: come by one first (a store of it, or make it)
+            if (FillRoute(w, 0, out var vessel) && vessel != Ware.None) return Push(new HFrame { Kind = HFrameKind.Obtain, Ware = vessel, Count = 1 });
             foreach (var pr in Means.Producers(w))
                 if (pr.Effect == EffectKind.RecipeWork && (Known(TargetKind.Building, pr.Cat) >= 0 || Knowledge.KnowsDesign(_b, pr.Cat)))
                     return Push(new HFrame { Kind = HFrameKind.Make, Ware = w, Count = have });

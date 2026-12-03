@@ -29,6 +29,8 @@ namespace God.Sim.Unified
         Equip = 17, Treat = 18, Relieve = 19, Play = 20,
         /// <summary>P1 / R90.1: a live raw animal follows the person on a lead (A ware, B units, C collection building).</summary>
         Herd = 21,
+        /// <summary>P2-2: draw water into a carried vessel at a fresh water point (A the Water ware, B units one vessel holds; Source Tool = the vessel).</summary>
+        Fill = 22,
     }
 
     /// <summary>UN0 (contracts 23.7): what the actor must hold to use an interaction row.</summary>

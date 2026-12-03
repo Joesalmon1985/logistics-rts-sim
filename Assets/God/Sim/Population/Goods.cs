@@ -147,6 +147,7 @@ namespace God.Sim.Population
                 Lot = lotId, OwnerKind = lot.Owner.Kind, OwnerId = lot.Owner.Id,
             });
             if (why == ConsumeReason.Spoiled && !u) PaySpoiled(s, ev, lot.Owner, lotId, lot.Ware, count);
+            if (u && from.Kind == HolderKind.Carry && lot.Ware != Ware.Water) Unified.Vessels.PourExcess(s, ev, from.Id); // P2-2: a vessel used up spills its water
             return true;
         }
 
@@ -183,6 +184,13 @@ namespace God.Sim.Population
             var lot = Read(s, at);
             if (count <= 0 || count > lot.Count) { r.Status = MoveStatus.NotEnough; return r; }
             bool u = Unified.Unified.On(s); // UN0: no title in a unified game (the rule and the set owner are ignored)
+            if (u && to.Kind == HolderKind.Ground && lot.Ware == Ware.Water)
+            {
+                // P2-2: water exists only in vessels: set down (dropped, spilled at death or from a removed container) it runs away
+                if (!Consume(s, ev, from, lotId, count, ConsumeReason.Poured, from.Kind == HolderKind.Carry ? from.Id : 0)) { r.Status = MoveStatus.NotEnough; return r; }
+                r.Lot = lotId; // Ok: nothing arrived (IntoLot 0)
+                return r;
+            }
             var after = u ? Owner.None : OwnerAt(s, to, rule, set, lot.Owner, actor);
             if (!Fits(s, to, lot.Ware, count, after, merge, in lot)) { r.Status = MoveStatus.NoRoom; return r; }
             var p = s.Population;
@@ -235,6 +243,7 @@ namespace God.Sim.Population
                     Social.SocialHooks.OnHandOver(s, ev, in h);
                 }
             }
+            if (u && from.Kind == HolderKind.Carry && moved.Ware != Ware.Water) Unified.Vessels.PourExcess(s, ev, from.Id); // P2-2: a vessel left the carry: its water runs away
             return r;
         }
 
@@ -508,6 +517,7 @@ namespace God.Sim.Population
                     // P1 / R90.1: one led animal, with empty hands (it walks; its weight is not lifted); S2b / R95 (b): likewise one
                     // object heavier than the strength, dragged
                     if (u && Unified.UnifiedGoods.Hauled(s, w)) return Unified.UnifiedGoods.HaulFits(npc, count);
+                    if (u && w == Ware.Water && count > Unified.Vessels.Room(s, npc)) return false; // P2-2: water only in a carried vessel's free capacity
                     int free = Unified.Unified.CarryStrength(s) - PopulationModule.CarryWeight(npc);
                     if (free / PopulationModule.Weight(w) < count) return false;
                     foreach (var l in npc.Carry) if (l.Empty || merge == MergeRule.Merge && (u ? Unified.UnifiedGoods.Mergeable(l, probe) : Mergeable(l, w, owner))) return true;

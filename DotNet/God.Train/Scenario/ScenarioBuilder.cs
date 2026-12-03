@@ -52,6 +52,8 @@ namespace God.Train.Scenario
         public List<string> DepositMissing = new List<string>();
         /// <summary>P2-4/QW-B/C (D22.6, <c>metal:1</c>): the metal-working buildings placed (faction, design, node, building id).</summary>
         public List<(int faction, ushort cat, int node, int id)> MetalBuildings = new List<(int, ushort, int, int)>();
+        /// <summary>P2-2 (D22.6, <c>pottery:1</c>): the pottery buildings placed (faction, design, node, building id).</summary>
+        public List<(int faction, ushort cat, int node, int id)> PotteryBuildings = new List<(int, ushort, int, int)>();
         public int Placed => Settlements.Count;
         public bool Fits => Placed == Needed && Settlements.All(x => x.Founders.Count == ScenarioSpec.FoundersPerSettlement);
 
@@ -324,6 +326,7 @@ namespace God.Train.Scenario
             // 2b. P2-1 (D22.6): with deposits:1, one completed building of every deposit design per developed faction
             if (sc.Deposits != 0) PlaceDeposits(s, rep);
             if (sc.Metal != 0) PlaceMetal(s, rep); // P2-4/QW-B/C (D22.6)
+            if (sc.Pottery != 0) PlacePottery(s, rep); // P2-2 (D22.6)
             // 3. processors: a hearth in each; the five others one per settlement by local inputs (exact best permutation); a duplicate if room
             for (int f = 0; f < sc.Dev; f++)
             {
@@ -420,9 +423,17 @@ namespace God.Train.Scenario
         /// settlement with the fewest buildings (ties: the lowest index) where the sim's site rule accepts it (<c>PlaceInside</c>: in the
         /// faction's area, nearest that HQ). A design not in the active catalogue is skipped; one that finds no room is a problem.
         /// </summary>
-        public static void PlaceMetal(GodState s, ScenarioReport rep)
+        public static void PlaceMetal(GodState s, ScenarioReport rep) => PlaceEach(s, rep, MetalDesigns, rep.MetalBuildings);
+
+        /// <summary>P2-2: the designs <c>pottery:1</c> places (the pottery).</summary>
+        public static readonly ushort[] PotteryDesigns = { CatId.Building(56) };
+
+        /// <summary>P2-2 (D22.6): per developed faction, one completed pottery inside one of its settlements (as <see cref="PlaceMetal"/>).</summary>
+        public static void PlacePottery(GodState s, ScenarioReport rep) => PlaceEach(s, rep, PotteryDesigns, rep.PotteryBuildings);
+
+        private static void PlaceEach(GodState s, ScenarioReport rep, ushort[] designs, List<(int faction, ushort cat, int node, int id)> placed)
         {
-            foreach (var cat in MetalDesigns)
+            foreach (var cat in designs)
             {
                 if (Catalogue.Building(cat) == null) continue;
                 for (int f = 0; f < rep.Spec.Dev; f++)
@@ -433,7 +444,7 @@ namespace God.Train.Scenario
                         int before = x.Buildings.Count;
                         if (!PlaceInside(s, rep, x, cat, overflow: true)) continue;
                         var b = x.Buildings[before];
-                        rep.MetalBuildings.Add((f, cat, b.node, b.id));
+                        placed.Add((f, cat, b.node, b.id));
                         done = true;
                         break;
                     }

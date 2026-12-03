@@ -99,13 +99,14 @@ namespace God.Catalogue
                     string c = Generator.Str(i.SourceArg);
                     var row = d.Objects.FirstOrDefault(o => o.Id == c);
                     if (row == null || row.Def == null) e.Add(at + ": source tool " + c + " has no definition");
-                    else if (i.Source == "Tool" && row.Def.ToolMultipliers.Count == 0 && row.Def.StrikeAttack == 0) e.Add(at + ": " + c + " is not a tool");
+                    else if (i.Source == "Tool" && row.Def.ToolMultipliers.Count == 0 && row.Def.StrikeAttack == 0 && !IsVessel(row.Def)) e.Add(at + ": " + c + " is not a tool"); // P2-2: or a vessel (its own Fill row)
                 }
                 else if (i.SourceArg != null && i.Source != "Any") e.Add(at + ": a source argument without a ware or tool source");
                 foreach (var f in i.Effects)
                 {
                     int k = Spec.KindId(f.Kind);
-                    if (k < 1 || k > 21) { e.Add(at + ": effect kind " + f.Kind + " outside 1-21"); continue; }
+                    if (k < 1 || k >= Spec.EffectKinds.Length) { e.Add(at + ": effect kind " + f.Kind + " outside 1-" + (Spec.EffectKinds.Length - 1)); continue; }
+                    if (f.Kind == "Fill" && (i.Target != "WaterPoint" || i.Source != "Tool" || Generator.Str(i.SourceArg) != owner)) e.Add(at + ": a Fill row targets a water point with its own object as the Source Tool (the vessel)"); // P2-2
                     var spec = Spec.ArgTypes(f.Kind);
                     var args = new[] { f.A, f.B, f.C };
                     for (int a = 0; a < 3; a++)
@@ -287,7 +288,10 @@ namespace God.Catalogue
         static int ArgInt(object a) => Spec.Resolve(a, ArgType.Int, null, null, out int v, out _) ? v : -1;
 
         static readonly HashSet<string> SourceKinds = new HashSet<string> { "CollectRaw", "Herd", "Forage", "DrinkWash" };
-        static readonly HashSet<string> UseKinds = new HashSet<string> { "Eat", "Treat", "Equip", "Play", "NeedRelief", "Occupy", "Relieve", "Strike", "Deposit", "DrinkWash" };
+        static readonly HashSet<string> UseKinds = new HashSet<string> { "Eat", "Treat", "Equip", "Play", "NeedRelief", "Occupy", "Relieve", "Strike", "Deposit", "DrinkWash", "Fill" }; // P2-2: a vessel's use is to hold water
+
+        /// <summary>P2-2: an object with a Fill row of its own (Source Tool = itself) is a vessel: it may be a Tool source without a multiplier.</summary>
+        static bool IsVessel(ObjectDefData d) => d.Interactions.Any(i => i.Source == "Tool" && i.Effects.Any(x => x.Kind == "Fill"));
 
         /// <summary>
         /// Phase 2 (D21.2): every active object has a physical source (an active station's recipe output, a collect, herd, forage or

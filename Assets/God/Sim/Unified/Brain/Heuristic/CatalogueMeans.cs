@@ -35,6 +35,8 @@ namespace God.Sim.Unified
         public int Radius;
         /// <summary>A recipe producing the ware (station, inputs), else null.</summary>
         public RecipeDef Recipe;
+        /// <summary>P2-2: a Fill row (water drawn at a point): the vessel ware that must be carried (Source Tool); <see cref="Units"/> is what one holds.</summary>
+        public Ware Vessel;
     }
 
     /// <summary>What a design asks and offers (level 1): placement rule, labour, materials, the rows that place, labour and contribute, what it collects and stores.</summary>
@@ -195,8 +197,15 @@ namespace God.Sim.Unified
             switch (e0.Kind)
             {
                 case EffectKind.DrinkWash:
-                    // A: 0 drink (Thirst), 1 wash (Hygiene); B the relief
-                    ByNeed[e0.A == 0 ? (int)NeedChannel.Thirst : (int)NeedChannel.Hygiene].Add(new NeedMeans { Channel = e0.A == 0 ? NeedChannel.Thirst : NeedChannel.Hygiene, Amount = e0.B, Kind = r.TargetKind, Cat = owner, Row = r });
+                    // A: 0 drink (Thirst), 1 wash (Hygiene); B the relief. P2-2: a Self row uses carried water (its source ware, planned
+                    // like a food: carried, else obtained by filling a vessel); a fixture row uses an installed container's water
+                    ByNeed[e0.A == 0 ? (int)NeedChannel.Thirst : (int)NeedChannel.Hygiene].Add(new NeedMeans { Channel = e0.A == 0 ? NeedChannel.Thirst : NeedChannel.Hygiene, Amount = e0.B, Kind = r.TargetKind,
+                        Cat = r.TargetKind == TargetKind.Self ? (ushort)0 : owner, Row = r, Source = r.TargetKind == TargetKind.Self && r.Source == SourceReq.Ware ? (Ware)r.SourceArg : Ware.None });
+                    break;
+                case EffectKind.Fill:
+                    // P2-2: water drawn into a carried vessel (the row's source tool) at a fresh point; B units one vessel holds
+                    if (o == null || r.Source != SourceReq.Tool || r.SourceArg != o.CatId || e0.B <= 0) break;
+                    Add(new WareMeans { Ware = (Ware)e0.A, Units = e0.B, Effect = EffectKind.Fill, Kind = r.TargetKind, Cat = r.TargetCat, Row = r, Vessel = o.Ware });
                     break;
                 case EffectKind.Eat:
                     // S3: a food used on another person (the feed row) is a means of caring for that person, not of its own hunger

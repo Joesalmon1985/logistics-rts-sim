@@ -102,7 +102,35 @@ namespace God.Sim.Unified
                 if (r.Expires <= 0) bad.Add("U-C6: reservation without expiry");
                 else if (r.Expires < s.Tick) bad.Add("U-C6: reservation at building " + r.Building + " for npc " + r.Npc + " expired at " + r.Expires + " and is still open");
             }
+            WaterOnlyInVessels(s, bad);
             UnifiedHooks.Check(s, bad);
+        }
+
+        /// <summary>
+        /// Water-1 (P2-2: water is finite and physical): no water lies on the ground; a carry holds no more water than its vessels hold; a
+        /// bin holds water only when it is a workstation's input bin (a recipe input) or the container of an installed water container.
+        /// </summary>
+        private static void WaterOnlyInVessels(GodState s, List<string> bad)
+        {
+            var u = s.Unification;
+            var p = s.Population;
+            foreach (var n in p.Npcs)
+            {
+                int held = Vessels.Held(n);
+                if (held > 0 && held > Vessels.Capacity(s, n)) bad.Add("Water-1: " + n.Id + " carries " + held + " water, its vessels hold " + Vessels.Capacity(s, n));
+            }
+            foreach (var g in p.Lots) if (!g.Lot.Empty && g.Lot.Ware == Ware.Water) bad.Add("Water-1: water lot " + g.Lot.Id + " lies on the ground at " + g.Node);
+            foreach (var b in p.Bins)
+            {
+                bool water = false;
+                foreach (var l in b.Lots) if (!l.Empty && l.Ware == Ware.Water) { water = true; break; }
+                if (!water || b.Kind == BinKind.WorkInput) continue;
+                bool ok = false;
+                if (b.Kind == BinKind.Container)
+                    foreach (var c in u.Containers)
+                        if (c.Bin == b.Id) { ok = Fixtures.HolderOf(s, c.Lot, out var fl) != null && Vessels.TakesWater(u.Book, fl.Ware); break; }
+                if (!ok) bad.Add("Water-1: bin " + b.Id + " (" + b.Kind + ") holds water");
+            }
         }
     }
 }

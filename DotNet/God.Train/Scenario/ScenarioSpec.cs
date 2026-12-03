@@ -18,10 +18,13 @@ namespace God.Train.Scenario
         /// <summary>P2-4/QW-B/C (D22.6): <c>metal:1</c> also places, per developed faction, one completed building of every metal-working
         /// design (<see cref="ScenarioBuilder.MetalDesigns"/>) inside one of its settlements (<see cref="ScenarioBuilder.PlaceMetal"/>). 0 = none.</summary>
         public int Metal;
+        /// <summary>P2-2 (D22.6): <c>pottery:1</c> also places, per developed faction, one completed pottery
+        /// (<see cref="ScenarioBuilder.PotteryDesigns"/>) inside one of its settlements (<see cref="ScenarioBuilder.PlacePottery"/>). 0 = none.</summary>
+        public int Pottery;
         public int Total => Dev + Prim;
         public int FoundersPerDevFaction => SettlementsPerFaction * FoundersPerSettlement;
 
-        public override string ToString() => "dev:" + Dev + (Prim > 0 ? ",prim:" + Prim : "") + (Deposits != 0 ? ",deposits:" + Deposits : "") + (Metal != 0 ? ",metal:" + Metal : "");
+        public override string ToString() => "dev:" + Dev + (Prim > 0 ? ",prim:" + Prim : "") + (Deposits != 0 ? ",deposits:" + Deposits : "") + (Metal != 0 ? ",metal:" + Metal : "") + (Pottery != 0 ? ",pottery:" + Pottery : "");
 
         /// <summary>Parses <c>dev:N[,prim:M]</c> (either order); null or empty text = no scenario (null).</summary>
         public static ScenarioSpec Parse(string text)
@@ -38,6 +41,7 @@ namespace God.Train.Scenario
                     case "prim": sc.Prim = v; break;
                     case "deposits": sc.Deposits = v; break;
                     case "metal": sc.Metal = v; break;
+                    case "pottery": sc.Pottery = v; break;
                     default: throw new ArgumentException("--scenario: dev:N[,prim:M]");
                 }
             }

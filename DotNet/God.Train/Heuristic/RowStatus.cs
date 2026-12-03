@@ -133,6 +133,8 @@ namespace God.Train.Heuristic
                         case EffectKind.Treat: channels.Add(ef.A >= 0 && ef.A < NeedChannels.Count ? ef.A : (int)NeedChannel.Pain); if (ef.C > 0 && !l.Contains("heals injury")) l.Add("heals injury"); break;
                         case EffectKind.Relieve: channels.Add(ef.A >= 0 && ef.A < NeedChannels.Count ? ef.A : (int)NeedChannel.Bladder); break;
                         case EffectKind.Equip: if (ef.A >= 0 && ef.A < NeedChannels.Count && ef.B > 0) { channels.Add(ef.A); l.Add("worn: " + (NeedChannel)ef.A + " rise -" + ef.B + " permille"); } break;
+                        case EffectKind.Fill: if (row.Source == SourceReq.Tool && row.SourceArg == o.CatId && !l.Contains("vessel: holds " + ef.B + " water")) l.Add("vessel: holds " + ef.B + " water"); break; // P2-2
+                        case EffectKind.Deposit: if (row.TargetKind == TargetKind.Fixture && ef.A == (short)Ware.Water && !l.Contains("water container " + ef.B)) l.Add("water container " + ef.B); break; // P2-2: a basin
                     }
                 }
             foreach (var m in o.ToolMultiplier)
@@ -166,7 +168,7 @@ namespace God.Train.Heuristic
             foreach (var o in Catalogue.Objects)
             {
                 var ch = new List<int>(); var b = Benefits(o, ch);
-                if (b.Count > 0) { useful[(int)o.Ware] = string.Join("; ", b); if (ch.Any(c => (mask & (1 << c)) != 0) || o.ToolMultiplier.Any(m => m.Permille < 1000) || o.StrikeAttack > 1 || o.Defence > 0) activeUseful.Add((int)o.Ware); }
+                if (b.Count > 0) { useful[(int)o.Ware] = string.Join("; ", b); if (ch.Any(c => (mask & (1 << c)) != 0) || o.ToolMultiplier.Any(m => m.Permille < 1000) || o.StrikeAttack > 1 || o.Defence > 0 || Vessels.CapOf(InteractionBook.Default, o.Ware) > 0) activeUseful.Add((int)o.Ware); } // P2-2: a vessel carries water
             }
             var usefulBuilding = new Dictionary<int, string>();
             for (int it = 0; it < 6; it++)

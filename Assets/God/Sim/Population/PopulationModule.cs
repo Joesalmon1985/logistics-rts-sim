@@ -187,6 +187,7 @@ namespace God.Sim.Population
         {
             int free = Unified.Unified.CarryStrength(s) - CarryWeight(npc); // S2b: the unified strength (legacy unchanged)
             int n = free / Weight(w);
+            if (w == Ware.Water && Unified.Unified.On(s)) { int v = Unified.Vessels.Room(s, npc); if (v < n) n = v; } // P2-2: water only in carried vessels
             if (n <= 0) return 0;
             bool slot = false;
             foreach (var l in npc.Carry) if (l.Empty || l.Ware == w && w != Ware.Axe) { slot = true; break; }

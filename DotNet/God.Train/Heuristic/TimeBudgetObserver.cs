@@ -70,7 +70,7 @@ namespace God.Train.Heuristic
                     switch (k)
                     {
                         case EffectKind.Eat: return person ? ChildSocial : FoodWater;
-                        case EffectKind.Forage: return FoodWater;
+                        case EffectKind.Forage: case EffectKind.Fill: return FoodWater; // P2-2: drawing water into a vessel
                         case EffectKind.DrinkWash: return u.ActionSlot == 0 ? FoodWater : OtherNeeds;
                         case EffectKind.NeedRelief: case EffectKind.Relieve: case EffectKind.Occupy: case EffectKind.Equip: return OtherNeeds;
                         case EffectKind.Play: return person ? ChildSocial : OtherNeeds;

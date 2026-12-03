@@ -119,7 +119,7 @@ namespace God.Sim.Unified
         {
             switch (k)
             {
-                case EffectKind.Forage: case EffectKind.DrinkWash: return "UN1";
+                case EffectKind.Forage: case EffectKind.DrinkWash: case EffectKind.Fill: return "UN1"; // P2-2: Fill draws at a water point
                 case EffectKind.Eat: case EffectKind.NeedRelief: case EffectKind.CollectRaw: case EffectKind.Deposit: case EffectKind.Install:
                 case EffectKind.Occupy: case EffectKind.WorkInput: case EffectKind.RecipeWork: case EffectKind.Fuel: case EffectKind.Relieve:
                 case EffectKind.Play: case EffectKind.Herd: return "UN3b";

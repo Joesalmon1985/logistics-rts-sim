@@ -14,6 +14,7 @@ namespace God.Sim.Unified
         {
             r.Register(EffectKind.Forage, new ForageHandler());
             r.Register(EffectKind.DrinkWash, new DrinkWashHandler());
+            r.Register(EffectKind.Fill, new FillHandler()); // P2-2: water drawn into a carried vessel
         }
     }
 
@@ -58,8 +59,11 @@ namespace God.Sim.Unified
     }
 
     /// <summary>
-    /// DrinkWash: <c>USE</c> empty hand on a <see cref="WaterPoint"/>. <c>Effect.A</c> 0 = drink (needs a fresh point; lowers Thirst), 1 = wash
-    /// (fresh or salt; lowers Hygiene). No lot is created and no container is needed (G3).
+    /// DrinkWash: <c>Effect.A</c> 0 = drink (lowers Thirst), 1 = wash (lowers Hygiene). At a <see cref="WaterPoint"/> with an empty hand:
+    /// drink needs a fresh point, wash takes any; no lot is created and no container is needed (G3). P2-2 (water is finite and
+    /// physical): on <c>Self</c> with carried water as the source, one unit of it is used up (<see cref="ConsumeReason.Drunk"/> or
+    /// <see cref="ConsumeReason.Washed"/>); on an installed water container (a <c>Fixture</c>, empty hand) one unit of the water it holds
+    /// is used up (<c>NotEnough</c> when empty). The relief is the same as at a point: a vessel saves the walk, not a better drink.
     /// </summary>
     public sealed class DrinkWashHandler : IEffectHandler
     {
@@ -67,18 +71,49 @@ namespace God.Sim.Unified
 
         static int ReachOf(in EffectCall c) => c.Row != null ? c.Row.Reach : Reach.Touch;
 
+        /// <summary>P2-2: the water lot a Fixture target's container holds (0 none) and its container bin.</summary>
+        private static int ContainerWater(GodState s, int fixture, out int bin)
+        {
+            bin = 0;
+            var box = Fixtures.ContainerOf(s.Unification, fixture);
+            if (box == null) return 0;
+            bin = box.Bin;
+            var b = Goods.BinById(s.Population, box.Bin);
+            if (b == null) return 0;
+            foreach (var l in b.Lots) if (!l.Empty && l.Ware == Ware.Water) return l.Id;
+            return 0;
+        }
+
         public MotorStatus Validate(GodState s, in EffectCall c)
         {
             var npc = s.Population.Find(c.Actor);
             if (npc == null || !npc.Alive) return MotorStatus.Dead;
-            if (c.Target.Kind != TargetKind.WaterPoint) return MotorStatus.Invalid;
-            var w = World.WaterPointById(s.Unification, c.Target.Id);
-            if (w == null) return MotorStatus.Invalid;
-            if (c.SourceLot != 0) return MotorStatus.NoInteraction;
             if (c.Effect.A != Drink && c.Effect.A != Wash) return MotorStatus.Invalid;
-            if (c.Effect.A == Drink && !w.Fresh) return MotorStatus.NoInteraction; // salt water: wash only
-            if (s.Territory.Grid.Distance(npc.Node, w.Node) > ReachOf(in c)) return MotorStatus.OutOfReach;
-            return MotorStatus.Accepted;
+            switch (c.Target.Kind)
+            {
+                case TargetKind.WaterPoint:
+                {
+                    var w = World.WaterPointById(s.Unification, c.Target.Id);
+                    if (w == null) return MotorStatus.Invalid;
+                    if (c.SourceLot != 0) return MotorStatus.NoInteraction;
+                    if (c.Effect.A == Drink && !w.Fresh) return MotorStatus.NoInteraction; // salt water: wash only
+                    if (s.Territory.Grid.Distance(npc.Node, w.Node) > ReachOf(in c)) return MotorStatus.OutOfReach;
+                    return MotorStatus.Accepted;
+                }
+                case TargetKind.Self: // P2-2: carried water
+                    if (!PhysFx.Carried(npc, c.SourceLot, out var l) || l.Ware != Ware.Water) return MotorStatus.NoInteraction;
+                    return MotorStatus.Accepted;
+                case TargetKind.Fixture: // P2-2: an installed water container (a wash basin)
+                {
+                    if (c.SourceLot != 0) return MotorStatus.NoInteraction;
+                    var b = Fixtures.HolderOf(s, c.Target.Id, out _);
+                    if (b == null) return MotorStatus.Invalid;
+                    if (!Buildings.Operational(s, b)) return MotorStatus.Blocked;
+                    if (Fixtures.ContainerOf(s.Unification, c.Target.Id) == null) return MotorStatus.NoInteraction;
+                    return ContainerWater(s, c.Target.Id, out _) != 0 ? MotorStatus.Accepted : MotorStatus.NotEnough;
+                }
+                default: return MotorStatus.Invalid;
+            }
         }
 
         public MotorStatus Apply(GodState s, EventBuffer ev, in EffectCall c)
@@ -86,11 +121,25 @@ namespace God.Sim.Unified
             var st = Validate(s, in c);
             if (st != MotorStatus.Accepted) return st;
             var npc = s.Population.Find(c.Actor);
-            var w = World.WaterPointById(s.Unification, c.Target.Id);
             var t = s.Tuning.Unification.UN1;
+            int point = 0; bool fresh = true;
+            if (c.Target.Kind == TargetKind.WaterPoint)
+            {
+                var w = World.WaterPointById(s.Unification, c.Target.Id);
+                point = w.Id; fresh = w.Fresh;
+            }
+            else
+            {
+                // P2-2: one unit of physical water is used up
+                var why = c.Effect.A == Drink ? ConsumeReason.Drunk : ConsumeReason.Washed;
+                bool used;
+                if (c.Target.Kind == TargetKind.Self) used = Goods.Consume(s, ev, Holder.Carry(npc.Id), c.SourceLot, 1, why, npc.Id);
+                else { int lot = ContainerWater(s, c.Target.Id, out int bin); used = lot != 0 && Goods.Consume(s, ev, Holder.Bin(bin), lot, 1, why, npc.Id); }
+                if (!used) return MotorStatus.NotEnough;
+            }
             if (c.Effect.A == Drink) Needs.Apply(s, npc, NeedChannel.Thirst, -t.DrinkRelief);
             else Needs.Apply(s, npc, NeedChannel.Hygiene, -t.WashRelief);
-            ev?.Add(new WaterUsed { Actor = npc.Id, Point = w.Id, Fresh = w.Fresh, Slot = (byte)c.Effect.A, Origin = (byte)c.Origin });
+            ev?.Add(new WaterUsed { Actor = npc.Id, Point = point, Fresh = fresh, Slot = (byte)c.Effect.A, Origin = (byte)c.Origin });
             return MotorStatus.Accepted;
         }
     }

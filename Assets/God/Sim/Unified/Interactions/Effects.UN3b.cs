@@ -270,13 +270,16 @@ namespace God.Sim.Unified
     /// </summary>
     public sealed class DepositHandler : IEffectHandler
     {
-        private static MotorStatus Check(GodState s, in EffectCall c, out Npc npc, out ItemLot l, out Building b, out int bin)
+        private static MotorStatus Check(GodState s, in EffectCall c, out Npc npc, out ItemLot l, out Building b, out int bin, out int units)
         {
-            npc = PhysFx.Actor(s, in c); l = default; b = null; bin = 0;
+            npc = PhysFx.Actor(s, in c); l = default; b = null; bin = 0; units = 0;
             if (npc == null) return MotorStatus.Dead;
             if (!PhysFx.Carried(npc, c.SourceLot, out l)) return MotorStatus.Invalid;
             if (c.Effect.A != 0 && (short)l.Ware != c.Effect.A) return MotorStatus.NoInteraction;
-            int units = PhysFx.Units(in c, in l);
+            // P2-2: water goes only into a container whose row names it (a wash basin), never into a store or a container of goods
+            bool water = l.Ware == Ware.Water;
+            if (water && (c.Target.Kind != TargetKind.Fixture || c.Effect.A != (short)Ware.Water)) return MotorStatus.NoInteraction;
+            units = PhysFx.Units(in c, in l);
             if (units > l.Count) return MotorStatus.NotEnough;
             var u = s.Unification;
             if (c.Target.Kind == TargetKind.Building)
@@ -299,6 +302,7 @@ namespace God.Sim.Unified
                 var box = Fixtures.ContainerOf(u, c.Target.Id);
                 if (box == null) return MotorStatus.NoInteraction;
                 int cap = c.Effect.B > 0 ? c.Effect.B : box.Cap;
+                if (water) { int room = cap - Buildings.Units(s, box.Bin); if (room <= 0) return MotorStatus.Full; if (units > room) units = room; } // P2-2: poured in up to the brim; the rest stays in the vessel
                 if (Buildings.Units(s, box.Bin) + units > cap) return MotorStatus.Full;
                 bin = box.Bin;
                 return MotorStatus.Accepted;
@@ -306,13 +310,12 @@ namespace God.Sim.Unified
             return MotorStatus.Invalid;
         }
 
-        public MotorStatus Validate(GodState s, in EffectCall c) => Check(s, in c, out _, out _, out _, out _);
+        public MotorStatus Validate(GodState s, in EffectCall c) => Check(s, in c, out _, out _, out _, out _, out _);
 
         public MotorStatus Apply(GodState s, EventBuffer ev, in EffectCall c)
         {
-            var st = Check(s, in c, out var npc, out var l, out var b, out int bin);
+            var st = Check(s, in c, out var npc, out var l, out var b, out int bin, out int units);
             if (st != MotorStatus.Accepted) return st;
-            int units = PhysFx.Units(in c, in l);
             var r = Goods.Move(s, ev, Holder.Carry(npc.Id), l.Id, units, Holder.Bin(bin), MoveReason.Deposit, npc.Id);
             if (!r.Ok) return PhysFx.Of(r.Status);
             if (bin == b.Storage) Reservations.Consume(s, b.Id, npc.Id, units);

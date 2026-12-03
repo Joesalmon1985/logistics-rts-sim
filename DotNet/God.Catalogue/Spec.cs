@@ -6,13 +6,13 @@ namespace God.Catalogue
 {
     public enum ArgType { Unused, Int, Ware, WareOrZero, Cat, Channel, Permille, Flag }
 
-    /// <summary>The schema facts the tool checks against (UN0 enums, contracts 23.7): kinds 1-20, target kinds, source requirements, argument types.</summary>
+    /// <summary>The schema facts the tool checks against (UN0 enums, contracts 23.7): kinds 1-22 (P2-2: Fill), target kinds, source requirements, argument types.</summary>
     public static class Spec
     {
         public static readonly string[] EffectKinds =
         {
             null, "Forage", "DrinkWash", "Eat", "NeedRelief", "CollectRaw", "Deposit", "Install", "Occupy", "WorkInput", "RecipeWork", "Fuel", "PlaceSite",
-            "Contribute", "Labour", "HoldOut", "Strike", "Equip", "Treat", "Relieve", "Play", "Herd",
+            "Contribute", "Labour", "HoldOut", "Strike", "Equip", "Treat", "Relieve", "Play", "Herd", "Fill",
         };
 
         public static readonly string[] TargetKinds = { "None", "Self", "Npc", "Lot", "Node", "Facing", "Building", "Site", "Fixture", "ForagePlace", "RawNode", "WaterPoint", "Placement" };
@@ -43,6 +43,7 @@ namespace God.Catalogue
             ["Relieve"] = new[] { ArgType.Channel, ArgType.Permille, ArgType.Int },
             ["Play"] = new[] { ArgType.Permille, ArgType.Permille, ArgType.Unused },
             ["Herd"] = new[] { ArgType.Ware, ArgType.Int, ArgType.Cat },
+            ["Fill"] = new[] { ArgType.Ware, ArgType.Int, ArgType.Unused }, // P2-2: A Water, B units one vessel holds
         };
 
         public static ArgType[] ArgTypes(string kind) => Args.TryGetValue(kind, out var a) ? a : null;

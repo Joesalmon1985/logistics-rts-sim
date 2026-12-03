@@ -165,6 +165,7 @@ namespace God.Catalogue
             N(c, "CollectRaw", "A ware, B units, C the CatId of the collection building that must stand within its radius of the node; a Tool source only shortens Ticks by ToolMultiplier");
             N(c, "Herd", "P1 / R90.1: A live ware, B units, C the collection building as CollectRaw; the animal follows the person on a lead (held, not carried: its weight does not count against the carry strength); hands must be empty");
             N(c, "Deposit", "A ware (0 any), B capacity override of the target container (0 = the building's storage bin)");
+            N(c, "Fill", "P2-2: A Water, B units one vessel holds; declared on the vessel object (Target WaterPoint, targetCat OBJ-039, Source Tool = the vessel); draws as many units as the carried vessels, weight and hands hold at a fresh point (Drawn); water exists only in vessels, workstation input bins and water containers (a Deposit row naming Water), and is poured away anywhere else");
             N(c, "Install", "A 0 install into the Fixtures bin, 1 uninstall");
             N(c, "Occupy", "A sleeping or seating places offered (0 = the building's SleepSpots)");
             N(c, "WorkInput", "A ware (0 any); moves the lot into the WorkIn bin");

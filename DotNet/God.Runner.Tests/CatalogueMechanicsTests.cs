@@ -26,8 +26,20 @@ namespace God.Runner.Tests
     {
         const ushort Hall = 2001;
 
-        /// <summary>First effect kinds whose mechanics are proved by their own suites (collection, herding, forage, drinking), not here.</summary>
+        /// <summary>First effect kinds whose mechanics are proved by their own suites (collection, herding, forage, drinking at a point), not here.</summary>
         static readonly EffectKind[] CoveredElsewhere = { EffectKind.CollectRaw, EffectKind.Herd, EffectKind.Forage, EffectKind.DrinkWash };
+
+        /// <summary>A row proved by its own suite: a CoveredElsewhere first effect, except P2-2's drink and wash from carried water or an installed container (checked here).</summary>
+        static bool Elsewhere(InteractionDef r) =>
+            r.Effects.Count > 0 && CoveredElsewhere.Contains(r.Effects[0].Kind) && !(r.Effects[0].Kind == EffectKind.DrinkWash && r.TargetKind != TargetKind.WaterPoint);
+
+        /// <summary>P2-2: gives the person the first catalogue vessel (an object with its own Fill row), so it may hold water; returns the vessel lot.</summary>
+        static int GiveVessel(PrimitiveFixture f, Npc a)
+        {
+            var v = Cat.Objects.FirstOrDefault(o => Vessels.CapOf(f.U.Book, o.Ware) > 0);
+            Assert.IsNotNull(v, "a vessel in the catalogue (water is held only in vessels)");
+            return Give(f, a, v.Ware, 1);
+        }
 
         static PrimitiveFixture World()
         {
@@ -76,7 +88,7 @@ namespace God.Runner.Tests
                 for (int i = 0; i < o.Interactions.Count; i++)
                 {
                     var row = o.Interactions[i];
-                    if (row.Effects.Count == 0 || CoveredElsewhere.Contains(row.Effects[0].Kind)) continue;
+                    if (row.Effects.Count == 0 || Elsewhere(row)) continue;
                     yield return new TestCaseData(o.CatId, i).SetName("Row_" + CatId.Code(o.CatId) + "_" + i + "_" + row.Effects[0].Kind + "_" + row.TargetKind);
                 }
         }
@@ -131,7 +143,9 @@ namespace God.Runner.Tests
             f.Place(a, f.Grid.Neighbour(v, 0)); f.Place(b, f.Grid.Neighbour(v, 1));
             f.U.Index.MarkDirty();
             if (row.TargetKind == TargetKind.Fixture) { Fixture(f, v, a, o, row); Assert.IsEmpty(Bad(f)); return; }
+            if (k == EffectKind.Fill) { Fill(f, a, o, row); Assert.IsEmpty(Bad(f)); return; }
 
+            if (row.Source == SourceReq.Ware && row.SourceArg == (int)Ware.Water) GiveVessel(f, a); // P2-2: water only in a vessel
             int lot = row.Source == SourceReq.Ware ? Give(f, a, (Ware)row.SourceArg, 2) : 0;
             Ware w = lot != 0 ? (Ware)row.SourceArg : Ware.None;
             var who = row.TargetKind == TargetKind.Npc ? b : a;
@@ -174,6 +188,18 @@ namespace God.Runner.Tests
                     }
                     break;
                 }
+                case EffectKind.DrinkWash:
+                {
+                    // P2-2: carried water drunk or washed with: one unit used up, the channel falls as at a point
+                    var ch = row.Effects[0].A == 0 ? NeedChannel.Thirst : NeedChannel.Hygiene;
+                    Press(f, a, ch);
+                    int lv = Level(f, a, ch);
+                    Assert.AreEqual(MotorStatus.Accepted, Use(f, a, target, lot, row.Slot), "use carried water " + CatId.Code(cat) + " row " + index);
+                    Assert.Less(Level(f, a, ch), lv, ch + " fell");
+                    Assert.AreEqual(1, CarryCount(a, w), "one unit of water used up");
+                    Assert.AreEqual(1, f.S.Population.Ledger.ConsumedBy(row.Effects[0].A == 0 ? ConsumeReason.Drunk : ConsumeReason.Washed, Ware.Water), "booked as drunk or washed");
+                    break;
+                }
                 case EffectKind.Strike:
                 {
                     int h0 = b.Health, i0 = b.Injury;
@@ -186,6 +212,42 @@ namespace God.Runner.Tests
                     break;
             }
             Assert.IsEmpty(Bad(f));
+        }
+
+        /// <summary>
+        /// P2-2: a vessel's Fill row: at a fresh water point the carried vessel is filled to what it holds (or the carry's weight allows),
+        /// booked as drawn; at a salt point nothing is drawn.
+        /// </summary>
+        static void Fill(PrimitiveFixture f, Npc a, ObjectDef o, InteractionDef row)
+        {
+            Assert.AreEqual(SourceReq.Tool, row.Source, "a Fill row is used with the vessel in hand");
+            int cap = Vessels.CapOf(f.U.Book, o.Ware);
+            Assert.AreEqual(row.Effects[0].B, cap, CatId.Code(o.CatId) + ": the vessel holds its Fill row's B");
+            var pt = f.U.WaterPoints.FirstOrDefault(x => x.Fresh && StandNear(f, x.Node, row.Reach) >= 0);
+            Assert.IsNotNull(pt, "a fresh water point with a standing place in reach");
+            f.Place(a, StandNear(f, pt.Node, row.Reach)); f.U.Index.MarkDirty();
+            int lot = Give(f, a, o.Ware, 1);
+            Assert.AreEqual(cap, Vessels.Room(f.S, a), "an empty vessel");
+            int expect = PopulationModule.Room(f.S, a, Ware.Water); // the vessel's capacity, or less when the carry's weight binds
+            Assert.Greater(expect, 0); Assert.LessOrEqual(expect, cap);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.WaterPoint, pt.Id), lot, row.Slot), "fill " + CatId.Code(o.CatId));
+            Assert.AreEqual(expect, CarryCount(a, Ware.Water), "filled to what the vessel holds");
+            Assert.AreEqual(expect, f.S.Population.Ledger.ProducedBy(ProduceReason.Drawn, Ware.Water), "booked as drawn");
+            Assert.AreEqual(MotorStatus.NoRoom, Use(f, a, T(TargetKind.WaterPoint, pt.Id), lot, row.Slot), "a full vessel draws no more");
+            var salt = f.U.WaterPoints.FirstOrDefault(x => !x.Fresh && StandNear(f, x.Node, row.Reach) >= 0);
+            if (salt != null)
+            {
+                f.Place(a, StandNear(f, salt.Node, row.Reach)); f.U.Index.MarkDirty();
+                Assert.AreNotEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.WaterPoint, salt.Id), lot, row.Slot), "salt water is not drawn");
+            }
+        }
+
+        /// <summary>A passable land node within <paramref name="reach"/> of <paramref name="node"/> (-1 none).</summary>
+        static int StandNear(PrimitiveFixture f, int node, int reach)
+        {
+            var g = f.Grid;
+            for (int n = 0; n < g.Count; n++) if (g.IsLand(n) && g.Distance(n, node) <= reach && Motor.Passable(f.S, n)) return n;
+            return -1;
         }
 
         /// <summary>A fixture row: the furnishing (the row's target object) installed in a communal hall, then used.</summary>
@@ -217,9 +279,28 @@ namespace God.Runner.Tests
                 case EffectKind.NeedRelief: case EffectKind.Relieve:
                     Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, 0, row.Slot), "use the installed " + CatId.Code(furn.CatId));
                     break;
+                case EffectKind.DrinkWash:
+                {
+                    // P2-2: an installed water container: empty it refuses; filled, one use takes one unit of its water
+                    Assert.AreEqual(MotorStatus.NotEnough, Use(f, a, fx, 0, row.Slot), "an empty container");
+                    var dep = Cat.Objects.SelectMany(x => x.Interactions).First(r => r.TargetKind == TargetKind.Fixture && r.TargetCat == furn.CatId && r.Effects.Count > 0 && r.Effects[0].Kind == EffectKind.Deposit);
+                    GiveVessel(f, a);
+                    int wl = Give(f, a, Ware.Water, 2);
+                    Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, wl, dep.Slot), "pour water into the installed " + CatId.Code(furn.CatId));
+                    var box = Fixtures.ContainerOf(f.U, fl);
+                    Assert.AreEqual(2, Vessels.InBin(f.S, box.Bin), "the container holds the water");
+                    var ch = row.Effects[0].A == 0 ? NeedChannel.Thirst : NeedChannel.Hygiene;
+                    Press(f, a, ch);
+                    int lv0 = Level(f, a, ch);
+                    Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, 0, row.Slot), "use the installed " + CatId.Code(furn.CatId));
+                    Assert.Less(Level(f, a, ch), lv0, ch + " fell");
+                    Assert.AreEqual(1, Vessels.InBin(f.S, box.Bin), "one unit used up");
+                    break;
+                }
                 case EffectKind.Deposit:
                 {
                     Ware w = row.Source == SourceReq.Ware ? (Ware)row.SourceArg : Ware.Log;
+                    if (w == Ware.Water) GiveVessel(f, a); // P2-2: water only in a vessel
                     int lot = Give(f, a, w, 1);
                     Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, lot, row.Slot), "deposit " + w + " into the installed " + CatId.Code(furn.CatId));
                     Assert.AreEqual(0, CarryCount(a, w), "deposited");
@@ -287,7 +368,7 @@ namespace God.Runner.Tests
             int recipes = RecipeCases().Count(), rows = RowCases().Count(), tools = ToolCases().Count();
             TestContext.WriteLine("mechanical cases: " + recipes + " recipes, " + rows + " object rows, " + tools + " tool multipliers");
             Assert.AreEqual(Cat.Recipes.Count, recipes, "every recipe");
-            int elsewhere = Cat.Objects.Sum(o => o.Interactions.Count(r => r.Effects.Count > 0 && CoveredElsewhere.Contains(r.Effects[0].Kind)));
+            int elsewhere = Cat.Objects.Sum(o => o.Interactions.Count(Elsewhere));
             Assert.AreEqual(Cat.Objects.Sum(o => o.Interactions.Count), rows + elsewhere, "every object row is a case or a collection/forage/drink row");
             // every workstation offers a work row and at least one recipe
             foreach (var b in Cat.Buildings.Where(x => (x.Capabilities & Capabilities.Workstation) != 0))

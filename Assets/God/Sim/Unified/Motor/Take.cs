@@ -316,6 +316,7 @@ namespace God.Sim.Unified
         private static bool CarryFits(GodState s, Npc t, Ware w, int count, in ItemLot probe)
         {
             if (UnifiedGoods.Hauled(s, w)) return UnifiedGoods.HaulFits(t, count); // S2b: led or dragged
+            if (w == Ware.Water && count > Vessels.Room(s, t)) return false; // P2-2: water only in a carried vessel's free capacity
             int free = Unified.CarryStrength(s) - PopulationModule.CarryWeight(t);
             int wt = PopulationModule.Weight(w);
             if (free / (wt > 1 ? wt : 1) < count) return false;

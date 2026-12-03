@@ -89,8 +89,9 @@ namespace God.Sim.Population
     /// (raw via a collection building), 11 Drawn (water into a container, UB), 12 Excreted (latrine waste); 13-15 reserved.</para>
     public enum ProduceReason : byte { Founder = 0, Foraged = 1, HandGathered = 2, Placed = 3, Miracle = 4, Crafted = 5, Collected = 10, Drawn = 11, Excreted = 12 }
     /// <summary>Why goods left it. 8 slots (F0): <see cref="Buried"/> for M4 estates; F1: 5 Miracle (D3), 6 Treatment (C7), 7 Offering (D6). The ledger arrays stay 8 slots.</summary>
-    /// <para>UN0 (contracts 23.4): 16 slots; 8 ProcessInput (22.3's meaning: a recipe input), 14 Drunk (UB), 15 Washed (UB); 9-13 reserved.</para>
-    public enum ConsumeReason : byte { Eaten = 0, Spoiled = 1, Built = 2, Wear = 3, Buried = 4, Miracle = 5, Treatment = 6, Offering = 7, ProcessInput = 8, Drunk = 14, Washed = 15 }
+    /// <para>UN0 (contracts 23.4): 16 slots; 8 ProcessInput (22.3's meaning: a recipe input), 14 Drunk (UB), 15 Washed (UB); 10-13 reserved.
+    /// P2-2: 9 Poured (water that would leave a vessel onto the ground or past the vessels' capacity runs away).</para>
+    public enum ConsumeReason : byte { Eaten = 0, Spoiled = 1, Built = 2, Wear = 3, Buried = 4, Miracle = 5, Treatment = 6, Offering = 7, ProcessInput = 8, Poured = 9, Drunk = 14, Washed = 15 }
 
     /// <summary>
     /// The one conservation ledger of personal goods (ECONOMY_DESIGN A1): for every ware,
