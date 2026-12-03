@@ -28,6 +28,8 @@ namespace God.Train.Heuristic
         private readonly Dictionary<int, long[]> _dayCat = new Dictionary<int, long[]>();
         private readonly Dictionary<int, long> _dayLive = new Dictionary<int, long>();
         public long PersonDays, Violations;
+        /// <summary>D27 WP5: per person, living ticks by category over the whole run (for the by-archetype summary).</summary>
+        public readonly Dictionary<int, long[]> ByPerson = new Dictionary<int, long[]>();
         /// <summary>D26: per need channel, the sum over living person-ticks of its pressure (0-1000; drives /1000), and the person-ticks of a
         /// bare-hands row in progress (play, rest).</summary>
         public readonly long[] NeedSum = new long[NeedChannels.Count];
@@ -100,6 +102,8 @@ namespace God.Train.Heuristic
                 var goal = m != null ? m.Goal : HGoal.None;
                 int c = Classify(n, r, goal);
                 Ticks[c]++; LivingTicks++;
+                if (!ByPerson.TryGetValue(n.Id, out var bp)) ByPerson[n.Id] = bp = new long[Count];
+                bp[c]++;
                 for (int ch = 0; ch < NeedChannels.Count; ch++) NeedSum[ch] += Pressure(n, r, (NeedChannel)ch);
                 if (r.ActionKind == Prim.Use && r.ActionRow >= 0 && r.ActionRow < u.Book.RowCount)
                 {

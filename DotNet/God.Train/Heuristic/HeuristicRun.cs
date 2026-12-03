@@ -180,6 +180,12 @@ namespace God.Train.Heuristic
         public Dictionary<string, object> Evidence;
         /// <summary>D19 WP2: what the scenario built (corners, buildings, founders) and each developed settlement's occupancy on the last night.</summary>
         public Dictionary<string, object> Scenario;
+        /// <summary>D27 WP5 (--time-budget 1): the time-budget observer's summary, whole run and by founder archetype.</summary>
+        public Dictionary<string, object> TimeBudget;
+        /// <summary>D27 WP5: the population ledger at the end, produced and consumed by reason per ware, and the allowance-waste and crop-rot counts.</summary>
+        public Dictionary<string, object> Ledger;
+        /// <summary>D27 WP5: every 10 days, per faction: completed HQs, cities (citadels) and roads.</summary>
+        public List<Dictionary<string, object>> Territory = new List<Dictionary<string, object>>();
     }
 
     /// <summary>
@@ -368,10 +374,19 @@ namespace God.Train.Heuristic
             void Act(int person, long tick, string what) { var key = (person, (int)(tick / winTicks)); if (!act.TryGetValue(key, out var dd)) act[key] = dd = new Dictionary<string, int>(); dd[what] = (dd.TryGetValue(what, out int q) ? q : 0) + 1; }
             var found25 = s.Tuning.Unification.D20.HqMode != 0 ? new FoundingObserver(s, spec.Seed) : null; // D25 WP2.2 (observer only)
             var tb24 = spec.TimeBudget ? new TimeBudgetObserver(s) : null; // D24 (observer only)
+            long allowWasted = 0, allowWastedUnits = 0, cropRotted = 0; // D27 WP5 (observer only)
+            void SampleTerritory(int day)
+            {
+                if (res.Territory.Count > 0 && (int)res.Territory[res.Territory.Count - 1]["day"] == day) return;
+                var fr = new List<Dictionary<string, object>>();
+                for (int fq = 0; fq < s.FactionCount; fq++) fr.Add(new Dictionary<string, object> { ["faction"] = fq, ["hqs"] = s.Territory.Hqs.Count(h => !h.Site && (int)h.Faction == fq), ["hq_sites"] = s.Territory.Hqs.Count(h => h.Site && (int)h.Faction == fq), ["cities"] = s.Territory.Hqs.Count(h => !h.Site && h.Citadel && (int)h.Faction == fq), ["roads"] = s.Territory.Roads.Count(rd => (int)rd.Faction == fq) });
+                res.Territory.Add(new Dictionary<string, object> { ["day"] = day, ["factions"] = fr });
+            }
             for (long t = 0; t < end; t++)
             {
                 sim.Step(1);
                 tb24?.Tick(heur);
+                if (s.Tick % (10L * tpd) == 0) SampleTerritory((int)(s.Tick / tpd));
                 events.Clear(); sim.DrainInto(events);
                 found25?.Tick(s, heur, ids);
                 foreach (var e in events)
@@ -379,9 +394,11 @@ namespace God.Train.Heuristic
                     found25?.OnEvent(e, s);
                     acq.OnEvent(e, s.Tick); evid.OnEvent(e, s.Tick); food.OnEvent(e, s.Tick); kin.OnEvent(e, ParentsOf);
                     // ---- E1: per-ware books of every ware (row status): foraged, consumed by reason, takes by ware and source, equipped ----
+                    if (e is AllowanceWasted aw0) { allowWasted++; allowWastedUnits += aw0.Amount; }
+                    if (e is TeachingGesture tg0 && idset.Contains(tg0.Actor)) per[tg0.Actor].Teaches++;
                     if (e is ForageCollected fc0 && idset.Contains(fc0.Actor)) Inc(res.Foraged, fc0.Ware.ToString());
                     else if (e is Consumed cs0 && cs0.Count > 0) Inc(res.ConsumedBy, cs0.Ware + " " + cs0.Reason, cs0.Count);
-                    else if (e is ControlApplied ta0 && ta0.Control == Prim.Take && idset.Contains(ta0.Actor)) { Inc(res.Takes, ta0.TargetKind + " " + (Ware)ta0.Ware); var tp0 = per[ta0.Actor]; tp0.Takes++; var tm0 = heur?.MindOf(ta0.Actor); if (tm0 != null) Inc(res.Takes, "by goal " + tm0.Goal + (tm0.Goal == HGoal.Make || tm0.Goal == HGoal.Upgrade || tm0.Goal == HGoal.House ? ":" + (tm0.Stack.Count > 0 ? tm0.Stack[tm0.Stack.Count - 1].Kind.ToString() : "none") : "") + " " + (Ware)ta0.Ware); }
+                    else if (e is ControlApplied ta0 && ta0.Control == Prim.Take && idset.Contains(ta0.Actor)) { Inc(res.Takes, ta0.TargetKind + " " + (Ware)ta0.Ware); var tp0 = per[ta0.Actor]; tp0.Takes++; if (ta0.TargetKind == God.Sim.Unified.TargetKind.Npc) tp0.TakesPersons++; var tm0 = heur?.MindOf(ta0.Actor); if (tm0 != null) Inc(res.Takes, "by goal " + tm0.Goal + (tm0.Goal == HGoal.Make || tm0.Goal == HGoal.Upgrade || tm0.Goal == HGoal.House ? ":" + (tm0.Stack.Count > 0 ? tm0.Stack[tm0.Stack.Count - 1].Kind.ToString() : "none") : "") + " " + (Ware)ta0.Ware); }
                     else if (e is ControlFailed tf0 && tf0.Control == Prim.Take && idset.Contains(tf0.Actor)) per[tf0.Actor].TakesRefused++;
                     else if (e is NeedRelieved nr0 && idset.Contains(nr0.Actor))
                     {
@@ -779,14 +796,20 @@ namespace God.Train.Heuristic
                 var seen = new HashSet<int>(); var stack = new Stack<int>(lf.Children);
                 while (stack.Count > 0) { int c = stack.Pop(); if (!seen.Add(c)) continue; var lc = L(c); if (lc != null) foreach (int g in lc.Children) stack.Push(g); }
                 var mf = heur?.MindOf(f);
-                res.Founders.Add(new Dictionary<string, object> { ["id"] = f, ["adult"] = adult[f], ["gear"] = spec.GearOf(f), ["knows_recipes"] = adult[f] && spec.Designs && spec.KnowRecipes(f), ["knows_designs"] = adult[f] && spec.Designs && spec.KnowDesigns(f),
+                var frow = new Dictionary<string, object> { ["id"] = f, ["adult"] = adult[f], ["gear"] = spec.GearOf(f), ["knows_recipes"] = adult[f] && spec.Designs && spec.KnowRecipes(f), ["knows_designs"] = adult[f] && spec.Designs && spec.KnowDesigns(f),
                     ["archetype"] = spec.Personality.Archetypes == 1 && mf != null ? Archetype(mf.P) : "", ["alive_end"] = s.Population.Find(f)?.Alive == true, ["children"] = lf.Children.Count, ["descendants"] = seen.Count,
                     ["female"] = s.Population.Find(f)?.Life?.Sex == 0, ["conception_days"] = founderDays.TryGetValue(f, out var fdays) ? fdays : new SortedDictionary<string, int>(), // D18: per founder woman, each fertile day's first unmet conception condition
                     ["goods_made"] = lf.Made.Values.Sum(), ["made_goods_used"] = lf.UsedMade, ["exchanges"] = lf.Exchanges,
                     ["acquired"] = acq.ByTaker.TryGetValue(f, out var ab) ? ab : new SortedDictionary<string, int>(),
                     ["mate_nights"] = kin.MateNights.TryGetValue(f, out var kmn) ? kmn : new SortedDictionary<string, int>(), ["fed_own_children"] = kin.FedOwn.TryGetValue(f, out var kfo) ? kfo : new SortedDictionary<string, int>(),
-                    ["children_outcome"] = ChildOutcomes(lf.Children, ChildOutcome), ["died_day"] = per[f].DiedDay, ["cause"] = cause.TryGetValue(f, out var fcz) ? fcz : "", ["death_note"] = deathNote.TryGetValue(f, out var fdn) ? fdn : "" });
+                    ["children_outcome"] = ChildOutcomes(lf.Children, ChildOutcome), ["died_day"] = per[f].DiedDay, ["cause"] = cause.TryGetValue(f, out var fcz) ? fcz : "", ["death_note"] = deathNote.TryGetValue(f, out var fdn) ? fdn : "" };
+                FounderReport.AddD27(frow, s.Population.Find(f), per[f].TakesPersons, per[f].Teaches, per[f].Labour, lf.StrikesGiven, lf.StrikesTaken, lf.GivenTo, lf.GotFrom, acq.ByTaker.TryGetValue(f, out var abk) ? abk : null, mf);
+                res.Founders.Add(frow);
             }
+            res.Ledger = FounderReport.LedgerOf(s, allowWasted, allowWastedUnits, cropRotted);
+            if (tb24 != null) res.TimeBudget = FounderReport.TimeBudgetOf(tb24, founders, res.Founders);
+            SampleTerritory((int)(s.Tick / tpd));
+            for (int fq = 0; fq < s.FactionCount; fq++) res.Family["roads_faction_" + fq] = s.Territory.Roads.Count(rd => (int)rd.Faction == fq);
             // D18 prosperity to children, pooled over every child born in the run: by whether a parent made goods (lifetime, at the end)
             {
                 var kd = new SortedDictionary<string, long>(StringComparer.Ordinal);
@@ -941,6 +964,7 @@ namespace God.Train.Heuristic
             if (all.Any(f => (bool)f["gear"])) { d["gear"] = G(all.Where(f => (bool)f["gear"])); d["no_gear"] = G(all.Where(f => !(bool)f["gear"])); }
             if (all.Any(f => !(bool)f["knows_recipes"] || !(bool)f["knows_designs"])) { d["knows"] = G(all.Where(f => (bool)f["knows_recipes"] && (bool)f["knows_designs"])); d["not_knows"] = G(all.Where(f => !(bool)f["knows_recipes"] || !(bool)f["knows_designs"])); }
             foreach (var a in all.Select(f => (string)f["archetype"]).Where(x => x != "").Distinct().OrderBy(x => x, StringComparer.Ordinal)) d["archetype_" + a] = G(all.Where(f => (string)f["archetype"] == a));
+            FounderReport.AddTables(d, all);
             return d;
         }
 
@@ -973,7 +997,7 @@ namespace God.Train.Heuristic
             return false;
         }
 
-        private sealed class PersonStats { public long Collected, Deposited, Labour, Placed, Occupied, Uses, Refused, Takes, TakesRefused; public int DiedDay = -1; public SortedSet<int> Wares = new SortedSet<int>(); }
+        private sealed class PersonStats { public long Collected, Deposited, Labour, Placed, Occupied, Uses, Refused, Takes, TakesRefused, TakesPersons, Teaches; public int DiedDay = -1; public SortedSet<int> Wares = new SortedSet<int>(); }
 
         /// <summary>S7 (P7, life histories): one person's life as the runner observed it (events and night samples; observer only).</summary>
         private static SortedDictionary<string, int> ChildOutcomes(List<int> children, Func<int, string> outcome)
@@ -1123,7 +1147,7 @@ namespace God.Train.Heuristic
             var ci = System.Globalization.CultureInfo.InvariantCulture;
             int I(string k, int def) => a.TryGetValue(k, out var v) ? int.Parse(v, ci) : def;
             var o = D18Options(a);
-            o.Lives = a.ContainsKey("lives") && a["lives"] != "0"; o.SaveDay = I("saveday", 0);
+            o.Lives = a.ContainsKey("lives") && a["lives"] != "0"; o.TimeBudget = a.ContainsKey("time-budget") && a["time-budget"] != "0"; o.SaveDay = I("saveday", 0);
             o.Seed = seed; o.Arm = arm; o.Tribes = I("tribes", defTribes); o.PerTribe = I("persons", 12); o.Days = I("days", defDays);
             o.NeedMask = a.TryGetValue("needmask", out var mv) ? Convert.ToInt32(mv, 16) : a.TryGetValue("mask", out var mv2) ? Convert.ToInt32(mv2, 16) : defMask;
             o.CarryWeight = I("carry", 0); o.LifeScale = I("lifescale", 0);
