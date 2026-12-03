@@ -820,3 +820,95 @@ D26.5 **Run direction.**
 - Developed scenarios: 5 settlements x 15 adults per faction, up to 6 x 30 = 450 adults; add new chains to developed configurations; Phase 2 tests availability and legal placement.
 - The ~600 carrying capacity is an ecological target, not a cap. No scripted winner, forced war, permanent professions or central faction intelligence.
 - D21 phase order stands; neural training stays paused.
+
+## D27: Six-hour extension of the 3 Dec run (owner, 3 Dec 2026, evening)
+
+D27.1 **Objective.** Extend the 3 Dec run by six hours without restarting completed work. Produce the most complete functioning economic sandbox achievable, with meaningful autonomous behavioural demonstrations. Neural training stays paused.
+
+D27.2 **WP1: finish the current work.**
+- Complete P2-2 and P2-3, resolve genuine regressions, then verify and push.
+- Confirm all of the following:
+  - physical water accounting;
+  - reusable containers;
+  - real crop growth;
+  - independent hay extraction;
+  - tools, equipment and the restored recipes.
+- Reuse existing suite results; say which commits they cover.
+- Regenerate ROW_STATUS and list the exact remaining rows and blockers.
+
+D27.3 **WP2: remaining catalogue.**
+- Aim for all 138 goods and 65 building rows, allowing explicitly approved aliases or retired duplicates.
+- Batch by generic mechanic:
+  - copper, tin, bronze and the remaining metals;
+  - advanced tools, weapons and workshop upgrades;
+  - deeper mines and specialised extraction;
+  - cattle and husbandry;
+  - advanced food, hospitality, storage and commerce;
+  - military infrastructure, training, defence and ranged combat;
+  - transport, ferries, ships and ports;
+  - information, alarms and the remaining recreation.
+- No superficial rows without a physical function.
+- Record the precise blocker for any mechanic that cannot be finished.
+
+D27.4 **WP3: developed-world scenario.**
+- ScenarioBuilder gets a comprehensive developed-economy configuration: 6 factions × 5 connected settlements × 15 adult founders, giving 30 HQs and 450 adults.
+- Cities, roads, legal development areas and diversified infrastructure are included, with all implemented chains where geography allows.
+- Starting inputs are physically accounted and recorded. Knowledge and recipe access are provided.
+- No jobs, scripted production, faction inventories or central coordination.
+- Placement, dependencies, production access and determinism are validated. Geography and construction rules are never relaxed silently.
+- Smaller developed configurations are kept for fast experiments.
+
+D27.5 **WP4: bounded Phase 3 exploratory slice.**
+- Authorised once the latest catalogue batch is stable.
+- Reuse `--archetypes 1` (Hawk/Dove/Retaliator), personality offsets and the game-theory lab infrastructure. No abstract payoff matrices: physical goods, time, injuries, relationships, survival and reproduction decide outcomes.
+- Paired runs on identical seeds:
+  1. developed baseline;
+  2. developed mixed personalities;
+  3. mixed personalities with finite scarcity;
+  4. unequal technology (developed against primitive);
+  5. six developed factions;
+  6. wilderness control.
+- Start at 30 days on a small seed set, then extend the most informative configurations to 60-120 days.
+- Archetypes remain experimental, not NPC classes.
+- Narrowly targeted heuristic fixes are allowed where a mechanically functional interaction is inaccessible. No wholesale brain rewrite.
+
+D27.6 **WP5: measures.**
+- Report:
+  - goods produced, consumed, exchanged and wasted;
+  - building utilisation and idle infrastructure;
+  - prosperity of persons, households and factions;
+  - time budgets and productive investment;
+  - territory, roads, settlements and cities;
+  - exchange and sharing;
+  - promises, deception, trust and retaliation;
+  - threats, injuries, fights and defensive cooperation;
+  - survival, children and descendants by personality;
+  - whether productive or cooperative individuals outperform aggressive or subsistence ones.
+- Separate store withdrawals from theft and threat-backed acquisition, and assigned personality from observed strategy.
+- Do not claim learned evolution from hand-written policies.
+- Include representative biographies.
+- Do not force conflict or engineer a winner.
+
+D27.7 **WP6: replay recordings.**
+- Record, in this order of priority:
+  1. the six-faction developed island;
+  2. a developed mixed-personality run;
+  3. a scarcity or unequal-development run;
+  4. a wilderness control, if time allows.
+- The viewer must handle widened ware ids and the new goods, buildings and interactions.
+- Expose counters and personality information where this is cheap.
+- No scripted events.
+
+D27.8 **WP7: verification and handover.**
+- Keep time for verification.
+- Never weaken thresholds.
+- Push verified checkpoints to unity/poc.
+- Preserve determinism, legacy neutrality, physical accounting and the twelve primitive controls.
+- Update the register, checklist, PHASE2_REPORT, ROW_STATUS, DEV_LOG and NEXT_RUN_PROMPT.
+- Report:
+  - the remaining rows and mechanics;
+  - D24 findings;
+  - experiment results;
+  - replay paths;
+  - any unverified work.
+- Do not sacrifice demonstrations and verification for the last few rows.
