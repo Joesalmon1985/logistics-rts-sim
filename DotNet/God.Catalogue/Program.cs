@@ -131,7 +131,8 @@ namespace God.Catalogue
             if (sha != Workbook.PinnedSha256) r.Errors.Add("workbook SHA-256 " + sha + " differs from the pinned one: the manifest must be re-reviewed");
             r.Errors.AddRange(Audits.ManifestJoin(doc, p.Manifest));
             r.Errors.AddRange(Audits.Ids(doc));
-            r.Errors.AddRange(Audits.Effects(doc, wares));
+            r.Errors.AddRange(Audits.Effects(ToolTargets.Expand(doc), wares)); // P2-4: the generated tool rows are audited with the rest
+            r.Errors.AddRange(ToolTargets.Audit(doc)); // P2-4: tool targets resolve; every targeted multiplier has a row
             r.Errors.AddRange(Audits.WareIds(doc, wares)); // P2-0
             r.Errors.AddRange(Audits.Wording(doc));
             r.Errors.AddRange(Audits.Closure(doc));

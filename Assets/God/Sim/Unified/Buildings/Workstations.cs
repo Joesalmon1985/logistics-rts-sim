@@ -106,6 +106,9 @@ namespace God.Sim.Unified
             return o != null && o.Nutrition > 0;
         }
 
+        /// <summary>P2-4b: the uses a made unit of a ware lasts (its object's <see cref="ObjectDef.Uses"/>; 0 never wears).</summary>
+        public static int UsesOf(GodState s, Ware w) => s.Unification.Book.OfWare(w)?.Uses ?? 0;
+
         /// <summary>Runs a recipe now (the caller checked it): inputs consumed exactly, outputs produced; returns the output units.</summary>
         public static int Run(GodState s, EventBuffer ev, Building b, RecipeDef r, int actor)
         {
@@ -128,7 +131,7 @@ namespace God.Sim.Unified
             foreach (var q in r.Outputs)
             {
                 int n = OutCount(s, q); // D18: portions of a processed food (catalogue count by default)
-                int lot = Goods.Produce(s, ev, Holder.Bin(outBin), q.Ware, n, PhysFx.SpoilDayOf(s, q.Ware), 0, Owner.None, ProduceReason.Crafted, actor, b.Id);
+                int lot = Goods.Produce(s, ev, Holder.Bin(outBin), q.Ware, n, PhysFx.SpoilDayOf(s, q.Ware), UsesOf(s, q.Ware), Owner.None, ProduceReason.Crafted, actor, b.Id);
                 if (lot != 0) { UnifiedGoods.SetSource(s, lot, OriginSource.Building, b.Id); outs += n; }
             }
             UnifiedLife.RecipeDone(s, ev, actor, r); // S3 (D9.11): watchers nearby may learn the recipe
@@ -139,10 +142,17 @@ namespace God.Sim.Unified
         public static int Duration(GodState s, InteractionDef row, in PrimitiveControl c, int ticks)
         {
             if (row == null || row.Ticks != 0 || row.Effects.Count == 0 || row.Effects[0].Kind != EffectKind.RecipeWork) return ticks;
-            if (c.Target.Kind != TargetKind.Building) return ticks;
-            var b = Buildings.ById(s.Unification, c.Target.Id);
-            var r = b != null ? RecipeOf(s, b, row.Effects[0].A, c.Design) : null;
+            var r = SelectedRecipe(s, row, in c);
             return r != null && r.LabourTicks > 0 ? r.LabourTicks : ticks;
+        }
+
+        /// <summary>P2-4: the recipe a RecipeWork row (first effect) on a building selects for this control now, or null (the tool target filter reads it).</summary>
+        public static RecipeDef SelectedRecipe(GodState s, InteractionDef row, in PrimitiveControl c)
+        {
+            if (row == null || row.Effects.Count == 0 || row.Effects[0].Kind != EffectKind.RecipeWork) return null;
+            if (c.Target.Kind != TargetKind.Building) return null;
+            var b = Buildings.ById(s.Unification, c.Target.Id);
+            return b != null ? RecipeOf(s, b, row.Effects[0].A, c.Design) : null;
         }
 
         // ---------------- workers in progress (Busy) ----------------

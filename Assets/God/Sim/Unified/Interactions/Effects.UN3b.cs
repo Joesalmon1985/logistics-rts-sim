@@ -123,7 +123,7 @@ namespace God.Sim.Unified
             var eater = c.Target.Kind == TargetKind.Npc ? s.Population.Find(c.Target.Id) : npc;
             if (!Goods.Consume(s, ev, Holder.Carry(npc.Id), l.Id, 1, ConsumeReason.Eaten, eater.Id)) return MotorStatus.NotEnough;
             var u = s.Unification.PersonOf(npc.Id);
-            if (u != null && u.Equipped == l.Id && Motor.CarrySlotOf(npc, l.Id) < 0) u.Equipped = 0;
+            WornGear.Released(u, npc, l.Id); // P2-4: either worn slot
             int nutrition = o.Nutrition;
             int madePm = s.Tuning.Unification.D18.MadeFoodNutritionPermille; // D18 / D15.4: processed food (not a forage food) feeds more (1000 = today)
             if (madePm != 1000 && HexTypes.ForageIndex(l.Ware) < 0) nutrition = (int)System.Math.Min(1000, (long)nutrition * madePm / 1000);
@@ -317,7 +317,7 @@ namespace God.Sim.Unified
             if (!r.Ok) return PhysFx.Of(r.Status);
             if (bin == b.Storage) Reservations.Consume(s, b.Id, npc.Id, units);
             var u = s.Unification.PersonOf(npc.Id);
-            if (u != null && u.Equipped == l.Id && Motor.CarrySlotOf(npc, l.Id) < 0) u.Equipped = 0;
+            WornGear.Released(u, npc, l.Id); // P2-4: either worn slot
             ev?.Add(new Deposited { Actor = npc.Id, Building = b.Id, Lot = r.IntoLot, Ware = l.Ware, Units = units, Origin = c.Origin });
             return MotorStatus.Accepted;
         }
@@ -431,7 +431,7 @@ namespace God.Sim.Unified
             var r = Goods.Move(s, ev, Holder.Carry(npc.Id), l.Id, PhysFx.Units(in c, in l), Holder.Bin(b.WorkIn), MoveReason.WorkInput, npc.Id);
             if (!r.Ok) return PhysFx.Of(r.Status);
             var u = s.Unification.PersonOf(npc.Id);
-            if (u != null && u.Equipped == l.Id && Motor.CarrySlotOf(npc, l.Id) < 0) u.Equipped = 0;
+            WornGear.Released(u, npc, l.Id); // P2-4: either worn slot
             return MotorStatus.Accepted;
         }
     }

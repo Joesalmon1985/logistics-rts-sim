@@ -8,7 +8,8 @@ namespace God.Sim.Unified
     /// <see cref="InteractionDef"/> rows of the world's <see cref="InteractionBook"/> by target kind and the target's catalogue id (a
     /// row with <c>TargetCat</c> 0 matches any id of its kind, after the rows of the exact id), slot (0 = the first row whose source
     /// requirement the source meets; 1-3 = the row declared with that slot) and source requirement (<see cref="SourceReq"/>); checks the
-    /// row's reach; takes the row's ticks, shortened only by the source lot's tool multiplier for the row's first effect (minimum 1:
+    /// row's reach; takes the row's ticks (a RecipeWork row with Ticks 0: the selected recipe's labour ticks), then shortens them by the
+    /// source lot's best tool multiplier among the row's effects whose target filter admits the target or the recipe (P2-4; minimum 1:
     /// a tool never gates); calls every effect's <c>Validate</c> at the start (a refusal is the submission's result) and its
     /// <c>Apply</c> only at completion (in row order; a refused effect stops the row). An interruption cancels the unfinished application; completed applications persist. No row,
     /// no effect and no output before completion. Unknown designs (a USE on a placement) are <see cref="MotorStatus.NotKnown"/>.
@@ -147,17 +148,38 @@ namespace God.Sim.Unified
             return (int)System.Math.Min(int.MaxValue, t);
         }
 
-        /// <summary>The row's duration for this source: ticks x the tool's permille for the first effect, at least 1.</summary>
-        public static int Duration(InteractionBook book, InteractionDef row, Ware sourceWare, int sourceLot)
+        /// <summary>The row's own duration for this source (no recipe): <see cref="ToolTicks"/> of the row's Ticks with the row's target id, at least 1.</summary>
+        public static int Duration(InteractionBook book, InteractionDef row, Ware sourceWare, int sourceLot) =>
+            ToolTicks(book, row, sourceWare, sourceLot, row.TargetCat, 0, row.Ticks);
+
+        /// <summary>
+        /// P2-4 (P2_TIERS_DESIGN 3.1): the permille the held tool applies to this row (1000: none): the smallest multiplier of the source
+        /// object whose effect occurs anywhere in the row and whose target is 0 (any), the resolved target's catalogue id or the selected
+        /// recipe id. Pure read of the frozen catalogue.
+        /// </summary>
+        public static int ToolPermille(InteractionBook book, InteractionDef row, Ware sourceWare, int sourceLot, ushort targetCat, ushort recipe)
         {
-            long t = row.Ticks;
-            if (sourceLot != 0 && row.Effects.Count > 0)
+            if (sourceLot == 0 || row == null || row.Effects.Count == 0) return 1000;
+            var o = book.OfWare(sourceWare);
+            if (o == null) return 1000;
+            int best = 1000; bool any = false;
+            foreach (var m in o.ToolMultiplier)
             {
-                var o = book.OfWare(sourceWare);
-                if (o != null)
-                    foreach (var m in o.ToolMultiplier)
-                        if (m.Effect == row.Effects[0].Kind) { t = t * m.Permille / 1000; break; }
+                if (m.Target != 0 && m.Target != targetCat && (recipe == 0 || m.Target != recipe)) continue;
+                bool has = false;
+                foreach (var e in row.Effects) if (e.Kind == m.Effect) { has = true; break; }
+                if (!has) continue;
+                if (!any || m.Permille < best) { best = m.Permille; any = true; }
             }
+            return any ? best : 1000;
+        }
+
+        /// <summary>P2-4: <paramref name="ticks"/> (the base: row ticks or recipe labour) x the tool's permille, at least 1.</summary>
+        public static int ToolTicks(InteractionBook book, InteractionDef row, Ware sourceWare, int sourceLot, ushort targetCat, ushort recipe, int ticks)
+        {
+            long t = ticks;
+            int pm = ToolPermille(book, row, sourceWare, sourceLot, targetCat, recipe);
+            if (pm != 1000) t = t * pm / 1000;
             return t < 1 ? 1 : (int)System.Math.Min(int.MaxValue, t);
         }
 
@@ -195,8 +217,9 @@ namespace God.Sim.Unified
                 if (st != MotorStatus.Accepted) return st;
             }
             if (!apply) return MotorStatus.Accepted;
-            int ticks = Duration(book, def, ware, c.SourceLot);
-            ticks = Workstations.Duration(s, def, in c, ticks); // UN3b hunk (flagged): a RecipeWork row with Ticks 0 runs its recipe's LabourTicks (R88)
+            int ticks = Workstations.Duration(s, def, in c, def.Ticks); // UN3b hunk (flagged): a RecipeWork row with Ticks 0 runs its recipe's LabourTicks (R88)
+            var recipe = Workstations.SelectedRecipe(s, def, in c);
+            ticks = ToolTicks(book, def, ware, c.SourceLot, r.Cat, recipe != null ? recipe.Id : (ushort)0, ticks); // P2-4: base -> recipe -> tool -> injury -> practice
             ticks = InjuredDuration(s, npc, def, ticks);
             ticks = Practice.Duration(s, u, def, r.Cat, ticks); // S4 (H12): a practised activity goes faster
             Motor.Start(s, u, Prim.Use, ticks, c.Target, origin, true, c.SourceLot, c.Slot);
@@ -204,6 +227,22 @@ namespace God.Sim.Unified
             var first = CallOf(npc.Id, in c, origin, def, 0, 0);
             UnifiedHooks.OnInteractionStarted(s, ev, in first);
             return MotorStatus.Accepted;
+        }
+
+        /// <summary>
+        /// P2-4b (D25.19): a completed use wears the held tool by one use when its multiplier applied to the row and the lot has uses
+        /// left (lots made at a workstation get their object's <see cref="ObjectDef.Uses"/>; a lot with 0 uses never wears).
+        /// </summary>
+        private static bool Wears(GodState s, Npc npc, InteractionDef def, in PrimitiveControl c, ushort targetCat)
+        {
+            if (c.SourceLot == 0) return false;
+            int slot = Motor.CarrySlotOf(npc, c.SourceLot);
+            if (slot < 0 || npc.Carry[slot].Uses <= 0) return false;
+            var book = s.Unification.Book;
+            var o = book.OfWare(npc.Carry[slot].Ware);
+            if (o == null || o.Uses <= 0) return false;
+            var recipe = Workstations.SelectedRecipe(s, def, in c);
+            return ToolPermille(book, def, npc.Carry[slot].Ware, c.SourceLot, targetCat, recipe != null ? recipe.Id : (ushort)0) < 1000;
         }
 
         /// <summary>The USE ran its ticks: every effect applies now, in row order; the first refusal is the result.</summary>
@@ -214,6 +253,7 @@ namespace God.Sim.Unified
             var def = book.Row(u.ActionRow);
             var c = new PrimitiveControl { Control = Prim.Use, Actor = npc.Id, SourceLot = u.ActionSource, Target = u.ActionTarget, Slot = u.ActionSlot, Design = u.ActionDesign };
             var table = s.Unification.Effects;
+            bool wears = Wears(s, npc, def, in c, u.ActionCat); // P2-4b: decided before the effects change the bench
             var result = MotorStatus.Accepted;
             for (int e = 0; e < def.Effects.Count; e++)
             {
@@ -221,6 +261,7 @@ namespace God.Sim.Unified
                 var st = table.Apply(s, ev, in call);
                 if (st != MotorStatus.Accepted) { result = st; break; } // a refused effect stops the row: later effects do not apply
             }
+            if (wears && result == MotorStatus.Accepted && Goods.Wear(s, ev, Holder.Carry(npc.Id), c.SourceLot, npc.Id)) WornGear.Released(s, npc, c.SourceLot); // worn out
             Practice.Gain(s, u, def, u.ActionCat, result); // S4 (H12): practice from experience
             var done = CallOf(npc.Id, in c, u.ActionOrigin, def, 0, u.ActionTotal);
             UnifiedHooks.OnInteractionCompleted(s, ev, in done, result);

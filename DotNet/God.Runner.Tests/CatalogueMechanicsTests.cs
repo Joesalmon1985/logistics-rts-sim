@@ -81,8 +81,10 @@ namespace God.Runner.Tests
                 }
         }
 
+        /// <summary>P2-4: one case per tool multiplier entry (an entry per catalogue target).</summary>
         public static IEnumerable<TestCaseData> ToolCases() =>
-            Cat.Objects.SelectMany(o => o.ToolMultiplier.Select(m => new TestCaseData(o.CatId, m.Effect).SetName("Tool_" + CatId.Code(o.CatId) + "_" + m.Effect)));
+            Cat.Objects.SelectMany(o => o.ToolMultiplier.Select((m, i) => new TestCaseData(o.CatId, i)
+                .SetName("Tool_" + CatId.Code(o.CatId) + "_" + m.Effect + (m.Target != 0 ? "_" + m.Target : ""))));
 
         // ---------------------------------------------------------------- recipes
 
@@ -157,8 +159,19 @@ namespace God.Runner.Tests
                 {
                     Assert.AreEqual(MotorStatus.Accepted, Use(f, a, target, lot, row.Slot), "wear");
                     var e = row.Effects[0];
+                    bool armed = EquipHandler.SlotOf(f.U.Book, o.Ware) == WornSlot.Offensive; // P2-4 (D25.15): one offensive, one defensive slot
+                    Assert.AreEqual(lot, armed ? f.Rec(a).Armed : f.Rec(a).Equipped, armed ? "worn in the offensive slot" : "worn in the defensive slot");
+                    Assert.AreEqual(0, armed ? f.Rec(a).Equipped : f.Rec(a).Armed, "the other slot stays free");
                     Assert.AreEqual(System.Math.Min(1000, (int)e.B), EquipHandler.WornPermille(f.S, a, (NeedChannel)e.A), "the row's B slows its channel");
-                    Assert.AreEqual(o.Defence, EquipHandler.WornDefence(f.S, a), "the object's defence");
+                    Assert.AreEqual(armed ? 0 : o.Defence, EquipHandler.WornDefence(f.S, a), "the object's defence");
+                    if (armed)
+                    {
+                        // an armed weapon strikes with its attack from the empty hand
+                        int h0 = b.Health, from2 = f.Events.Count;
+                        Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Npc, b.Id), 0, 3), "empty-hand strike while armed");
+                        Assert.AreEqual(o.StrikeAttack, f.Events.Skip(from2).OfType<Struck>().Single().Attack, "the armed weapon's attack");
+                        Assert.Less(b.Health, h0);
+                    }
                     break;
                 }
                 case EffectKind.Strike:
@@ -225,22 +238,44 @@ namespace God.Runner.Tests
 
         // ---------------------------------------------------------------- tools
 
+        /// <summary>
+        /// P2-4: every tool multiplier entry shortens the rows it targets: the tool rows (Source Tool = this object) whose effects include
+        /// the entry's effect and whose target the entry admits (target 0: any; a building or object id: that target; a recipe id: its
+        /// station, with that recipe selected). The base is the row's ticks, or for a RecipeWork row with Ticks 0 the recipe's labour
+        /// (the tool applies after it); the duration is base x the best admitted permille, at least 1, and shorter than the base. A
+        /// recipe-targeted entry leaves the station's other recipes at full labour unless another entry admits them.
+        /// </summary>
         [TestCaseSource(nameof(ToolCases))]
-        public void Tool_ShortensItsRows(ushort cat, EffectKind effect)
+        public void Tool_ShortensItsRows(ushort cat, int index)
         {
             var o = Cat.Object(cat);
-            var m = o.ToolMultiplier.First(x => x.Effect == effect);
-            var rows = Cat.Objects.SelectMany(x => x.Interactions).Concat(Cat.Buildings.SelectMany(x => x.Interactions))
-                .Where(r => r.Source == SourceReq.Tool && r.SourceArg == cat && r.Effects.Count > 0 && r.Effects[0].Kind == effect).ToList();
-            Assert.IsNotEmpty(rows, CatId.Code(cat) + ": a tool row uses its " + effect + " multiplier");
+            var m = o.ToolMultiplier[index];
             var book = InteractionBook.Default;
+            bool IsRecipe(ushort id) => Cat.Recipes.Any(x => x.Id == id);
+            bool Admits(InteractionDef r) => m.Target == 0 || r.TargetCat == m.Target || IsRecipe(m.Target) && Cat.Building(r.TargetCat)?.Recipes.Any(x => x.Id == m.Target) == true;
+            var rows = Cat.Objects.SelectMany(x => x.Interactions).Concat(Cat.Buildings.SelectMany(x => x.Interactions))
+                .Where(r => r.Source == SourceReq.Tool && r.SourceArg == cat && r.Effects.Any(e => e.Kind == m.Effect) && Admits(r)).ToList();
+            Assert.IsNotEmpty(rows, CatId.Code(cat) + ": a tool row uses its " + m.Effect + " multiplier (target " + m.Target + ")");
             foreach (var r in rows)
             {
-                Assert.Greater(r.Ticks, 1, "a timed row");
-                int bare = Resolver.Duration(book, r, Ware.None, 0), with = Resolver.Duration(book, r, o.Ware, 1);
-                Assert.AreEqual(r.Ticks, bare);
-                Assert.AreEqual(System.Math.Max(1, r.Ticks * m.Permille / 1000), with, "ticks x permille");
-                Assert.Less(with, bare, "the tool shortens the work");
+                bool recipeRow = r.Ticks == 0 && r.Effects[0].Kind == EffectKind.RecipeWork;
+                var recipes = recipeRow ? Cat.Building(r.TargetCat).Recipes.Where(x => m.Target == 0 || m.Target == r.TargetCat || x.Id == m.Target).ToList() : new List<RecipeDef> { null };
+                Assert.IsNotEmpty(recipes, "a recipe the entry applies to");
+                foreach (var rec in recipes)
+                {
+                    int b = rec != null ? rec.LabourTicks : r.Ticks;
+                    ushort rid = rec != null ? rec.Id : (ushort)0;
+                    if (!recipeRow) Assert.Greater(r.Ticks, 1, "a timed row");
+                    int pm = o.ToolMultiplier.Where(x => r.Effects.Any(e => e.Kind == x.Effect) && (x.Target == 0 || x.Target == r.TargetCat || rid != 0 && x.Target == rid)).Min(x => (int)x.Permille);
+                    Assert.LessOrEqual(pm, m.Permille);
+                    int bare = Resolver.ToolTicks(book, r, Ware.None, 0, r.TargetCat, rid, b), with = Resolver.ToolTicks(book, r, o.Ware, 1, r.TargetCat, rid, b);
+                    Assert.AreEqual(System.Math.Max(1, b), bare, "an empty hand: the base");
+                    Assert.AreEqual(System.Math.Max(1, b * pm / 1000), with, "base x permille");
+                    Assert.Less(with, bare, "the tool shortens the work");
+                }
+                if (recipeRow && IsRecipe(m.Target))
+                    foreach (var other in Cat.Building(r.TargetCat).Recipes.Where(x => x.Id != m.Target && !o.ToolMultiplier.Any(y => y.Target == 0 || y.Target == r.TargetCat || y.Target == x.Id)))
+                        Assert.AreEqual(other.LabourTicks, Resolver.ToolTicks(book, r, o.Ware, 1, r.TargetCat, other.Id, other.LabourTicks), "another recipe of the station: full labour (" + other.Id + ")");
             }
         }
 

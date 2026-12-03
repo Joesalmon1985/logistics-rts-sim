@@ -33,11 +33,11 @@ namespace God.Sim.Unified
 
     public sealed class StrikeHandler : IEffectHandler
     {
-        /// <summary>The attack of the blow: the effect's A, else the held lot's <c>StrikeAttack</c>, else the empty hand's.</summary>
+        /// <summary>The attack of the blow: the effect's A, else the held lot's <c>StrikeAttack</c>, else (empty hand) the armed weapon's (P2-4), else the empty hand's.</summary>
         public static int AttackOf(GodState s, Npc npc, in EffectCall c)
         {
             if (c.Effect.A > 0) return c.Effect.A;
-            if (c.SourceLot == 0) return Catalogue.EmptyHandStrikeAttack;
+            if (c.SourceLot == 0) { int armed = EquipHandler.ArmedAttack(s, npc); return armed > 0 ? armed : Catalogue.EmptyHandStrikeAttack; }
             int slot = Motor.CarrySlotOf(npc, c.SourceLot);
             if (slot < 0) return 0;
             return s.Unification.Book.OfWare(npc.Carry[slot].Ware)?.StrikeAttack ?? 0;

@@ -47,7 +47,7 @@ namespace God.Sim.Unified
             if (t.Holder != 0)
             {
                 var h = s.Unification.PersonOf(t.Holder);
-                if (h != null && h.Equipped == t.Lot && Motor.CarrySlotOf(s.Population.Find(t.Holder), t.Lot) < 0) h.Equipped = 0;
+                WornGear.Released(h, s.Population.Find(t.Holder), t.Lot); // P2-4: either worn slot
                 if (t.Why == MoveReason.Grab) UnifiedHooks.OnGrabbed(s, ev, npc.Id, t.Holder, r.IntoLot, t.Count, origin);
                 if (t.Why == MoveReason.Grab && h != null) { h.GrabbedBy = npc.Id; h.GrabbedTick = s.Tick; } // S5: the body finds its loss (and who was at it)
             }
@@ -280,7 +280,7 @@ namespace God.Sim.Unified
             if (st != MotorStatus.Accepted || !apply) return st;
             var r = Goods.Move(s, ev, Holder.Carry(npc.Id), c.SourceLot, count, to, MoveReason.Drop, npc.Id);
             if (!r.Ok) return StatusOf(r.Status);
-            if (u.Equipped == c.SourceLot && CarrySlotOf(npc, c.SourceLot) < 0) u.Equipped = 0;
+            WornGear.Released(u, npc, c.SourceLot); // P2-4: either worn slot
             s.Unification.Index.MarkDirty();
             return Start(s, u, Prim.Drop, s.Tuning.Unification.UN2.DropTicks, new TargetRef(TargetKind.Node, npc.Node), origin, true, c.SourceLot);
         }

@@ -76,13 +76,18 @@ namespace God.Sim.Unified
         public WareQty(Ware ware, short count) { Ware = ware; Count = count; }
     }
 
-    /// <summary>A tool's speed multiplier (permille) for one interaction slot kind.</summary>
+    /// <summary>
+    /// A tool's speed multiplier (permille) for one effect kind. P2-4 (P2_TIERS_DESIGN 3.1): <see cref="Target"/> 0 applies to every row
+    /// with that effect; otherwise only where the resolved target's catalogue id (a building, a raw object) or the selected recipe id
+    /// equals it (the generator emits one entry per catalogue target). The multiplier applies after the recipe's labour ticks.
+    /// </summary>
     public readonly struct ToolMul
     {
         public readonly EffectKind Effect;
         public readonly short Permille;
+        public readonly ushort Target;
 
-        public ToolMul(EffectKind effect, short permille) { Effect = effect; Permille = permille; }
+        public ToolMul(EffectKind effect, short permille, ushort target = 0) { Effect = effect; Permille = permille; Target = target; }
     }
 
     /// <summary>UN0 (contracts 23.7): an object type (OBJ-nnn): its ware, physical numbers and the interactions it offers.</summary>
@@ -97,13 +102,16 @@ namespace God.Sim.Unified
         public readonly short Defence;
         public readonly ReadOnlyArray<ToolMul> ToolMultiplier;
         public readonly ReadOnlyArray<InteractionDef> Interactions;
+        /// <summary>P2-4b (D25.19): the uses a made unit of this tool lasts (0: it never wears). A use whose tool multiplier applied costs one.</summary>
+        public readonly short Uses;
 
         public ObjectDef(ushort catId, Ware ware, bool unique, short weight, short nutrition, short strikeAttack, short defence,
-            ToolMul[] toolMultiplier, InteractionDef[] interactions)
+            ToolMul[] toolMultiplier, InteractionDef[] interactions, short uses = 0)
         {
             CatId = catId; Ware = ware; Unique = unique; Weight = weight; Nutrition = nutrition; StrikeAttack = strikeAttack; Defence = defence;
             ToolMultiplier = new ReadOnlyArray<ToolMul>(toolMultiplier ?? new ToolMul[0]);
             Interactions = new ReadOnlyArray<InteractionDef>(interactions ?? new InteractionDef[0]);
+            Uses = uses;
         }
     }
 
@@ -135,7 +143,8 @@ namespace God.Sim.Unified
         None = 0, Storage = 1, Sleep = 2, Fixtures = 4, Workstation = 8, Collect = 16, Hearth = 32, Water = 64, Sanitation = 128, Shelter = 256,
     }
 
-    /// <summary>UN0 (contracts 23.7): a recipe at a station: inputs, outputs, labour ticks and the tool bonus (permille).</summary>
+    /// <summary>UN0 (contracts 23.7): a recipe at a station: inputs, outputs, labour ticks. <see cref="ToolBonus"/> is unused (always 0):
+    /// since P2-4 a tool's effect on a recipe is its <see cref="ToolMul"/> with the recipe (or station) as target.</summary>
     public sealed class RecipeDef
     {
         public readonly ushort Id;

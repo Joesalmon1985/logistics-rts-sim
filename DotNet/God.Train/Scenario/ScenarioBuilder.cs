@@ -50,6 +50,8 @@ namespace God.Train.Scenario
         /// faction's area could not take (no deposit of that design within reach of a legal node in the area).</summary>
         public List<(int faction, ushort cat, int node, int id)> DepositBuildings = new List<(int, ushort, int, int)>();
         public List<string> DepositMissing = new List<string>();
+        /// <summary>P2-4/QW-B/C (D22.6, <c>metal:1</c>): the metal-working buildings placed (faction, design, node, building id).</summary>
+        public List<(int faction, ushort cat, int node, int id)> MetalBuildings = new List<(int, ushort, int, int)>();
         public int Placed => Settlements.Count;
         public bool Fits => Placed == Needed && Settlements.All(x => x.Founders.Count == ScenarioSpec.FoundersPerSettlement);
 
@@ -321,6 +323,7 @@ namespace God.Train.Scenario
             }
             // 2b. P2-1 (D22.6): with deposits:1, one completed building of every deposit design per developed faction
             if (sc.Deposits != 0) PlaceDeposits(s, rep);
+            if (sc.Metal != 0) PlaceMetal(s, rep); // P2-4/QW-B/C (D22.6)
             // 3. processors: a hearth in each; the five others one per settlement by local inputs (exact best permutation); a duplicate if room
             for (int f = 0; f < sc.Dev; f++)
             {
@@ -405,6 +408,36 @@ namespace God.Train.Scenario
                         }
                     if (best < 0 || !Place(s, rep, at, def.CatId, best)) { rep.DepositMissing.Add(CatId.Code(def.CatId) + " faction " + f); continue; }
                     rep.DepositBuildings.Add((f, def.CatId, best, at.Buildings[at.Buildings.Count - 1].id));
+                }
+            }
+        }
+
+        /// <summary>P2-4/QW-B/C: the metal-working designs <c>metal:1</c> places (primitive forge, smelting works, metal workshop, helm smithy).</summary>
+        public static readonly ushort[] MetalDesigns = { CatId.Building(61), CatId.Building(21), CatId.Building(17), CatId.Building(35) };
+
+        /// <summary>
+        /// P2-4/QW-B/C (D22.6): per developed faction and every active metal-working design, one completed building inside the faction's
+        /// settlement with the fewest buildings (ties: the lowest index) where the sim's site rule accepts it (<c>PlaceInside</c>: in the
+        /// faction's area, nearest that HQ). A design not in the active catalogue is skipped; one that finds no room is a problem.
+        /// </summary>
+        public static void PlaceMetal(GodState s, ScenarioReport rep)
+        {
+            foreach (var cat in MetalDesigns)
+            {
+                if (Catalogue.Building(cat) == null) continue;
+                for (int f = 0; f < rep.Spec.Dev; f++)
+                {
+                    bool done = false;
+                    foreach (var x in rep.Settlements.Where(q => q.Faction == f && q.HallId != 0).OrderBy(q => q.Buildings.Count).ThenBy(q => q.Index).ToList())
+                    {
+                        int before = x.Buildings.Count;
+                        if (!PlaceInside(s, rep, x, cat, overflow: true)) continue;
+                        var b = x.Buildings[before];
+                        rep.MetalBuildings.Add((f, cat, b.node, b.id));
+                        done = true;
+                        break;
+                    }
+                    if (!done) rep.Problems.Add("no room for " + CatId.Code(cat) + " in faction " + f);
                 }
             }
         }

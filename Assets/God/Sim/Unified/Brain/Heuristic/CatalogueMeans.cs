@@ -256,14 +256,31 @@ namespace God.Sim.Unified
             }
         }
 
+        /// <summary>P2-4: true when <paramref name="recipe"/> is a recipe of the building design <paramref name="station"/>.</summary>
+        private static bool RecipeAt(ushort station, ushort recipe)
+        {
+            var b = Catalogue.Building(station);
+            if (b == null) return false;
+            foreach (var x in b.Recipes) if (x.Id == recipe) return true;
+            return false;
+        }
+
         private void AddToolRow(InteractionDef r, ushort owner)
         {
             if (r.Effects.Count == 0) return;
             var tool = Catalogue.Object((ushort)r.SourceArg);
             if (tool == null) return;
+            // P2-4: the effect of the row the tool speeds most (any effect of the row, target 0 or this row's target), not only the first
+            ushort cat = r.TargetCat != 0 ? r.TargetCat : owner;
             var k = r.Effects[0].Kind;
             int pm = 1000;
-            foreach (var m in tool.ToolMultiplier) if (m.Effect == k) { pm = m.Permille; break; }
+            foreach (var m in tool.ToolMultiplier)
+            {
+                if (m.Target != 0 && m.Target != cat && !RecipeAt(cat, m.Target)) continue;
+                bool has = false;
+                foreach (var e in r.Effects) if (e.Kind == m.Effect) { has = true; break; }
+                if (has && m.Permille < pm) { pm = m.Permille; k = m.Effect; }
+            }
             if (pm >= 1000) return; // a strike or other use, not a speed-up
             ToolRows.Add(new ToolRow { Kind = r.TargetKind, Cat = r.TargetCat != 0 ? r.TargetCat : owner, Effect = k, Tool = tool.Ware, Permille = pm, Row = r });
         }

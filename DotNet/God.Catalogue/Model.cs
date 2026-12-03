@@ -67,9 +67,17 @@ namespace God.Catalogue
         public bool EndowmentOnly { get; set; }
         public List<ToolMulData> ToolMultipliers { get; set; } = new List<ToolMulData>();
         public List<InteractionData> Interactions { get; set; } = new List<InteractionData>();
+        /// <summary>P2-4b (D25.19): the uses a made unit lasts before it wears out (null or 0: never; omitted from the JSON when null).</summary>
+        public int? Uses { get; set; }
     }
 
-    public sealed class ToolMulData { public string Effect { get; set; } public int Permille { get; set; } }
+    /// <summary>A tool multiplier. P2-4: <c>targets</c> (null: any row of the effect) names buildings, objects, recipe ids or "*" (<see cref="ToolTargets"/>).</summary>
+    public sealed class ToolMulData
+    {
+        public string Effect { get; set; }
+        public int Permille { get; set; }
+        public List<string> Targets { get; set; }
+    }
 
     public sealed class InteractionData
     {

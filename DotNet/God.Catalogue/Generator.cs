@@ -21,8 +21,9 @@ namespace God.Catalogue
         {
             var files = new Dictionary<string, string>();
             string hash = CatalogueHash(doc);
-            files[GeneratedDir + "Catalogue.Objects.g.cs"] = Objects(doc, wares);
-            files[GeneratedDir + "Catalogue.Buildings.g.cs"] = Buildings(doc, wares);
+            var rows = ToolTargets.Expand(doc); // P2-4: the tool rows of targeted multipliers (the hash and the CSV read the document itself)
+            files[GeneratedDir + "Catalogue.Objects.g.cs"] = Objects(rows, wares);
+            files[GeneratedDir + "Catalogue.Buildings.g.cs"] = Buildings(rows, wares);
             files[GeneratedDir + "Catalogue.Index.g.cs"] = Index(doc, wares, hash);
             files[GeneratedDir + "UnifiedWares.Weights.g.cs"] = Weights(doc, wares);
             files[CsvPath] = Csv(doc);
@@ -94,11 +95,12 @@ namespace God.Catalogue
                 sb.Append("                new ObjectDef(").Append(N(o.CatId)).Append(", Ware.").Append(d.Ware).Append(", ").Append(unique ? "true" : "false").Append(", ")
                   .Append(N(d.Weight)).Append(", ").Append(N(d.Nutrition)).Append(", ").Append(N(d.StrikeAttack)).Append(", ").Append(N(d.Defence)).Append(",\n");
                 sb.Append("                    new ToolMul[] { ");
-                sb.Append(string.Join(", ", d.ToolMultipliers.Select(t => "new ToolMul(EffectKind." + t.Effect + ", " + N(t.Permille) + ")")));
+                sb.Append(string.Join(", ", d.ToolMultipliers.SelectMany(t => ToolTargets.TargetIds(doc, t).Select(id =>
+                    "new ToolMul(EffectKind." + t.Effect + ", " + N(t.Permille) + (id != 0 ? ", " + N(id) : "") + ")"))));
                 sb.Append(" },\n                    new InteractionDef[]\n                    {\n");
                 for (int k = 0; k < d.Interactions.Count; k++)
                     sb.Append(Interaction(d.Interactions[k], doc, wares, "                        ")).Append(k + 1 < d.Interactions.Count ? ",\n" : "\n");
-                sb.Append("                    }),\n");
+                sb.Append(d.Uses.HasValue && d.Uses.Value > 0 ? "                    }, " + N(d.Uses.Value) + "),\n" : "                    }),\n"); // P2-4b: uses only when set
             }
             sb.Append("            };\n        }\n    }\n}\n");
             return sb.ToString();

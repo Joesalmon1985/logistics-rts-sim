@@ -135,7 +135,15 @@ namespace God.Train.Heuristic
                         case EffectKind.Equip: if (ef.A >= 0 && ef.A < NeedChannels.Count && ef.B > 0) { channels.Add(ef.A); l.Add("worn: " + (NeedChannel)ef.A + " rise -" + ef.B + " permille"); } break;
                     }
                 }
-            foreach (var m in o.ToolMultiplier) if (m.Permille < 1000) l.Add("tool " + m.Effect + " x" + m.Permille / 1000.0);
+            foreach (var m in o.ToolMultiplier)
+                if (m.Permille < 1000)
+                {
+                    string t = "tool " + m.Effect + " x" + m.Permille / 1000.0; // P2-4: one line per effect, its targets listed
+                    var targets = o.ToolMultiplier.Where(x => x.Effect == m.Effect && x.Permille == m.Permille && x.Target != 0).Select(x => x.Target.ToString()).ToList();
+                    if (targets.Count > 0) t += " on " + string.Join("/", targets);
+                    if (!l.Contains(t)) l.Add(t);
+                }
+            if (o.Uses > 0) l.Add("wears out after " + o.Uses + " uses");
             if (o.StrikeAttack > Catalogue.EmptyHandStrikeAttack) l.Add("weapon attack " + o.StrikeAttack);
             if (o.Defence > 0) l.Add("defence " + o.Defence);
             if (channels.Count > 0) l.Insert(0, "relieves " + ChannelList(channels));

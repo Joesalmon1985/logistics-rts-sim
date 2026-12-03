@@ -139,7 +139,7 @@ namespace God.Catalogue
                     if (Spec.KindId(t.Effect) < 1) e.Add(o.Id + ": tool effect " + t.Effect);
                     if (t.Permille <= 0 || t.Permille > 1000) e.Add(o.Id + ": tool multiplier " + t.Permille);
                 }
-                if (df.Interactions.Count == 0 && df.Role != "input") e.Add(o.Id + ": no interaction and not an input-only object");
+                if (df.Interactions.Count == 0 && df.Role != "input" && !df.ToolMultipliers.Any(t => t.Targets != null)) e.Add(o.Id + ": no interaction and not an input-only object"); // P2-4: a targeted tool's rows are generated on its targets
             }
             foreach (var b in d.Buildings.Where(b => b.Def != null))
             {

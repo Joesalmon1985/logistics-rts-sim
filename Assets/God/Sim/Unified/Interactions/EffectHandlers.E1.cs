@@ -9,9 +9,12 @@ namespace God.Sim.Unified
     /// consumes one unit (<see cref="ConsumeReason.Treatment"/>), heals C x <c>UN8.TreatInjuryStep</c> micro of injury and lowers the
     /// extra pain by B permille of its range; pain stays max(injury, extra), the legacy body. Refused (NoInteraction) when the body has
     /// neither injury nor pain to treat.</para>
-    /// <para><b>Equip (17)</b>: USE of a carried lot on oneself puts it on (the person's <c>Equipped</c> lot; <see cref="Equipped"/>).
+    /// <para><b>Equip (17)</b>: USE of a carried lot on oneself puts it on. P2-4 (D25.15): two worn slots, one item each: the
+    /// defensive slot (<c>Equipped</c>: an object with defence or a protected channel) and the offensive slot (<c>Armed</c>: an object
+    /// with a strike attack and neither); a second item of the same slot replaces the first (<see cref="SlotOf"/>).
     /// A: the need channel the worn good protects (Warmth: night cold in the open rises B permille slower, <see cref="WornPermille"/>),
-    /// B the permille. A worn good stays in the carry (its weight and slot count) and is taken off by dropping, storing or losing it.</para>
+    /// B the permille. A worn good stays in the carry (its weight and slot count) and is taken off by dropping, storing or losing it
+    /// (<see cref="WornGear.Released"/>).</para>
     /// Stateless handlers; integers only; no owner, permission or claim is read.
     /// </summary>
     public sealed class TreatHandler : IEffectHandler
@@ -42,7 +45,7 @@ namespace God.Sim.Unified
             if (st != MotorStatus.Accepted) return st;
             if (!Goods.Consume(s, ev, Holder.Carry(npc.Id), l.Id, 1, ConsumeReason.Treatment, patient.Id)) return MotorStatus.NotEnough;
             var u = s.Unification.PersonOf(npc.Id);
-            if (u != null && u.Equipped == l.Id && Motor.CarrySlotOf(npc, l.Id) < 0) u.Equipped = 0;
+            WornGear.Released(u, npc, l.Id); // P2-4: either worn slot
             int before = patient.Drives[Drive.Pain];
             long heal = (long)(c.Effect.C > 0 ? c.Effect.C : 0) * s.Tuning.Unification.UN8.TreatInjuryStep;
             patient.Injury = (int)(patient.Injury - heal < 0 ? 0 : patient.Injury - heal);
@@ -55,17 +58,48 @@ namespace God.Sim.Unified
         }
     }
 
+    /// <summary>P2-4 (D25.15): the two worn slots.</summary>
+    public enum WornSlot : byte { Defensive = 0, Offensive = 1 }
+
+    /// <summary>P2-4: releasing a worn lot that left the carry (dropped, stored, consumed, handed over, worn out): either slot.</summary>
+    public static class WornGear
+    {
+        public static void Released(UnifiedNpc u, Npc npc, int lot)
+        {
+            if (u == null || npc == null || lot == 0 || Motor.CarrySlotOf(npc, lot) >= 0) return;
+            if (u.Equipped == lot) u.Equipped = 0;
+            if (u.Armed == lot) u.Armed = 0;
+        }
+
+        public static void Released(GodState s, Npc npc, int lot) => Released(npc != null ? s.Unification?.PersonOf(npc.Id) : null, npc, lot);
+    }
+
     public sealed class EquipHandler : IEffectHandler
     {
+        /// <summary>
+        /// P2-4 (D25.15): the slot an object is worn in: offensive when it has a strike attack, no defence and no Equip row protecting a
+        /// channel (B &gt; 0); every other wearable is defensive (shield, armour, helmet, clothing: as before P2-4).
+        /// </summary>
+        public static WornSlot SlotOf(InteractionBook book, Ware w)
+        {
+            var o = book.OfWare(w);
+            if (o == null || o.Defence > 0 || o.StrikeAttack <= 0) return WornSlot.Defensive;
+            foreach (var r in o.Interactions)
+                foreach (var e in r.Effects)
+                    if (e.Kind == EffectKind.Equip && e.B > 0) return WornSlot.Defensive;
+            return WornSlot.Offensive;
+        }
+
         public MotorStatus Validate(GodState s, in EffectCall c)
         {
             var npc = PhysFx.Actor(s, in c);
             if (npc == null) return MotorStatus.Dead;
             if (c.Target.Kind != TargetKind.Self) return MotorStatus.Invalid;
-            if (!PhysFx.Carried(npc, c.SourceLot, out _)) return MotorStatus.Invalid;
+            if (!PhysFx.Carried(npc, c.SourceLot, out var l)) return MotorStatus.Invalid;
             var u = s.Unification.PersonOf(npc.Id);
             if (u == null) return MotorStatus.Invalid;
-            if (u.Equipped == c.SourceLot) return MotorStatus.NoInteraction; // already worn
+            int worn = SlotOf(s.Unification.Book, l.Ware) == WornSlot.Offensive ? u.Armed : u.Equipped;
+            if (worn == c.SourceLot) return MotorStatus.NoInteraction; // already worn
             return MotorStatus.Accepted;
         }
 
@@ -76,9 +110,20 @@ namespace God.Sim.Unified
             var npc = PhysFx.Actor(s, in c);
             var u = s.Unification.PersonOf(npc.Id);
             PhysFx.Carried(npc, c.SourceLot, out var l);
-            u.Equipped = l.Id;
+            if (SlotOf(s.Unification.Book, l.Ware) == WornSlot.Offensive) u.Armed = l.Id; // replaces a weapon worn before (one per slot)
+            else u.Equipped = l.Id;
             ev?.Add(new Equipped { Actor = npc.Id, Lot = l.Id, Ware = (short)l.Ware, Origin = c.Origin });
             return MotorStatus.Accepted;
+        }
+
+        /// <summary>P2-4: the attack of the person's armed lot still in the carry (0 none): what an empty-hand blow strikes with.</summary>
+        public static int ArmedAttack(GodState s, Npc npc)
+        {
+            var u = s.Unification?.PersonOf(npc.Id);
+            if (u == null || u.Armed == 0) return 0;
+            int slot = Motor.CarrySlotOf(npc, u.Armed);
+            if (slot < 0) return 0;
+            return s.Unification.Book.OfWare(npc.Carry[slot].Ware)?.StrikeAttack ?? 0;
         }
 
         /// <summary>

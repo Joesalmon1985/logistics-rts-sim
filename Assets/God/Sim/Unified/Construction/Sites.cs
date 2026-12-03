@@ -361,7 +361,7 @@ namespace God.Sim.Unified
             if (!r.Ok) return PhysFx.Of(r.Status);
             var u = s.Unification.PersonOf(c.Actor);
             var npc = s.Population.Find(c.Actor);
-            if (u != null && u.Equipped == l.Id && Motor.CarrySlotOf(npc, l.Id) < 0) u.Equipped = 0;
+            WornGear.Released(u, npc, l.Id); // P2-4: either worn slot
             x.LastWork = s.Tick;
             Sites.Credit(x, c.Actor, 0, l.Ware, units, s.Tick);
             ev?.Add(new MaterialContributed { Site = x.Id, Actor = c.Actor, Lot = r.IntoLot, Ware = l.Ware, Units = units, Remaining = Sites.Needed(s, x, l.Ware), Origin = c.Origin });
