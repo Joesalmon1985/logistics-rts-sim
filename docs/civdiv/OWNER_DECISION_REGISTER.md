@@ -793,3 +793,30 @@ D25.23 **Execution.**
   - developed-scenario validation;
   - recordings where useful;
   - DEV_LOG and NEXT_RUN_PROMPT.
+
+## D26: Answers to R118, and direction for 3 Dec (owner, 3 Dec 2026)
+
+D26.1 **Abandoned city upgrades (R118.1).**
+- Unfinished city-upgrade (L2) sites expire under the same progress-sensitive expiry as other construction sites.
+- Their contributed materials return to the physical world.
+- City upgrades are not prohibited before a second HQ exists: that is an individual economic decision, never a hard-coded progression rule.
+
+D26.2 **Starting resources (R118.2).**
+- The eventual wilderness scenario: six factions, one completed HQ each, twelve NPCs per faction.
+- Keep two experimental configurations: (a) no extra construction-material endowment; (b) a physical starting stock for two roads and one additional HQ, covering all four required resource types. (b) is a diagnostic benchmark, not necessarily the final default.
+- Factions should ultimately obtain expansion materials through production, exchange, cooperation or other legitimate physical acquisition. Do not keep raising starting endowments to compensate for weak heuristics.
+
+D26.3 **Construction-site perception (R118.3).** NPCs may inspect nearby construction sites and see required materials, contributed materials, outstanding quantities and remaining labour. This is local perception, not omniscience. They may remember and communicate it under the normal memory and perception limits. Neural brains must eventually get equivalent information.
+
+D26.4 **Competing settlement projects (R118.4).** No faction-level AI, automatic coordination or compulsory shared targets. NPCs should eventually communicate intentions, recognise existing projects, contribute to shared construction and negotiate cooperation; for now make these actions physically possible and observable. Collective decision optimisation is Phase 3.
+
+D26.5 **Run direction.**
+- Verify the 2 Dec checkpoint with a full suite run alone; keep the H1-H3 gate and performance thresholds; never weaken tests.
+- Finish the D23 physical work (corridor-access geometry) and prove the physical chain with controlled fixtures: road, area expansion through roads, extraction in the new area, connected HQ, city upgrade, increased production from settlement/city weighting, cooperation between individuals on a site. Natural founding is a Phase 3 benchmark; stop spending hours on the heuristic.
+- Primitive needs: every one of the twelve needs must have basic relief without manufactured goods (hunger: forage and eat; thirst: natural fresh water; energy: sleep outdoors; warmth: natural shelter, sun or huddling; safety: distance from threats; pain: natural recovery and herbs; social: company; fun: simple play; comfort: resting in suitable surroundings; hygiene: washing in natural water; bladder: outdoor relief; room: moving away from crowding). Inspect passive and environmental relief before assuming a missing row is missing functionality. Use the twelve controls and generic interactions. Primitive discretionary time provisionally 10-20%. The 85/70/55/40/25% stage maintenance targets stay hypotheses.
+- P2-0 ware-id widening is mandatory this run, before further substantial catalogue expansion; prefer capacity beyond 256 where practical.
+- Catalogue: follow P2-1 to P2-8, generic mechanics first; earlier owner decisions stand (reeds from wetland, mines need mountain terrain and deposits, secondary extraction needs labour and accounted food, wheat grows over time, water is finite and physical, one offensive + one defensive equipped item, roads extend areas but give no speed, recipes keep original ingredients, identical inputs resolved by explicit recipe selection).
+- Mechanical acceptance per row (definition, reachable source, meaningful use, accounting, mechanics, automated tests, placement rules, recorded benefit, scenario compatibility) stays separate from planner support and autonomous use (Phase 3). The neural action encoding must be able to select every recipe and interaction the heuristic can; record encoding gaps for Phase 4.
+- Developed scenarios: 5 settlements x 15 adults per faction, up to 6 x 30 = 450 adults; add new chains to developed configurations; Phase 2 tests availability and legal placement.
+- The ~600 carrying capacity is an ecological target, not a cap. No scripted winner, forced war, permanent professions or central faction intelligence.
+- D21 phase order stands; neural training stays paused.
