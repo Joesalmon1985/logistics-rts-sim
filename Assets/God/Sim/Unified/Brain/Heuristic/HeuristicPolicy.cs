@@ -83,12 +83,13 @@ namespace God.Sim.Unified
             PerceiveConflict(p.Tick); // S5
             if (SiteNeeds) PerceiveSites(p.Tick); // D26.3
             if (FoundOn) PerceiveCrowding(p.Tick); // S6
-            _recipeDesign = 0;
+            _recipeDesign = 0; _placeDesign = 0;
             var choice = InfantBody(in m) ? InfantChoice(in m, p.Tick) : Choose(in m, ref rng); // S3: an infant's body only waits, sleeps or cries
             LastChoice = choice;
             var ctl = Body != null ? Body.Decode(State, in p, in choice) : new PrimitiveControl { Control = (Prim)choice.Control, Actor = p.Actor };
             PatchGesture(ref ctl); // S4: a gesture names its referents directly (a remote place, a design, a carried lot)
             PatchRecipe(ref ctl); // D25.16: a work USE names its recipe id directly
+            PatchPlace(ref ctl); // R126: a placement USE names its design id directly (the design head has 32 options)
             return ctl;
         }
 
@@ -1441,6 +1442,7 @@ namespace God.Sim.Unified
                 {
                     var c = BrainChoice.Of(Prim.Use);
                     c.Target = Motor.TargetFacing; c.Source = Motor.SourceEmpty; c.Slot = s.Row.Slot; c.Design = DesignOption(s.Design);
+                    _placeDesign = s.Design;
                     return Remember(c, TargetKind.Placement, P, EffectKind.PlaceSite, P);
                 }
                 return Remember(BrainChoice.Of(TurnToward(dir)));
@@ -1463,6 +1465,26 @@ namespace God.Sim.Unified
         }
 
         /// <summary>The option of the design head naming <paramref name="design"/>: its rank among the designs the person knows.</summary>
+        // R126 (3 Dec): the Act v1 design head names only the first 32 designs the body knows (by row). With more known (catalogue
+        // batch B made the road BLD-063 and the hay shelter BLD-053 option 32+), the option decodes to no design and the motor answers
+        // NoInteraction, so the site is never placed. Like a work USE's recipe (PatchRecipe), a placement USE names its design id on the
+        // decoded control directly; for a design within the first 32 this is the design the option already decoded to (hash-neutral).
+        private ushort _placeDesign;
+
+        private void PatchPlace(ref PrimitiveControl c)
+        {
+            ushort d = _placeDesign;
+            _placeDesign = 0;
+            if (d == 0 || c.Control != Prim.Use) return;
+            if (c.Target.Kind == TargetKind.Facing)
+            {
+                int node = _g.Neighbour(_p.Node, _p.Facing);
+                if (node < 0) return;
+                c.Target = new TargetRef(TargetKind.Placement, node);
+            }
+            if (c.Target.Kind == TargetKind.Placement) c.Design = d;
+        }
+
         private int DesignOption(ushort design)
         {
             int row = CatId.Row(design), i = 0;
