@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace God.Catalogue
 {
-    public enum ArgType { Unused, Int, Ware, WareOrZero, Cat, Channel, Permille, Flag }
+    public enum ArgType { Unused, Int, Ware, WareOrZero, Cat, Channel, Permille, Flag, WaterMode }
 
     /// <summary>The schema facts the tool checks against (UN0 enums, contracts 23.7): kinds 1-25 (P2-2: Fill; P2-3: Plant, Tend, Harvest), target kinds, source requirements, argument types.</summary>
     public static class Spec
@@ -23,7 +23,7 @@ namespace God.Catalogue
         static readonly Dictionary<string, ArgType[]> Args = new Dictionary<string, ArgType[]>
         {
             ["Forage"] = new[] { ArgType.Ware, ArgType.Int, ArgType.Unused },
-            ["DrinkWash"] = new[] { ArgType.Flag, ArgType.Permille, ArgType.Unused },
+            ["DrinkWash"] = new[] { ArgType.WaterMode, ArgType.Permille, ArgType.Unused }, // D27: 0 drink, 1 wash, 2 used up by a fixture
             ["Eat"] = new[] { ArgType.Channel, ArgType.Unused, ArgType.Unused },
             ["NeedRelief"] = new[] { ArgType.Channel, ArgType.Permille, ArgType.Unused },
             ["CollectRaw"] = new[] { ArgType.Ware, ArgType.Int, ArgType.Cat },
@@ -77,6 +77,7 @@ namespace God.Catalogue
                 case ArgType.Unused: error = "argument must be unused"; return false;
                 case ArgType.Int: if (!isNum || n < 0 || n > short.MaxValue) { error = "int 0-32767 expected"; return false; } value = (int)n; return true;
                 case ArgType.Flag: if (!isNum || n < 0 || n > 1) { error = "flag 0/1 expected"; return false; } value = (int)n; return true;
+                case ArgType.WaterMode: if (!isNum || n < 0 || n > 2) { error = "0 drink, 1 wash or 2 fixture use expected"; return false; } value = (int)n; return true;
                 case ArgType.Permille: if (!isNum || n < 0 || n > 1000) { error = "permille 0-1000 expected"; return false; } value = (int)n; return true;
                 case ArgType.Channel:
                     if (isNum) { if (n < 0 || n > 11) { error = "channel 0-11 expected"; return false; } value = (int)n; return true; }
@@ -108,7 +109,7 @@ namespace God.Catalogue
             switch (e.Kind)
             {
                 case "DrinkWash":
-                    if (Resolve(e.A, ArgType.Flag, doc, wares, out v, out _)) yield return v == 0 ? 5 : 6;
+                    if (Resolve(e.A, ArgType.WaterMode, doc, wares, out v, out _) && v < 2) yield return v == 0 ? 5 : 6; // D27: 2 relieves nobody
                     break;
                 case "NeedRelief": case "Treat": case "Relieve": case "Eat":
                     if (Resolve(e.A, ArgType.Channel, doc, wares, out v, out _)) yield return v;

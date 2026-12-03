@@ -64,10 +64,12 @@ namespace God.Sim.Unified
     /// physical): on <c>Self</c> with carried water as the source, one unit of it is used up (<see cref="ConsumeReason.Drunk"/> or
     /// <see cref="ConsumeReason.Washed"/>); on an installed water container (a <c>Fixture</c>, empty hand) one unit of the water it holds
     /// is used up (<c>NotEnough</c> when empty). The relief is the same as at a point: a vessel saves the walk, not a better drink.
+    /// <para>D27 WP2 (batch B): A 2 = the fixture itself uses up one unit of its water (a fountain splashes it, a potted plant takes it
+    /// up): installed water containers only, <see cref="ConsumeReason.Poured"/>, no relief to the actor (the row's other effects give it).</para>
     /// </summary>
     public sealed class DrinkWashHandler : IEffectHandler
     {
-        public const int Drink = 0, Wash = 1;
+        public const int Drink = 0, Wash = 1, Use = 2;
 
         static int ReachOf(in EffectCall c) => c.Row != null ? c.Row.Reach : Reach.Touch;
 
@@ -88,7 +90,8 @@ namespace God.Sim.Unified
         {
             var npc = s.Population.Find(c.Actor);
             if (npc == null || !npc.Alive) return MotorStatus.Dead;
-            if (c.Effect.A != Drink && c.Effect.A != Wash) return MotorStatus.Invalid;
+            if (c.Effect.A != Drink && c.Effect.A != Wash && c.Effect.A != Use) return MotorStatus.Invalid;
+            if (c.Effect.A == Use && c.Target.Kind != TargetKind.Fixture) return MotorStatus.NoInteraction; // D27: a fixture's own use of its water
             switch (c.Target.Kind)
             {
                 case TargetKind.WaterPoint:
@@ -131,11 +134,12 @@ namespace God.Sim.Unified
             else
             {
                 // P2-2: one unit of physical water is used up
-                var why = c.Effect.A == Drink ? ConsumeReason.Drunk : ConsumeReason.Washed;
+                var why = c.Effect.A == Drink ? ConsumeReason.Drunk : c.Effect.A == Use ? ConsumeReason.Poured : ConsumeReason.Washed;
                 bool used;
                 if (c.Target.Kind == TargetKind.Self) used = Goods.Consume(s, ev, Holder.Carry(npc.Id), c.SourceLot, 1, why, npc.Id);
                 else { int lot = ContainerWater(s, c.Target.Id, out int bin); used = lot != 0 && Goods.Consume(s, ev, Holder.Bin(bin), lot, 1, why, npc.Id); }
                 if (!used) return MotorStatus.NotEnough;
+                if (c.Effect.A == Use) return MotorStatus.Accepted; // D27: used up by the fixture; no drink, no wash, no water event
             }
             if (c.Effect.A == Drink) Needs.Apply(s, npc, NeedChannel.Thirst, -t.DrinkRelief);
             else Needs.Apply(s, npc, NeedChannel.Hygiene, -t.WashRelief);
