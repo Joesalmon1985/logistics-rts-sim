@@ -25,7 +25,9 @@ namespace God.Sim.Unified
         /// bin spills on the ground), so a stale site cannot block a vertex forever. 0 = never.</summary>
         public int HqSiteExpireDays = 4;
         /// <summary>D25.9 / WP2.2 (experiment arm): 1 = at game start each start hall's storage bin gets, for each of Log, Clay, Sheep and Hay
-        /// that no hex of its own vertex produces, 2 x the road's and 1 x the HQ's level-1 count of it (from the Book). 0 = none (today).</summary>
+        /// that no hex of its own vertex produces, 2 x the road's and 1 x the HQ's level-1 count of it (from the Book). 0 = none (today).
+        /// D26.2: 2 = a diagnostic benchmark arm: the same counts of all four wares whatever the vertex hexes (a physical stock for two roads
+        /// and one more HQ; the D26.2 (b) configuration), not the default.</summary>
         public int StartEndowMissing;
         /// <summary>D25.10 / WP1.6 (provisional): an unfinished road or HQ site expires when it has been idle for
         /// <c>HqSiteExpireDays x (1 + ExpireProgressScale x progress / 1000)</c> days (<see cref="HqRules.Progress"/>, permille), so an empty

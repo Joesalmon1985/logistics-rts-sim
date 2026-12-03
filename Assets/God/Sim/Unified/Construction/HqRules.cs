@@ -117,17 +117,20 @@ namespace God.Sim.Unified
         /// <summary>The wares the D25.9 endowment covers (the road and HQ materials).</summary>
         public static readonly ReadOnlyArray<Ware> EndowWares = new ReadOnlyArray<Ware>(Ware.Log, Ware.Clay, Ware.Sheep, Ware.Hay);
 
-        /// <summary>D25.9 / WP2.2: for each of <see cref="EndowWares"/> that no hex of the HQ's vertex produces (<see cref="HexTypes.RawOf"/>),
-        /// 2 x the road's and 1 x the hall's level-1 count of it into the hall's storage bin (the founders' endowment, ProduceReason.Founder).</summary>
+        /// <summary>D25.9 / WP2.2 (<c>StartEndowMissing</c> 1): for each of <see cref="EndowWares"/> that no hex of the HQ's vertex produces
+        /// (<see cref="HexTypes.RawOf"/>), 2 x the road's and 1 x the hall's level-1 count of it into the hall's storage bin (the founders'
+        /// endowment, ProduceReason.Founder). D26.2 (<c>StartEndowMissing</c> 2, diagnostic benchmark, not the default): the same counts
+        /// for all four wares, whatever the vertex hexes (a physical stock for two roads and one more HQ).</summary>
         public static void EndowMissing(GodState s, Building hall, Hq hq)
         {
+            bool all = s.Tuning.Unification.D20.StartEndowMissing == 2;
             var u = s.Unification; var kinds = u.HexKinds;
             var own = new System.Collections.Generic.HashSet<Ware>();
             foreach (int h in s.Board.Topology.VertexHexes(hq.Corner)) if (kinds != null && h >= 0 && h < kinds.Length) own.Add(HexTypes.RawOf(kinds[h]));
             var road = u.Book.Building(RoadRules.RoadDesign); var hd = u.Book.Building(HallDesign);
             foreach (var w in EndowWares)
             {
-                if (own.Contains(w)) continue;
+                if (!all && own.Contains(w)) continue;
                 int n = 2 * LevelOneCount(road, w) + LevelOneCount(hd, w);
                 if (n > 0) Goods.Produce(s, null, Holder.Bin(hall.Storage), w, n, -1, 0, Owner.None, ProduceReason.Founder, 0, 0);
             }
@@ -169,10 +172,20 @@ namespace God.Sim.Unified
             return (long)days * dayTicks * (1000L + scale * pm) / 1000L;
         }
 
+        /// <summary>D26.1: an upgrade site on a hall bound to an HQ (the city upgrade, L2 and on).</summary>
+        public static bool CityUpgradeSite(GodState s, ConstructionSite x)
+        {
+            if (x == null || x.UpgradeOf == 0 || x.Design != HallDesign) return false;
+            var b = Buildings.ById(s.Unification, x.UpgradeOf);
+            return b != null && b.Hq != 0;
+        }
+
         /// <summary>
-        /// Once a day (HqMode 1): an unfinished HQ or road site (new, level 1) with no labour or material contributed for
-        /// <see cref="ExpireAfterTicks"/> (<see cref="D20Tuning.HqSiteExpireDays"/> days, scaled up by its progress, D25.10) is removed, its bin spilled on the ground, its HQ record removed (the vertex is free
-        /// again). Sites in id order: deterministic.
+        /// Once a day (HqMode 1): an unfinished HQ or road site (new, level 1), or (D26.1) an unfinished city upgrade site of an HQ hall,
+        /// with no labour or material contributed for <see cref="ExpireAfterTicks"/> (<see cref="D20Tuning.HqSiteExpireDays"/> days,
+        /// scaled up by its progress, D25.10) is removed and its bin spilled on the ground at the site node. An HQ site's HQ record is
+        /// removed (the vertex is free again); a city site's hall keeps its level and its HQ. Other building sites never expire (today's
+        /// rule). Sites in id order: deterministic.
         /// </summary>
         public static void ExpireSites(GodState s, EventBuffer ev)
         {
@@ -185,12 +198,16 @@ namespace God.Sim.Unified
             for (int i = 0; i < u.Sites.Count; i++)
             {
                 var x = u.Sites[i];
-                bool road = x.Hq == 0 && RoadRules.IsRoad(s, x.Design); // D23: an idle road site expires the same way
-                if (x.Hq == 0 && !road || x.UpgradeOf != 0 || s.Tick - x.LastWork < (long)days * dayTicks) continue;
+                if (s.Tick - x.LastWork < (long)days * dayTicks) continue;
+                bool city = CityUpgradeSite(s, x); // D26.1: an unfinished hall (city) upgrade expires the same way
+                bool road = !city && x.UpgradeOf == 0 && x.Hq == 0 && RoadRules.IsRoad(s, x.Design); // D23: an idle road site expires the same way
+                bool hqSite = x.UpgradeOf == 0 && x.Hq != 0;
+                if (!city && !road && !hqSite) continue; // ordinary building sites and other upgrades: today's rule (never)
                 int pm = Progress(s, x);
                 if (s.Tick - x.LastWork < ExpireAfterTicks(s, days, dayTicks, pm)) continue; // D25.10 / WP1.6: progress-scaled
-                if (u.ExpiredByProgress != null) u.ExpiredByProgress[pm >= 1000 ? 4 : pm / 200]++;
+                if (!city && u.ExpiredByProgress != null) u.ExpiredByProgress[pm >= 1000 ? 4 : pm / 200]++; // D25 WP1 buckets: HQ and road sites only (comparable with earlier runs)
                 if (road) u.RoadSitesExpired++;
+                if (city) u.CitySitesExpired++;
                 var bin = Goods.BinById(s.Population, x.Bin);
                 if (bin != null)
                     for (int k = bin.Lots.Count - 1; k >= 0; k--)
@@ -199,9 +216,9 @@ namespace God.Sim.Unified
                         if (!l.Empty) Goods.Move(s, ev, Holder.Bin(x.Bin), l.Id, l.Count, Holder.Ground(x.Node), MoveReason.Drop, 0);
                     }
                 if (Buildings.Units(s, x.Bin) == 0) Goods.RemoveBin(s, x.Bin);
-                if (!road) TerritoryRules.RemoveHq(s, x.Hq);
+                if (hqSite) TerritoryRules.RemoveHq(s, x.Hq); // D26.1: a city site's hall keeps its level and its HQ record
                 u.Sites.RemoveAt(i); i--;
-                if (!road) u.HqSitesExpired++;
+                if (hqSite) u.HqSitesExpired++;
                 u.Index.Reset();
             }
         }

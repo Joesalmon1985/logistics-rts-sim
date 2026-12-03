@@ -185,6 +185,46 @@ namespace God.Sim.Unified
             return false;
         }
 
+        // ---- D26.3: what it sees a site still needs ----
+        /// <summary>D26.3: read the outstanding needs of sites in sight from its own percept (<see cref="Percept.SiteSeen"/>), remember them
+        /// (<see cref="HeuristicMind.SitesSeen"/>) and stop bringing a ware a site was seen to have in full. Off by default (the runner's
+        /// <c>--site-needs 1</c>); off, nothing is read or remembered and the run is unchanged.</summary>
+        public bool SiteNeeds;
+
+        private void PerceiveSites(long tick)
+        {
+            var p = _p; var l = _m.SitesSeen;
+            if (p.SiteSeen == null) return;
+            for (int e = 0; e < p.EntityCount; e++)
+            {
+                if (!p.SiteSeen[e]) continue;
+                var x = new HSiteSeen { Site = p.EntityId[e], Node = p.EntityNode[e], Tick = tick, LabourLeft = p.SiteLabourLeft(e) };
+                int b = e * Percept.SiteMats;
+                x.W0 = p.SiteWare[b]; x.O0 = (short)p.SiteOutstanding(e, 0);
+                x.W1 = p.SiteWare[b + 1]; x.O1 = (short)p.SiteOutstanding(e, 1);
+                x.W2 = p.SiteWare[b + 2]; x.O2 = (short)p.SiteOutstanding(e, 2);
+                x.W3 = p.SiteWare[b + 3]; x.O3 = (short)p.SiteOutstanding(e, 3);
+                int at = -1, old = -1;
+                for (int i = 0; i < l.Count; i++)
+                {
+                    if (l[i].Site == x.Site) { at = i; break; }
+                    if (old < 0 || l[i].Tick < l[old].Tick || l[i].Tick == l[old].Tick && l[i].Site < l[old].Site) old = i;
+                }
+                if (at >= 0) l[at] = x;
+                else if (l.Count < HeuristicMind.SitesSeenCap) l.Add(x);
+                else l[old] = x;
+            }
+        }
+
+        /// <summary>D26.3: it saw lately (<see cref="StoreBeliefTicks"/>) that site <paramref name="site"/> holds all the <paramref name="w"/> it requires.</summary>
+        private bool SeenSatisfied(int site, Ware w)
+        {
+            if (!SiteNeeds) return false;
+            foreach (var x in _m.SitesSeen)
+                if (x.Site == site) return _p.Tick - x.Tick <= StoreBeliefTicks && x.Outstanding(w) == 0;
+            return false;
+        }
+
         // ---- (d) a site's labour found complete ----
         /// <summary>(d) Ticks it trusts its finding that a site's labour is complete (the site keeps it until it completes).</summary>
         public int LabourFullTicks = 6000;

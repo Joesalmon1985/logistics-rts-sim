@@ -18,6 +18,7 @@ namespace God.Train.Heuristic
     {
         private readonly Dictionary<int, int> _siteFac = new Dictionary<int, int>();
         private readonly Dictionary<int, ushort> _siteDesign = new Dictionary<int, ushort>();
+        private readonly Dictionary<int, string> _siteKind = new Dictionary<int, string>(); // D26.1: road, hq or city
         private readonly HashSet<int> _completed = new HashSet<int>();
         private readonly SortedDictionary<string, long> _c = new SortedDictionary<string, long>(System.StringComparer.Ordinal);
         private readonly Dictionary<int, int> _firstRoadDay = new Dictionary<int, int>(), _secondHqDay = new Dictionary<int, int>();
@@ -121,7 +122,7 @@ namespace God.Train.Heuristic
                     var k = Kind(p.Design, p.Level); if (k == null) break;
                     var x = s.Unification.Sites.FirstOrDefault(q => q.Id == p.Site);
                     int f = x != null ? x.Faction : -1;
-                    _siteFac[p.Site] = f; _siteDesign[p.Site] = p.Design;
+                    _siteFac[p.Site] = f; _siteDesign[p.Site] = p.Design; _siteKind[p.Site] = k;
                     Inc("f" + f + "_" + k + "_sites_placed");
                     break;
                 }
@@ -175,7 +176,7 @@ namespace God.Train.Heuristic
             {
                 if (_completed.Contains(kv.Key) || s.Unification.Sites.Any(x => x.Id == kv.Key)) continue;
                 int f = _siteFac[kv.Key];
-                Inc("f" + f + "_" + (kv.Value == RoadRules.RoadDesign ? "road" : "hq") + "_sites_expired"); // (city upgrades do not expire: counted as hq only if L1)
+                Inc("f" + f + "_" + _siteKind[kv.Key] + "_sites_expired"); // D26.1: city upgrade sites expire too (counted as city)
             }
             _trace?.Dispose();
             foreach (var kv in _c) family["d25_" + kv.Key] = kv.Value;

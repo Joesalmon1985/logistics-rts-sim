@@ -72,6 +72,7 @@ namespace God.Sim.Unified
             if (EntityLook == null) EntityLook = new int[ObsSchema.Entities];
             if (EntityStruck == null) { EntityStruck = new int[ObsSchema.Entities]; EntityTookMine = new int[ObsSchema.Entities]; EntityIn = new int[ObsSchema.Entities]; } // S5
             if (EntityFaction == null) EntityFaction = new int[ObsSchema.Entities]; // D20
+            EnsureSiteBuffers(); // D26.3
             if (Heard == null) Heard = new HeardMsg[HeardCap]; // S4
             if (_hits == null) _hits = new SpatialHit[ObsSchema.Entities + 1];
         }
@@ -285,6 +286,7 @@ namespace God.Sim.Unified
                 for (int k = 0; k < StoreShows; k++) p.EntityShows[e * StoreShows + k] = Ware.None;
                 p.EntityLook[e] = 0;
                 p.EntityStruck[e] = 0; p.EntityTookMine[e] = 0; p.EntityIn[e] = 0; p.EntityFaction[e] = 0;
+                p.SiteSeen[e] = false; // D26.3
                 int o = OEntities + e * ObsSchema.EntityFields;
                 int rel = SectorOf(g, npc.Node, hit.Node);
                 v[o + 1] = (short)(rel == 6 ? 6 : (rel - u.Facing + 6) % 6);
@@ -339,7 +341,7 @@ namespace God.Sim.Unified
                         }
                         break;
                     }
-                    case SpatialKind.Site: { var x = w.SiteById(hit.Id); if (x != null) { v[o] = (short)x.Design; p.EntityFaction[e] = x.Faction + 1; } break; }
+                    case SpatialKind.Site: { var x = w.SiteById(hit.Id); if (x != null) { v[o] = (short)x.Design; p.EntityFaction[e] = x.Faction + 1; p.SeeSite(s, e, x); } break; } // D26.3: its needs, struct only
                     case SpatialKind.RawNode: foreach (var x in w.RawNodes) if (x.Id == hit.Id) { v[o] = S(ClassOfWare(book, (Ware)x.Ware)); break; } break;
                     case SpatialKind.ForagePlace: { v[o] = S(ClassOfWare(book, ForageWare(w, hit.Id))); var fp = World.ForagePlaceById(w, hit.Id); if (fp != null && fp.Cap > 0 && fp.Stock <= 0) bits |= Bits.Bare; break; }
                     case SpatialKind.WaterPoint: v[o] = (short)(WaterOf(w, hit.Id) ? ClassFreshWater : ClassSaltWater); break;

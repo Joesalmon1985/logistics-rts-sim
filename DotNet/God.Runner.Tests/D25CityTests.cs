@@ -77,11 +77,13 @@ namespace God.Runner.Tests
             Assert.IsTrue(f.U.Sites.Contains(x), "14 stone of 15: not complete");
             Assert.AreEqual(1, hall.Level); Assert.IsFalse(hq.Citadel);
             Assert.IsFalse(HqRules.InArea(f.S, 0, in10), "still radius 6");
-            // upgrade sites never expire
+            // D26.1 (was: upgrade sites never expire): a city site expires progress-scaled; at 980 permille it survives 15 idle days
+            // (4 x (1 + 3 x 0.98) = 15.76); D26Tests cover the expiry itself
+            Assert.AreEqual(980, HqRules.Progress(f.S, x));
             int tpd = SimCalendar.Of(f.S).TicksPerDay;
             long saved = f.S.Tick;
-            f.S.Tick = ((x.LastWork / tpd) + 30) * tpd; HqRules.ExpireSites(f.S, null);
-            Assert.IsTrue(f.U.Sites.Contains(x), "an upgrade site does not expire");
+            f.S.Tick = ((x.LastWork / tpd) + 15) * tpd; HqRules.ExpireSites(f.S, null);
+            Assert.IsTrue(f.U.Sites.Contains(x), "a nearly done city site survives 15 idle days");
             f.S.Tick = saved;
             Rest(f);
             Assert.AreEqual(MotorStatus.Accepted, Use(f, a, site, Give(f, a, Ware.Stone, 1)), "the 15th stone");

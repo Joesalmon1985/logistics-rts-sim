@@ -122,6 +122,34 @@ namespace God.Sim.Unified
         public int Fac;
     }
 
+    /// <summary>D26.3: one construction site as last seen: id, node, when, labour left, and up to 4 required wares with the units still
+    /// outstanding then.</summary>
+    public struct HSiteSeen
+    {
+        public int Site, Node, LabourLeft;
+        public long Tick;
+        public God.Sim.Ware W0, W1, W2, W3;
+        public short O0, O1, O2, O3;
+
+        /// <summary>Units of <paramref name="w"/> it saw outstanding; -1 when the site did not require it.</summary>
+        public int Outstanding(God.Sim.Ware w)
+        {
+            if (w == God.Sim.Ware.None) return -1;
+            int n = -1;
+            if (W0 == w) n = (n < 0 ? 0 : n) + O0;
+            if (W1 == w) n = (n < 0 ? 0 : n) + O1;
+            if (W2 == w) n = (n < 0 ? 0 : n) + O2;
+            if (W3 == w) n = (n < 0 ? 0 : n) + O3;
+            return n;
+        }
+
+        public void AddTo(ref StateHasher h)
+        {
+            h.Add(Site); h.Add(Node); h.Add(LabourLeft); h.Add(Tick);
+            h.Add((int)W0 | ((int)W1 << 16)); h.Add((int)W2 | ((int)W3 << 16)); h.Add(O0 | (O1 << 16)); h.Add(O2 | (O3 << 16));
+        }
+    }
+
     /// <summary>S4: a place it was told of (a belief with a source; it may be stale or wrong, and it decays): what kind of thing (catalogue
     /// class as the percept shows it, and the ware it holds or yields), where, who told it, when.</summary>
     public struct HTold
@@ -375,6 +403,11 @@ namespace God.Sim.Unified
         /// remembered and now sees gone from where it stood. Dropped when the motor refuses a placement the belief made it try. Not a
         /// percept of the road itself (completed roads are not perceivable; a Phase 3 percept item).</summary>
         public readonly List<int> RoadBelief = new List<int>();
+        /// <summary>D26.3: construction sites it saw (its own percept, within sight): the outstanding units of each required ware and the
+        /// labour left, when seen. Filled only with <c>HeuristicPolicy.SiteNeeds</c> (empty otherwise; hashed only when not). A belief:
+        /// it decays (<c>HeuristicPolicy.StoreBeliefTicks</c>) and may be stale; nothing is looked up from the world.</summary>
+        public readonly List<HSiteSeen> SitesSeen = new List<HSiteSeen>();
+        public const int SitesSeenCap = 16;
 
         /// <summary>D16.8: the mind's hash (personality, memory, intention, plan, goal stack and the learned tables, sorted keys).</summary>
         public void AddTo(ref StateHasher h)
@@ -439,6 +472,7 @@ namespace God.Sim.Unified
             if (StoreFull.Count > 0) { h.Add(0x57A3); AddMap(ref h, StoreFull); }
             if (LabourFull.Count > 0) { h.Add(0x57A5); AddMap(ref h, LabourFull); }
             if (RoadBelief.Count > 0) { h.Add(0x25B1); h.Add(RoadBelief.Count); foreach (int e in RoadBelief) h.Add(e); } // D25 WP2.1 (HqMode 1 only)
+            if (SitesSeen.Count > 0) { h.Add(0x5D26); h.Add(SitesSeen.Count); foreach (var x in SitesSeen) x.AddTo(ref h); } // D26.3 (SiteNeeds only)
             if (SiteMiss.Count > 0 || TerrainKnown != 0)
             {
                 h.Add(0x57A4); h.Add(TerrainKnown);

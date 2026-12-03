@@ -81,6 +81,7 @@ namespace God.Sim.Unified
             PerceivePeople(p.Tick); // S3
             PerceiveHousing(p.Tick); // S5
             PerceiveConflict(p.Tick); // S5
+            if (SiteNeeds) PerceiveSites(p.Tick); // D26.3
             if (FoundOn) PerceiveCrowding(p.Tick); // S6
             _recipeDesign = 0;
             var choice = InfantBody(in m) ? InfantChoice(in m, p.Tick) : Choose(in m, ref rng); // S3: an infant's body only waits, sleeps or cries
@@ -1147,6 +1148,7 @@ namespace God.Sim.Unified
                     int slot = CarrySlotOf(q.Ware);
                     if (slot < 0) continue;
                     if ((d.Rule == PlacementRule.Road || HqOn && d.Rule == PlacementRule.Settlement) && KnownFull(-1 - mem[site].Id, q.Ware)) continue; // D25 WP2.1 (WP2b: an HQ site too)
+                    if (SeenSatisfied(mem[site].Id, q.Ware)) continue; // D26.3: seen held in full
                     foreach (var r in d.ContributeRows)
                         if (r.Source == SourceReq.Ware && r.SourceArg == (int)q.Ware) { step = UseOf(site, r, q.Ware, sc * 7 + r.Ticks, depth, "contribute " + q.Ware); return true; }
                 }
@@ -1154,8 +1156,8 @@ namespace God.Sim.Unified
                 {
                     // labour is done: the materials are what is missing
                     bool road = d.Rule == PlacementRule.Road || HqOn && d.Rule == PlacementRule.Settlement; int sid = -1 - mem[site].Id; // WP2b: an HQ site as a road site
-                    if (road) foreach (var q in d.Materials) if (!KnownFull(sid, q.Ware) && TakeForSite(q.Ware, q.Count, depth + 1, out var ts)) { step = ts; return true; } // D25 WP2.1: first from a store where it saw the ware
-                    foreach (var q in d.Materials) if (depth < MaxDepth && !(road && KnownFull(sid, q.Ware)) && PlanWare(q.Ware, depth + 1, out var ms)) { step = ms; return true; }
+                    if (road) foreach (var q in d.Materials) if (!KnownFull(sid, q.Ware) && !SeenSatisfied(mem[site].Id, q.Ware) && TakeForSite(q.Ware, q.Count, depth + 1, out var ts)) { step = ts; return true; } // D25 WP2.1: first from a store where it saw the ware (D26.3: not one seen held in full)
+                    foreach (var q in d.Materials) if (depth < MaxDepth && !(road && KnownFull(sid, q.Ware)) && !SeenSatisfied(mem[site].Id, q.Ware) && PlanWare(q.Ware, depth + 1, out var ms)) { step = ms; return true; }
                     return false;
                 }
                 if (d.LabourRow == null) { Finding("Build " + CatId.Code(design) + ": no empty-hand labour row"); return false; }

@@ -847,6 +847,7 @@ namespace God.Sim.Unified
         private Ex WorkSite(ref HFrame f, DesignMeans d, BuildingLevelDef lv, int site, int dist, out HPlanStep step)
         {
             step = default;
+            if (SiteNeeds) for (int i = 0; i < lv.Materials.Count && i < 30; i++) if (SeenSatisfied(_m.Memory[site].Id, lv.Materials[i].Ware)) f.Unneeded |= 1 << i; // D26.3: seen held in full
             for (int i = 0; i < lv.Materials.Count && i < 30; i++)
             {
                 var q = lv.Materials[i];
