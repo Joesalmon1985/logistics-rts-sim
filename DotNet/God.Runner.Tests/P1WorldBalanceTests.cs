@@ -125,7 +125,10 @@ namespace God.Runner.Tests
         [Test]
         public void P1d_EveryRawCluster_HasAFreeLegalShelterSite_InRadius()
         {
-            Assert.That(Missing(500001, false), Is.GreaterThan(0), "without the guarantee some clusters have no site (H0-H3 finding 2)");
+            // H0-H3 finding 2 was that without the guarantee some clusters had no site. Since R122 (dd617bc) a raw collector may stand on a
+            // natural water point, which was the blocker: seeds 500001-500030 and 900001-900010 then have no missing cluster even without
+            // the guarantee (checked 3 Dec). The guarantee stays (a safety net); the counterfactual now reads 0 on the reference seed.
+            Assert.That(Missing(500001, false), Is.EqualTo(0), "R122: even without the guarantee every cluster has a site");
             foreach (ulong seed in new ulong[] { 500001, 500002, 500003, 900001, 900002 }) Assert.That(Missing(seed, true), Is.EqualTo(0), "seed " + seed);
         }
 

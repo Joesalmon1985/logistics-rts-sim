@@ -99,6 +99,9 @@ namespace God.Runner.Tests
             const int mask = 0x437;
             var with = new UnifiedWorld(new UnifiedConfig { Persons = 1, Designs = true, NeedMask = mask }, 7, Layout.Train, null);
             var without = new UnifiedWorld(new UnifiedConfig { Persons = 1, Designs = true, NeedMask = mask }, 7, Layout.Train, null);
+            // D26 (R123): soft-ground sleep comfort and natural cover relieve a body in the open too; this test measures the shelter
+            // alone, so both arms run with the primitive reliefs off (D26PrimitiveReliefTests covers them)
+            with.State.Tuning.Unification.D26 = God.Sim.Unified.D26Tuning.Off(); without.State.Tuning.Unification.D26 = God.Sim.Unified.D26Tuning.Off();
             var s = with.State; var g = s.Territory.Grid;
             var npc = s.Population.Find(with.People[0]);
             int at = -1;

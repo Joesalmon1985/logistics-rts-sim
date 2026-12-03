@@ -449,14 +449,22 @@ namespace God.Sim.Tests
         public void Needs_RatesBoundedAndDeterministic()
         {
             // E1b: no brain decides (the rates alone; since E1 slice 2 a deciding body may drink or relieve itself within the day)
-            var a = Game(9, x => x.Unification.UN6.Decide = 0); var b = Game(9, x => x.Unification.UN6.Decide = 0);
+            // D26 (R123): the passive primitive reliefs (open-space Room fall, sleep comfort, company) move channels against their rates;
+            // the rate bounds are read with them off, and the last block below shows they apply when on (the sim default)
+            Action<SimTuning> off = x => { x.Unification.UN6.Decide = 0; x.Unification.D26 = D26Tuning.Off(); };
+            var a = Game(9, off); var b = Game(9, off);
+            var c = Game(9, x => x.Unification.UN6.Decide = 0);
             var sa = a.State;
             var t = sa.Tuning.Unification.UN1;
             int day = SimCalendar.Of(sa).TicksPerDay;
             var np = Person(sa);
-            for (int i = 0; i < day; i++) { a.Step(); b.Step(); }
+            for (int i = 0; i < day; i++) { a.Step(); b.Step(); c.Step(); }
             Assert.AreEqual(a.StateHash(), b.StateHash(), "identical on replay");
             var up = sa.Unification.PersonOf(np.Id);
+            var upOn = c.State.Unification.PersonOf(np.Id);
+            int room = (int)NeedChannel.Room - NeedChannels.FirstExtension;
+            Assert.IsTrue(c.State.Tuning.Unification.D26.OpenRoomFallPerDay > 0, "D26 is on by default");
+            Assert.Less(upOn.Needs[room], up.Needs[room], "D26 on: open space lowers Room below its rate-only rise");
             var rates = new List<string>();
             for (int i = 0; i < 7; i++)
             {

@@ -13,11 +13,14 @@ namespace God.Sim.Unified
     /// </summary>
     public sealed class SimpleSpatialIndex : ISpatialIndex
     {
-        private int[] _start = new int[1];
+        // the cells of the last rebuild (R123 scale): a cell's entries are _kind/_id/_node[_cellBegin .. _cellEnd) when its stamp is the
+        // current one, else it is empty. Only occupied cells are touched, so a rebuild costs the entries, not the ~100k lattice nodes.
+        private int[] _cellStamp = new int[0], _cellBegin = new int[0], _cellEnd = new int[0];
+        private int[] _occupied = new int[64];
+        private int _stamp;
         private SpatialKind[] _kind = new SpatialKind[64];
         private int[] _id = new int[64], _node = new int[64], _tmpNode = new int[64], _tmpId = new int[64];
         private SpatialKind[] _tmpKind = new SpatialKind[64];
-        private int[] _count = new int[1];
         private SpatialHit[] _ring = new SpatialHit[64];
         private int _entries, _nodes;
         private long _builtTick = long.MinValue;
@@ -44,7 +47,8 @@ namespace God.Sim.Unified
             _builtTick = s.Tick; _dirty = false;
             var g = s.Territory.Grid;
             _nodes = g.Count;
-            if (_start.Length < _nodes + 1) { _start = new int[_nodes + 1]; _count = new int[_nodes + 1]; }
+            if (_cellStamp.Length < _nodes) { _cellStamp = new int[_nodes]; _cellBegin = new int[_nodes]; _cellEnd = new int[_nodes]; }
+            if (++_stamp == 0) { System.Array.Clear(_cellStamp, 0, _cellStamp.Length); _stamp = 1; } // wrapped: no stale stamp may match
             _entries = 0;
             var p = s.Population;
             var u = s.Unification;
@@ -68,25 +72,80 @@ namespace God.Sim.Unified
                         foreach (var l in bin.Lots) if (!l.Empty) Add(SpatialKind.Fixture, l.Id, b.Node);
                     }
             }
-            // stable counting sort by node
-            for (int i = 0; i <= _nodes; i++) _count[i] = 0;
-            for (int i = 0; i < _entries; i++) _count[_tmpNode[i] + 1]++;
-            for (int i = 0; i < _nodes; i++) _count[i + 1] += _count[i];
-            for (int i = 0; i <= _nodes; i++) _start[i] = _count[i];
+            // stable bucketing by node over the occupied cells only (each cell keeps its entries in source order: kind then id)
+            if (_occupied.Length < _entries) _occupied = new int[_tmpId.Length];
+            int occ = 0;
+            for (int i = 0; i < _entries; i++)
+            {
+                int nd = _tmpNode[i];
+                if (_cellStamp[nd] != _stamp) { _cellStamp[nd] = _stamp; _cellEnd[nd] = 0; _occupied[occ++] = nd; }
+                _cellEnd[nd]++; // the count, for now
+            }
+            int dense = 0;
+            for (int i = 0, at = 0; i < occ; i++)
+            {
+                int nd = _occupied[i], c = _cellEnd[nd];
+                if (c > dense) dense = c;
+                _cellBegin[nd] = at; _cellEnd[nd] = at; at += c; // _cellEnd is the fill cursor, then the end
+            }
             if (_kind.Length < _entries) { _kind = new SpatialKind[_tmpKind.Length]; _id = new int[_tmpId.Length]; _node = new int[_tmpNode.Length]; }
             for (int i = 0; i < _entries; i++)
             {
-                int at = _count[_tmpNode[i]]++;
+                int at = _cellEnd[_tmpNode[i]]++;
                 _kind[at] = _tmpKind[i]; _id[at] = _tmpId[i]; _node[at] = _tmpNode[i];
             }
             // the ring buffer of the widest query seen so far, at the densest cell: queries never grow it (no allocation in a query)
-            int dense = 0;
-            for (int i = 0; i < _nodes; i++) { int c = _start[i + 1] - _start[i]; if (c > dense) dense = c; }
             long need = (long)dense * 6 * System.Math.Max(1, _maxRadius);
             if (need > _ring.Length) _ring = new SpatialHit[(int)System.Math.Min(need, _entries + 64)];
         }
 
         private int _maxRadius = 10;
+
+        /// <summary>A cell's entries in the last rebuild: [begin, end), empty when the cell holds nothing (or lies off the lattice).</summary>
+        private void Cell(int cell, out int begin, out int end)
+        {
+            if (cell >= 0 && cell < _nodes && _cellStamp[cell] == _stamp) { begin = _cellBegin[cell]; end = _cellEnd[cell]; }
+            else { begin = 0; end = 0; }
+        }
+
+        /// <summary>
+        /// D26 (R123): living persons other than <paramref name="selfId"/> within <paramref name="radius"/> of <paramref name="node"/>,
+        /// counted up to <paramref name="enough"/>, for the passive scans (company, crowding, huddling cover). It reads the index as built
+        /// this tick (rebuilding once if it was not) and does not rebuild after <see cref="MarkDirty"/>: a body that moved later in the
+        /// tick counts where it stood at the rebuild; one that died since is not counted. No sort, no hit buffer, no allocation.
+        /// </summary>
+        public int PersonsNear(GodState s, int node, int radius, int selfId, int enough)
+        {
+            if (_builtTick != s.Tick) Rebuild(s);
+            var g = s.Territory.Grid;
+            if (!g.IsValid(node) || enough <= 0) return 0;
+            int k = CountPersons(s, node, selfId, enough, 0);
+            int ci = g.I(node), cj = g.J(node);
+            for (int d = 1; d <= radius && k < enough; d++)
+            {
+                int i = ci + NodeGrid.DI[4] * d, j = cj + NodeGrid.DJ[4] * d;
+                for (int side = 0; side < 6; side++)
+                    for (int q = 0; q < d; q++)
+                    {
+                        int id = g.Id(i, j);
+                        if (id >= 0 && k < enough) k = CountPersons(s, id, selfId, enough, k);
+                        i += NodeGrid.DI[side]; j += NodeGrid.DJ[side];
+                    }
+            }
+            return k;
+        }
+
+        private int CountPersons(GodState s, int cell, int selfId, int enough, int k)
+        {
+            Cell(cell, out int b, out int end);
+            for (int e = b; e < end && k < enough; e++)
+            {
+                if (_kind[e] != SpatialKind.Npc || _id[e] == selfId) continue;
+                var o = s.Population.Find(_id[e]);
+                if (o != null && o.Alive && Bodies.IsPerson(o)) k++;
+            }
+            return k;
+        }
 
         private void Add(SpatialKind k, int id, int node)
         {
@@ -105,7 +164,8 @@ namespace God.Sim.Unified
             if (node < 0 || node >= _nodes) return 0;
             CellsTouched++;
             int n = 0;
-            for (int e = _start[node]; e < _start[node + 1] && n < into.Length; e++)
+            Cell(node, out int b, out int end);
+            for (int e = b; e < end && n < into.Length; e++)
             {
                 EntityTests++;
                 if ((_kind[e] & kinds) == 0) continue;
@@ -121,8 +181,8 @@ namespace God.Sim.Unified
         public bool Any(GodState s, int node, SpatialKind kinds)
         {
             if (_builtTick != s.Tick || _dirty && (kinds & (SpatialKind.Npc | SpatialKind.Lot | SpatialKind.Fixture)) != 0) Rebuild(s);
-            if (node < 0 || node >= _nodes) return false;
-            for (int e = _start[node]; e < _start[node + 1]; e++) if ((_kind[e] & kinds) != 0) return true;
+            Cell(node, out int b, out int end);
+            for (int e = b; e < end; e++) if ((_kind[e] & kinds) != 0) return true;
             return false;
         }
 
@@ -165,8 +225,8 @@ namespace God.Sim.Unified
         private int Collect(int cell, int d, SpatialKind kinds, int r)
         {
             CellsTouched++;
-            if (cell < 0 || cell >= _nodes) return r;
-            for (int e = _start[cell]; e < _start[cell + 1]; e++)
+            Cell(cell, out int b, out int end);
+            for (int e = b; e < end; e++)
             {
                 EntityTests++;
                 if ((_kind[e] & kinds) == 0) continue;

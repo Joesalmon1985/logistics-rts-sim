@@ -96,10 +96,12 @@ namespace God.Sim.Unified
             if (!company && !comfort && !room) return;
             var u = s.Unification;
             if (comfort && PrimitiveRows.SoftGround(s, npc.Node)) Apply(s, npc, NeedChannel.Comfort, -(int)(d.SleepComfortPerDay * d.ScanTicks / tpd));
-            if (company && Others(s, u, npc, d.CompanyNodes, 1) > 0) Apply(s, npc, NeedChannel.Social, -(int)(d.CompanyPerDay * d.ScanTicks / tpd));
+            // the crowd count (the narrower walk) answers company too when it already found someone within the company radius
+            int near = room && d.CrowdAt > 0 ? Others(s, u, npc, d.CrowdNodes, d.CrowdAt) : 0;
+            if (company && (near > 0 && d.CrowdNodes <= d.CompanyNodes || Others(s, u, npc, d.CompanyNodes, 1) > 0)) Apply(s, npc, NeedChannel.Social, -(int)(d.CompanyPerDay * d.ScanTicks / tpd));
             if (room)
             {
-                bool crowded = d.CrowdAt > 0 && Others(s, u, npc, d.CrowdNodes, d.CrowdAt) >= d.CrowdAt;
+                bool crowded = d.CrowdAt > 0 && near >= d.CrowdAt;
                 Apply(s, npc, NeedChannel.Room, crowded ? (int)(d.CrowdRoomPerDay * d.ScanTicks / tpd) : -(int)(d.OpenRoomFallPerDay * d.ScanTicks / tpd));
             }
         }
@@ -108,17 +110,7 @@ namespace God.Sim.Unified
 
         /// <summary>D26: other living persons within <paramref name="nodes"/> of the body (counted up to <paramref name="enough"/>).</summary>
         internal static int Others(GodState s, UnifiedState u, Npc npc, int nodes, int enough)
-        {
-            var hits = u.Scratch;
-            int n = u.Index.Nearest(s, npc.Node, nodes, SpatialKind.Npc, hits), k = 0;
-            for (int i = 0; i < n && k < enough; i++)
-            {
-                if (hits[i].Id == npc.Id) continue;
-                var o = s.Population.Find(hits[i].Id);
-                if (o != null && o.Alive && Bodies.IsPerson(o)) k++;
-            }
-            return k;
-        }
+            => u.Index.PersonsNear(s, npc.Node, nodes, npc.Id, enough); // the persons-only view (R123 scale): no full index rebuild
 
         /// <summary>One tick of the seven channels for a person (called from <c>PersonTick</c>, after the body).</summary>
         internal static void Tick(GodState s, EventBuffer ev, Npc npc)
