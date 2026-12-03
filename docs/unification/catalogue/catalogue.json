@@ -127,6 +127,10 @@
     {
       "key": "collectUnits",
       "text": "D27 WP2 batch A: a level's collectUnits (optional) is the units one collection yields at a collector of that level (the collect row's B when absent); deep and deeper mines are levels 2 and 3 of their mine"
+    },
+    {
+      "key": "Train",
+      "text": "D27 WP2 batch C: A 0 strike practice, 1 evasion practice; B practice points one session gives (cap 300); C the Energy pressure it costs; every 100 practice adds one attack point to blows dealt (strike) or takes one off blows taken (evasion)"
     }
   ],
   "defaults": [
@@ -8599,8 +8603,57 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: stays staged (Phase 2 T2): a training effect (fatigue for skill) has no mechanic; its 2 stone recipe equals the memorial stone recipe at one bench, which D25.16 allows (selection by recipe id), so that is no longer a reason",
+      "status": "implemented",
+      "reason": "D27 WP2 batch C: stone workshop 2 stone -> 1 (workbook; the memorial stone shares the inputs, selected by recipe id); installed in any building with fixture slots; lifting it adds 10 strike practice and costs 100 Energy (the workbook's fatigue), with a little Fun (provisional)",
+      "def": {
+        "ware": "TrainingStone",
+        "weight": 8,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-135",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          },
+          {
+            "name": "lift-stone",
+            "target": "Fixture",
+            "targetCat": "OBJ-135",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 60,
+            "effects": [
+              {
+                "kind": "Train",
+                "a": 0,
+                "b": 10,
+                "c": 100
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Fun",
+                "b": 60
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Furnishing",
         "source": "Stone workshop: 2 stone → 1",
@@ -10584,10 +10637,134 @@
         "E",
         "H"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs blackwood (outside the UA closure); corrections EH to apply before activation",
+      "fixApplied": [
+        "E",
+        "H"
+      ],
+      "corrections": [
+        "E: observation is the occupants' extra sight (level vantage 3); the shelter is the occupy relief",
+        "H: no automatic territorial claim and no alarm (no signal mechanic)"
+      ],
+      "status": "implemented",
+      "reason": "D27 WP2 batch C: sentry post 2 blackwood (workbook) + 200 labour; 2 people keep watch in it (Occupy): they perceive 3 nodes further (vantage), take 1 attack off a blow (cover) and are sheltered (Safety, a little Warmth); no territorial claim (provisional)",
+      "def": {
+        "founder": false,
+        "placement": "Land",
+        "capabilities": [
+          "Shelter"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 200,
+            "materials": [
+              {
+                "ware": "Blackwood",
+                "count": 2
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 2,
+            "fixtureSlots": 0,
+            "collectRadius": 0,
+            "defence": 1,
+            "vantage": 3
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-009",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-009",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-blackwood",
+            "target": "Site",
+            "targetCat": "BLD-009",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Blackwood",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Blackwood",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-009",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-009",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "take-cover",
+            "target": "Building",
+            "targetCat": "BLD-009",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 100,
+            "effects": [
+              {
+                "kind": "Occupy",
+                "a": 0
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Safety",
+                "b": 40
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Warmth",
+                "b": 20
+              }
+            ]
+          }
+        ],
+        "recipes": [],
+        "endowment": []
+      },
       "workbook": {
         "cost": "2 blackwood",
         "upgradeFrom": "",
@@ -11241,10 +11418,147 @@
       "fix": [
         "H"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs blackwood, mortar (outside the UA closure); corrections H to apply before activation",
+      "fixApplied": [
+        "H"
+      ],
+      "corrections": [
+        "H: the defensive asset is cover for its occupants (level defence 2); no automatic blocking of movement or territory"
+      ],
+      "status": "implemented",
+      "reason": "D27 WP2 batch C: barrier 5 blackwood + 2 mortar (workbook) + 300 labour; up to 6 people take cover behind it (Occupy): each blow at an occupant loses 2 attack (cover, after worn armour; at least 1 lands) and the occupancy relieves Safety (provisional numbers, lead)",
+      "def": {
+        "founder": false,
+        "placement": "Land",
+        "capabilities": [
+          "Shelter"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Blackwood",
+                "count": 5
+              },
+              {
+                "ware": "Mortar",
+                "count": 2
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 6,
+            "fixtureSlots": 0,
+            "collectRadius": 0,
+            "defence": 2
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-013",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-013",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-blackwood",
+            "target": "Site",
+            "targetCat": "BLD-013",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Blackwood",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Blackwood",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-mortar",
+            "target": "Site",
+            "targetCat": "BLD-013",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Mortar",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Mortar",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-013",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-013",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "take-cover",
+            "target": "Building",
+            "targetCat": "BLD-013",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 100,
+            "effects": [
+              {
+                "kind": "Occupy",
+                "a": 0
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Safety",
+                "b": 60
+              }
+            ]
+          }
+        ],
+        "recipes": [],
+        "endowment": []
+      },
       "workbook": {
         "cost": "5 blackwood + 2 mortar",
         "upgradeFrom": "",
@@ -13885,10 +14199,169 @@
       "fix": [
         "H"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs blackwood (outside the UA closure); corrections H to apply before activation",
+      "fixApplied": [
+        "H"
+      ],
+      "corrections": [
+        "H: observation and defence are the occupants' vantage 5 and cover 3"
+      ],
+      "status": "implemented",
+      "reason": "D27 WP2 batch C: tower 7 blackwood + 4 stone + 1 wood (workbook) + 400 labour; 3 people occupy it: they perceive 5 nodes further (vantage) and take 3 attack off each blow (cover); Safety relief (provisional)",
+      "def": {
+        "founder": false,
+        "placement": "Land",
+        "capabilities": [
+          "Shelter"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 400,
+            "materials": [
+              {
+                "ware": "Blackwood",
+                "count": 7
+              },
+              {
+                "ware": "Stone",
+                "count": 4
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 3,
+            "fixtureSlots": 0,
+            "collectRadius": 0,
+            "defence": 3,
+            "vantage": 5
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-023",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-023",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-blackwood",
+            "target": "Site",
+            "targetCat": "BLD-023",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Blackwood",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Blackwood",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-023",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-023",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-023",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-023",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "take-cover",
+            "target": "Building",
+            "targetCat": "BLD-023",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 100,
+            "effects": [
+              {
+                "kind": "Occupy",
+                "a": 0
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Safety",
+                "b": 60
+              }
+            ]
+          }
+        ],
+        "recipes": [],
+        "endowment": []
+      },
       "workbook": {
         "cost": "7 blackwood + 4 stone + 1 wood",
         "upgradeFrom": "",
@@ -14446,10 +14919,228 @@
         "E",
         "H"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs gold, mortar, reed (outside the UA closure); reed and seed are UB (G7); corrections EH to apply before activation",
+      "fixApplied": [
+        "E",
+        "H"
+      ],
+      "corrections": [
+        "E: evasion training is a Train row (practice for Energy)",
+        "H: the listed seating is not modelled"
+      ],
+      "status": "implemented",
+      "reason": "D27 WP2 batch C: battle arena 4 gold + 4 stone + 6 mortar + 6 wood + 3 reed (workbook) + 500 labour, in a settlement; sparring trains evasion (35 practice a session, 150 Energy) and is some fun; 2 fixture slots for training stones; seating not modelled (provisional)",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Fixtures"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 500,
+            "materials": [
+              {
+                "ware": "Gold",
+                "count": 4
+              },
+              {
+                "ware": "Stone",
+                "count": 4
+              },
+              {
+                "ware": "Mortar",
+                "count": 6
+              },
+              {
+                "ware": "Log",
+                "count": 6
+              },
+              {
+                "ware": "Reed",
+                "count": 3
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 2,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-031",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-031",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-gold",
+            "target": "Site",
+            "targetCat": "BLD-031",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Gold",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Gold",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-031",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-mortar",
+            "target": "Site",
+            "targetCat": "BLD-031",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Mortar",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Mortar",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-031",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-reed",
+            "target": "Site",
+            "targetCat": "BLD-031",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Reed",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Reed",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-031",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-031",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "spar",
+            "target": "Building",
+            "targetCat": "BLD-031",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 120,
+            "effects": [
+              {
+                "kind": "Train",
+                "a": 1,
+                "b": 35,
+                "c": 150
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Fun",
+                "b": 60
+              }
+            ]
+          },
+          {
+            "name": "install",
+            "target": "Building",
+            "targetCat": "BLD-031",
+            "slot": 2,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [],
+        "endowment": []
+      },
       "workbook": {
         "cost": "4 gold + 4 stone + 6 mortar + 6 wood + 3 reed",
         "upgradeFrom": "",
@@ -14976,10 +15667,264 @@
       "fix": [
         "H"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs blackwood, mortar (outside the UA closure); corrections H to apply before activation",
+      "fixApplied": [
+        "H"
+      ],
+      "corrections": [
+        "H: defence is cover for its occupants; the citadel is its level 2 (OQ-3 pattern)"
+      ],
+      "status": "implemented",
+      "reason": "D27 WP2 batch C: fortress 9 blackwood + 4 stone + 2 mortar + 5 wood (workbook) + 500 labour; 10 people hold it (Occupy): cover 4, vantage 2, Safety relief, a store of 20; level 2 is the citadel (BLD-039, upgraded in place; cost TBD in the workbook, provisional 6 stone + 4 building block + 4 mortar + 800 labour): cover 6, vantage 3, 16 places, store 30 (provisional numbers, lead)",
+      "def": {
+        "founder": false,
+        "placement": "Land",
+        "capabilities": [
+          "Storage",
+          "Shelter"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 500,
+            "materials": [
+              {
+                "ware": "Blackwood",
+                "count": 9
+              },
+              {
+                "ware": "Stone",
+                "count": 4
+              },
+              {
+                "ware": "Mortar",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 5
+              }
+            ],
+            "storage": 20,
+            "sleepSpots": 10,
+            "fixtureSlots": 0,
+            "collectRadius": 0,
+            "defence": 4,
+            "vantage": 2
+          },
+          {
+            "level": 2,
+            "labour": 800,
+            "materials": [
+              {
+                "ware": "Stone",
+                "count": 6
+              },
+              {
+                "ware": "BuildingBlock",
+                "count": 4
+              },
+              {
+                "ware": "Mortar",
+                "count": 4
+              }
+            ],
+            "storage": 30,
+            "sleepSpots": 16,
+            "fixtureSlots": 0,
+            "collectRadius": 0,
+            "defence": 6,
+            "vantage": 3
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-034",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-034",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-blackwood",
+            "target": "Site",
+            "targetCat": "BLD-034",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Blackwood",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Blackwood",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-034",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-mortar",
+            "target": "Site",
+            "targetCat": "BLD-034",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Mortar",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Mortar",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-034",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-034",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-034",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-buildingblock",
+            "target": "Site",
+            "targetCat": "BLD-034",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "BuildingBlock",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "BuildingBlock",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "deposit",
+            "target": "Building",
+            "targetCat": "BLD-034",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": 0,
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "take-cover",
+            "target": "Building",
+            "targetCat": "BLD-034",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 100,
+            "effects": [
+              {
+                "kind": "Occupy",
+                "a": 0
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Safety",
+                "b": 80
+              }
+            ]
+          },
+          {
+            "name": "upgrade-l2",
+            "target": "Building",
+            "targetCat": "BLD-034",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-034",
+                "b": 2
+              }
+            ]
+          }
+        ],
+        "recipes": [],
+        "endowment": []
+      },
       "workbook": {
         "cost": "9 blackwood + 4 stone + 2 mortar + 5 wood",
         "upgradeFrom": "",
@@ -15324,10 +16269,257 @@
         "E",
         "H"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs gold, mortar, reed (outside the UA closure); reed and seed are UB (G7); corrections EH to apply before activation",
+      "fixApplied": [
+        "E",
+        "H"
+      ],
+      "corrections": [
+        "E: training is practice gained for Energy (Train rows), read by every blow; no manufactured people",
+        "H: attack and defence training are strike and evasion practice"
+      ],
+      "status": "implemented",
+      "reason": "D27 WP2 batch C: training camp 4 gold + 4 stone + 6 mortar + 6 wood + 3 reed (workbook) + 500 labour, in a settlement; existing people drill: a session (120 ticks) adds 25 strike or evasion practice (cap 300; every 100 = 1 attack point dealt or turned) and costs 150 Energy; gear store 10, 2 fixture slots for training stones (provisional numbers, lead)",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Storage",
+          "Fixtures"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 500,
+            "materials": [
+              {
+                "ware": "Gold",
+                "count": 4
+              },
+              {
+                "ware": "Stone",
+                "count": 4
+              },
+              {
+                "ware": "Mortar",
+                "count": 6
+              },
+              {
+                "ware": "Log",
+                "count": 6
+              },
+              {
+                "ware": "Reed",
+                "count": 3
+              }
+            ],
+            "storage": 10,
+            "sleepSpots": 0,
+            "fixtureSlots": 2,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-037",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-037",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-gold",
+            "target": "Site",
+            "targetCat": "BLD-037",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Gold",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Gold",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-037",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-mortar",
+            "target": "Site",
+            "targetCat": "BLD-037",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Mortar",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Mortar",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-037",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-reed",
+            "target": "Site",
+            "targetCat": "BLD-037",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Reed",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Reed",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-037",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-037",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "deposit",
+            "target": "Building",
+            "targetCat": "BLD-037",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": 0,
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "drill-strike",
+            "target": "Building",
+            "targetCat": "BLD-037",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 120,
+            "effects": [
+              {
+                "kind": "Train",
+                "a": 0,
+                "b": 25,
+                "c": 150
+              }
+            ]
+          },
+          {
+            "name": "install",
+            "target": "Building",
+            "targetCat": "BLD-037",
+            "slot": 2,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "drill-guard",
+            "target": "Building",
+            "targetCat": "BLD-037",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 120,
+            "effects": [
+              {
+                "kind": "Train",
+                "a": 1,
+                "b": 25,
+                "c": 150
+              }
+            ]
+          }
+        ],
+        "recipes": [],
+        "endowment": []
+      },
       "workbook": {
         "cost": "4 gold + 4 stone + 6 mortar + 6 wood + 3 reed",
         "upgradeFrom": "",
@@ -15586,8 +16778,8 @@
       ],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: cost TBD stays inactive until set (F); corrections FH to apply before activation",
+      "status": "rejected",
+      "reason": "D27 WP2 batch C (OQ-3 pattern): retired as a separate design; it is level 2 of BLD-034 (Fortress), upgraded in place (cover 6, vantage 3; cost provisional, the workbook has TBD)",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Fortress",
@@ -19233,7 +20425,7 @@
         "G: Phase 2 (D21.2): the listed furnishings that need no new mechanic are craft options here; the rest stay staged"
       ],
       "status": "implemented",
-      "reason": "Phase 2 (D21.2): stone workshop 2 log + 2 stone + 300 labour; pigment, target game, story circle, waste pit, memorial stone (building block, grinding stone, training stone, sun marker, bathing pool stay unmade: no consumer, or a grinding, training or water mechanic is missing); Phase 2 T5: also flour (1 wheat -> 1); P2-2 / OQ-2: also the building block (2 stone -> 1, selected by recipe id); D27 WP2 batch B: bathing pool 4 stone + 2 clay (workbook)",
+      "reason": "Phase 2 (D21.2): stone workshop 2 log + 2 stone + 300 labour; pigment, target game, story circle, waste pit, memorial stone (building block, grinding stone, training stone, sun marker, bathing pool stay unmade: no consumer, or a grinding, training or water mechanic is missing); Phase 2 T5: also flour (1 wheat -> 1); P2-2 / OQ-2: also the building block (2 stone -> 1, selected by recipe id); D27 WP2 batch B: bathing pool 4 stone + 2 clay (workbook); D27 WP2 batch C: training stone 2 stone (workbook)",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -19550,6 +20742,24 @@
               }
             ],
             "labourTicks": 240,
+            "toolBonus": 0
+          },
+          {
+            "id": 1135,
+            "name": "Training stone",
+            "inputs": [
+              {
+                "ware": "Stone",
+                "count": 2
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "TrainingStone",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
             "toolBonus": 0
           }
         ],
@@ -21219,12 +22429,6 @@
       "reuse": false
     },
     {
-      "objectId": "OBJ-135",
-      "name": "Training stone",
-      "proposedId": 135,
-      "reuse": false
-    },
-    {
       "objectId": "OBJ-137",
       "name": "Water jug",
       "proposedId": 136,
@@ -21354,6 +22558,12 @@
       "objectId": "OBJ-116",
       "name": "Potted plant",
       "proposedId": 161,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-135",
+      "name": "Training stone",
+      "proposedId": 135,
       "reuse": false
     }
   ]

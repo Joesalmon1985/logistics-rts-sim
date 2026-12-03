@@ -714,3 +714,54 @@ Cause: catalogue content (the cattle farm design and its pasture deposits, new g
 - The pens' state (planted, ripe, strayed) and a container fixture's fill level are not in the percept.
 - Recipe selection by id: the water feature and potted plant share the pottery; cattle slaughter and the hunt share the hunter's hut.
 - Design head (32 options, R126): the cattle farm BLD-032 adds a known design; `PatchPlace` keeps the heuristic right, a neural policy cannot name designs past option 31.
+
+## D27 batch C: military, training and defence (3 Dec; R131)
+Owner D27.3 (WP2), third batch; lead timebox 70 minutes. Owner rules as batch A; generic mechanics only where they have a physical effect. Commits: 80c0404 (code, hash-neutral), then the catalogue batch (one re-pin). Script `p27c_batch.py` (run scratchpad), then `format`. The training stone keeps its R88 id 135 (its staged ware request; `next-ware` correctly skipped it).
+
+**Mechanics (80c0404):**
+- Cover: `BuildingLevelDef.Defence`. A person occupying a level (any of its places, `Occupancy.LevelOccupied`) takes it off every blow's attack in `StrikeHandler.Hit`, after worn armour (at least 1 lands).
+- Vantage: `BuildingLevelDef.Vantage`. A person occupying the level perceives that many nodes further (`Percept.Encode` sight).
+- Training: `EffectKind.Train` 26 (owner UN8a): A 0 strike or 1 evasion practice, B points per session (cap 300), C the Energy pressure it costs. Every 100 strike practice adds one attack point to the person's blows (`StrikeHandler.Apply`); every 100 evasion practice takes one off blows taken (`Hit`). `UnifiedNpc.StrikePractice`/`EvadePractice`, hashed only when set.
+- God.Catalogue: level `defence`/`vantage` (1-255, only on a building with an Occupy row; omitted from the JSON and the hash when null), the `Train` kind (`Spec`). No catalogue row used them: generate byte-identical, D18 pins unchanged. UN0 `Effect_RegistryDispatch`: 26 is now Train (UN8a), the reserved probe moves to 27.
+- Batch-commit tool change: row-status lists cover, vantage and training as uses.
+
+**Batch:**
+- Barrier BLD-013 (5 blackwood + 2 mortar, workbook, + 300 labour): 6 places (Occupy `take-cover`, Safety 60), cover 2.
+- Sentry BLD-009 (2 blackwood + 200 labour): 2 places (Safety 40, Warmth 20), cover 1, vantage 3; no territorial claim, no alarm.
+- Tower BLD-023 (7 blackwood + 4 stone + 1 wood + 400 labour): 3 places (Safety 60), cover 3, vantage 5.
+- Fortress BLD-034 (9 blackwood + 4 stone + 2 mortar + 5 wood + 500 labour): 10 places (Safety 80), store 20, cover 4, vantage 2. Level 2 is the citadel (BLD-039 rejected as a design, OQ-3 pattern; workbook cost TBD, provisional 6 stone + 4 building block + 4 mortar + 800 labour): 16 places, store 30, cover 6, vantage 3.
+- Training camp BLD-037 (4 gold + 4 stone + 6 mortar + 6 wood + 3 reed + 500 labour, in a settlement): `drill-strike` and `drill-guard` (Train 0/1, 25 practice, 150 Energy, 120 ticks), gear store 10, 2 fixture slots.
+- Battle arena BLD-031 (same cost): `spar` (Train 1, 35 practice, 150 Energy, Fun 60), 2 fixture slots; seating not modelled.
+- Training stone OBJ-135 (stone workshop 2 stone, recipe 1135; shares the memorial stone's inputs, selected by id): installed fixture, `lift-stone` Train 0 (10 practice, 100 Energy) + Fun 60.
+- Cover places are the level's spots (`sleepSpots`; Unif-6 bounds occupants by them); the rows relieve no Energy, so the heuristic does not read them as housing (`SleepDesign`).
+- Counts: 130 objects, 46 buildings, 122 recipes, 663 rows (+59). CatalogueHash 93ccd7fb... -> 6b33c03aabbe46b4a1677aa2dbc38980096088ec0753285d0f26eb3d9c45efca.
+
+**Rows newly mechanical:** OBJ-135; BLD-009, 013, 023, 031, 034, 037. Rejected: BLD-039 (fortress level 2).
+**Deferred / blocked:** fire warning station OBJ-128 stays deferred (vantage is a building level's, not a fixture's, and there is no alarm or signal mechanic); ranged combat stays blocked (no arrow row: bow and sling are arm rows with a melee reach).
+- row-status (no run file): objects 130 defined, 129 reachable, 128 mechanical, 128 useful, 92 planner; buildings 46 / 45 / 46 / 45 / 46.
+- Planner: the cover buildings read as occupancy (Safety), the camp and arena as Build only; nobody plans to train, take cover or keep watch (R128 (5)).
+
+**Pins (re-pinned once):**
+
+| pin | before | D27 batch C |
+|---|---|---|
+| default 2d | 505a73a21a0aa289 | 453a14c7106517c2 |
+| OldDefault | f6e1c216ac259474 | 188b2c4c66ba0317 |
+| `--hq 0` | f26463332e743538 | 06e584cac7e20814 |
+
+Cause: catalogue content (six new designs, the training stone and its recipe, new rows). R126: the D25 founding fixtures (`D25_FoundingFixture`, `_FirstRoad`, `D25_B1_ExpiredRoadSite_GivesNoRoadBelief`) pass.
+
+**Tests:**
+- New: `D27CatalogueCTests` (4): cover (an armed striker's attack 3 lands in full in the open and as 1 at an occupant of the barrier; the fortress levels 4/6; the citadel is not a design); vantage (a tower occupant's percept sight is 5 nodes more); training (a camp session adds 25 strike practice and at least 150 Energy pressure; 25 practice does not change the blow; practice caps at 300 and adds 3 attack points; 100 evasion practice turns one point; the arena trains evasion); the training stone installed in the camp and lifted adds 10 strike practice. `CatalogueMechanicsTests`: a fixture Train case (practice gained, the session tires).
+- Updated: Catalogue_Tests (counts 130/46/122, rows 663, active 176, report lines, effect kinds 1-26), UN0 `Wares_LayoutNeutral` unique list + the training stone, UN0 `Effect_RegistryDispatch` (26 Train, reserved probe 27; code commit), D18 pins. P20 unchanged (the training stone used its R88 id 135; next free prehistoric still 163).
+- Gates: compile 0 errors (both commits). God.Catalogue format, generate, validate (OK), report, manifest-status; `god-train row-status`. Code commit 80c0404: generate byte-identical; D18Tests, E1Tests, Catalogue_Tests, StaticAudit, P24 and combat tests 55/55; full God.Sim.Tests 684/684 (after the UN0 registry test update). Batch tree: targeted God.Runner set (`D18Tests|.D25|.D26|P20|P21|P22|P23|P24|Catalogue|StaticAudit|WareWidthScan|S2World|E1Tests|WP4|D20|D27Catalogue|HeuristicBrainTests`) 484/489 before the re-pin, the failures the 4 pin tests and the known `H1_H2_H3` (Expected >= 2, was 1); after the re-pin the pin tests and the D25 founding fixtures 9/9. Full God.Sim.Tests 684/684. Not run: the full God.Runner.Tests project, Unity EditMode, a heuristic run.
+
+**Open:**
+- Nobody plans to take cover, keep watch or train (R128 (5)); the mechanics are physical and scripted-tested, not autonomous.
+- Cover holds only while the occupancy holds; whether a blow whose pain breaks off the action also ends the occupancy is not tested (the test measures one blow).
+- Practice never decays (provisional); the numbers (cover, vantage, places, practice, Energy) are provisional.
+- Fire warning station OBJ-128 stays deferred; ranged combat stays blocked (no arrow row); "train ox" and the market stay as R130.
+
+**Phase 4 (neural Act encoding gaps):**
+- A person's practice, an occupied level's cover and vantage are not in the percept (vantage shows only as a larger sight).
+- Design head (32 options, R126): six more known designs; `PatchPlace` keeps the heuristic right, a neural policy cannot name designs past option 31.

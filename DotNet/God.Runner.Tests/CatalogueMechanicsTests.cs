@@ -369,6 +369,15 @@ namespace God.Runner.Tests
                     Assert.AreEqual(0, CarryCount(a, w), "deposited");
                     break;
                 }
+                case EffectKind.Train: // D27 batch C: practice for Energy
+                {
+                    var ua = f.U.PersonOf(a.Id); var tr = row.Effects[0];
+                    int before = tr.A == TrainHandler.Strike ? ua.StrikePractice : ua.EvadePractice, fat = a.Drives[Drive.Fatigue];
+                    Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, 0, row.Slot), "train at the installed " + CatId.Code(furn.CatId));
+                    Assert.AreEqual(before + tr.B, tr.A == TrainHandler.Strike ? ua.StrikePractice : ua.EvadePractice, "practice gained");
+                    Assert.GreaterOrEqual(a.Drives[Drive.Fatigue] - fat, tr.C * 1000, "the session tires");
+                    break;
+                }
                 default:
                     Assert.Fail("Phase 2: no mechanical check for fixture effect " + k + " of " + CatId.Code(o.CatId) + ": add one");
                     break;

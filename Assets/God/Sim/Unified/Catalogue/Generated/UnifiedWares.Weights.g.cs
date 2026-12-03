@@ -73,6 +73,7 @@ namespace God.Sim.Unified
                 case Ware.StoryCircle: weight = 15; break;
                 case Ware.ToyBox: weight = 6; break;
                 case Ware.WastePit: weight = 15; break;
+                case Ware.TrainingStone: weight = 8; break;
                 case Ware.WaterJug: weight = 2; break;
                 case Ware.CleaningCloth: weight = 1; break;
                 case Ware.Blackwood: weight = 3; break;

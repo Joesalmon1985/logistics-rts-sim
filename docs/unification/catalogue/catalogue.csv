@@ -133,7 +133,7 @@ OBJ-131,1131,Story circle,object,UB,implemented,
 OBJ-132,1132,Toy,object,UA-initial,implemented,
 OBJ-133,1133,Toy box,object,UB,implemented,A
 OBJ-134,1134,Waste pit,object,UB,implemented,
-OBJ-135,1135,Training stone,object,UB,staged,
+OBJ-135,1135,Training stone,object,UB,implemented,
 OBJ-136,1136,Latrine,object,UA-initial,implemented,A
 OBJ-137,1137,Water jug,object,UB,implemented,
 OBJ-138,1138,Cleaning cloth,object,UB,implemented,
@@ -145,11 +145,11 @@ BLD-005,2005,Woodcutter's shelter,building,UA-initial,implemented,FG
 BLD-006,2006,Stonecutter's shelter,building,UA-initial,implemented,FG
 BLD-007,2007,Ranger's Hut,building,Later,deferred,E
 BLD-008,2008,Scout's Hut,building,UA-initial,implemented,E
-BLD-009,2009,Sentry,building,Later,deferred,EH
+BLD-009,2009,Sentry,building,Later,implemented,EH
 BLD-010,2010,Well,building,UA-initial,implemented,E
 BLD-011,2011,Bakery,building,Later,implemented,
 BLD-012,2012,Barracks,building,Later,implemented,BH
-BLD-013,2013,Barrier,building,Later,deferred,H
+BLD-013,2013,Barrier,building,Later,implemented,H
 BLD-014,2014,Charcoal Kiln,building,UB,implemented,
 BLD-015,2015,Ferry Yard,building,Later,deferred,
 BLD-016,2016,Lime Kiln,building,UB,implemented,
@@ -159,7 +159,7 @@ BLD-019,2019,Reed Yard,building,UB,implemented,
 BLD-020,2020,Shipyard,building,Later,deferred,
 BLD-021,2021,Smelting Works,building,Later,implemented,
 BLD-022,2022,Tavern,building,Later,implemented,BF
-BLD-023,2023,Tower,building,Later,deferred,H
+BLD-023,2023,Tower,building,Later,implemented,H
 BLD-024,2024,Warehouse,building,Later,implemented,A
 BLD-025,2025,Wood Hardener,building,UB,implemented,
 BLD-026,2026,Ax Workshop,building,Later,rejected,F
@@ -167,15 +167,15 @@ BLD-027,2027,Big Inn,building,Later,rejected,BF
 BLD-028,2028,Brewery,building,Later,rejected,F
 BLD-029,2029,Inn,building,Later,rejected,BF
 BLD-030,2030,War Mill,building,Later,rejected,F
-BLD-031,2031,Battle Arena,building,Later,deferred,EH
+BLD-031,2031,Battle Arena,building,Later,implemented,EH
 BLD-032,2032,Cattle Farm,building,Later,implemented,E
 BLD-033,2033,Farm,building,Later,implemented,G
-BLD-034,2034,Fortress,building,Later,deferred,H
+BLD-034,2034,Fortress,building,Later,implemented,H
 BLD-035,2035,Helm Smithy,building,Later,implemented,
 BLD-036,2036,Market,building,Later,deferred,C
-BLD-037,2037,Training Camp,building,Later,deferred,EH
+BLD-037,2037,Training Camp,building,Later,implemented,EH
 BLD-038,2038,Weaving Mill,building,UB,implemented,
-BLD-039,2039,Citadel,building,Later,deferred,FH
+BLD-039,2039,Citadel,building,Later,rejected,FH
 BLD-040,2040,Coal Mine,building,Later,implemented,
 BLD-041,2041,Gold Mine,building,Later,implemented,
 BLD-042,2042,Granite Mine,building,Later,implemented,

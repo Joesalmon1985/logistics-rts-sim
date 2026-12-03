@@ -1167,6 +1167,17 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Fixture, 1134, 2, SourceReq.EmptyHand, 0, 1, 15,
                             new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0))
                     }),
+                // OBJ-135 Training stone
+                new ObjectDef(1135, Ware.TrainingStone, true, 8, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Fixture, 1135, 2, SourceReq.EmptyHand, 0, 1, 15,
+                            new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Fixture, 1135, 3, SourceReq.EmptyHand, 0, 1, 60,
+                            new EffectDef(EffectKind.Train, (short)0, (short)10, (short)100),
+                            new EffectDef(EffectKind.NeedRelief, (short)9, (short)60, (short)0))
+                    }),
                 // OBJ-136 Latrine
                 new ObjectDef(1136, Ware.Latrine, true, 15, 0, 0, 0,
                     new ToolMul[] {  },

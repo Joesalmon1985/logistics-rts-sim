@@ -192,6 +192,8 @@ namespace God.Sim
         WaterFeature = 160,   // OBJ-112 (prehistoric) (u)
         PottedPlant = 161,    // OBJ-116 (prehistoric) (u)
         BathingPool = 162,    // OBJ-129 (prehistoric) (u)
+        // ---- D27 WP2 batch C ----
+        TrainingStone = 135,  // OBJ-135 (u; R88 id)
     }
 
     /// <summary>How urgently a consumer wants one input ware. Stop means it asks for none.</summary>
@@ -265,6 +267,7 @@ namespace God.Sim
                 case Ware.FiredPottery: case Ware.InfusionPot: case Ware.WashBasin: case Ware.WaterJug:
                 case Ware.Scythe: case Ware.Shovel:
                 case Ware.Cattle: case Ware.WaterFeature: case Ware.PottedPlant: case Ware.BathingPool:
+                case Ware.TrainingStone:
                     return true;
                 default: return false;
             }
@@ -434,6 +437,7 @@ namespace God.Sim
                 case Ware.WaterFeature: return "water feature";
                 case Ware.PottedPlant: return "potted plant";
                 case Ware.BathingPool: return "bathing pool";
+                case Ware.TrainingStone: return "training stone";
                 default: return "none";
             }
         }
