@@ -700,6 +700,8 @@ namespace God.Sim.Unified
             return false;
         }
 
+        private bool InputsCarried(RecipeDef r) { foreach (var q in r.Inputs) if (Carried(q.Ware) < q.Count) return false; return true; }
+
         private static bool Takes(RecipeDef r, Ware x) { foreach (var q in r.Inputs) if (q.Ware == x) return true; return false; }
 
         private bool StationMakes(ushort design, Ware x)
@@ -717,6 +719,12 @@ namespace God.Sim.Unified
             if (have >= f.Count || have > 0 && room <= 0) return Ex.Done;
             if (room <= 0)
             {
+                // R128 (P2-2 follow-up): a full carry that holds every input of a known recipe for it (a vessel and its water take two
+                // places): make it at a station it knows (the inputs leave the hands at the bench, the output then has room) rather than
+                // setting an input down to make room
+                foreach (var pr in Means.Producers(w))
+                    if (pr.Effect == EffectKind.RecipeWork && KnowsRecipe(pr.Recipe) && Known(TargetKind.Building, pr.Cat) >= 0 && InputsCarried(pr.Recipe))
+                        return Push(new HFrame { Kind = HFrameKind.Make, Ware = w, Count = have });
                 if (FreeFor(w, out step)) return Ex.Step;
                 if (Trace != null) { var sb = new System.Text.StringBuilder(); for (int k = 0; k < ObsSchema.CarrySlots; k++) if (_carryCount[k] > 0) sb.Append(_carryWare[k]).Append('x').Append(_carryCount[k]).Append(' '); Trace(_p.Actor, "ROOM FAIL " + w + " carry " + sb + " load " + _load + " used " + _used); }
                 return Ex.Failed;

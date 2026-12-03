@@ -263,14 +263,16 @@ namespace God.Runner.Tests
         [Test]
         public void E1b_Dispute_WeighsTheGoodNetOfItsOwnMeans()
         {
-            // autonomous (heuristic brain) in a fixture world: an aggressive, fearless person whose Fun presses beside a tannery, carrying a
-            // hide and a log (leather's inputs) and hay, and beside it another person (another faction) carrying leather (the hide ball's
-            // input with hay). P2-1 (D25.16): the toy is back on one log (no intermediate good), so the premise moved from the carpenter's
-            // plank -> toy chain to the tannery's leather -> hide ball chain (the same two-step structure)
+            // autonomous (heuristic brain) in a fixture world: an aggressive, fearless, fed person whose Fun presses beside a tannery, carrying a
+            // hide and a water jug holding one water (leather's inputs) and hay, and beside it another person (another faction) carrying leather
+            // (the hide ball's input with hay). P2-1 (D25.16): the toy is back on one log (no intermediate good), so the premise moved from the
+            // carpenter's plank -> toy chain to the tannery's leather -> hide ball chain (the same two-step structure). P2-2 (D25.13) restored
+            // leather to hide + 1 water (carried in a vessel), so the log became the jug and its water; those take two of the four carry places,
+            // so the person is fed (no food reserve to forage for) and makes leather from what it carries when its hands are full (R128)
             var off = LeatherBesideTheTannery(false);
             Assert.Greater(off.threats, 0, "S5 rule (the leather's whole value to its plan): it threatens for the leather");
             var on = LeatherBesideTheTannery(true);
-            Assert.AreEqual(0, on.threats, "leather it can make from its own hide and log costs little: no quarrel");
+            Assert.AreEqual(0, on.threats, "leather it can make from its own hide and water costs little: no quarrel");
             Assert.AreEqual(1, on.toys, "it makes its own leather and hide ball instead");
         }
 
@@ -285,7 +287,7 @@ namespace God.Runner.Tests
             SendAway(f, v, a, b);
             f.Place(a, f.Grid.Neighbour(v, 0)); f.Place(b, f.Grid.Neighbour(v, 1));
             UnifiedLife.KnowAllRecipes(f.Rec(a).Brain);
-            Give(f, a, Ware.Hide, 1); Give(f, a, Ware.Log, 1); Give(f, a, Ware.Hay, 1); Give(f, b, Ware.Leather, 1);
+            Give(f, a, Ware.Hide, 1); Give(f, a, Ware.WaterJug, 1); Give(f, a, Ware.Water, 1); Give(f, a, Ware.Hay, 1); Give(f, b, Ware.Leather, 1);
             f.S.Tuning.Unification.UN6.Decide = 1;
             var pol = (HeuristicPolicy)f.S.Unification.BrainRuntime.Policy;
             pol.DisputeNetOfOwnCost = net;
@@ -293,6 +295,7 @@ namespace God.Runner.Tests
             for (int k = 0; k < 3000 && pol.Threats == 0 && toys == 0; k++)
             {
                 foreach (var n in new[] { a, b }) { n.Drives[Drive.Hunger] = 100000; n.Drives[Drive.Fatigue] = 100000; n.Drives[Drive.Cold] = 0; for (int c = 0; c < NeedChannels.Extensions; c++) f.Rec(n).Needs[c] = 0; }
+                a.Drives[Drive.Hunger] = 0; // a is fed: no food reserve to forage for (its four carry places hold the hide, the jug, its water and the hay)
                 SetNeed(f, a, NeedChannel.Fun, 800); // only a's Fun presses (fixture setup on the bodies)
                 var m = pol.MindOf(a.Id);
                 if (m != null) { m.P.Aggression = 1000; m.P.RiskAversion = 0; m.P.Reciprocity = 0; m.P.Forgiveness = 0; } // fixture personality
