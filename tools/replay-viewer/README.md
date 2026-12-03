@@ -14,3 +14,9 @@ registered in `BrainKind` works as soon as it is merged; an unknown name lists t
 Open `tools/replay-viewer/index.html` in a browser (double-click, no server, no build). It loads the sample scripts in `samples/`
 automatically; use the file picker for any trace `.json`. Drag pans, wheel zooms, click a person to inspect, Space plays/pauses.
 Dots are persons (colour = tribe, tick = facing, emoji = current action), dashed boxes are sites with progress, brown boxes are buildings.
+
+Developed-world data (WP6): `static.buildings` has a faction column (scenario buildings present at tick 0 are included), `static.designNames` and
+`static.wareNames` come from the catalogue and the Ware enum, `static.hqs` = [id, faction, x, z, city, area radius, done tick, city tick, city radius],
+`static.roads` = [id, faction, x1, z1, x2, z2, tick], `meta.tribe_territory` = per day [day, [HQs, roads, cities] per faction], `meta.tribe_conflict`
+(threats and takes per tribe), `meta.personality` ({id: [aggression, riskAversion, reciprocity, forgiveness, trust, archetype]}; archetype only with `--archetypes 1`).
+Check a trace with `node tools/replay-viewer/check-trace.js <file.json>` (exit 1 on any failure).
