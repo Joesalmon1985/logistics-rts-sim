@@ -32,6 +32,14 @@ namespace God.Sim.Unified
                     new InteractionDef[]
                     {
                     }),
+                // OBJ-009 Coal
+                new ObjectDef(1009, Ware.Coal, false, 3, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.RawNode, 1009, 1, SourceReq.EmptyHand, 0, 1, 90,
+                            new EffectDef(EffectKind.CollectRaw, (short)Ware.Coal, (short)1, (short)2040))
+                    }),
                 // OBJ-012 Fish
                 new ObjectDef(1012, Ware.Fish, false, 2, 0, 0, 0,
                     new ToolMul[] {  },
@@ -48,7 +56,11 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.RawNode, 1016, 1, SourceReq.EmptyHand, 0, 1, 90,
                             new EffectDef(EffectKind.CollectRaw, (short)Ware.Stone, (short)1, (short)2006)),
                         new InteractionDef(TargetKind.RawNode, 1016, 1, SourceReq.Tool, 1070, 1, 90,
-                            new EffectDef(EffectKind.CollectRaw, (short)Ware.Stone, (short)1, (short)2006))
+                            new EffectDef(EffectKind.CollectRaw, (short)Ware.Stone, (short)1, (short)2006)),
+                        new InteractionDef(TargetKind.RawNode, 1016, 2, SourceReq.EmptyHand, 0, 1, 90,
+                            new EffectDef(EffectKind.CollectRaw, (short)Ware.Stone, (short)1, (short)2042)),
+                        new InteractionDef(TargetKind.RawNode, 1016, 2, SourceReq.Tool, 1070, 1, 90,
+                            new EffectDef(EffectKind.CollectRaw, (short)Ware.Stone, (short)1, (short)2042))
                     }),
                 // OBJ-017 Mortar
                 new ObjectDef(1017, Ware.Mortar, false, 3, 0, 0, 0,
@@ -101,6 +113,8 @@ namespace God.Sim.Unified
                     new ToolMul[] {  },
                     new InteractionDef[]
                     {
+                        new InteractionDef(TargetKind.RawNode, 1031, 1, SourceReq.EmptyHand, 0, 1, 60,
+                            new EffectDef(EffectKind.CollectRaw, (short)Ware.Reed, (short)1, (short)2019))
                     }),
                 // OBJ-039 Water
                 new ObjectDef(1039, Ware.Water, false, 1, 0, 0, 0,

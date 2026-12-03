@@ -110,7 +110,7 @@ namespace God.Runner.Tests
         static (int toys, int stools) ToyBesideAFullBin(bool on)
         {
             const ushort Carpenter = 2055;
-            var f = PrimitiveFixture.Create(61, 2, t => t.Unification.Brain.Kind = BrainKind.Heuristic);
+            var f = PrimitiveFixture.Create(61, 2, t => { t.Unification.Brain.Kind = BrainKind.Heuristic; t.Unification.D26.BareRows = 0; }); // the toy route alone: with D26 bare-hands play on, a log (a valued building material since P2-1 restored the toy to it) is kept and Fun is played bare-handed (D26PrimitiveReliefTests)
             Rest(f);
             int v = Interior0(f);
             var h = Build(f, Carpenter, v);
@@ -118,13 +118,15 @@ namespace God.Runner.Tests
             SendAway(f, v, a);
             f.Place(a, f.Grid.Neighbour(v, 0));
             UnifiedLife.KnowAllRecipes(f.Rec(a).Brain);
-            Give(f, a, Ware.Plank, 1);
+            Give(f, a, Ware.Log, 1); // the toy's workbook input (P2-1, D25.16; it was a plank)
             int outBin = Workstations.OutputBin(h);
             GiveBin(f, outBin, Ware.Stool, f.S.Tuning.Unification.UN3.WorkOutCap);
             f.S.Tuning.Unification.UN6.Decide = 1;
             Econ(Pol(f), on);
             int toys = 0;
-            for (int k = 0; k < 3000 && toys == 0; k++)
+            // P2-1 (R124): both arms run 1,500 ticks (was 3,000). With bare-hands play off, the off arm is blocked until another route
+            // takes a stool out near tick 2,240; the on arm clears the bin and makes the toy near tick 400 (measured 3 Dec)
+            for (int k = 0; k < 1500 && toys == 0; k++)
             {
                 a.Drives[Drive.Hunger] = 100000; a.Drives[Drive.Fatigue] = 100000; a.Drives[Drive.Cold] = 0;
                 for (int c = 0; c < NeedChannels.Extensions; c++) f.Rec(a).Needs[c] = 0;

@@ -318,3 +318,77 @@ Flags unchanged; catalogue content (and the shared-input recipe naming) moved th
 - `God.Catalogue generate`: byte-identical. `validate`: OK, with the new `WareIds` audit.
 - Full Release suite: God.Sim 684/684, after one fixture fix in the new `Loaded_Widens160Ledgers`. God.Runner 713 passed, 1 skipped, 1 failed: `H1_H2_H3`, the known R115 gate. Unity EditMode: not run.
 - Deferred, each moves the pins: the `TakeMiss`/`StoreFull` keys `id * 64 + ware` (commit C) and `CollectedOf[64]` (commit D).
+
+## P2-1 secondary deposits and QW-A (3 Dec; R124)
+Design: `P2_TIERS_DESIGN.md` (P2-1, QW-A). Lead defaults OQ-1..OQ-4 applied. Commits: 0944ac2 (R123 fallout), fec8453 (P2-1 code, hash-neutral), then the catalogue batch.
+
+**R123 fallout (0944ac2), before the P2-1 work:**
+- `SimpleSpatialIndex.Rebuild` now buckets entries over the occupied cells only (per-rebuild stamps). Before, it made four passes over the 99,225 lattice nodes. A rebuild drops from 0.29 to 0.10 ms; each cell keeps the same entry order.
+- The D26 scans count persons through `PersonsNear`: the tick's index, no rebuild after MarkDirty, no sort.
+- Result: `World_Scale_NoAllPairs` goes from about 0.49 to about 0.31 ms/tick (threshold 0.5, unchanged). D18 pins unchanged.
+- Test fixes:
+  - `Needs_RatesBounded...`: rate bounds read with D26 off, plus a D26-on assertion.
+  - `S2V4`: both arms run with D26 off.
+  - `P1d`: since R122 there is no missing cluster even without the guarantee (40 seeds), so the counterfactual now asserts 0.
+- `H1_H2_H3` stays the known gate (it also fails at 59c7359).
+
+**Mechanic (fec8453):**
+- `DepositDef` on a building:
+  - Kind: Regenerating or Finite.
+  - Terrain, NodesPerHex, HexPermille, Cap, Start, RegenPerDay, FoodPerUnits.
+- Deposit nodes are `RawNode`s with `Kind != 0`, generated after the primary nodes (keyed fork per design and hex) on the design's terrain only.
+- They sit outside the dice books: `TakeRaw` books `TakenEver`. Geo-2 covers primary nodes only. New Geo-6: SuppliedEver = Stock + TakenEver, and finite = Cap.
+- Regrowth runs on the forage interval (the lean factor applies).
+- `CollectionGate.Matches`: a deposit is collected only by its own design; a primary node only by designs without a deposit.
+- Food is physically accounted (OQ-1): one food unit from the collector's store per `FoodPerUnits` taken. It is eaten (ledger `Eaten`) and relieves the collector's hunger. With no food and no credit the collect is refused (`NotEnough`).
+  - Deviation: the eat goes through actor 0, because the collector need not stand in touch of the store.
+  - Deviation: a prepaid credit (`Fed`) can cover a collect while the store is empty.
+- Runner tools (HqCorridor, HqGeometry, CornerSearch, FoodObserver, ScenarioBuilder) filter primary nodes.
+- Scenario `deposits:1` places a completed building of every deposit design in each developed faction's HQ area, within reach of its deposit (D22.6).
+- Tool additions: `next-ware <era>` (R120 allocator), a Deposit audit, and a mine/deposit cycle rule.
+- Neutrality: D18 and legacy pins unchanged (Runner 384/384, God.Sim 684/684); generate byte-identical.
+
+**Catalogue batch:**
+- Reed yard BLD-019 becomes a wetland (Hills) collector. Deposit: regenerating, 2 nodes per hex, cap 12, start 6, 4/day, 1 food per 4 reed. Hay -> reed recipe 1031 removed.
+- R116 deferred recipes restored to their workbook inputs:
+  - toy 1132: 1 log;
+  - carved ornament 1108: 1 log;
+  - stone pick 1070: 1 log + 1 stone;
+  - stone axe 1069: 1 log + 1 stone;
+  - sleeping mat 1093: 2 hay + 1 reed.
+- QW-A:
+  - Coal OBJ-009 (ware 143 from `next-ware Prehistoric`) is consumed as hearth fuel (BLD-054 `fuel-coal`: 2400 ticks a unit, a log 1200).
+  - Coal mine BLD-040 and granite mine BLD-042 (stone): Mountain, finite, cap 40, 1 node per hex, on 60% and 50% of mountain hexes; 1 food per 3 units.
+  - Ores OBJ-015/022/057/059 and ore mines BLD-041/043/060/065: staged until QW-B, since smelting is their only consumer.
+  - Deep mines BLD-044..049: staged until QW-D.
+- Counts: 80 objects, 28 buildings, 71 recipes, 349 rows. CatalogueHash d318f167... -> e621650c....
+- Rows newly mechanical: OBJ-009, BLD-040, BLD-042. Reed OBJ-031 and BLD-019 change: now collected from wetland.
+- row-status: objects 80 defined, 79 reachable, 78 mechanical, 78 useful, 66 planner; buildings 28 defined, 27 reachable, 28 mechanical, 27 useful, 28 planner. Coal: "fuel of BLD-054" (row-status now counts a fuel row's ware).
+- Manifest Era column not added: the manifest parsers expect 9-10 cells.
+
+**Pins (re-pinned once):**
+
+| pin | old | new |
+|---|---|---|
+| default 2d (`PinnedDefault2dValue`) | eb7880a9753d1fc1 | ba83b9239c8589e9 |
+| OldDefault (`PinnedOldDefault2dValue`) | a1569caa00ea706e | 9f690f382923aaa7 |
+| `--hq 0` (`PinnedPreHq2dValue`) | ef3490091a1bcbda | b013ed4e3dc02326 |
+
+Cause: catalogue content (deposits generated, restored recipes, reed yard, mines). The R123 fallout commit did not move them.
+
+**Test changes:**
+- New `P21DepositTests` (8):
+  - terrain only, determinism and deposits-off equality;
+  - reed on wetland with labour and food accounting;
+  - regeneration against finite;
+  - granite mine against stonecutter;
+  - coal on Mountain fuelling the hearth;
+  - restored recipes;
+  - scenario deposit buildings in the HQ area, completed.
+- Updated:
+  - Catalogue_Tests: counts and the mine rule; the station fixture sets each product down.
+  - P20 ware tests: Coal = 143, next free 144.
+  - H0: 8 raw wares.
+  - S2 L1 shelters: 9.
+  - E1b FunPressing and WP3c: D26 bare rows off. With bare play on, the brain keeps the log, now a valued building material, and plays bare-handed.
+  - WP3c horizon 3000 -> 1500 for both arms: on makes the toy at about 400; off is blocked until another route takes a stool at about 2240.

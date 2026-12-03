@@ -202,15 +202,24 @@ namespace God.Runner.Tests
             carp.Recipes.Add(new RecipeData { Id = 15002, Name = "A", LabourTicks = 10, Inputs = { new WareQtyData { Ware = "Iron", Count = 1 } }, Outputs = { new WareQtyData { Ware = "Steel", Count = 1 } } });
             carp.Recipes.Add(new RecipeData { Id = 15003, Name = "B", LabourTicks = 10, Inputs = { new WareQtyData { Ware = "Steel", Count = 1 } }, Outputs = { new WareQtyData { Ware = "Iron", Count = 1 } } });
             StringAssert.Contains("no bootstrap path", string.Join("\n", Audits.Cycles(bad, out _)));
-            // mines and deposits are Later and say so
+            // mines and deposit goods are Later rows; P2-1 (D25.14): an active one has a deposit block (an active mine with its deposit),
+            // a deferred one says why ("no bootstrap path" or "staged until" its consumer tier)
             var mines = d.Buildings.Where(b => b.Name.EndsWith("Mine")).ToList();
             Assert.AreEqual(12, mines.Count);
-            foreach (var m in mines) { Assert.AreEqual("Later", m.Stage, m.Id); StringAssert.Contains("no bootstrap path", m.Reason, m.Id); Assert.AreEqual("deferred", m.Status); }
+            foreach (var m in mines)
+            {
+                Assert.AreEqual("Later", m.Stage, m.Id);
+                if (m.Status == "implemented") Assert.IsNotNull(m.Def.Deposit, m.Id);
+                else { Assert.AreEqual("deferred", m.Status); Assert.IsTrue(m.Reason.Contains("no bootstrap path") || m.Reason.Contains("staged until"), m.Id); }
+            }
+            CollectionAssert.AreEquivalent(new[] { "BLD-040", "BLD-042" }, mines.Where(m => m.Status == "implemented").Select(m => m.Id).ToArray(), "QW-A: coal and granite mines");
             var deposits = d.Objects.Where(o => o.Stage != "UA-initial" && o.Workbook["source"].Contains("deposit")).ToList();
             Assert.AreEqual(5, deposits.Count);
-            foreach (var o in deposits) { Assert.AreEqual("Later", o.Stage); StringAssert.Contains("no bootstrap path", o.Reason, o.Id); }
-            var seeded = Store.Clone(d); seeded.Buildings.First(b => b.Id == "BLD-040").Reason = "Later: someday";
+            foreach (var o in deposits) { Assert.AreEqual("Later", o.Stage); if (o.Status != "implemented") StringAssert.Contains("staged until", o.Reason, o.Id); }
+            var seeded = Store.Clone(d); seeded.Buildings.First(b => b.Id == "BLD-041").Reason = "Later: someday";
             Assert.IsNotEmpty(Audits.Cycles(seeded, out _));
+            var noDeposit = Store.Clone(d); noDeposit.Buildings.First(b => b.Id == "BLD-040").Def.Deposit = null;
+            Assert.IsNotEmpty(Audits.Cycles(noDeposit, out _), "an active mine without a deposit block");
         }
 
         // ---------- T8 ----------
@@ -245,7 +254,7 @@ namespace God.Runner.Tests
             var p = P; var d = Doc();
             Assert.IsEmpty(Audits.Wording(d));
             var active = Rows.ActiveObjects(d).Count() + Rows.ActiveBuildings(d).Count();
-            Assert.AreEqual(105, active); // D23: + the road (BLD-063); S5: + the dwelling (BLD-008); E1 tier 1: + 8 objects, 4 buildings; Phase 2 T3: + 7 objects; T4: + 17 objects; T5: + 7 objects, 5 buildings
+            Assert.AreEqual(108, active); // P2-1/QW-A: + coal, coal mine, granite mine; D23: + the road (BLD-063); S5: + the dwelling (BLD-008); E1 tier 1: + 8 objects, 4 buildings; Phase 2 T3: + 7 objects; T4: + 17 objects; T5: + 7 objects, 5 buildings
             // every UA row with fix codes has them applied, with a recorded correction each
             foreach (var r in d.Objects.Cast<RowBase>().Concat(d.Buildings).Where(r => r.Stage == "UA-initial"))
             {
@@ -278,7 +287,7 @@ namespace God.Runner.Tests
         {
             var p = P; var d = Doc(); var wares = p.Wares();
             Assert.IsEmpty(Audits.Effects(d, wares));
-            Assert.AreEqual(79, Cat.Objects.Count); Assert.AreEqual(26, Cat.Buildings.Count); Assert.AreEqual(72, Cat.Recipes.Count); // D23: + the road; Phase 2 T5: + 7 objects, 5 stations, 10 recipes; E1 tier 1: + 8 objects, 4 stations, 8 recipes; Phase 2 T3: + 7 objects (sleeping mat now implemented), 10 recipes; T1/T2: + 10 objects, 5 stations, 13 recipes; T4: + 17 objects, 17 recipes
+            Assert.AreEqual(80, Cat.Objects.Count); Assert.AreEqual(28, Cat.Buildings.Count); Assert.AreEqual(71, Cat.Recipes.Count); // P2-1/QW-A: + coal, + coal mine and granite mine, - the reed yard's hay recipe 1031; D23: + the road; Phase 2 T5: + 7 objects, 5 stations, 10 recipes; E1 tier 1: + 8 objects, 4 stations, 8 recipes; Phase 2 T3: + 7 objects (sleeping mat now implemented), 10 recipes; T1/T2: + 10 objects, 5 stations, 13 recipes; T4: + 17 objects, 17 recipes
             Assert.IsFalse(Cat.IsEmpty);
             for (int i = 1; i < Cat.Objects.Count; i++) Assert.Less(Cat.Objects[i - 1].CatId, Cat.Objects[i].CatId);
             for (int i = 1; i < Cat.Buildings.Count; i++) Assert.Less(Cat.Buildings[i - 1].CatId, Cat.Buildings[i].CatId);
@@ -318,7 +327,7 @@ namespace God.Runner.Tests
                 if (row.Source == SourceReq.Tool) { var tool = Cat.Object((ushort)row.SourceArg); Assert.IsNotNull(tool, who); Assert.IsTrue(tool.ToolMultiplier.Count > 0 || tool.StrikeAttack > 0, who); }
                 if (row.TargetCat != 0) Assert.IsTrue(CatId.IsObject(row.TargetCat) || CatId.IsBuilding(row.TargetCat), who);
             }
-            Assert.AreEqual(333, rows); // D25.7: +1 hall row (upgrade-l2, the city); D23: +5 road rows (BLD-063: place, 2 contribute, 2 labour), +3 hall contribute rows (clay, sheep, hay); Phase 2 T5: +47 rows (5 buildings x 8-9 construction and work rows, bread/ration eat and feed, beer and infusion drink); Phase 2 T4: +29 rows (fixture, deposit, uninstall and play rows); Phase 2 T1/T2: +48 rows (5 buildings x 8-9 construction and work rows, 5 object rows) ; Phase 2 T3: +8 object rows (hide ball, drum, cleaning cloth, painting board 2, shield, sling, bow). D20: +5 hall construction rows (BLD-001: place, 2 contribute, 2 labour). E1b: +1 waste row (relieve outdoors, Self). E1 tier 1: +5 object rows (meat eat/feed, pick strike, garment wear, stone collect-tool), +27 station rows; S2: +2 bedding fixture rows, +6 contribute-plank rows; S3: +8 feed rows (a food used on another person); S5: +7 dwelling rows (BLD-008: install, occupy, place, 2 contribute, 2 labour)
+            Assert.AreEqual(349, rows); // P2-1/QW-A: +16 (reed yard -1: input and work rows out, deposit row in; reed collect +1; coal collect +1; coal mine and granite mine +6 each; stone granite collect +2; hearth coal fuel +1); D25.7: +1 hall row (upgrade-l2, the city); D23: +5 road rows (BLD-063: place, 2 contribute, 2 labour), +3 hall contribute rows (clay, sheep, hay); Phase 2 T5: +47 rows (5 buildings x 8-9 construction and work rows, bread/ration eat and feed, beer and infusion drink); Phase 2 T4: +29 rows (fixture, deposit, uninstall and play rows); Phase 2 T1/T2: +48 rows (5 buildings x 8-9 construction and work rows, 5 object rows) ; Phase 2 T3: +8 object rows (hide ball, drum, cleaning cloth, painting board 2, shield, sling, bow). D20: +5 hall construction rows (BLD-001: place, 2 contribute, 2 labour). E1b: +1 waste row (relieve outdoors, Self). E1 tier 1: +5 object rows (meat eat/feed, pick strike, garment wear, stone collect-tool), +27 station rows; S2: +2 bedding fixture rows, +6 contribute-plank rows; S3: +8 feed rows (a food used on another person); S5: +7 dwelling rows (BLD-008: install, occupy, place, 2 contribute, 2 labour)
             // slots are distinct per (target, source) in the generated tables too
             foreach (var g in all.GroupBy(x => (x.row.TargetKind, x.row.TargetCat)))
             {
@@ -446,8 +455,10 @@ namespace God.Runner.Tests
             Assert.IsEmpty(Audits.RecipesSelectableById(d));
             var carp = d.Buildings.First(b => b.Id == "BLD-055").Def.Recipes;
             string Ins(int id) => string.Join("+", carp.First(r => r.Id == id).Inputs.Select(q => q.Count + " " + q.Ware));
-            Assert.AreEqual("1 Plank", Ins(1133), "toy box: the workbook's 1 plank, shared with the toy (D25.16 restored it)");
-            Assert.AreEqual(Ins(1132), Ins(1133));
+            Assert.AreEqual("1 Plank", Ins(1133), "toy box: the workbook's 1 plank (D25.16 restored it)");
+            Assert.AreEqual("1 Log", Ins(1132), "toy: the workbook's 1 log (P2-1 restored it, R116)");
+            Assert.AreEqual(Ins(1063), Ins(1132), "the toy shares its input set with the planks");
+            Assert.AreEqual(Ins(1068), Ins(1069), "the stone axe shares the stone hammer's 1 log + 1 stone (P2-1)");
             // seeded failures: a duplicated id, an id the design control cannot carry, a station whose only work row names another recipe
             var bad = Store.Clone(d);
             var bc = bad.Buildings.First(b => b.Id == "BLD-055").Def.Recipes;
@@ -483,9 +494,13 @@ namespace God.Runner.Tests
                 Assert.AreEqual(1, UN3bWorld.BinCount(f, station.WorkOut), "one product");
                 Assert.AreEqual(0, UN3bWorld.BinCount(f, station.WorkIn), "inputs consumed");
                 Assert.AreEqual(MotorStatus.Accepted, UN3bWorld.Take(f, a, at));
+                Assert.AreEqual(MotorStatus.Accepted, UN3bWorld.Drop(f, a, UN3bWorld.CarryLot(a, made)), "set the product down (the carry has 4 slots)");
                 return made;
             }
-            Assert.AreEqual(Ware.Toy, Make(Ware.Plank, 1, 0), "unset: 1 plank makes the first match in catalogue order (the toy)");
+            // P2-1 (D25.16): the toy is back on 1 log (shared with planks 1063, the first 1-log match): its design id selects it
+            Assert.AreEqual(Ware.Toy, Make(Ware.Log, 1, 1132), "design 1132 makes the toy from 1 log (planks unset)");
+            Assert.AreEqual(Ware.CarvedOrnament, Make(Ware.Log, 1, 1108), "design 1108 makes the carved ornament from the same 1 log");
+            Assert.AreEqual(Ware.ToyBox, Make(Ware.Plank, 1, 0), "unset: 1 plank makes the toy box (the only 1-plank recipe now)");
             Assert.AreEqual(Ware.ToyBox, Make(Ware.Plank, 1, 1133), "design 1133 makes the toy box from the same bench");
             Assert.AreEqual(Ware.StorageChest, Make(Ware.Plank, 2, 0), "unset: 2 planks make the storage chest (first in catalogue order)");
             Assert.AreEqual(Ware.NoticeBoard, Make(Ware.Plank, 2, 1121), "design 1121: the notice board");
@@ -546,8 +561,8 @@ namespace God.Runner.Tests
             // counts equal T2
             StringAssert.Contains("| Controls | 12 | 12 | 0 | 0 | 0 | 12 | 0 | 0 | 0 |", a);
             StringAssert.Contains("| Needs | 12 | 12 | 0 | 0 | 0 | 12 | 0 | 0 | 0 |", a);
-            StringAssert.Contains("| Objects | 138 | 29 | 54 | 55 | 0 | 79 | 10 | 49 | 0 |", a); // E1: 8 UB rows implemented; Phase 2 T3: + 8
-            StringAssert.Contains("| Buildings | 65 | 11 | 13 | 41 | 0 | 26 | 1 | 37 | 1 |", a); // D25.11: BLD-062 rejected (retired duplicate of BLD-001); D23: + the road (BLD-063); E1: 4 UB rows implemented
+            StringAssert.Contains("| Objects | 138 | 29 | 54 | 55 | 0 | 80 | 10 | 48 | 0 |", a); // E1: 8 UB rows implemented; Phase 2 T3: + 8; P2-1 QW-A: + coal
+            StringAssert.Contains("| Buildings | 65 | 11 | 13 | 41 | 0 | 28 | 1 | 35 | 1 |", a); // P2-1 QW-A: + coal mine, granite mine; D25.11: BLD-062 rejected (retired duplicate of BLD-001); D23: + the road (BLD-063); E1: 4 UB rows implemented
             // every row appears with its status
             foreach (var r in d.Objects.Cast<RowBase>().Concat(d.Buildings))
                 StringAssert.Contains("| " + r.Id + " | " + r.CatId + " | " + r.WorkbookRow + " | " + r.Name.Replace("|", "/") + " | " + r.Stage + " | " + r.Status + " |", a, r.Id);

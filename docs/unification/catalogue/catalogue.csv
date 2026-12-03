@@ -7,7 +7,7 @@ OBJ-005,1005,Bread paddle,object,Later,deferred,F
 OBJ-006,1006,Broad axe,object,Later,deferred,H
 OBJ-007,1007,Bronze axe,object,Later,deferred,H
 OBJ-008,1008,Cloth,object,UB,implemented,F
-OBJ-009,1009,Coal,object,Later,deferred,F
+OBJ-009,1009,Coal,object,Later,implemented,F
 OBJ-010,1010,Felling axe,object,Later,deferred,E
 OBJ-011,1011,Fire tongs,object,Later,deferred,E
 OBJ-012,1012,Fish,object,UA-initial,implemented,E
@@ -176,9 +176,9 @@ BLD-036,2036,Market,building,Later,deferred,C
 BLD-037,2037,Training Camp,building,Later,deferred,EH
 BLD-038,2038,Weaving Mill,building,UB,implemented,
 BLD-039,2039,Citadel,building,Later,deferred,FH
-BLD-040,2040,Coal Mine,building,Later,deferred,
+BLD-040,2040,Coal Mine,building,Later,implemented,
 BLD-041,2041,Gold Mine,building,Later,deferred,
-BLD-042,2042,Granite Mine,building,Later,deferred,
+BLD-042,2042,Granite Mine,building,Later,implemented,
 BLD-043,2043,Iron Mine,building,Later,deferred,
 BLD-044,2044,Deep Coal Mine,building,Later,deferred,F
 BLD-045,2045,Deep Gold Mine,building,Later,deferred,F

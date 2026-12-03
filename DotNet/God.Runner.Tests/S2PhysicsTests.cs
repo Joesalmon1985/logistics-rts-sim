@@ -117,14 +117,21 @@ namespace God.Runner.Tests
             Assert.AreEqual(0, BinCount(f, carp.WorkIn));
         }
 
+        /// <summary>P2-1 (D25.16, R116): the stone axe and the stone pick are back on the workbook's 1 log + 1 stone, the stone hammer's
+        /// inputs: with no design the bench still makes the hammer (first in catalogue order, the test above); the design id selects the
+        /// axe (1069) or the pick (1070). Replaces ByInputs_LogAndTwoStone_Axe (the axe's extra stone had no recorded reason).</summary>
         [Test]
-        public void ByInputs_LogAndTwoStone_Axe()
+        public void ByInputs_LogAndStone_Hammer_ByIdAxe()
         {
-            var f = CarpenterWorld(out var carp, out var a, out _);
-            Lay(f, a, carp, Ware.Log, 1); Lay(f, a, carp, Ware.Stone, 2);
-            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, B(carp), 0, 3, 0));
-            Assert.AreEqual(1, BinCount(f, carp.WorkOut, Ware.Axe));
-            Assert.AreEqual(0, BinCount(f, carp.WorkIn));
+            foreach (var (design, ware) in new[] { ((ushort)1069, Ware.Axe), ((ushort)1070, Ware.StonePick) })
+            {
+                var f = CarpenterWorld(out var carp, out var a, out _);
+                Lay(f, a, carp, Ware.Log, 1); Lay(f, a, carp, Ware.Stone, 1);
+                Assert.AreEqual(MotorStatus.Accepted, Use(f, a, B(carp), 0, 3, design), "design " + design);
+                Assert.AreEqual(1, BinCount(f, carp.WorkOut, ware), ware + " by its recipe id");
+                Assert.AreEqual(0, BinCount(f, carp.WorkOut, Ware.StoneHammer), "not the hammer");
+                Assert.AreEqual(0, BinCount(f, carp.WorkIn));
+            }
         }
 
         [Test]

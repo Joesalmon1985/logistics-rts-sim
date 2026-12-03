@@ -901,10 +901,43 @@
       "fix": [
         "F"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: finite deposits have no placement data and no bootstrap path (G10); corrections F to apply before activation",
+      "fixApplied": [
+        "F"
+      ],
+      "corrections": [
+        "F: one recipe line per building level; the coal mine's level 1 yields 1 per collection; the deep and deeper mines (L2/L3) stay deferred until QW-D"
+      ],
+      "status": "implemented",
+      "reason": "P2-1/QW-A (D25.14): collected at a coal mine from a finite mountain coal deposit; burnt as hearth fuel (one unit keeps a primitive hearth burning 2400 ticks, a log 1200); the lime kiln coal recipe waits for P2-2 water, smelting for QW-B",
+      "def": {
+        "ware": "Coal",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "collect",
+            "target": "RawNode",
+            "targetCat": "OBJ-009",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 90,
+            "effects": [
+              {
+                "kind": "CollectRaw",
+                "a": "Coal",
+                "b": 1,
+                "c": "BLD-040"
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Fuel",
         "source": "Coal Mine: Finite coal deposit → 1\nDeep Coal Mine: Finite coal deposit → 2\nDeeper Coal Mine: Finite coal deposit → 3",
@@ -1073,7 +1106,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: finite deposits have no placement data and no bootstrap path (G10); corrections F to apply before activation",
+      "reason": "Later: staged until QW-B (smelting is its only consumer; an ore without a use is not mechanical): the P2-1 deposit mechanic is ready (finite mountain deposit at its mine)",
       "workbook": {
         "type": "Mineral",
         "source": "Gold Mine: Finite gold deposit → 1\nDeep Gold Mine: Finite gold deposit → 2\nDeeper Gold Mine: Finite gold deposit → 3",
@@ -1143,6 +1176,41 @@
                 "a": "Stone",
                 "b": 1,
                 "c": "BLD-006"
+              }
+            ]
+          },
+          {
+            "name": "collect-granite",
+            "target": "RawNode",
+            "targetCat": "OBJ-016",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 90,
+            "effects": [
+              {
+                "kind": "CollectRaw",
+                "a": "Stone",
+                "b": 1,
+                "c": "BLD-042"
+              }
+            ]
+          },
+          {
+            "name": "collect-granite-tool",
+            "target": "RawNode",
+            "targetCat": "OBJ-016",
+            "slot": 2,
+            "source": "Tool",
+            "sourceArg": "OBJ-070",
+            "reach": 1,
+            "ticks": 90,
+            "effects": [
+              {
+                "kind": "CollectRaw",
+                "a": "Stone",
+                "b": 1,
+                "c": "BLD-042"
               }
             ]
           }
@@ -1298,7 +1366,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: finite deposits have no placement data and no bootstrap path (G10); corrections F to apply before activation",
+      "reason": "Later: staged until QW-B (smelting is its only consumer; an ore without a use is not mechanical): the P2-1 deposit mechanic is ready (finite mountain deposit at its mine)",
       "workbook": {
         "type": "Mineral",
         "source": "Iron Mine: Finite iron deposit → 1\nDeep Iron Mine: Finite iron deposit → 2\nDeeper Iron Mine: Finite iron deposit → 3",
@@ -1686,7 +1754,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "Phase 2 (D21.2): reed yard 1 hay -> 2 (provisional); input of cloth at the weaving mill, material of the charcoal kiln",
+      "reason": "P2-1 (D22.3, D25.14): collected at a reed yard from a regenerating wetland deposit (workbook: wetland cultivation); input of cloth at the weaving mill, the sleeping mat, the waste basket and several station materials",
       "def": {
         "ware": "Reed",
         "weight": 1,
@@ -1696,7 +1764,25 @@
         "role": "input",
         "endowmentOnly": false,
         "toolMultipliers": [],
-        "interactions": []
+        "interactions": [
+          {
+            "name": "collect",
+            "target": "RawNode",
+            "targetCat": "OBJ-031",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 60,
+            "effects": [
+              {
+                "kind": "CollectRaw",
+                "a": "Reed",
+                "b": 1,
+                "c": "BLD-019"
+              }
+            ]
+          }
+        ]
       },
       "workbook": {
         "type": "Material",
@@ -2984,7 +3070,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: finite deposits have no placement data and no bootstrap path (G10)",
+      "reason": "Later: staged until QW-B (smelting is its only consumer; an ore without a use is not mechanical): the P2-1 deposit mechanic is ready (finite mountain deposit at its mine)",
       "workbook": {
         "type": "Mineral",
         "source": "Copper Mine: Finite copper deposit → 1",
@@ -3026,7 +3112,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: finite deposits have no placement data and no bootstrap path (G10)",
+      "reason": "Later: staged until QW-B (smelting is its only consumer; an ore without a use is not mechanical): the P2-1 deposit mechanic is ready (finite mountain deposit at its mine)",
       "workbook": {
         "type": "Mineral",
         "source": "Tin Mine: Finite tin deposit → 1",
@@ -3303,7 +3389,7 @@
         "E: explicit interaction slots; tools only change durations; raw fish gives no nutrition"
       ],
       "status": "implemented",
-      "reason": "Carpenter recipe: wood + stone; wood collection multiplier 0.6; strike attack 2",
+      "reason": "Carpenter recipe: 1 wood + 1 stone (workbook; P2-1 restored it per D25.16, it was 1 wood + 2 stone; selected by recipe id); wood collection multiplier 0.6; strike attack 2",
       "def": {
         "ware": "Axe",
         "weight": 3,
@@ -3363,7 +3449,7 @@
         "E: E1 activation (generic rows; tools only change durations)"
       ],
       "status": "implemented",
-      "reason": "E1: carpenter 1 plank + 1 stone (E1b; 1 wood + 1 stone was the stone hammer's inputs); stone collection x0.7 (the UN3a default), strike 2",
+      "reason": "E1: carpenter 1 wood + 1 stone (workbook; P2-1 restored it per D25.16, it was 1 plank + 1 stone in E1b; shares inputs with the stone hammer and axe, selected by recipe id); stone collection x0.7 (the UN3a default), strike 2",
       "def": {
         "ware": "StonePick",
         "weight": 3,
@@ -4405,11 +4491,11 @@
         "G"
       ],
       "corrections": [
-        "A: physically free to any able person; occupancy and capacity are physical, first come first served; a founder is provenance only; Phase 2 (D21.2, WP5 P3): implemented with a carpenter recipe 2 hay + 1 cloth (workbook: 2 hay + 1 reed; reed dropped, lead default); relief Energy 300, Comfort 150, Warmth 60 (was 200/100)",
-        "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options; Phase 2 (D21.2, WP5 P3): implemented with a carpenter recipe 2 hay + 1 cloth (workbook: 2 hay + 1 reed; reed dropped, lead default); relief Energy 300, Comfort 150, Warmth 60 (was 200/100)"
+        "A: physically free to any able person; occupancy and capacity are physical, first come first served; a founder is provenance only; Phase 2 (D21.2, WP5 P3): implemented with a carpenter recipe 2 hay + 1 reed (workbook; P2-1 restored it, it was 2 hay + 1 cloth); relief Energy 300, Comfort 150, Warmth 60 (was 200/100)",
+        "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options; Phase 2 (D21.2, WP5 P3): implemented with a carpenter recipe 2 hay + 1 reed (workbook; P2-1 restored it, it was 2 hay + 1 cloth); relief Energy 300, Comfort 150, Warmth 60 (was 200/100)"
       ],
       "status": "implemented",
-      "reason": "Phase 2: carpenter 2 hay + 1 cloth -> 1 (the reed requirement dropped: cloth is the woven layer); installed it is a sleeping place: Energy 300, Comfort 150, Warmth 60 per period; still the founders' endowment in the communal hall",
+      "reason": "Phase 2: carpenter 2 hay + 1 reed -> 1 (workbook; P2-1 restored the reed once wetland reed exists); installed it is a sleeping place: Energy 300, Comfort 150, Warmth 60 per period; still the founders' endowment in the communal hall",
       "def": {
         "ware": "SleepingMat",
         "weight": 3,
@@ -5221,7 +5307,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "Carpenter recipe: 1 wood + 1 plank (E1b; was 1 wood, the planks recipe's inputs); a display that gives room relief",
+      "reason": "Carpenter recipe: 1 wood (workbook; P2-1 restored it per D25.16, it was 1 wood + 1 plank in E1b; selected by recipe id); a display that gives room relief",
       "def": {
         "ware": "CarvedOrnament",
         "weight": 1,
@@ -6538,7 +6624,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "Carpenter recipe: 1 plank (E1b; was 1 wood, the planks recipe's inputs); solo play gives fun relief; shared play needs a second person's actions",
+      "reason": "Carpenter recipe: 1 wood (workbook; P2-1 restored it per D25.16, it was 1 plank in E1b; selected by recipe id among the carpenter's 1-log recipes); solo play gives fun relief; shared play needs a second person's actions",
       "def": {
         "ware": "Toy",
         "weight": 1,
@@ -9716,12 +9802,14 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "Phase 2 (D21.2): reed yard 2 stone + 5 log + 300 labour; 1 hay -> 2 reed in 300 ticks (provisional: growth modelled as labour, no wetland terrain)",
+      "reason": "P2-1 (D22.3, D25.14): reed yard on wetland (stored terrain Hills), 2 stone + 5 log + 300 labour, storage 10; collects reed from a regenerating wetland reed deposit (2 nodes per wetland hex, start 6, cap 12, 4 a day), one food unit from its store per 4 reed (eaten by the collector); the interim recipe 1 hay -> 2 reed (1031) is removed",
       "def": {
         "founder": false,
-        "placement": "InSettlement",
+        "placement": "Terrain",
+        "placementArg": "Hills",
         "capabilities": [
-          "Workstation"
+          "Storage",
+          "Collect"
         ],
         "levels": [
           {
@@ -9737,10 +9825,11 @@
                 "count": 5
               }
             ],
-            "storage": 0,
+            "storage": 10,
             "sleepSpots": 0,
             "fixtureSlots": 0,
-            "collectRadius": 0
+            "collectWare": "Reed",
+            "collectRadius": 2
           }
         ],
         "interactions": [
@@ -9826,7 +9915,7 @@
             ]
           },
           {
-            "name": "input",
+            "name": "deposit",
             "target": "Building",
             "targetCat": "BLD-019",
             "slot": 1,
@@ -9835,48 +9924,26 @@
             "ticks": 10,
             "effects": [
               {
-                "kind": "WorkInput",
-                "a": 0
-              }
-            ]
-          },
-          {
-            "name": "work",
-            "target": "Building",
-            "targetCat": "BLD-019",
-            "slot": 3,
-            "source": "EmptyHand",
-            "reach": 1,
-            "ticks": 0,
-            "effects": [
-              {
-                "kind": "RecipeWork",
-                "a": 0
+                "kind": "Deposit",
+                "a": 0,
+                "b": 0
               }
             ]
           }
         ],
-        "recipes": [
-          {
-            "id": 1031,
-            "name": "Reed",
-            "inputs": [
-              {
-                "ware": "Hay",
-                "count": 1
-              }
-            ],
-            "outputs": [
-              {
-                "ware": "Reed",
-                "count": 2
-              }
-            ],
-            "labourTicks": 300,
-            "toolBonus": 0
-          }
-        ],
-        "endowment": []
+        "recipes": [],
+        "endowment": [],
+        "deposit": {
+          "ware": "Reed",
+          "kind": "Regenerating",
+          "terrain": "Hills",
+          "nodesPerHex": 2,
+          "hexPermille": 1000,
+          "cap": 12,
+          "start": 6,
+          "regenPerDay": 4,
+          "foodPerUnits": 4
+        }
       },
       "workbook": {
         "cost": "2 stone + 5 wood",
@@ -11164,8 +11231,150 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: finite deposits have no placement data and no bootstrap path (G10)",
+      "status": "implemented",
+      "reason": "P2-1/QW-A (D25.14): coal mine on mountain, 2 stone + 4 log (workbook) + 300 labour, storage 10; collects coal from a finite mountain coal deposit (1 node on 60% of mountain hexes, 40 units, no regrowth), one food unit from its store per 3 units (eaten by the collector)",
+      "def": {
+        "founder": false,
+        "placement": "Terrain",
+        "placementArg": "Mountain",
+        "capabilities": [
+          "Storage",
+          "Collect"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Stone",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 4
+              }
+            ],
+            "storage": 10,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectWare": "Coal",
+            "collectRadius": 2
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-040",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-040",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-040",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-040",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-040",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-040",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "deposit",
+            "target": "Building",
+            "targetCat": "BLD-040",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": 0,
+                "b": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [],
+        "endowment": [],
+        "deposit": {
+          "ware": "Coal",
+          "kind": "Finite",
+          "terrain": "Mountain",
+          "nodesPerHex": 1,
+          "hexPermille": 600,
+          "cap": 40,
+          "start": 40,
+          "regenPerDay": 0,
+          "foodPerUnits": 3
+        }
+      },
       "workbook": {
         "cost": "2 stone + 4 wood",
         "upgradeFrom": "",
@@ -11186,7 +11395,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: finite deposits have no placement data and no bootstrap path (G10)",
+      "reason": "Later: staged until QW-B (its ore has no consumer before smelting): the P2-1 deposit mechanic is ready (Collect, Terrain Mountain, finite deposit, operating food)",
       "workbook": {
         "cost": "2 stone + 4 wood",
         "upgradeFrom": "",
@@ -11206,8 +11415,150 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: finite deposits have no placement data and no bootstrap path (G10)",
+      "status": "implemented",
+      "reason": "P2-1/QW-A (D25.14): granite mine on mountain, 2 stone + 4 log (workbook) + 300 labour, storage 10; collects stone from a finite granite deposit (1 node on half of the mountain hexes, 40 units, no regrowth) outside the Catan stone books (workbook: no extra Catan output), one food unit per 3 units; its collect rows are slot 2 of the stone object",
+      "def": {
+        "founder": false,
+        "placement": "Terrain",
+        "placementArg": "Mountain",
+        "capabilities": [
+          "Storage",
+          "Collect"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Stone",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 4
+              }
+            ],
+            "storage": 10,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectWare": "Stone",
+            "collectRadius": 2
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-042",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-042",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-042",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-042",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-042",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-042",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "deposit",
+            "target": "Building",
+            "targetCat": "BLD-042",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": 0,
+                "b": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [],
+        "endowment": [],
+        "deposit": {
+          "ware": "Stone",
+          "kind": "Finite",
+          "terrain": "Mountain",
+          "nodesPerHex": 1,
+          "hexPermille": 500,
+          "cap": 40,
+          "start": 40,
+          "regenPerDay": 0,
+          "foodPerUnits": 3
+        }
+      },
       "workbook": {
         "cost": "2 stone + 4 wood",
         "upgradeFrom": "",
@@ -11228,7 +11579,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: finite deposits have no placement data and no bootstrap path (G10)",
+      "reason": "Later: staged until QW-B (its ore has no consumer before smelting): the P2-1 deposit mechanic is ready (Collect, Terrain Mountain, finite deposit, operating food)",
       "workbook": {
         "cost": "2 stone + 4 wood",
         "upgradeFrom": "",
@@ -11251,7 +11602,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: finite deposits have no placement data and no bootstrap path (G10); corrections F to apply before activation",
+      "reason": "Later: staged until QW-D (deep mines are levels 2-3 of their mine with a per-level yield; P2-1 gave the finite deposit and its placement)",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Coal Mine",
@@ -11274,7 +11625,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: finite deposits have no placement data and no bootstrap path (G10); corrections F to apply before activation",
+      "reason": "Later: staged until QW-D (deep mines are levels 2-3 of their mine with a per-level yield; P2-1 gave the finite deposit and its placement)",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Gold Mine",
@@ -11297,7 +11648,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: finite deposits have no placement data and no bootstrap path (G10); corrections F to apply before activation",
+      "reason": "Later: staged until QW-D (deep mines are levels 2-3 of their mine with a per-level yield; P2-1 gave the finite deposit and its placement)",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Iron Mine",
@@ -11320,7 +11671,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: finite deposits have no placement data and no bootstrap path (G10); corrections F to apply before activation",
+      "reason": "Later: staged until QW-D (deep mines are levels 2-3 of their mine with a per-level yield; P2-1 gave the finite deposit and its placement)",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Deep Coal Mine",
@@ -11343,7 +11694,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: finite deposits have no placement data and no bootstrap path (G10); corrections F to apply before activation",
+      "reason": "Later: staged until QW-D (deep mines are levels 2-3 of their mine with a per-level yield; P2-1 gave the finite deposit and its placement)",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Deep Gold Mine",
@@ -11366,7 +11717,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: finite deposits have no placement data and no bootstrap path (G10); corrections F to apply before activation",
+      "reason": "Later: staged until QW-D (deep mines are levels 2-3 of their mine with a per-level yield; P2-1 gave the finite deposit and its placement)",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Deep Iron Mine",
@@ -12443,6 +12794,24 @@
                 "a": 0
               }
             ]
+          },
+          {
+            "name": "fuel-coal",
+            "target": "Building",
+            "targetCat": "BLD-054",
+            "slot": 2,
+            "source": "Ware",
+            "sourceArg": "Coal",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Fuel",
+                "a": 2400,
+                "b": 2,
+                "c": 100
+              }
+            ]
           }
         ],
         "recipes": [
@@ -12821,7 +13190,7 @@
             "name": "Toy",
             "inputs": [
               {
-                "ware": "Plank",
+                "ware": "Log",
                 "count": 1
               }
             ],
@@ -12840,10 +13209,6 @@
             "inputs": [
               {
                 "ware": "Log",
-                "count": 1
-              },
-              {
-                "ware": "Plank",
                 "count": 1
               }
             ],
@@ -12950,7 +13315,7 @@
               },
               {
                 "ware": "Stone",
-                "count": 2
+                "count": 1
               }
             ],
             "outputs": [
@@ -12967,7 +13332,7 @@
             "name": "Stone pick",
             "inputs": [
               {
-                "ware": "Plank",
+                "ware": "Log",
                 "count": 1
               },
               {
@@ -12993,7 +13358,7 @@
                 "count": 2
               },
               {
-                "ware": "Cloth",
+                "ware": "Reed",
                 "count": 1
               }
             ],
@@ -14234,7 +14599,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: finite deposits have no placement data and no bootstrap path (G10)",
+      "reason": "Later: staged until QW-B (its ore has no consumer before smelting): the P2-1 deposit mechanic is ready (Collect, Terrain Mountain, finite deposit, operating food)",
       "workbook": {
         "cost": "4 wood + 2 stone",
         "upgradeFrom": "",
@@ -14606,7 +14971,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: finite deposits have no placement data and no bootstrap path (G10)",
+      "reason": "Later: staged until QW-B (its ore has no consumer before smelting): the P2-1 deposit mechanic is ready (Collect, Terrain Mountain, finite deposit, operating food)",
       "workbook": {
         "cost": "4 wood + 2 stone",
         "upgradeFrom": "",

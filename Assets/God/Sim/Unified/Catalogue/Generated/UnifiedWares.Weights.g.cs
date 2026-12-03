@@ -74,6 +74,7 @@ namespace God.Sim.Unified
                 case Ware.Wheat: weight = 2; break;
                 case Ware.Beer: weight = 1; break;
                 case Ware.Ration: weight = 1; break;
+                case Ware.Coal: weight = 3; break;
             }
         }
     }

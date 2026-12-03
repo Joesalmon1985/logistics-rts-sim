@@ -233,9 +233,10 @@ namespace God.Runner.Tests
         public void E1b_Brain_FunPressing_MakesAToyAtTheCarpenter_ThenPlays()
         {
             // autonomous (heuristic brain) in a fixture world: one person whose Fun presses, beside a carpenter's workshop, carrying a
-            // plank (the toy's input since E1b); the toy is a means of Fun only through its recipe (the goal stack)
+            // log (the toy's workbook input, restored in P2-1; shared with planks, so the brain names recipe 1132); the toy is a means of
+            // Fun only through its recipe (the goal stack)
             const ushort Carpenter = 2055;
-            var f = PrimitiveFixture.Create(61, 2, t => t.Unification.Brain.Kind = BrainKind.Heuristic);
+            var f = PrimitiveFixture.Create(61, 2, t => { t.Unification.Brain.Kind = BrainKind.Heuristic; t.Unification.D26.BareRows = 0; }); // the toy route alone: with D26 bare-hands play on, a log (a valued building material since P2-1 restored the toy to it) is kept and Fun is played bare-handed (D26PrimitiveReliefTests)
             Rest(f);
             int v = Interior0(f);
             Build(f, Carpenter, v);
@@ -243,7 +244,7 @@ namespace God.Runner.Tests
             SendAway(f, v, a);
             f.Place(a, f.Grid.Neighbour(v, 0));
             UnifiedLife.KnowAllRecipes(f.Rec(a).Brain);
-            Give(f, a, Ware.Plank, 1);
+            Give(f, a, Ware.Log, 1);
             f.S.Tuning.Unification.UN6.Decide = 1;
             int played = 0;
             for (int k = 0; k < 3000 && played == 0; k++)
@@ -262,27 +263,29 @@ namespace God.Runner.Tests
         [Test]
         public void E1b_Dispute_WeighsTheGoodNetOfItsOwnMeans()
         {
-            // autonomous (heuristic brain) in a fixture world: an aggressive, fearless person whose Fun presses beside a carpenter's
-            // workshop, carrying a log (a plank's input), and beside it another person (another faction) carrying a plank (the toy's input)
-            var off = PlankBesideTheCarpenter(false);
-            Assert.Greater(off.threats, 0, "S5 rule (the plank's whole value to its plan): it threatens for the plank");
-            var on = PlankBesideTheCarpenter(true);
-            Assert.AreEqual(0, on.threats, "a plank it can make from its own log costs little: no quarrel");
-            Assert.AreEqual(1, on.toys, "it makes its own plank and toy instead");
+            // autonomous (heuristic brain) in a fixture world: an aggressive, fearless person whose Fun presses beside a tannery, carrying a
+            // hide and a log (leather's inputs) and hay, and beside it another person (another faction) carrying leather (the hide ball's
+            // input with hay). P2-1 (D25.16): the toy is back on one log (no intermediate good), so the premise moved from the carpenter's
+            // plank -> toy chain to the tannery's leather -> hide ball chain (the same two-step structure)
+            var off = LeatherBesideTheTannery(false);
+            Assert.Greater(off.threats, 0, "S5 rule (the leather's whole value to its plan): it threatens for the leather");
+            var on = LeatherBesideTheTannery(true);
+            Assert.AreEqual(0, on.threats, "leather it can make from its own hide and log costs little: no quarrel");
+            Assert.AreEqual(1, on.toys, "it makes its own leather and hide ball instead");
         }
 
-        static (long threats, int toys) PlankBesideTheCarpenter(bool net)
+        static (long threats, int toys) LeatherBesideTheTannery(bool net)
         {
-            const ushort Carpenter = 2055;
+            const ushort Tannery = 2059;
             var f = PrimitiveFixture.Create(61, 2, t => { t.Unification.Brain.Kind = BrainKind.Heuristic; t.Unification.D26.BareRows = 0; }); // D26: the toy is its only means of Fun (no bare-hands play), the premise of the dispute
             Rest(f);
             int v = Interior0(f);
-            Build(f, Carpenter, v);
+            Build(f, Tannery, v);
             var a = f.Person(0); var b = f.Person(2);
             SendAway(f, v, a, b);
             f.Place(a, f.Grid.Neighbour(v, 0)); f.Place(b, f.Grid.Neighbour(v, 1));
             UnifiedLife.KnowAllRecipes(f.Rec(a).Brain);
-            Give(f, a, Ware.Log, 1); Give(f, b, Ware.Plank, 1);
+            Give(f, a, Ware.Hide, 1); Give(f, a, Ware.Log, 1); Give(f, a, Ware.Hay, 1); Give(f, b, Ware.Leather, 1);
             f.S.Tuning.Unification.UN6.Decide = 1;
             var pol = (HeuristicPolicy)f.S.Unification.BrainRuntime.Policy;
             pol.DisputeNetOfOwnCost = net;
@@ -295,7 +298,7 @@ namespace God.Runner.Tests
                 if (m != null) { m.P.Aggression = 1000; m.P.RiskAversion = 0; m.P.Reciprocity = 0; m.P.Forgiveness = 0; } // fixture personality
                 if (f.Grid.Distance(a.Node, b.Node) > 2) f.Place(b, f.Grid.Neighbour(v, 1)); // b stays near (fixture)
                 f.Step();
-                toys = f.Of<Produced>().Count(e => e.Ware == Ware.Toy && e.Reason == ProduceReason.Crafted);
+                toys = f.Of<Produced>().Count(e => e.Ware == Ware.HideBall && e.Reason == ProduceReason.Crafted);
             }
             Assert.IsEmpty(Bad(f));
             return (pol.Threats, toys);

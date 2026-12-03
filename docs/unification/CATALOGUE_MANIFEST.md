@@ -69,7 +69,7 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-006 | 10 | Broad axe | Weapon | Ax Workshop: 2 iron + 2 wood + 1 charcoal -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | H | deferred |
 | OBJ-007 | 11 | Bronze axe | Weapon | War Mill: 2 bronze + 1 wood + 1 charcoal -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | H | deferred |
 | OBJ-008 | 12 | Cloth | Material | Weaving Mill: 2 wool -> 1 / Weaving Mill: 2 reed -> 1 | input |  | UB | F | implemented |
-| OBJ-009 | 13 | Coal | Fuel | Coal Mine: Finite coal deposit -> 1 / Deep Coal Mine: Finite coal deposit -> 2 / Deeper Coal Mine: Finite coal deposit -> 3 | input |  | Later | F | deferred |
+| OBJ-009 | 13 | Coal | Fuel | Coal Mine: Finite coal deposit -> 1 / Deep Coal Mine: Finite coal deposit -> 2 / Deeper Coal Mine: Finite coal deposit -> 3 | input |  | Later | F | implemented |
 | OBJ-010 | 14 | Felling axe | Tool | Metal Workshop: 1 iron + 1 wood -> 1 | tool | Wood collection; still needs a collection shelter | Later | E | deferred |
 | OBJ-011 | 15 | Fire tongs | Tool | Metal Workshop: 1 iron + 1 wood -> 1 | tool | Heated material handling | Later | E | deferred |
 | OBJ-012 | 16 | Fish | Raw | Fisher's shelter: Sea dice stock -> 1 | input | Dice stock; collection requires matching operational shelter. Cook before eating | UA-initial | E | implemented |
@@ -245,9 +245,9 @@ Columns: ID; WB row; name; build/upgrade cost; upgrade from; produces / enables;
 | BLD-037 | 41 | Training Camp | 4 gold + 4 stone + 6 mortar + 6 wood + 3 reed | - | Train attack and defence | Training stones; gear storage | Later | EH | deferred |
 | BLD-038 | 42 | Weaving Mill | 2 stone + 5 wood + 2 reed | - | 1 cloth; 1 waste basket; 1 cleaning cloth | As required / space allows | UB |  | implemented |
 | BLD-039 | 43 | Citadel | TBD | Fortress | Upgrade Fortress | As required / space allows | Later | FH | deferred |
-| BLD-040 | 44 | Coal Mine | 2 stone + 4 wood | - | 1 coal | As required / space allows | Later |  | deferred |
+| BLD-040 | 44 | Coal Mine | 2 stone + 4 wood | - | 1 coal | As required / space allows | Later |  | implemented |
 | BLD-041 | 45 | Gold Mine | 2 stone + 4 wood | - | 1 gold ore | As required / space allows | Later |  | deferred |
-| BLD-042 | 46 | Granite Mine | 2 stone + 4 wood | - | 1 stone | As required / space allows | Later |  | deferred |
+| BLD-042 | 46 | Granite Mine | 2 stone + 4 wood | - | 1 stone | As required / space allows | Later |  | implemented |
 | BLD-043 | 47 | Iron Mine | 2 stone + 4 wood | - | 1 iron ore | As required / space allows | Later |  | deferred |
 | BLD-044 | 48 | Deep Coal Mine | TBD | Coal Mine | 2 coal | As required / space allows | Later | F | deferred |
 | BLD-045 | 49 | Deep Gold Mine | TBD | Gold Mine | 2 gold ore | As required / space allows | Later | F | deferred |

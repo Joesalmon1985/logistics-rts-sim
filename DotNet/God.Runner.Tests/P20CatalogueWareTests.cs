@@ -38,7 +38,8 @@ namespace God.Runner.Tests
         {
             var w = P.Wares(); var doc = P.Load();
             var requested = new HashSet<int>(doc.WareRequests.Select(r => r.ProposedId));
-            Assert.AreEqual(143, w.NextFree("Prehistoric", requested), "the R88 ids of staged rows stay taken; 143 is the first free");
+            Assert.AreEqual(143, w.Ids["Coal"], "P2-1 / QW-A: coal took the first free prehistoric id (R120)");
+            Assert.AreEqual(144, w.NextFree("Prehistoric", requested), "the R88 ids of staged rows stay taken; 143 is coal, so 144 is the first free");
             Assert.AreEqual(God.Sim.Wares.HistoricalFirst, w.NextFree("Historical"));
             Assert.AreEqual(God.Sim.Wares.ModernFirst, w.NextFree("Modern"));
             Assert.AreEqual(God.Sim.Wares.FuturisticFirst, w.NextFree("Futuristic"));

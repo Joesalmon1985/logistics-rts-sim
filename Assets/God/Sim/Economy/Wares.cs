@@ -136,6 +136,8 @@ namespace God.Sim
         Wheat = 140,          // OBJ-040 (no R88 id: free block)
         Beer = 141,           // OBJ-003 (no R88 id: free block)
         Ration = 142,         // OBJ-030 (no R88 id: free block)
+        // ---- P2-1 / QW-A (R120 era allocator: God.Catalogue next-ware Prehistoric) ----
+        Coal = 143,           // OBJ-009 (prehistoric)
     }
 
     /// <summary>How urgently a consumer wants one input ware. Stop means it asks for none.</summary>
@@ -323,6 +325,7 @@ namespace God.Sim
                 case Ware.Wheat: return "wheat";
                 case Ware.Beer: return "beer";
                 case Ware.Ration: return "ration";
+                case Ware.Coal: return "coal";
                 default: return "none";
             }
         }
