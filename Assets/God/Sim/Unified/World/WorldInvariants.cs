@@ -7,7 +7,8 @@ namespace God.Sim.Unified
     /// UN1 (design 4.6, spec 5.6): the environment books as invariants, called from <see cref="UnifiedInvariants.Check"/> through the UN1
     /// slot. <c>Geo-1</c> per hex <c>IssuedEver = Pending + Wasted + MaterialisedEver</c>; <c>Geo-2</c> <c>Σ MaterialisedEver = Σ Stock + Σ CollectedEver</c>;
     /// <c>Geo-3</c> stocks within 0..Cap and pending within 0..AllowanceCap; <c>Geo-4</c> no raw ware is ever produced as Foraged (UN3b's collection is the only raw producer; UN0's goods fixtures place raws by other reasons)
-    /// (only UN3b's collection makes a raw lot); <c>Geo-5</c> (determinism) is a test. Also: no legacy source in a unified world, seaweed
+    /// (only UN3b's collection makes a raw lot); <c>Geo-5</c> (determinism) is a test; P2-1 <c>Geo-6</c> per secondary deposit <c>SuppliedEver = Stock + TakenEver</c> (a finite one supplied
+    /// exactly its Cap), deposits being outside Geo-2. Also: no legacy source in a unified world, seaweed
     /// only on coast nodes.
     /// </summary>
     public static partial class UnifiedHooks
@@ -26,7 +27,9 @@ namespace God.Sim.Unified
             }
             foreach (var r in u.RawNodes)
             {
-                stock += r.Stock;
+                if (r.Kind == 0) stock += r.Stock; // P2-1: Geo-2 counts the dice books' (primary) nodes only
+                else if (r.SuppliedEver != r.Stock + r.TakenEver || (r.Kind == (byte)DepositKind.Finite && r.SuppliedEver != r.Cap))
+                    bad.Add("Geo-6: deposit " + r.Id + " supplied " + r.SuppliedEver + " != stock " + r.Stock + " + taken " + r.TakenEver + (r.Kind == (byte)DepositKind.Finite ? " (finite, cap " + r.Cap + ")" : ""));
                 if (r.Stock < 0 || r.Stock > r.Cap) bad.Add("Geo-3: raw node " + r.Id + " stock " + r.Stock + " outside 0.." + r.Cap);
             }
             if (mat != stock + taken) bad.Add("Geo-2: materialised " + mat + " != stock " + stock + " + collected " + taken);

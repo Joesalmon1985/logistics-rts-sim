@@ -45,7 +45,7 @@ namespace God.Train.Scenario
             var u = s.Unification; var g = s.Territory.Grid;
             var res = new Dictionary<Ware, int>();
             foreach (var w in Types) res[w] = 0;
-            foreach (var r in u.RawNodes.OrderBy(r => r.Id))
+            foreach (var r in u.RawNodes.Where(World.IsPrimary).OrderBy(r => r.Id)) // P2-1: primary (Catan) raw nodes only
             {
                 var w = (Ware)r.Ware;
                 if (!res.ContainsKey(w) || res[w] == 2) continue;
@@ -162,7 +162,7 @@ namespace God.Train.Scenario
             // the cause for a type not accessible after 2 roads
             foreach (var w in Types) d["cause_" + Letter(w)] = st["R2"][w] == 2 ? "" : st["R2"][w] == 1 ? "blocked" : "none";
             // nearest raw node of each type (lattice steps from the HQ node)
-            foreach (var w in Types) { var rs = u.RawNodes.Where(r => r.Ware == (short)w).ToList(); d["near_" + Letter(w)] = rs.Count == 0 ? -1 : rs.Min(r => g.Distance(hq.Node, r.Node)); }
+            foreach (var w in Types) { var rs = u.RawNodes.Where(r => r.Kind == 0 && r.Ware == (short)w).ToList(); d["near_" + Letter(w)] = rs.Count == 0 ? -1 : rs.Min(r => g.Distance(hq.Node, r.Node)); }
             // another faction's start area has the type (exchange / cooperation)
             foreach (var w in HqMats) d["foreign_" + Letter(w)] = s0All.Where(kv => kv.Key != f).Any(kv => kv.Value.Contains(w));
             return d;

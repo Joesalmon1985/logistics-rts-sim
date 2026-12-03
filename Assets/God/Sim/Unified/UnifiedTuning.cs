@@ -43,6 +43,8 @@ namespace God.Sim.Unified
         public D20Tuning D20 = new D20Tuning();
         /// <summary>D26 primitive relief (owner D26.5, R123): on by default; omitted from the JSON when unchanged.</summary>
         public D26Tuning D26 = new D26Tuning();
+        /// <summary>P2-1 secondary deposits (D25.14): on by default; omitted from the JSON when unchanged.</summary>
+        public P21Tuning P21 = new P21Tuning();
     }
 
     /// <summary><c>Unification.Needs</c>: bit i = need channel i in the order of <see cref="NeedChannel"/> (default all 12).</summary>

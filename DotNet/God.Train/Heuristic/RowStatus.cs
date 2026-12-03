@@ -179,6 +179,10 @@ namespace God.Train.Heuristic
                     if (why.Count > 0) { usefulBuilding[bd.CatId] = string.Join("; ", why); }
                     if (active) foreach (var lv in bd.Levels) foreach (var q in lv.Materials) if (!useful.ContainsKey((int)q.Ware)) useful[(int)q.Ware] = "material of " + CatId.Code(bd.CatId);
                     if (active) foreach (var lv in bd.Levels) foreach (var q in lv.Materials) activeUseful.Add((int)q.Ware);
+                    // P2-1 / QW-A: the ware a fuel row burns (log, coal) is useful as that building's fuel
+                    foreach (var row in bd.Interactions)
+                        if (row.Effects.Count > 0 && row.Effects[0].Kind == EffectKind.Fuel && row.Source == SourceReq.Ware && row.SourceArg > 0)
+                        { if (!useful.ContainsKey(row.SourceArg)) useful[row.SourceArg] = "fuel of " + CatId.Code(bd.CatId); activeUseful.Add(row.SourceArg); }
                 }
                 foreach (var bd in Catalogue.Buildings)
                     foreach (var rc in bd.Recipes)

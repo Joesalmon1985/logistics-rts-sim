@@ -110,7 +110,7 @@ namespace God.Runner.Tests
             void Unlay(Road r) { t.Roads.Remove(r); for (int k = 1; k < 12; k++) t.NodeRoad[r.Nodes[k]] = 0; f.U.Index.Reset(); }
             Corridor Probe(int fac, List<int> edges)
             {
-                foreach (var r in f.U.RawNodes.OrderBy(r => r.Id))
+                foreach (var r in f.U.RawNodes.Where(World.IsPrimary).OrderBy(r => r.Id)) // P2-1: the primary (Catan) nodes
                 {
                     var w = (Ware)r.Ware;
                     if (w != Ware.Log && w != Ware.Clay && w != Ware.Hay && w != Ware.Stone) continue;
@@ -384,7 +384,7 @@ namespace God.Runner.Tests
                 if (cases[i].StartsWith("city")) h1.Citadel = true;
                 var x = fs[i].U.Supply.Single(q => q.Hex == hex);
                 x.Pending = 0; x.Wasted = 0; x.IssuedEver = 0; x.MaterialisedEver = 0; x.CollectedEver = 0;
-                foreach (var r in fs[i].U.RawNodes.Where(r => r.Hex == hex)) r.Stock = 0; // books and stock from zero together (Geo-2)
+                foreach (var r in fs[i].U.RawNodes.Where(r => r.Kind == 0 && r.Hex == hex)) r.Stock = 0; // books and stock from zero together (Geo-2)
             }
             CollectionAssert.AreEqual(new[] { 1, 2, 2, 3 }, fs.Select(f => AllowanceRules.FactorOf(AllowanceRules.FactorsOrNull(f.S), hex)).ToArray(), "k = max(1, Σ weights)");
             var issued = new long[fs.Length]; var mat = new long[fs.Length];

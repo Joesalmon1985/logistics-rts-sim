@@ -46,6 +46,10 @@ namespace God.Train.Scenario
         public List<(int faction, int road, int edge)> Roads = new List<(int, int, int)>();
         public Func<int, int, bool> EdgeOk;
         public List<string> Problems = new List<string>();
+        /// <summary>P2-1 (D22.6, <c>deposits:1</c>): the deposit buildings placed (faction, design, node, building id) and the designs a
+        /// faction's area could not take (no deposit of that design within reach of a legal node in the area).</summary>
+        public List<(int faction, ushort cat, int node, int id)> DepositBuildings = new List<(int, ushort, int, int)>();
+        public List<string> DepositMissing = new List<string>();
         public int Placed => Settlements.Count;
         public bool Fits => Placed == Needed && Settlements.All(x => x.Founders.Count == ScenarioSpec.FoundersPerSettlement);
 
@@ -289,7 +293,7 @@ namespace God.Train.Scenario
                     if (def == null) continue;
                     int placed = 0;
                     int radius = def.Levels[0].CollectRadius;
-                    var raws = u.RawNodes.Where(r => hexes.Contains(r.Hex)).OrderBy(r => r.Id).ToList();
+                    var raws = u.RawNodes.Where(r => r.Kind == 0 && hexes.Contains(r.Hex)).OrderBy(r => r.Id).ToList(); // P2-1: primary nodes only
                     for (int k = 0; k < 2; k++)
                     {
                         int best = -1; (int, int, int, int) bestKey = (int.MaxValue, 0, 0, 0);
@@ -315,6 +319,8 @@ namespace God.Train.Scenario
                     x.ExtractorsPerHex.Add(placed);
                 }
             }
+            // 2b. P2-1 (D22.6): with deposits:1, one completed building of every deposit design per developed faction
+            if (sc.Deposits != 0) PlaceDeposits(s, rep);
             // 3. processors: a hearth in each; the five others one per settlement by local inputs (exact best permutation); a duplicate if room
             for (int f = 0; f < sc.Dev; f++)
             {
@@ -366,6 +372,41 @@ namespace God.Train.Scenario
             u.Index.MarkDirty();
             u.Index.Reset();
             return rep;
+        }
+
+        /// <summary>
+        /// P2-1 (D22.6): per developed faction and every deposit design (catalogue CatId order), one completed building at the legal node
+        /// (<see cref="Sites.SiteStatus"/> with the faction: inside its completed HQ area, on the design's terrain) within the design's level-1
+        /// collection radius of one of that design's deposit nodes; the node nearest a settlement hall (ties: the lowest node). A design
+        /// with no such node in a faction's area is reported in <see cref="ScenarioReport.DepositMissing"/> (geography, not a failure).
+        /// </summary>
+        public static void PlaceDeposits(GodState s, ScenarioReport rep)
+        {
+            var g = s.Territory.Grid; var u = s.Unification;
+            foreach (var def in Catalogue.Buildings)
+            {
+                if (def.Deposit == null || def.Levels.Count == 0) continue;
+                int radius = def.Levels[0].CollectRadius;
+                var deps = u.RawNodes.Where(r => r.Kind != 0 && r.Design == def.CatId).OrderBy(r => r.Id).ToList();
+                for (int f = 0; f < rep.Spec.Dev; f++)
+                {
+                    var mine = rep.Settlements.Where(x => x.Faction == f && x.HallId != 0).ToList();
+                    int best = -1; (int, int) bestKey = (int.MaxValue, int.MaxValue); SettlementPlan at = null;
+                    var seen = new HashSet<int>();
+                    foreach (var rn in deps)
+                        foreach (int n in CornerSearch.Within(g, rn.Node, radius))
+                        {
+                            if (!seen.Add(n) || Sites.SiteStatus(s, def.CatId, n, HqRules.On(s) ? f : -1) != MotorStatus.Accepted) continue;
+                            if (HqRules.On(s) && !HqRules.InArea(s, f, n)) continue;
+                            var x = mine.OrderBy(q => g.Distance(q.Hall, n)).ThenBy(q => q.Index).FirstOrDefault();
+                            if (x == null) continue;
+                            var key = (g.Distance(n, x.Hall), n);
+                            if (key.CompareTo(bestKey) < 0) { bestKey = key; best = n; at = x; }
+                        }
+                    if (best < 0 || !Place(s, rep, at, def.CatId, best)) { rep.DepositMissing.Add(CatId.Code(def.CatId) + " faction " + f); continue; }
+                    rep.DepositBuildings.Add((f, def.CatId, best, at.Buildings[at.Buildings.Count - 1].id));
+                }
+            }
         }
 
         /// <summary>D23: the faction's settlement whose hall is nearest the node (ties: the lower index), or null.</summary>

@@ -126,5 +126,25 @@ namespace God.Catalogue
         public List<InteractionData> Interactions { get; set; } = new List<InteractionData>();
         public List<RecipeData> Recipes { get; set; } = new List<RecipeData>();
         public List<string> Endowment { get; set; } = new List<string>();
+        /// <summary>P2-1 (D25.14): the secondary deposit this collection building extracts (null: none; omitted from the JSON and the hash).</summary>
+        public DepositData Deposit { get; set; }
+    }
+
+    /// <summary>
+    /// P2-1 (D25.14, P2_TIERS_DESIGN 2.1): a secondary deposit block of a collection building. Kind "Regenerating" (start, regenPerDay up to
+    /// cap) or "Finite" (cap units, never regrows); terrain the stored Terrain name (Hills = wetland); nodesPerHex deposit nodes on each hex
+    /// of that terrain that carries it (hexPermille of the hexes); foodPerUnits n: one food unit from the store per n units extracted.
+    /// </summary>
+    public sealed class DepositData
+    {
+        public string Ware { get; set; }
+        public string Kind { get; set; }
+        public string Terrain { get; set; }
+        public int NodesPerHex { get; set; }
+        public int HexPermille { get; set; } = 1000;
+        public int Cap { get; set; }
+        public int Start { get; set; }
+        public int RegenPerDay { get; set; }
+        public int FoodPerUnits { get; set; }
     }
 }

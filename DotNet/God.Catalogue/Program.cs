@@ -104,8 +104,19 @@ namespace God.Catalogue
                     o.WriteLine(r.Ok ? "validate: OK" : "validate: " + r.Errors.Count + " failure(s)");
                     return r.Ok ? 0 : 1;
                 }
+                case "next-ware":
+                {
+                    // P2-0 / R120: the era allocator. Prints the next free ware ids of an era block (lowest first, skipping every Wares.cs id
+                    // and every id an R88 ware request still reserves), for new rows in manifest order: next-ware <era> [count]
+                    string era = args.Length > 1 && !args[1].StartsWith("--") ? args[1] : "Prehistoric";
+                    int count = args.Length > 2 && int.TryParse(args[2], out int k) && k > 0 ? k : 1;
+                    var doc = p.Load(); var wares = p.Wares();
+                    var taken = new HashSet<int>(doc.WareRequests.Where(r => !r.Reuse).Select(r => r.ProposedId));
+                    for (int i = 0; i < count; i++) { int id = wares.NextFree(era, taken); taken.Add(id); o.WriteLine(era + " " + id); }
+                    return 0;
+                }
                 default:
-                    err.WriteLine("usage: God.Catalogue import-workbook|generate|format|validate|report|manifest-status [--root <repo>] [--force]");
+                    err.WriteLine("usage: God.Catalogue import-workbook|generate|format|validate|report|manifest-status|next-ware <era> [count] [--root <repo>] [--force]");
                     return 64;
             }
         }

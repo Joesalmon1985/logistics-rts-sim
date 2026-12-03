@@ -92,7 +92,7 @@ namespace God.Train.Scenario
             var g = s.Territory.Grid; var topo = s.Board.Topology; var u = s.Unification;
             var col = Colours(topo);
             var list = new List<CornerCand>(); landCorners = 0;
-            var hasRaw = new HashSet<int>(); foreach (var r in u.RawNodes) hasRaw.Add(r.Hex);
+            var hasRaw = new HashSet<int>(); foreach (var r in u.RawNodes) if (r.Kind == 0) hasRaw.Add(r.Hex); // P2-1: primary nodes only
             foreach (int c in topo.Corners)
             {
                 var hexes = topo.VertexHexes(c);

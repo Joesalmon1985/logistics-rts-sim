@@ -129,7 +129,15 @@ namespace God.Catalogue
                 foreach (var r in d.Recipes)
                     sb.Append("                        new RecipeDef(").Append(N(r.Id)).Append(", ").Append(N(b.CatId)).Append(", ").Append(Quantities(r.Inputs)).Append(", ").Append(Quantities(r.Outputs))
                       .Append(", ").Append(N(r.LabourTicks)).Append(", ").Append(N(r.ToolBonus)).Append("), // ").Append(r.Name).Append('\n');
-                sb.Append("                    }),\n");
+                if (d.Deposit == null) sb.Append("                    }),\n");
+                else
+                {
+                    // P2-1: the optional last argument, only for a building with a deposit (every other row's text is unchanged)
+                    var x = d.Deposit;
+                    sb.Append("                    },\n                    new DepositDef(Ware.").Append(x.Ware).Append(", DepositKind.").Append(x.Kind).Append(", ").Append(N(wares.Terrains[x.Terrain]))
+                      .Append(" /* Terrain.").Append(x.Terrain).Append(" */, ").Append(N(x.NodesPerHex)).Append(", ").Append(N(x.HexPermille)).Append(", ").Append(N(x.Cap)).Append(", ")
+                      .Append(N(x.Start)).Append(", ").Append(N(x.RegenPerDay)).Append(", ").Append(N(x.FoodPerUnits)).Append(")),\n");
+                }
             }
             sb.Append("            };\n        }\n    }\n}\n");
             return sb.ToString();

@@ -152,6 +152,36 @@ namespace God.Sim.Unified
         }
     }
 
+    /// <summary>P2-1 (D25.14): how a secondary deposit's stock behaves. Primary raw nodes (0) are the Catan dice books.</summary>
+    public enum DepositKind : byte { Primary = 0, Regenerating = 1, Finite = 2 }
+
+    /// <summary>
+    /// P2-1 (D25.14, P2_TIERS_DESIGN 2.1): a secondary deposit a collection building extracts (reed on wetland, coal and granite on
+    /// mountain). World generation places <see cref="NodesPerHex"/> deposit nodes of <see cref="Ware"/> on every hex of terrain
+    /// <see cref="Terrain"/> (a hex carries the deposit with <see cref="HexPermille"/>); they are raw nodes outside the dice books.
+    /// <see cref="DepositKind.Regenerating"/>: start <see cref="Start"/>, regrows <see cref="RegenPerDay"/> units a day up to
+    /// <see cref="Cap"/>; <see cref="DepositKind.Finite"/>: starts at <see cref="Cap"/> and never regrows. <see cref="FoodPerUnits"/>
+    /// n &gt; 0: every n units extracted need one food unit from the collector building's store, eaten by the collecting person.
+    /// </summary>
+    public sealed class DepositDef
+    {
+        public readonly Ware Ware;
+        public readonly DepositKind Kind;
+        public readonly byte Terrain;
+        public readonly byte NodesPerHex;
+        public readonly short HexPermille;
+        public readonly short Cap;
+        public readonly short Start;
+        public readonly short RegenPerDay;
+        public readonly short FoodPerUnits;
+
+        public DepositDef(Ware ware, DepositKind kind, byte terrain, byte nodesPerHex, short hexPermille, short cap, short start, short regenPerDay, short foodPerUnits)
+        {
+            Ware = ware; Kind = kind; Terrain = terrain; NodesPerHex = nodesPerHex; HexPermille = hexPermille; Cap = cap; Start = start;
+            RegenPerDay = regenPerDay; FoodPerUnits = foodPerUnits;
+        }
+    }
+
     /// <summary>UN0 (contracts 23.7): a building type (BLD-nnn): levels, placement, capabilities, interactions and recipes.</summary>
     public sealed class BuildingDef
     {
@@ -163,13 +193,16 @@ namespace God.Sim.Unified
         public readonly Capabilities Capabilities;
         public readonly ReadOnlyArray<InteractionDef> Interactions;
         public readonly ReadOnlyArray<RecipeDef> Recipes;
+        /// <summary>P2-1: the secondary deposit this collection building extracts (null: it collects primary raw nodes only).</summary>
+        public readonly DepositDef Deposit;
 
         public BuildingDef(ushort catId, BuildingLevelDef[] levels, PlacementRule placement, byte placementArg, Capabilities capabilities,
-            InteractionDef[] interactions, RecipeDef[] recipes)
+            InteractionDef[] interactions, RecipeDef[] recipes, DepositDef deposit = null)
         {
             CatId = catId; Levels = new ReadOnlyArray<BuildingLevelDef>(levels ?? new BuildingLevelDef[0]); Placement = placement; PlacementArg = placementArg;
             Capabilities = capabilities; Interactions = new ReadOnlyArray<InteractionDef>(interactions ?? new InteractionDef[0]);
             Recipes = new ReadOnlyArray<RecipeDef>(recipes ?? new RecipeDef[0]);
+            Deposit = deposit;
         }
     }
 }

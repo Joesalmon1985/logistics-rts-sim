@@ -22,7 +22,7 @@ namespace God.Runner.Tests
         static Layout LayAny(PrimitiveFixture f, Ware w, int stock)
         {
             var g = f.Grid;
-            foreach (var r in f.U.RawNodes.Where(x => x.Ware == (short)w))
+            foreach (var r in f.U.RawNodes.Where(x => x.Kind == 0 && x.Ware == (short)w)) // P2-1: primary nodes (Materialise books the hex)
                 for (int sh = 0; sh < g.Count; sh++)
                 {
                     if (!g.IsLand(sh) || g.Distance(sh, r.Node) != 2 || !Motor.Passable(f.S, sh) || f.U.RawNodes.Any(x => x.Node == sh)) continue;

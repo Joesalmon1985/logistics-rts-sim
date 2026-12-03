@@ -156,6 +156,7 @@ namespace God.Catalogue
                     foreach (var m in l.Materials) if (!wares.Has(m.Ware) || m.Count <= 0 || m.Count > short.MaxValue) e.Add(b.Id + ": material " + m.Ware);
                     if (l.CollectWare != null && !wares.Has(l.CollectWare)) e.Add(b.Id + ": collect ware " + l.CollectWare);
                 }
+                if (df.Deposit != null) e.AddRange(Deposit(d, b, wares)); // P2-1
                 foreach (var r in df.Recipes)
                 {
                     if (r.Id <= 0 || r.Id > ushort.MaxValue) e.Add(b.Id + ": recipe id " + r.Id);
@@ -166,6 +167,33 @@ namespace God.Catalogue
             }
             var recipeIds = d.Buildings.Where(b => b.Def != null).SelectMany(b => b.Def.Recipes.Select(r => r.Id)).ToList();
             foreach (var g in recipeIds.GroupBy(x => x).Where(g => g.Count() > 1)) e.Add("recipe id " + g.Key + " is used twice");
+            return e;
+        }
+
+        // ---------- P2-1: secondary deposits (D25.14) ----------
+        /// <summary>
+        /// A deposit block: a known ware, kind Regenerating or Finite, a known terrain equal to the building's Terrain placement, the
+        /// Collect capability with level 1 collecting the deposit's ware, 1-8 nodes per hex, hexPermille 1-1000, cap 1-32767, start 0..cap
+        /// (a finite deposit: start = cap or 0, no regrowth), foodPerUnits 0-1000; and an active CollectRaw row naming this building.
+        /// </summary>
+        public static List<string> Deposit(CatalogueDoc d, BuildingRow b, WareTable wares)
+        {
+            var e = new List<string>();
+            var x = b.Def.Deposit; string at = b.Id + " deposit";
+            if (x.Ware == null || !wares.Has(x.Ware)) e.Add(at + ": ware " + x.Ware);
+            if (x.Kind != "Regenerating" && x.Kind != "Finite") e.Add(at + ": kind " + x.Kind + " (Regenerating or Finite)");
+            if (x.Terrain == null || !wares.Terrains.ContainsKey(x.Terrain)) e.Add(at + ": terrain " + x.Terrain);
+            if (b.Def.Placement != "Terrain" || b.Def.PlacementArg != x.Terrain) e.Add(at + ": the building must be placed by Terrain " + x.Terrain);
+            if (!b.Def.Capabilities.Contains("Collect") || b.Def.Levels.Count == 0 || b.Def.Levels[0].CollectWare != x.Ware) e.Add(at + ": level 1 must collect " + x.Ware + " (Collect capability)");
+            if (x.NodesPerHex < 1 || x.NodesPerHex > 8) e.Add(at + ": nodesPerHex " + x.NodesPerHex);
+            if (x.HexPermille < 1 || x.HexPermille > 1000) e.Add(at + ": hexPermille " + x.HexPermille);
+            if (x.Cap < 1 || x.Cap > short.MaxValue) e.Add(at + ": cap " + x.Cap);
+            if (x.Start < 0 || x.Start > x.Cap) e.Add(at + ": start " + x.Start);
+            if (x.Kind == "Finite" && (x.RegenPerDay != 0 || (x.Start != 0 && x.Start != x.Cap))) e.Add(at + ": a finite deposit starts at its cap and never regrows");
+            if (x.Kind == "Regenerating" && (x.RegenPerDay < 1 || x.RegenPerDay > short.MaxValue)) e.Add(at + ": regenPerDay " + x.RegenPerDay);
+            if (x.FoodPerUnits < 0 || x.FoodPerUnits > 1000) e.Add(at + ": foodPerUnits " + x.FoodPerUnits);
+            bool row = Rows.ActiveObjects(d).Any(o => o.Def.Ware == x.Ware && o.Def.Interactions.Any(i => i.Target == "RawNode" && i.Effects.Any(f => f.Kind == "CollectRaw" && Generator.Str(f.C) == b.Id)));
+            if (b.Status == "implemented" && !row) e.Add(at + ": no active CollectRaw row on " + x.Ware + " names " + b.Id);
             return e;
         }
 
@@ -360,10 +388,21 @@ namespace God.Catalogue
                 cyclesFound.Add(string.Join(" -> ", c));
                 foreach (var w in c) if (!producible.Contains(w)) e.Add("recipe cycle {" + string.Join(", ", c) + "} has no bootstrap path: " + w + " is not producible from the roots");
             }
+            // P2-1 (D25.14): a mine is either active with a deposit block (finite deposits now have placement data and a bootstrap path:
+            // a mountain collection building), or still deferred and says why
             foreach (var b in d.Buildings.Where(b => b.Name.EndsWith("Mine", StringComparison.Ordinal)))
-                if (b.Stage != "Later" || !b.Reason.Contains("no bootstrap path")) e.Add(b.Id + " " + b.Name + ": a mine must be Later and say 'no bootstrap path'");
+            {
+                if (b.Stage != "Later") e.Add(b.Id + " " + b.Name + ": a mine is a Later row");
+                else if (b.Status == "implemented") { if (b.Def?.Deposit == null) e.Add(b.Id + " " + b.Name + ": an active mine needs a deposit block"); }
+                else if (!b.Reason.Contains("no bootstrap path") && !b.Reason.Contains("staged until")) e.Add(b.Id + " " + b.Name + ": a deferred mine must say 'no bootstrap path' or 'staged until'");
+            }
+            var depositWares = new HashSet<string>(Rows.ActiveBuildings(d).Where(b => b.Def.Deposit != null).Select(b => b.Def.Deposit.Ware));
             foreach (var o in d.Objects.Where(o => o.Stage != "UA-initial" && o.Workbook["source"].Contains("deposit")))
-                if (o.Stage != "Later" || !o.Reason.Contains("no bootstrap path")) e.Add(o.Id + " " + o.Name + ": a deposit must be Later and say 'no bootstrap path'");
+            {
+                if (o.Stage != "Later") e.Add(o.Id + " " + o.Name + ": a deposit good is a Later row");
+                else if (o.Status == "implemented") { if (!depositWares.Contains(o.Def.Ware)) e.Add(o.Id + " " + o.Name + ": an active deposit good needs an active mine with its deposit"); }
+                else if (!o.Reason.Contains("no bootstrap path") && !o.Reason.Contains("staged until")) e.Add(o.Id + " " + o.Name + ": a deferred deposit good must say 'no bootstrap path' or 'staged until'");
+            }
             return e;
         }
 

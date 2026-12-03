@@ -189,7 +189,51 @@ namespace God.Sim.Unified
             if (Lead) { foreach (var l in npc.Carry) if (!l.Empty) return MotorStatus.NoRoom; if (units != 1) return MotorStatus.Invalid; }
             else if (PopulationModule.Room(s, npc, (Ware)raw.Ware) < units) return MotorStatus.NoRoom;
             if (raw.Stock < units) return MotorStatus.NotEnough;
+            // P2-1 (D25.14, OQ-1 default): a deposit with operating food needs the units paid for, or a food lot in the collector's store
+            var dep = World.DepositOf(s, raw);
+            if (dep != null && dep.FoodPerUnits > 0 && raw.Fed < units && FoodLot(s, at) == 0) return MotorStatus.NotEnough;
             return MotorStatus.Accepted;
+        }
+
+        /// <summary>P2-1: the lowest-id food lot (catalogue nutrition &gt; 0) in a collection building's store, or 0.</summary>
+        public static int FoodLot(GodState s, Building at)
+        {
+            if (at == null || at.Storage == 0) return 0;
+            var bin = Goods.BinById(s.Population, at.Storage);
+            if (bin == null) return 0;
+            var book = s.Unification.Book;
+            int best = 0;
+            foreach (var l in bin.Lots)
+            {
+                if (l.Empty || (best != 0 && l.Id >= best)) continue;
+                var o = book.OfWare(l.Ware);
+                if (o != null && o.Nutrition > 0) best = l.Id;
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// P2-1 (D25.14, OQ-1 default "operating food feeds the collecting worker"): while the units taken exceed the paid units, one food
+        /// unit from the collector's store is eaten (<c>ConsumeReason.Eaten</c>, the collecting person as eater) and relieves that person's
+        /// Hunger by its nutrition; each unit pays for <c>FoodPerUnits</c> extracted units. Physically accounted, no double charge.
+        /// </summary>
+        static void PayFood(GodState s, EventBuffer ev, in EffectCall c, Npc npc, RawNode raw, Building at, DepositDef dep, int taken)
+        {
+            while (raw.Fed < taken)
+            {
+                int lot = FoodLot(s, at);
+                if (lot == 0) break; // Check made sure of one; the tool's extra units are not taken without food (below)
+                var bin = Goods.BinById(s.Population, at.Storage);
+                Ware w = Ware.None;
+                foreach (var l in bin.Lots) if (!l.Empty && l.Id == lot) { w = l.Ware; break; }
+                var o = s.Unification.Book.OfWare(w);
+                // eaten at the extraction site: the collector stands within the building's collection radius (the gate), not always in touch
+                // of its store, so the store's reach check is the gate's (actor 0); the ledger books Eaten, the relief goes to the collector
+                if (!Goods.Consume(s, ev, Holder.Bin(at.Storage), lot, 1, ConsumeReason.Eaten, 0, at.Id)) break;
+                raw.Fed += dep.FoodPerUnits;
+                PhysFx.Relieved(s, ev, npc, NeedChannel.Hunger, o.Nutrition, o.CatId, c.Origin);
+            }
+            raw.Fed = raw.Fed > taken ? raw.Fed - taken : 0;
         }
 
         public MotorStatus Validate(GodState s, in EffectCall c) => Check(s, in c, out _, out _, out _);
@@ -203,11 +247,14 @@ namespace God.Sim.Unified
             if (taken <= 0) return MotorStatus.NotEnough;
             // D18 / D15.4: a collection made with a tool (a Tool row, its lot in hand) yields more, as far as the node and the carry allow (0 = today)
             int yieldPm = s.Tuning.Unification.D18.ToolYieldPermille;
-            if (yieldPm > 0 && !Lead && c.SourceLot != 0 && c.Row != null && c.Row.Source == SourceReq.Tool)
+            var dep = World.DepositOf(s, raw);
+            bool fed = dep != null && dep.FoodPerUnits > 0;
+            if (yieldPm > 0 && !Lead && !fed && c.SourceLot != 0 && c.Row != null && c.Row.Source == SourceReq.Tool) // P2-1: no unfed extra from a deposit
             {
                 int extra = System.Math.Min(UnitsOf(in c) * yieldPm / 1000, PopulationModule.Room(s, npc, w) - taken);
                 if (extra > 0 && CollectionGate.Find(s, raw, (ushort)c.Effect.C, taken + extra, out var at2) == MotorStatus.Accepted && at2 == at) taken += World.TakeRaw(s, raw.Id, extra); // the shelter has room for all of it
             }
+            if (fed) PayFood(s, ev, in c, npc, raw, at, dep, taken);
             int lot = Goods.Produce(s, ev, Holder.Carry(npc.Id), w, taken, PhysFx.SpoilDayOf(s, w), 0, Owner.None, ProduceReason.Collected, npc.Id, raw.Id);
             UnifiedGoods.SetSource(s, lot, OriginSource.RawNode, raw.Id);
             long res = Reservations.Open(s, ev, at.Id, npc.Id, taken);

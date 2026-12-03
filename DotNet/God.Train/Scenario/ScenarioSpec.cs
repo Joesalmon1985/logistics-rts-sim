@@ -12,10 +12,13 @@ namespace God.Train.Scenario
     {
         public const int SettlementsPerFaction = 5, FoundersPerSettlement = 15, BuildingsPerSettlement = 15;
         public int Dev, Prim;
+        /// <summary>P2-1 (D22.6): <c>deposits:1</c> also places, per developed faction, one completed building of every deposit design
+        /// (reed yard, mines) inside the faction's HQ area within reach of its deposit (<see cref="ScenarioBuilder.PlaceDeposits"/>). 0 = none.</summary>
+        public int Deposits;
         public int Total => Dev + Prim;
         public int FoundersPerDevFaction => SettlementsPerFaction * FoundersPerSettlement;
 
-        public override string ToString() => "dev:" + Dev + (Prim > 0 ? ",prim:" + Prim : "");
+        public override string ToString() => "dev:" + Dev + (Prim > 0 ? ",prim:" + Prim : "") + (Deposits != 0 ? ",deposits:" + Deposits : "");
 
         /// <summary>Parses <c>dev:N[,prim:M]</c> (either order); null or empty text = no scenario (null).</summary>
         public static ScenarioSpec Parse(string text)
@@ -30,6 +33,7 @@ namespace God.Train.Scenario
                 {
                     case "dev": sc.Dev = v; break;
                     case "prim": sc.Prim = v; break;
+                    case "deposits": sc.Deposits = v; break;
                     default: throw new ArgumentException("--scenario: dev:N[,prim:M]");
                 }
             }

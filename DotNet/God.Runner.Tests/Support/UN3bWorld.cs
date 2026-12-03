@@ -63,7 +63,7 @@ namespace God.Runner.Tests.Support
         /// <summary>The first raw node of a ware deep enough inland that every node within 3 is land.</summary>
         public static RawNode Raw(PrimitiveFixture f, Ware w)
         {
-            var r = f.U.RawNodes.FirstOrDefault(x => x.Ware == (short)w && Interior(f, x.Node));
+            var r = f.U.RawNodes.FirstOrDefault(x => x.Kind == 0 && x.Ware == (short)w && Interior(f, x.Node)); // P2-1: a primary node (Materialise books its hex)
             Assert.IsNotNull(r, "an inland raw node of " + w);
             return r;
         }

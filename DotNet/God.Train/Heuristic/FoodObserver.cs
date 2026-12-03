@@ -114,7 +114,7 @@ namespace God.Train.Heuristic
             foreach (var hq in s.Territory.Hqs)
             {
                 var raw = new SortedSet<string>(StringComparer.Ordinal); var forage = new SortedSet<string>(StringComparer.Ordinal);
-                foreach (var r in u.RawNodes) if (g.Distance(hq.Node, r.Node) <= radius) raw.Add(((Ware)r.Ware).ToString());
+                foreach (var r in u.RawNodes) if (r.Kind == 0 && g.Distance(hq.Node, r.Node) <= radius) raw.Add(((Ware)r.Ware).ToString());
                 foreach (var p in u.ForagePlaces) if (g.Distance(hq.Node, p.Node) <= radius) forage.Add(((Ware)p.Ware).ToString());
                 rows.Add(new Dictionary<string, object> { ["tribe"] = (int)hq.Faction, ["radius"] = radius, ["raw_wares"] = raw.ToList(), ["raw_count"] = raw.Count, ["forage_foods"] = forage.ToList() });
             }

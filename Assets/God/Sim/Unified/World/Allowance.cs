@@ -22,6 +22,26 @@ namespace God.Sim.Unified
             if (cal.IsDayEnd(s.Tick)) DayRow(s, ev, u, cal);
             var d18 = s.Tuning.Unification.D18;
             if (d18.ForageStock > 0 && d18.ForageRegenIntervalTicks > 0 && s.Tick % d18.ForageRegenIntervalTicks == 0) RegrowForage(s, u, d18, cal);
+            if (d18.ForageRegenIntervalTicks > 0 && s.Tick % d18.ForageRegenIntervalTicks == 0) RegrowDeposits(s, u, d18, cal);
+        }
+
+        /// <summary>P2-1 (D25.14): regenerating deposits regrow their catalogue <c>RegenPerDay</c> a day up to Cap, with the arithmetic of
+        /// <see cref="RegrowForage"/> (milli-units carried per node, the lean-season factor); finite deposits never regrow. Ascending id.
+        /// The regrowth is booked in <see cref="RawNode.SuppliedEver"/> (Geo-6).</summary>
+        static void RegrowDeposits(GodState s, UnifiedState u, D18Tuning d, SimCalendar cal)
+        {
+            int permille = d.LeanDays > 0 && IsLean(cal, d, s.Tick) ? d.LeanRegenPermille : 1000;
+            foreach (var p in u.RawNodes)
+            {
+                if (p.Kind != (byte)DepositKind.Regenerating) continue;
+                var dep = World.DepositOf(s, p);
+                if (dep == null || dep.RegenPerDay <= 0) continue;
+                if (p.Stock >= p.Cap) { p.Regrow = 0; continue; }
+                long add = (long)dep.RegenPerDay * d.ForageRegenIntervalTicks * permille / cal.TicksPerDay; // milli-units per interval
+                long r = p.Regrow + add;
+                while (r >= 1000 && p.Stock < p.Cap) { p.Stock++; p.SuppliedEver++; r -= 1000; }
+                p.Regrow = p.Stock >= p.Cap ? 0 : (int)r;
+            }
         }
 
         /// <summary>D18.2: finite forage places regrow <c>ForageRegenPerDay</c> units a day (milli-units carried per place), at
@@ -95,7 +115,7 @@ namespace God.Sim.Unified
             int alive = 0; foreach (var n in s.Population.Npcs) if (Bodies.IsLivingPerson(n)) alive++;
             int pending = 0, stock = 0;
             foreach (var x in u.Supply) pending += x.Pending;
-            foreach (var x in u.RawNodes) stock += x.Stock;
+            foreach (var x in u.RawNodes) if (x.Kind == 0) stock += x.Stock; // P2-1: the dice books' stock (deposits are outside them)
             var f = new int[u.ForagedEver.Length];
             for (int i = 0; i < f.Length; i++) f[i] = (int)u.ForagedEver[i];
             ev?.Add(new UnifiedDay { Day = (int)cal.Day(s.Tick), Alive = alive, Pending = pending, Stock = stock, Foraged = f });

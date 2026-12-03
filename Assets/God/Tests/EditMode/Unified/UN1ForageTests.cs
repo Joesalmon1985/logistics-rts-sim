@@ -388,10 +388,10 @@ namespace God.Sim.Tests
                 for (int i = 0; i < 20 * day; i++)
                 {
                     sim.Step();
-                    if (i % 97 == 0) { var r = u.RawNodes.FirstOrDefault(x => x.Stock > 0); if (r != null) takes += World.TakeRaw(s, r.Id, 2); }
+                    if (i % 97 == 0) { var r = u.RawNodes.FirstOrDefault(x => x.Kind == 0 && x.Stock > 0); if (r != null) takes += World.TakeRaw(s, r.Id, 2); } // P2-1: the dice books' nodes
                     long mat = 0, stock = 0, col = 0;
                     foreach (var h in u.Supply) { Assert.AreEqual(h.IssuedEver, h.Pending + h.Wasted + h.MaterialisedEver, "Geo-1 hex " + h.Hex + " tick " + s.Tick); mat += h.MaterialisedEver; col += h.CollectedEver; }
-                    foreach (var r in u.RawNodes) stock += r.Stock;
+                    foreach (var r in u.RawNodes) if (r.Kind == 0) stock += r.Stock; // P2-1: Geo-2 counts primary nodes (deposits: Geo-6)
                     Assert.AreEqual(mat, stock + col, "Geo-2 tick " + s.Tick);
                 }
                 Assert.Greater(takes, 0);
@@ -401,7 +401,7 @@ namespace God.Sim.Tests
                 for (int i = 0; i < 20 * day; i++)
                 {
                     again.Step();
-                    if (i % 97 == 0) { var r = s2.Unification.RawNodes.FirstOrDefault(x => x.Stock > 0); if (r != null) World.TakeRaw(s2, r.Id, 2); }
+                    if (i % 97 == 0) { var r = s2.Unification.RawNodes.FirstOrDefault(x => x.Kind == 0 && x.Stock > 0); if (r != null) World.TakeRaw(s2, r.Id, 2); }
                 }
                 Assert.AreEqual(WorldHash(s), WorldHash(s2), "Geo-5 seed " + seed);
                 Assert.AreEqual(sim.StateHash(), again.StateHash());

@@ -92,8 +92,19 @@ namespace God.Sim.Unified
         public int Id, Hex, Node;
         public short Ware;
         public int Stock, Cap;
+        /// <summary>P2-1 (D25.14): 0 a primary node of the dice books (today's node); else a secondary deposit (<see cref="DepositKind"/>)
+        /// of the collection design <see cref="Design"/>, outside the dice books: <see cref="SuppliedEver"/> (start stock plus regrowth)
+        /// = <see cref="Stock"/> + <see cref="TakenEver"/> (Geo-6); <see cref="Regrow"/> milli-units carried; <see cref="Fed"/> extracted
+        /// units already paid for with operating food. Hashed only for a deposit, so a world without deposits keeps its hash.</summary>
+        public byte Kind;
+        public ushort Design;
+        public int Regrow, SuppliedEver, TakenEver, Fed;
 
-        public void AddTo(ref StateHasher h) { h.Add(Id); h.Add(Hex); h.Add(Node); h.Add(Ware); h.Add(Stock); h.Add(Cap); }
+        public void AddTo(ref StateHasher h)
+        {
+            h.Add(Id); h.Add(Hex); h.Add(Node); h.Add(Ware); h.Add(Stock); h.Add(Cap);
+            if (Kind != 0) { h.Add(Kind | (Design << 8)); h.Add(Regrow); h.Add(SuppliedEver); h.Add(TakenEver); h.Add(Fed); } // P2-1: deposits only
+        }
     }
 
     /// <summary>An infinite, time-limited forage place (OWNER UN1).</summary>

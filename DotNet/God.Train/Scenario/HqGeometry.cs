@@ -89,7 +89,7 @@ namespace God.Train.Scenario
             ScenarioCheck.Build(seed, sc, 12, out var s);
             var x = new Ctx { S = s, G = s.Territory.Grid, T = s.Board.Topology, U = s.Unification };
             x.Col = CornerSearch.Colours(x.T);
-            foreach (var r in x.U.RawNodes.OrderBy(r => r.Id)) { if (!x.RawByHex.TryGetValue(r.Hex, out var l)) x.RawByHex[r.Hex] = l = new List<int>(); l.Add(r.Node); }
+            foreach (var r in x.U.RawNodes.Where(World.IsPrimary).OrderBy(r => r.Id)) { if (!x.RawByHex.TryGetValue(r.Hex, out var l)) x.RawByHex[r.Hex] = l = new List<int>(); l.Add(r.Node); } // P2-1: primary nodes only
             foreach (var h in s.Territory.Hqs) x.StartCorners.Add(h.Corner);
             foreach (int c in x.T.Corners)
             {

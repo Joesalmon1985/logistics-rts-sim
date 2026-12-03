@@ -76,7 +76,8 @@ namespace God.Sim.Unified
 
         /// <summary>
         /// Takes up to <paramref name="n"/> units from a raw node (the only way a stock falls): returns how many were taken. The books
-        /// (<see cref="HexSupply.CollectedEver"/>) move with it, so <c>Geo-2</c> holds.
+        /// (<see cref="HexSupply.CollectedEver"/>) move with it, so <c>Geo-2</c> holds. P2-1: a secondary deposit (Kind != 0) is outside
+        /// the dice books: its own <see cref="RawNode.TakenEver"/> moves instead (<c>Geo-6</c>).
         /// </summary>
         public static int TakeRaw(GodState s, int nodeId, int n)
         {
@@ -86,10 +87,17 @@ namespace God.Sim.Unified
             int take = n < r.Stock ? n : r.Stock;
             if (take <= 0) return 0;
             r.Stock -= take;
+            if (r.Kind != 0) { r.TakenEver += take; return take; } // P2-1: never the hex's dice books
             var sup = SupplyOf(u, r.Hex);
             if (sup != null) sup.CollectedEver += take;
             return take;
         }
+
+        /// <summary>P2-1: true for a primary raw node of the dice books (Kind 0); false for a secondary deposit.</summary>
+        public static bool IsPrimary(RawNode r) => r != null && r.Kind == 0;
+
+        /// <summary>P2-1: the deposit definition of a secondary raw node (its collection design's <see cref="BuildingDef.Deposit"/>), or null.</summary>
+        public static DepositDef DepositOf(GodState s, RawNode r) => r == null || r.Kind == 0 ? null : s.Unification.Book.Building(r.Design)?.Deposit;
 
         // ---------------- generation ----------------
 
@@ -206,6 +214,46 @@ namespace God.Sim.Unified
             if (t.GuaranteeShelterSites != 0) GuaranteeShelterSites(s, halls, rawUsed);
             int stock = s.Tuning.Unification.D18.ForageStock; // D18.2: finite places start full (0 = infinite, today's world)
             if (stock > 0) foreach (var fp in u.ForagePlaces) { fp.Cap = stock; fp.Stock = stock; }
+            if (s.Tuning.Unification.P21.Deposits != 0) GenerateDeposits(s, nodesOf, halls, rawUsed, res); // P2-1: last, so nothing above moves
+        }
+
+        /// <summary>The lattice spacing between two deposit nodes of one hex and design.</summary>
+        const int DepositSpacing = 2;
+
+        /// <summary>
+        /// P2-1 (D25.14, P2_TIERS_DESIGN 2.1): the secondary deposits, after every primary node, water point and forage place (their ids
+        /// follow the last primary node, so the hex books' contiguous ranges and <c>Materialise</c> never see them). Buildings with a
+        /// <see cref="BuildingDef.Deposit"/> in CatId order, then hexes ascending; a hex of the deposit's terrain carries it with
+        /// <see cref="DepositDef.HexPermille"/>; nodes from that hex not already used, clear of the halls and the HQ vertex reservation.
+        /// Keyed streams <c>deposit&lt;cat&gt;</c> per hex (no other stream moves). Regenerating deposits start at Start, finite ones at Cap.
+        /// </summary>
+        public static void GenerateDeposits(GodState s, List<int>[] nodesOf, List<int> halls, HashSet<int> used, HashSet<int> reserved)
+        {
+            var u = s.Unification; var g = s.Territory.Grid; var t = s.Tuning.Unification.UN1;
+            foreach (var def in Catalogue.Buildings)
+            {
+                var d = def.Deposit;
+                if (d == null || d.Kind == DepositKind.Primary || d.NodesPerHex == 0) continue;
+                string key = "deposit" + def.CatId;
+                for (int h = 0; h < nodesOf.Length; h++)
+                {
+                    int hex = h;
+                    if (hex >= s.Board.HexTerrain.Length || (int)s.Board.TerrainAt(hex) != d.Terrain || nodesOf[h].Count == 0) continue;
+                    var rng = s.Rng.Fork(key, h);
+                    if (d.HexPermille < 1000 && rng.NextRange(0, 1000) >= d.HexPermille) continue;
+                    var picked = Pick(g, nodesOf[h], rng, d.NodesPerHex, DepositSpacing, halls, t.StartClearance, used, reserved);
+                    foreach (int n in picked)
+                    {
+                        used.Add(n);
+                        int start = d.Kind == DepositKind.Finite ? d.Cap : System.Math.Min(d.Start, d.Cap);
+                        u.RawNodes.Add(new RawNode
+                        {
+                            Id = u.NextRawNodeId++, Hex = h, Node = n, Ware = (short)d.Ware, Stock = start, Cap = d.Cap,
+                            Kind = (byte)d.Kind, Design = def.CatId, SuppliedEver = start,
+                        });
+                    }
+                }
+            }
         }
 
         /// <summary>The nodes within <paramref name="radius"/> steps of a node (breadth first over neighbours, ascending node order).</summary>
