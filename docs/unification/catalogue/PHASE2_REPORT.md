@@ -608,3 +608,59 @@ Cause: catalogue content (seed plot deposit generated on fields, farm on fields,
 - Plot occupancy, crop ripeness and tends are not in the percept; which plot a Plant/Harvest acts on is chosen by the handler.
 - Recipe-id selection: the farm's crop by A or design; the shared iron-tool input set (scythe, shovel and the QW-C tools); tavern and brewery recipes gated by level (a level is not in the percept beyond the building's own level field).
 - The upgrade rows add two Act choices per station level; the design head is unchanged (no new known design: the seed plot and farm existed, BLD-027/028/029 never active).
+
+## D27 batch A: copper, tin, bronze, axes, workshop levels and deep mines (3 Dec; R129)
+Owner D27.3 (WP2), first batch by generic mechanic. Owner rules: recipes keep their workbook ingredients; identical inputs are selected by recipe id; mines need mountain terrain and deposits; no superficial rows. Commits: 4de52b0 (code, hash-neutral), then the catalogue batch (one re-pin). Script `p27a_batch.py` (run scratchpad), then `format`. New ware ids from `God.Catalogue next-ware` (R120), never a legacy id (R125).
+
+**Mechanic (4de52b0):** `BuildingLevelDef.CollectUnits` (0 = the collect row's B, as before). `CollectionGate.FindForRow` asks each candidate collector for its level's units (room counted with those) and returns them; `CollectRawHandler.Check` takes the units from the collector found, so the gate now comes before the carry-room, stock and food checks that read them. A level yield above the row's takes the last units of a nearly spent node (fewer than the level's units left). The D18 tool extra reads the same units. God.Catalogue: optional level `collectUnits` (emitted only when set; audit 1-255, collecting levels only). generate byte-identical (CatalogueHash 661e7458...), D18 pins unchanged.
+
+**Batch:**
+- Copper mine BLD-060 and tin mine BLD-065 (P2-1 mechanic, as the iron and gold mines): Mountain, 2 stone + 4 log (workbook) + 300 labour, storage 10, collect radius 2; finite mountain deposits, copper 1 node on 40% of mountain hexes, 30 units; tin 20%, 20 units (provisional); 1 food unit per 3 units. Copper ore OBJ-057 (CopperOre 154, collect 90 ticks) and tin ore OBJ-059 (TinOre 156, 120 ticks).
+- Smelting works BLD-021: copper OBJ-058 (Copper 155) 1058 = 2 copper ore + 1 charcoal -> 2; tin OBJ-060 (Tin 157) 1060 = 2 tin ore + 1 charcoal -> 2; bronze OBJ-061 (BronzeBar 158; the legacy stage-3 Bronze 13 stays) 1061 = 2 copper + 1 tin + 1 charcoal -> 1 (workbook).
+- Metal workshop BLD-017 levels (OQ-3 pattern of P2-3c): level 2 = ax workshop (BLD-026), level 3 = war mill (BLD-030); both rejected as separate designs. Upgrade rows upgrade-l2 (slot 1) and upgrade-l3 (slot 2), contribute-plank and contribute-buildingblock. Earlier recipes stay at every level.
+- Axes (workbook ingredients; recipe ids 1000 + row; offensive slot via an arm row; strike B 100; weapons in the workbook, so no felling multiplier):
+
+| Axe | Row | Ware id | Level | Recipe | Attack | Strike ticks | Weight |
+|---|---|---|---|---|---|---|---|
+| battle axe | OBJ-001 | BattleAxe 275 | 2 | 1 iron + 1 wood + 1 charcoal, 150 | 4 | 12 | 2 |
+| sharp axe | OBJ-033 | SharpAxe 278 | 2 | 2 iron + 1 wood + 1 charcoal, 180 | 6 | 12 | 2 |
+| broad axe | OBJ-006 | BroadAxe 277 | 2 | 2 iron + 2 wood + 1 charcoal, 210 | 7 | 16 | 3 |
+| bronze axe | OBJ-007 | BronzeAxe 153 | 3 | 2 bronze + 1 wood + 1 charcoal, 210 | 5 | 12 | 2 |
+| heavy battle axe | OBJ-002 | HeavyBattleAxe 276 | 3 | 2 steel + 1 wood + 1 charcoal, 240 | 8 | 16 | 3 |
+| warriors axe | OBJ-038 | WarriorsAxe 279 | 3 | 2 steel + 1 gold + 1 wood + 1 charcoal, 300 | 9 | 14 | 3 |
+
+  For comparison: sword 5, spear 4 (reach 2); armour defence 2-5 (a blow lands max(1, attack - defence)). The war mill is the consumer of bronze and a second consumer of gold and steel (with the warhelm).
+- Deep mines: the coal BLD-040, gold BLD-041 and iron BLD-043 mines get level 2 (deep mine: BLD-044/045/046) yielding 2 per collect and level 3 (deeper mine: BLD-047/048/049) yielding 3 (workbook "2 coal", "3 coal" etc.), same labour per collect, same deposit, same food rate per unit (1 per 3 units). BLD-044..049 rejected as levels. Copper and tin mines have no deep levels in the workbook.
+- Upgrade costs (workbook TBD; lead defaults, as P2-3c): level 2 = 4 log + 4 plank + 2 stone + 300 labour; level 3 = 4 plank + 4 building block + 4 stone + 600 labour (metal workshop and the three mines).
+- Counts: 125 objects, 37 buildings, 116 recipes. CatalogueHash 661e7458... -> 59ccde95c54372fa22aaa92c36d4200a41ad9f3f8dcbb1b9b174b099b68fc43a.
+
+**Rows newly mechanical:** OBJ-001, 002, 006, 007, 033, 038, 057, 058, 059, 060, 061; BLD-060, 065. Retired as levels: BLD-026, 030, 044, 045, 046, 047, 048, 049 (BLD-017, 040, 041, 043 gain levels 2-3).
+- row-status (no run file, autonomous columns 0): objects 125 defined, 124 reachable, 123 mechanical, 123 useful, 87 planner; buildings 37 / 36 / 37 / 36 / 37.
+- Planner: the six axes read "no producer row the planner reads" (MinLevel > 1 recipes are not RecipeWork means, R128 (5)); copper, tin and bronze "not valued by the planner"; the ores are raw wares (Collect intention).
+
+**Pins (re-pinned once):**
+
+| pin | before | D27 batch A |
+|---|---|---|
+| default 2d | 50cdd5eea6c9146c | 9d1038716c95464f |
+| OldDefault | e82c2ec3170a5ea5 | d750e0f486d4126b |
+| `--hq 0` | b08c3d127cab7f41 | 53371f4c1154d61f |
+
+Cause: catalogue content (two new deposit designs and their mountain deposits, new goods, recipes and level rows). R126 risk checked: the copper mine BLD-060 is a known design before the road BLD-063; the D25 founding fixtures (`D25_FoundingFixture`, `_FirstRoad`, `D25_B1_ExpiredRoadSite_GivesNoRoadBelief`) pass (`PatchPlace`).
+
+**Tests:**
+- New: `D27CatalogueATests` (3: copper and tin mines on mountain finite deposits collect their ore and the smelting/bronze recipes have the workbook inputs, bronze has its consumer; deep mines are levels yielding 1/2/3 per collect with food paid per 3 units, and a level-3 collect takes the last unit of a spent deposit; axes at MinLevel 2/3 with distinct attacks, offensive slot, no felling multiplier, bronze/gold/steel consumed at the war mill). Per-recipe and strike/arm mechanics: the generic `CatalogueMechanicsTests` cases (new recipes and rows included automatically).
+- Updated: Catalogue_Tests (counts 125/37/116, rows 561, active 162, report lines, mines: copper and tin active, BLD-044..049 rejected as levels, the deferred-mine audit probe now defers BLD-060 itself), P20 (next free prehistoric 159, historical 280), P21 deposit designs and scenario placement + copper and tin mines, S2 L1 collectors + 2060/2065, H0 raw wares 13, D18 pins. God.Catalogue audit: a rejected mine names its level.
+- Gates: compile 0 errors (both commits). God.Catalogue format, generate, validate (OK), report, manifest-status; `god-train row-status`. Code commit: generate byte-identical, D18Tests + P21 17/17. Batch tree: targeted God.Runner set (`D18Tests|.D25|.D26|P20|P21|P22|P23|P24|Catalogue|StaticAudit|WareWidthScan|S2World|E1Tests|WP4|D20|D27CatalogueA|HeuristicBrainTests`) 461/462, the one failure the known `H1_H2_H3` (Expected >= 2, was 1); the first pass had 14 expected updates (listed above) and two test-fixture fixes in the new tests (store room for food, Geo-6 in the spent-deposit setup). Full God.Sim.Tests 684/684 (the timing tests passed this time). Not run: the full God.Runner.Tests project, Unity EditMode, a heuristic run (autonomous columns not measured).
+
+**Open:**
+- The heuristic does not upgrade a mine or the workshop, and MinLevel > 1 recipes are not RecipeWork means (R128 (5)): the axes and deep yields are mechanical but not reached autonomously.
+- A level-3 collect needs room for its 3 units in the carry and in the collector's store (counting reservations and stored food), else `NoRoom`/`Full`; there is no partial collect except the last units of a node.
+- The battle axe's inputs (1 iron + 1 log + 1 charcoal) contain the iron-tool set (1 iron + 1 log): selected by recipe id, as the other shared sets.
+- row-status shows a mine's levels but not the per-level yield.
+
+**Phase 4 (neural Act encoding gaps):**
+- Recipe selection by id or level: the six axes (MinLevel 2/3); the iron-tool set inside the battle axe set.
+- A collector's level and its yield per collect are not in the percept.
+- The upgrade rows add two Act choices per level for the metal workshop and three mines.
+- Design head (32 options, R126): the copper mine BLD-060 sorts before the road BLD-063 (the tin mine BLD-065 after it); `PatchPlace` keeps the heuristic right, a neural policy cannot name designs past option 31.

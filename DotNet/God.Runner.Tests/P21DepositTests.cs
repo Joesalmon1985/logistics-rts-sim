@@ -23,7 +23,7 @@ namespace God.Runner.Tests
     [Parallelizable(ParallelScope.None)]
     public class P21DepositTests
     {
-        const ushort ReedYard = 2019, CoalMine = 2040, GraniteMine = 2042, GoldMine = 2041, IronMine = 2043, SeedPlot = 2064, Stonecutter = 2006, Hearth = 2054;
+        const ushort ReedYard = 2019, CoalMine = 2040, GraniteMine = 2042, GoldMine = 2041, IronMine = 2043, SeedPlot = 2064, CopperMine = 2060, TinMine = 2065, Stonecutter = 2006, Hearth = 2054;
 
         static PrimitiveFixture Fx(ulong seed = 61, bool deposits = true) =>
             PrimitiveFixture.Create(seed, 2, t =>
@@ -87,7 +87,7 @@ namespace God.Runner.Tests
         {
             var f = Fx(61); var s = f.S; var g = f.Grid;
             var designs = Cat.Buildings.Where(b => b.Deposit != null).Select(b => b.CatId).ToList();
-            CollectionAssert.AreEquivalent(new[] { ReedYard, CoalMine, GoldMine, GraniteMine, IronMine, SeedPlot }, designs, "P2-1/QW-A deposit designs; QW-B: + the gold and iron mines; P2-3: + the seed plot (wild field seed)");
+            CollectionAssert.AreEquivalent(new[] { ReedYard, CoalMine, GoldMine, GraniteMine, IronMine, SeedPlot, CopperMine, TinMine }, designs, "P2-1/QW-A deposit designs; QW-B: + the gold and iron mines; P2-3: + the seed plot (wild field seed); D27 batch A: + the copper and tin mines");
             int lastPrimary = f.U.RawNodes.Where(r => r.Kind == 0).Max(r => r.Id);
             Assert.Greater(Deposits(f, ReedYard).Count, 0, "reed on wetland");
             foreach (var r in f.U.RawNodes.Where(r => r.Kind != 0))
@@ -336,7 +336,7 @@ namespace God.Runner.Tests
                 var plain = ScenarioCheck.Build(seed, ScenarioSpec.Parse("dev:3"), 12, out _);
                 Assert.IsEmpty(plain.DepositBuildings);
             }
-            CollectionAssert.AreEquivalent(new[] { ReedYard, CoalMine, GoldMine, GraniteMine, IronMine, SeedPlot }, placed.ToArray(), "every deposit design placed in some developed area");
+            CollectionAssert.AreEquivalent(new[] { ReedYard, CoalMine, GoldMine, GraniteMine, IronMine, SeedPlot, CopperMine, TinMine }, placed.ToArray(), "every deposit design placed in some developed area");
         }
     }
 }

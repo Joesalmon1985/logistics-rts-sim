@@ -433,6 +433,7 @@ namespace God.Catalogue
             {
                 if (b.Stage != "Later") e.Add(b.Id + " " + b.Name + ": a mine is a Later row");
                 else if (b.Status == "implemented") { if (b.Def?.Deposit == null) e.Add(b.Id + " " + b.Name + ": an active mine needs a deposit block"); }
+                else if (b.Status == "rejected") { if (!b.Reason.Contains("level")) e.Add(b.Id + " " + b.Name + ": a rejected mine must name the mine level it is (D27 WP2)"); }
                 else if (!b.Reason.Contains("no bootstrap path") && !b.Reason.Contains("staged until")) e.Add(b.Id + " " + b.Name + ": a deferred mine must say 'no bootstrap path' or 'staged until'");
             }
             var depositWares = new HashSet<string>(Rows.ActiveBuildings(d).Where(b => b.Def.Deposit != null).Select(b => b.Def.Deposit.Ware));

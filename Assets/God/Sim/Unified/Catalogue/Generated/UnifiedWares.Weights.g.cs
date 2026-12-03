@@ -90,6 +90,12 @@ namespace God.Sim.Unified
                 case Ware.StrongBeer: weight = 1; break;
                 case Ware.Snack: weight = 1; break;
                 case Ware.Meal: weight = 1; break;
+                case Ware.BronzeAxe: weight = 2; break;
+                case Ware.CopperOre: weight = 3; break;
+                case Ware.Copper: weight = 2; break;
+                case Ware.TinOre: weight = 3; break;
+                case Ware.Tin: weight = 2; break;
+                case Ware.BronzeBar: weight = 2; break;
                 case Ware.FellingAxe: weight = 3; break;
                 case Ware.FireTongs: weight = 2; break;
                 case Ware.FishingRod: weight = 1; break;
@@ -109,6 +115,11 @@ namespace God.Sim.Unified
                 case Ware.CookingGrate: weight = 4; break;
                 case Ware.Scythe: weight = 3; break;
                 case Ware.Shovel: weight = 3; break;
+                case Ware.BattleAxe: weight = 2; break;
+                case Ware.HeavyBattleAxe: weight = 3; break;
+                case Ware.BroadAxe: weight = 3; break;
+                case Ware.SharpAxe: weight = 2; break;
+                case Ware.WarriorsAxe: weight = 3; break;
             }
         }
     }

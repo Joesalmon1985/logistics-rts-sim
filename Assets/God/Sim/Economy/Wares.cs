@@ -175,6 +175,18 @@ namespace God.Sim
         StrongBeer = 150,     // OBJ-036 (prehistoric)
         Snack = 151,          // OBJ-035 (prehistoric)
         Meal = 152,           // OBJ-026 (prehistoric)
+        // ---- D27 WP2 batch A (R120 era allocator: God.Catalogue next-ware) ----
+        BronzeAxe = 153,      // OBJ-007 (prehistoric)
+        CopperOre = 154,      // OBJ-057 (prehistoric)
+        Copper = 155,         // OBJ-058 (prehistoric)
+        TinOre = 156,         // OBJ-059 (prehistoric)
+        Tin = 157,            // OBJ-060 (prehistoric)
+        BronzeBar = 158,      // OBJ-061 (prehistoric)
+        BattleAxe = 275,      // OBJ-001 (historical)
+        HeavyBattleAxe = 276, // OBJ-002 (historical)
+        BroadAxe = 277,       // OBJ-006 (historical)
+        SharpAxe = 278,       // OBJ-033 (historical)
+        WarriorsAxe = 279,    // OBJ-038 (historical)
     }
 
     /// <summary>How urgently a consumer wants one input ware. Stop means it asks for none.</summary>
@@ -401,6 +413,17 @@ namespace God.Sim
                 case Ware.StrongBeer: return "strong beer";
                 case Ware.Snack: return "snack";
                 case Ware.Meal: return "meal";
+                case Ware.BronzeAxe: return "bronze axe";
+                case Ware.CopperOre: return "copper ore";
+                case Ware.Copper: return "copper";
+                case Ware.TinOre: return "tin ore";
+                case Ware.Tin: return "tin";
+                case Ware.BronzeBar: return "bronze";
+                case Ware.BattleAxe: return "battle axe";
+                case Ware.HeavyBattleAxe: return "heavy battle axe";
+                case Ware.BroadAxe: return "broad axe";
+                case Ware.SharpAxe: return "sharp axe";
+                case Ware.WarriorsAxe: return "warriors axe";
                 default: return "none";
             }
         }

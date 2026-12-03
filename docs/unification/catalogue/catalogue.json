@@ -123,6 +123,10 @@
     {
       "key": "toolTargets",
       "text": "P2-4: a tool multiplier applies after the recipe labour (base -> recipe -> tool -> injury -> practice), to any effect of the row; targets (optional) name buildings, raw objects, recipe ids (digits) or * ; the generator emits one ToolMul per target and a Source Tool clone of each targeted empty-hand row; uses: a made unit wears out after that many sped-up uses (Wear)"
+    },
+    {
+      "key": "collectUnits",
+      "text": "D27 WP2 batch A: a level's collectUnits (optional) is the units one collection yields at a collector of that level (the collect row's B when absent); deep and deeper mines are levels 2 and 3 of their mine"
     }
   ],
   "defaults": [
@@ -671,10 +675,58 @@
       "fix": [
         "H"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs iron, charcoal (outside the UA closure); corrections H to apply before activation",
+      "fixApplied": [
+        "H"
+      ],
+      "corrections": [
+        "H: equip and strike rows (two worn slots, P2-4)"
+      ],
+      "status": "implemented",
+      "reason": "D27 WP2 batch A: ax workshop, metal workshop level 2 1 iron + 1 wood + 1 charcoal -> 1 (workbook; MinLevel 2); a strike with attack 4 at reach 1, 12 ticks (provisional, D25.15); worn in the offensive slot (arm row); a weapon in the workbook, not a felling tool",
+      "def": {
+        "ware": "BattleAxe",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 4,
+        "defence": 0,
+        "role": "weapon",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "strike",
+            "target": "Npc",
+            "slot": 3,
+            "source": "Ware",
+            "sourceArg": "BattleAxe",
+            "reach": 1,
+            "ticks": 12,
+            "effects": [
+              {
+                "kind": "Strike",
+                "a": 4,
+                "b": 100
+              }
+            ]
+          },
+          {
+            "name": "arm",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "BattleAxe",
+            "reach": 0,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Equip",
+                "a": 0,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Weapon",
         "source": "Ax Workshop: 1 iron + 1 wood + 1 charcoal → 1",
@@ -694,10 +746,58 @@
       "fix": [
         "H"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs steel, charcoal (outside the UA closure); corrections H to apply before activation",
+      "fixApplied": [
+        "H"
+      ],
+      "corrections": [
+        "H: equip and strike rows (two worn slots, P2-4)"
+      ],
+      "status": "implemented",
+      "reason": "D27 WP2 batch A: war mill, metal workshop level 3 2 steel + 1 wood + 1 charcoal -> 1 (workbook; MinLevel 3); a strike with attack 8 at reach 1, 16 ticks (provisional, D25.15); worn in the offensive slot (arm row); a weapon in the workbook, not a felling tool",
+      "def": {
+        "ware": "HeavyBattleAxe",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 8,
+        "defence": 0,
+        "role": "weapon",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "strike",
+            "target": "Npc",
+            "slot": 3,
+            "source": "Ware",
+            "sourceArg": "HeavyBattleAxe",
+            "reach": 1,
+            "ticks": 16,
+            "effects": [
+              {
+                "kind": "Strike",
+                "a": 8,
+                "b": 100
+              }
+            ]
+          },
+          {
+            "name": "arm",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "HeavyBattleAxe",
+            "reach": 0,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Equip",
+                "a": 0,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Weapon",
         "source": "War Mill: 2 steel + 1 wood + 1 charcoal → 1",
@@ -850,10 +950,58 @@
       "fix": [
         "H"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs iron, charcoal (outside the UA closure); corrections H to apply before activation",
+      "fixApplied": [
+        "H"
+      ],
+      "corrections": [
+        "H: equip and strike rows (two worn slots, P2-4)"
+      ],
+      "status": "implemented",
+      "reason": "D27 WP2 batch A: ax workshop, metal workshop level 2 2 iron + 2 wood + 1 charcoal -> 1 (workbook; MinLevel 2); a strike with attack 7 at reach 1, 16 ticks (provisional, D25.15); worn in the offensive slot (arm row); a weapon in the workbook, not a felling tool",
+      "def": {
+        "ware": "BroadAxe",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 7,
+        "defence": 0,
+        "role": "weapon",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "strike",
+            "target": "Npc",
+            "slot": 3,
+            "source": "Ware",
+            "sourceArg": "BroadAxe",
+            "reach": 1,
+            "ticks": 16,
+            "effects": [
+              {
+                "kind": "Strike",
+                "a": 7,
+                "b": 100
+              }
+            ]
+          },
+          {
+            "name": "arm",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "BroadAxe",
+            "reach": 0,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Equip",
+                "a": 0,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Weapon",
         "source": "Ax Workshop: 2 iron + 2 wood + 1 charcoal → 1",
@@ -873,10 +1021,58 @@
       "fix": [
         "H"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs bronze, charcoal (outside the UA closure); corrections H to apply before activation",
+      "fixApplied": [
+        "H"
+      ],
+      "corrections": [
+        "H: equip and strike rows (two worn slots, P2-4)"
+      ],
+      "status": "implemented",
+      "reason": "D27 WP2 batch A: war mill, metal workshop level 3 2 bronze + 1 wood + 1 charcoal -> 1 (workbook; MinLevel 3); a strike with attack 5 at reach 1, 12 ticks (provisional, D25.15); worn in the offensive slot (arm row); a weapon in the workbook, not a felling tool",
+      "def": {
+        "ware": "BronzeAxe",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 5,
+        "defence": 0,
+        "role": "weapon",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "strike",
+            "target": "Npc",
+            "slot": 3,
+            "source": "Ware",
+            "sourceArg": "BronzeAxe",
+            "reach": 1,
+            "ticks": 12,
+            "effects": [
+              {
+                "kind": "Strike",
+                "a": 5,
+                "b": 100
+              }
+            ]
+          },
+          {
+            "name": "arm",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "BronzeAxe",
+            "reach": 0,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Equip",
+                "a": 0,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Weapon",
         "source": "War Mill: 2 bronze + 1 wood + 1 charcoal → 1",
@@ -938,10 +1134,10 @@
         "F"
       ],
       "corrections": [
-        "F: one recipe line per building level; the coal mine's level 1 yields 1 per collection; the deep and deeper mines (L2/L3) stay deferred until QW-D"
+        "F: one collect line; the yield per collect is the mine level's (1, 2, 3: D27 WP2 CollectUnits)"
       ],
       "status": "implemented",
-      "reason": "P2-1/QW-A (D25.14): collected at a coal mine from a finite mountain coal deposit; burnt as hearth fuel (one unit keeps a primitive hearth burning 2400 ticks, a log 1200); the lime kiln coal recipe waits for P2-2 water, smelting for QW-B",
+      "reason": "P2-1/QW-A (D25.14): collected at a coal mine from a finite mountain coal deposit; burnt as hearth fuel (one unit keeps a primitive hearth burning 2400 ticks, a log 1200); the lime kiln coal recipe waits for P2-2 water, smelting for QW-B; D27 WP2 batch A: a deep mine (level 2) yields 2 per collect, a deeper mine (level 3) 3",
       "def": {
         "ware": "Coal",
         "weight": 3,
@@ -1213,7 +1409,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "QW-B: smelting works 2 gold ore + 1 charcoal -> 2 (workbook); input of the warhelm (helm smithy); the warriors axe waits for the war mill",
+      "reason": "QW-B: smelting works 2 gold ore + 1 charcoal -> 2 (workbook); input of the warhelm (helm smithy); and the warriors axe (war mill, metal workshop level 3)",
       "def": {
         "ware": "Gold",
         "weight": 2,
@@ -1248,10 +1444,10 @@
         "F"
       ],
       "corrections": [
-        "F: one collect line per mine level; level 1 yields 1; deep and deeper mines (L2/L3) deferred until QW-D"
+        "F: one collect line; the yield per collect is the mine level's (1, 2, 3: D27 WP2 CollectUnits)"
       ],
       "status": "implemented",
-      "reason": "QW-B (D25.14): collected at a gold mine from a finite mountain gold deposit (rarer than iron); smelted at the smelting works (2 ore + 1 charcoal -> 2 gold)",
+      "reason": "QW-B (D25.14): collected at a gold mine from a finite mountain gold deposit (rarer than iron); smelted at the smelting works (2 ore + 1 charcoal -> 2 gold); D27 WP2 batch A: a deep mine (level 2) yields 2 per collect, a deeper mine (level 3) 3",
       "def": {
         "ware": "GoldOre",
         "weight": 3,
@@ -1631,7 +1827,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "QW-B: primitive forge 1 iron ore + 1 charcoal -> 1, smelting works 2 iron ore + 1 charcoal -> 2 (workbook); input of iron tools, weapons, armour, steel and the cooking grate",
+      "reason": "QW-B: primitive forge 1 iron ore + 1 charcoal -> 1, smelting works 2 iron ore + 1 charcoal -> 2 (workbook); input of iron tools, weapons, armour, steel and the cooking grate; the battle, sharp and broad axes (ax workshop, metal workshop level 2)",
       "def": {
         "ware": "IronBar",
         "weight": 2,
@@ -1666,10 +1862,10 @@
         "F"
       ],
       "corrections": [
-        "F: one collect line per mine level; level 1 yields 1; deep and deeper mines (L2/L3) deferred until QW-D"
+        "F: one collect line; the yield per collect is the mine level's (1, 2, 3: D27 WP2 CollectUnits)"
       ],
       "status": "implemented",
-      "reason": "QW-B (D25.14): collected at an iron mine from a finite mountain iron deposit; smelted at the primitive forge (1 ore + 1 charcoal -> 1 iron) and the smelting works (2 ore + 1 charcoal -> 2)",
+      "reason": "QW-B (D25.14): collected at an iron mine from a finite mountain iron deposit; smelted at the primitive forge (1 ore + 1 charcoal -> 1 iron) and the smelting works (2 ore + 1 charcoal -> 2); D27 WP2 batch A: a deep mine (level 2) yields 2 per collect, a deeper mine (level 3) 3",
       "def": {
         "ware": "IronOre",
         "weight": 3,
@@ -2346,10 +2542,58 @@
       "fix": [
         "H"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs iron, charcoal (outside the UA closure); corrections H to apply before activation",
+      "fixApplied": [
+        "H"
+      ],
+      "corrections": [
+        "H: equip and strike rows (two worn slots, P2-4)"
+      ],
+      "status": "implemented",
+      "reason": "D27 WP2 batch A: ax workshop, metal workshop level 2 2 iron + 1 wood + 1 charcoal -> 1 (workbook; MinLevel 2); a strike with attack 6 at reach 1, 12 ticks (provisional, D25.15); worn in the offensive slot (arm row); a weapon in the workbook, not a felling tool",
+      "def": {
+        "ware": "SharpAxe",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 6,
+        "defence": 0,
+        "role": "weapon",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "strike",
+            "target": "Npc",
+            "slot": 3,
+            "source": "Ware",
+            "sourceArg": "SharpAxe",
+            "reach": 1,
+            "ticks": 12,
+            "effects": [
+              {
+                "kind": "Strike",
+                "a": 6,
+                "b": 100
+              }
+            ]
+          },
+          {
+            "name": "arm",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "SharpAxe",
+            "reach": 0,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Equip",
+                "a": 0,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Weapon",
         "source": "Ax Workshop: 2 iron + 1 wood + 1 charcoal → 1",
@@ -2610,10 +2854,58 @@
       "fix": [
         "H"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs steel, gold, charcoal (outside the UA closure); corrections H to apply before activation",
+      "fixApplied": [
+        "H"
+      ],
+      "corrections": [
+        "H: equip and strike rows (two worn slots, P2-4)"
+      ],
+      "status": "implemented",
+      "reason": "D27 WP2 batch A: war mill, metal workshop level 3 2 steel + 1 gold + 1 wood + 1 charcoal -> 1 (workbook; MinLevel 3); a strike with attack 9 at reach 1, 14 ticks (provisional, D25.15); worn in the offensive slot (arm row); a weapon in the workbook, not a felling tool",
+      "def": {
+        "ware": "WarriorsAxe",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 9,
+        "defence": 0,
+        "role": "weapon",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "strike",
+            "target": "Npc",
+            "slot": 3,
+            "source": "Ware",
+            "sourceArg": "WarriorsAxe",
+            "reach": 1,
+            "ticks": 14,
+            "effects": [
+              {
+                "kind": "Strike",
+                "a": 9,
+                "b": 100
+              }
+            ]
+          },
+          {
+            "name": "arm",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "WarriorsAxe",
+            "reach": 0,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Equip",
+                "a": 0,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Weapon",
         "source": "War Mill: 2 steel + 1 gold + 1 wood + 1 charcoal → 1",
@@ -3790,8 +4082,37 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged until the war mill (P2-3c MinLevel): bronze, its only product line, has no consumer before the bronze axe; copper and tin feed only bronze (the deposit mechanic and smelting works are ready)",
+      "status": "implemented",
+      "reason": "D27 WP2 batch A: collected at a copper mine from a finite mountain copper deposit; smelted at the smelting works (2 ore + 1 charcoal -> 2 copper)",
+      "def": {
+        "ware": "CopperOre",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "collect",
+            "target": "RawNode",
+            "targetCat": "OBJ-057",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 90,
+            "effects": [
+              {
+                "kind": "CollectRaw",
+                "a": "CopperOre",
+                "b": 1,
+                "c": "BLD-060"
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Mineral",
         "source": "Copper Mine: Finite copper deposit → 1",
@@ -3811,8 +4132,19 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged until the war mill (P2-3c MinLevel): bronze, its only product line, has no consumer before the bronze axe; copper and tin feed only bronze (the deposit mechanic and smelting works are ready)",
+      "status": "implemented",
+      "reason": "D27 WP2 batch A: smelting works 2 copper ore + 1 charcoal -> 2 (workbook); input of bronze",
+      "def": {
+        "ware": "Copper",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Metal",
         "source": "Smelting Works: 2 copper ore + 1 charcoal → 2",
@@ -3832,8 +4164,37 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged until the war mill (P2-3c MinLevel): bronze, its only product line, has no consumer before the bronze axe; copper and tin feed only bronze (the deposit mechanic and smelting works are ready)",
+      "status": "implemented",
+      "reason": "D27 WP2 batch A: collected at a tin mine from a finite mountain tin deposit (rarer than copper); smelted at the smelting works (2 ore + 1 charcoal -> 2 tin)",
+      "def": {
+        "ware": "TinOre",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "collect",
+            "target": "RawNode",
+            "targetCat": "OBJ-059",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 120,
+            "effects": [
+              {
+                "kind": "CollectRaw",
+                "a": "TinOre",
+                "b": 1,
+                "c": "BLD-065"
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Mineral",
         "source": "Tin Mine: Finite tin deposit → 1",
@@ -3853,8 +4214,19 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged until the war mill (P2-3c MinLevel): bronze, its only product line, has no consumer before the bronze axe; copper and tin feed only bronze (the deposit mechanic and smelting works are ready)",
+      "status": "implemented",
+      "reason": "D27 WP2 batch A: smelting works 2 tin ore + 1 charcoal -> 2 (workbook); input of bronze",
+      "def": {
+        "ware": "Tin",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Metal",
         "source": "Smelting Works: 2 tin ore + 1 charcoal → 2",
@@ -3874,8 +4246,19 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged until the war mill (P2-3c MinLevel): bronze, its only product line, has no consumer before the bronze axe; copper and tin feed only bronze (the deposit mechanic and smelting works are ready)",
+      "status": "implemented",
+      "reason": "D27 WP2 batch A: smelting works 2 copper + 1 tin + 1 charcoal -> 1 (workbook); input of the bronze axe (war mill, metal workshop level 3); new id, the legacy stage-3 Bronze 13 stays (R125)",
+      "def": {
+        "ware": "BronzeBar",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Metal",
         "source": "Smelting Works: 2 copper + 1 tin + 1 charcoal → 1",
@@ -3896,7 +4279,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "QW-B: smelting works 2 iron + 1 charcoal -> 1 (workbook); input of the warhelm (helm smithy); the heavy battle axe and warriors axe wait for the war mill",
+      "reason": "QW-B: smelting works 2 iron + 1 charcoal -> 1 (workbook); input of the warhelm (helm smithy); the heavy battle axe and warriors axe (war mill, metal workshop level 3)",
       "def": {
         "ware": "SteelBar",
         "weight": 2,
@@ -10854,7 +11237,7 @@
         "G: bow, sling, small shield and light armour keep their earlier stations (Phase 2, D21.2); the listed furnishings are not modelled"
       ],
       "status": "implemented",
-      "reason": "QW-C: metal workshop 1 blackwood + 2 stone + 1 mortar + 1 wood + 1 reed (workbook) + 400 labour; iron tools (felling axe, fire tongs, fishing rod, hammer, hunting spear, kitchen tools, pick, iron bread paddle: 1 iron + 1 wood, selected by recipe id), sword, spear, big shield, breastplate (workbook); scythe and shovel wait for P2-3 crops; bow, sling, small shield and light armour keep their earlier stations",
+      "reason": "QW-C: metal workshop 1 blackwood + 2 stone + 1 mortar + 1 wood + 1 reed (workbook) + 400 labour; iron tools (felling axe, fire tongs, fishing rod, hammer, hunting spear, kitchen tools, pick, iron bread paddle: 1 iron + 1 wood, selected by recipe id), sword, spear, big shield, breastplate (workbook); scythe and shovel wait for P2-3 crops; bow, sling, small shield and light armour keep their earlier stations; D27 WP2 batch A (OQ-3 pattern of P2-3c): level 2 = the ax workshop (BLD-026): battle, sharp and broad axe; level 3 = the war mill (BLD-030): bronze, heavy battle and warriors axe (recipes MinLevel 2/3; earlier recipes kept at every level); L2 4 log + 4 plank + 2 stone + 300 labour, L3 4 plank + 4 building block + 4 stone + 600 labour (lead defaults, workbook TBD)",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -10885,6 +11268,50 @@
               {
                 "ware": "Reed",
                 "count": 1
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          },
+          {
+            "level": 2,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Log",
+                "count": 4
+              },
+              {
+                "ware": "Plank",
+                "count": 4
+              },
+              {
+                "ware": "Stone",
+                "count": 2
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          },
+          {
+            "level": 3,
+            "labour": 600,
+            "materials": [
+              {
+                "ware": "Plank",
+                "count": 4
+              },
+              {
+                "ware": "BuildingBlock",
+                "count": 4
+              },
+              {
+                "ware": "Stone",
+                "count": 4
               }
             ],
             "storage": 0,
@@ -10996,6 +11423,40 @@
             ]
           },
           {
+            "name": "contribute-plank",
+            "target": "Site",
+            "targetCat": "BLD-017",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Plank",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Plank",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-buildingblock",
+            "target": "Site",
+            "targetCat": "BLD-017",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "BuildingBlock",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "BuildingBlock",
+                "b": 0
+              }
+            ]
+          },
+          {
             "name": "labour",
             "target": "Site",
             "targetCat": "BLD-017",
@@ -11055,9 +11516,95 @@
                 "a": 0
               }
             ]
+          },
+          {
+            "name": "upgrade-l2",
+            "target": "Building",
+            "targetCat": "BLD-017",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-017",
+                "b": 2
+              }
+            ]
+          },
+          {
+            "name": "upgrade-l3",
+            "target": "Building",
+            "targetCat": "BLD-017",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-017",
+                "b": 3
+              }
+            ]
           }
         ],
         "recipes": [
+          {
+            "id": 1001,
+            "name": "Battle axe",
+            "inputs": [
+              {
+                "ware": "IronBar",
+                "count": 1
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "BattleAxe",
+                "count": 1
+              }
+            ],
+            "labourTicks": 150,
+            "toolBonus": 0,
+            "minLevel": 2
+          },
+          {
+            "id": 1002,
+            "name": "Heavy battle axe",
+            "inputs": [
+              {
+                "ware": "SteelBar",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "HeavyBattleAxe",
+                "count": 1
+              }
+            ],
+            "labourTicks": 240,
+            "toolBonus": 0,
+            "minLevel": 3
+          },
           {
             "id": 11005,
             "name": "Bread paddle (iron)",
@@ -11079,6 +11626,60 @@
             ],
             "labourTicks": 120,
             "toolBonus": 0
+          },
+          {
+            "id": 1006,
+            "name": "Broad axe",
+            "inputs": [
+              {
+                "ware": "IronBar",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 2
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "BroadAxe",
+                "count": 1
+              }
+            ],
+            "labourTicks": 210,
+            "toolBonus": 0,
+            "minLevel": 2
+          },
+          {
+            "id": 1007,
+            "name": "Bronze axe",
+            "inputs": [
+              {
+                "ware": "BronzeBar",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "BronzeAxe",
+                "count": 1
+              }
+            ],
+            "labourTicks": 210,
+            "toolBonus": 0,
+            "minLevel": 3
           },
           {
             "id": 1010,
@@ -11257,6 +11858,33 @@
             "toolBonus": 0
           },
           {
+            "id": 1033,
+            "name": "Sharp axe",
+            "inputs": [
+              {
+                "ware": "IronBar",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "SharpAxe",
+                "count": 1
+              }
+            ],
+            "labourTicks": 180,
+            "toolBonus": 0,
+            "minLevel": 2
+          },
+          {
             "id": 1034,
             "name": "Shovel",
             "inputs": [
@@ -11277,6 +11905,37 @@
             ],
             "labourTicks": 120,
             "toolBonus": 0
+          },
+          {
+            "id": 1038,
+            "name": "Warriors axe",
+            "inputs": [
+              {
+                "ware": "SteelBar",
+                "count": 2
+              },
+              {
+                "ware": "Gold",
+                "count": 1
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "WarriorsAxe",
+                "count": 1
+              }
+            ],
+            "labourTicks": 300,
+            "toolBonus": 0,
+            "minLevel": 3
           },
           {
             "id": 1076,
@@ -11879,7 +12538,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "QW-B: smelting works 1 blackwood + 1 stone + 1 mortar + 3 wood + 2 reed (workbook) + 400 labour; iron 2 ore + 1 charcoal -> 2, gold 2 ore + 1 charcoal -> 2, steel 2 iron + 1 charcoal -> 1 (workbook); copper, tin and bronze stay staged (bronze has no consumer before the war mill)",
+      "reason": "QW-B: smelting works 1 blackwood + 1 stone + 1 mortar + 3 wood + 2 reed (workbook) + 400 labour; iron 2 ore + 1 charcoal -> 2, gold 2 ore + 1 charcoal -> 2, steel 2 iron + 1 charcoal -> 1 (workbook); D27 WP2 batch A: copper 2 ore + 1 charcoal -> 2, tin 2 ore + 1 charcoal -> 2, bronze 2 copper + 1 tin + 1 charcoal -> 1 (workbook)",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -12143,6 +12802,76 @@
             "outputs": [
               {
                 "ware": "SteelBar",
+                "count": 1
+              }
+            ],
+            "labourTicks": 240,
+            "toolBonus": 0
+          },
+          {
+            "id": 1058,
+            "name": "Copper",
+            "inputs": [
+              {
+                "ware": "CopperOre",
+                "count": 2
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Copper",
+                "count": 2
+              }
+            ],
+            "labourTicks": 180,
+            "toolBonus": 0
+          },
+          {
+            "id": 1060,
+            "name": "Tin",
+            "inputs": [
+              {
+                "ware": "TinOre",
+                "count": 2
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Tin",
+                "count": 2
+              }
+            ],
+            "labourTicks": 180,
+            "toolBonus": 0
+          },
+          {
+            "id": 1061,
+            "name": "Bronze",
+            "inputs": [
+              {
+                "ware": "Copper",
+                "count": 2
+              },
+              {
+                "ware": "Tin",
+                "count": 1
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "BronzeBar",
                 "count": 1
               }
             ],
@@ -12892,8 +13621,8 @@
       ],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: cost TBD stays inactive until set (F); corrections F to apply before activation",
+      "status": "rejected",
+      "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 2 of BLD-017 (Metal Workshop), upgraded in place",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Metal Workshop",
@@ -12986,8 +13715,8 @@
       ],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: cost TBD stays inactive until set (F); corrections F to apply before activation",
+      "status": "rejected",
+      "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 3 of BLD-017 (Metal Workshop), upgraded in place",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Ax Workshop",
@@ -13932,7 +14661,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "P2-1/QW-A (D25.14): coal mine on mountain, 2 stone + 4 log (workbook) + 300 labour, storage 10; collects coal from a finite mountain coal deposit (1 node on 60% of mountain hexes, 40 units, no regrowth), one food unit from its store per 3 units (eaten by the collector)",
+      "reason": "P2-1/QW-A (D25.14): coal mine on mountain, 2 stone + 4 log (workbook) + 300 labour, storage 10; collects coal from a finite mountain coal deposit (1 node on 60% of mountain hexes, 40 units, no regrowth), one food unit from its store per 3 units (eaten by the collector); D27 WP2 batch A: level 2 = the deep mine (BLD-044) yields 2 coal per collect, level 3 = the deeper mine (BLD-047) 3 (workbook; BuildingLevelDef.CollectUnits, same labour, deposit and food rate per unit); L2 4 log + 4 plank + 2 stone + 300 labour, L3 4 plank + 4 building block + 4 stone + 600 labour (lead defaults, workbook TBD)",
       "def": {
         "founder": false,
         "placement": "Terrain",
@@ -13960,6 +14689,54 @@
             "fixtureSlots": 0,
             "collectWare": "Coal",
             "collectRadius": 2
+          },
+          {
+            "level": 2,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Log",
+                "count": 4
+              },
+              {
+                "ware": "Plank",
+                "count": 4
+              },
+              {
+                "ware": "Stone",
+                "count": 2
+              }
+            ],
+            "storage": 10,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectWare": "Coal",
+            "collectRadius": 2,
+            "collectUnits": 2
+          },
+          {
+            "level": 3,
+            "labour": 600,
+            "materials": [
+              {
+                "ware": "Plank",
+                "count": 4
+              },
+              {
+                "ware": "BuildingBlock",
+                "count": 4
+              },
+              {
+                "ware": "Stone",
+                "count": 4
+              }
+            ],
+            "storage": 10,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectWare": "Coal",
+            "collectRadius": 2,
+            "collectUnits": 3
           }
         ],
         "interactions": [
@@ -14014,6 +14791,40 @@
             ]
           },
           {
+            "name": "contribute-plank",
+            "target": "Site",
+            "targetCat": "BLD-040",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Plank",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Plank",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-buildingblock",
+            "target": "Site",
+            "targetCat": "BLD-040",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "BuildingBlock",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "BuildingBlock",
+                "b": 0
+              }
+            ]
+          },
+          {
             "name": "labour",
             "target": "Site",
             "targetCat": "BLD-040",
@@ -14059,6 +14870,38 @@
                 "b": 0
               }
             ]
+          },
+          {
+            "name": "upgrade-l2",
+            "target": "Building",
+            "targetCat": "BLD-040",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-040",
+                "b": 2
+              }
+            ]
+          },
+          {
+            "name": "upgrade-l3",
+            "target": "Building",
+            "targetCat": "BLD-040",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-040",
+                "b": 3
+              }
+            ]
           }
         ],
         "recipes": [],
@@ -14095,7 +14938,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "QW-B (D25.14): gold mine on mountain, 2 stone + 4 log (workbook) + 300 labour, storage 10; collects gold ore from a finite mountain deposit (1 node on 30% of mountain hexes, 20 units, no regrowth), one food unit per 3 units (eaten by the collector); deep levels stay QW-D",
+      "reason": "QW-B (D25.14): gold mine on mountain, 2 stone + 4 log (workbook) + 300 labour, storage 10; collects gold ore from a finite mountain deposit (1 node on 30% of mountain hexes, 20 units, no regrowth), one food unit per 3 units (eaten by the collector); D27 WP2 batch A: level 2 = the deep mine (BLD-045) yields 2 gold ore per collect, level 3 = the deeper mine (BLD-048) 3 (workbook; BuildingLevelDef.CollectUnits, same labour, deposit and food rate per unit); L2 4 log + 4 plank + 2 stone + 300 labour, L3 4 plank + 4 building block + 4 stone + 600 labour (lead defaults, workbook TBD)",
       "def": {
         "founder": false,
         "placement": "Terrain",
@@ -14123,6 +14966,54 @@
             "fixtureSlots": 0,
             "collectWare": "GoldOre",
             "collectRadius": 2
+          },
+          {
+            "level": 2,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Log",
+                "count": 4
+              },
+              {
+                "ware": "Plank",
+                "count": 4
+              },
+              {
+                "ware": "Stone",
+                "count": 2
+              }
+            ],
+            "storage": 10,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectWare": "GoldOre",
+            "collectRadius": 2,
+            "collectUnits": 2
+          },
+          {
+            "level": 3,
+            "labour": 600,
+            "materials": [
+              {
+                "ware": "Plank",
+                "count": 4
+              },
+              {
+                "ware": "BuildingBlock",
+                "count": 4
+              },
+              {
+                "ware": "Stone",
+                "count": 4
+              }
+            ],
+            "storage": 10,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectWare": "GoldOre",
+            "collectRadius": 2,
+            "collectUnits": 3
           }
         ],
         "interactions": [
@@ -14177,6 +15068,40 @@
             ]
           },
           {
+            "name": "contribute-plank",
+            "target": "Site",
+            "targetCat": "BLD-041",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Plank",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Plank",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-buildingblock",
+            "target": "Site",
+            "targetCat": "BLD-041",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "BuildingBlock",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "BuildingBlock",
+                "b": 0
+              }
+            ]
+          },
+          {
             "name": "labour",
             "target": "Site",
             "targetCat": "BLD-041",
@@ -14220,6 +15145,38 @@
                 "kind": "Deposit",
                 "a": 0,
                 "b": 0
+              }
+            ]
+          },
+          {
+            "name": "upgrade-l2",
+            "target": "Building",
+            "targetCat": "BLD-041",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-041",
+                "b": 2
+              }
+            ]
+          },
+          {
+            "name": "upgrade-l3",
+            "target": "Building",
+            "targetCat": "BLD-041",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-041",
+                "b": 3
               }
             ]
           }
@@ -14421,7 +15378,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "QW-B (D25.14): iron mine on mountain, 2 stone + 4 log (workbook) + 300 labour, storage 10; collects iron ore from a finite mountain deposit (1 node on 50% of mountain hexes, 40 units, no regrowth), one food unit from its store per 3 units (eaten by the collector); deep levels stay QW-D",
+      "reason": "QW-B (D25.14): iron mine on mountain, 2 stone + 4 log (workbook) + 300 labour, storage 10; collects iron ore from a finite mountain deposit (1 node on 50% of mountain hexes, 40 units, no regrowth), one food unit from its store per 3 units (eaten by the collector); D27 WP2 batch A: level 2 = the deep mine (BLD-046) yields 2 iron ore per collect, level 3 = the deeper mine (BLD-049) 3 (workbook; BuildingLevelDef.CollectUnits, same labour, deposit and food rate per unit); L2 4 log + 4 plank + 2 stone + 300 labour, L3 4 plank + 4 building block + 4 stone + 600 labour (lead defaults, workbook TBD)",
       "def": {
         "founder": false,
         "placement": "Terrain",
@@ -14449,6 +15406,54 @@
             "fixtureSlots": 0,
             "collectWare": "IronOre",
             "collectRadius": 2
+          },
+          {
+            "level": 2,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Log",
+                "count": 4
+              },
+              {
+                "ware": "Plank",
+                "count": 4
+              },
+              {
+                "ware": "Stone",
+                "count": 2
+              }
+            ],
+            "storage": 10,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectWare": "IronOre",
+            "collectRadius": 2,
+            "collectUnits": 2
+          },
+          {
+            "level": 3,
+            "labour": 600,
+            "materials": [
+              {
+                "ware": "Plank",
+                "count": 4
+              },
+              {
+                "ware": "BuildingBlock",
+                "count": 4
+              },
+              {
+                "ware": "Stone",
+                "count": 4
+              }
+            ],
+            "storage": 10,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectWare": "IronOre",
+            "collectRadius": 2,
+            "collectUnits": 3
           }
         ],
         "interactions": [
@@ -14503,6 +15508,40 @@
             ]
           },
           {
+            "name": "contribute-plank",
+            "target": "Site",
+            "targetCat": "BLD-043",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Plank",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Plank",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-buildingblock",
+            "target": "Site",
+            "targetCat": "BLD-043",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "BuildingBlock",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "BuildingBlock",
+                "b": 0
+              }
+            ]
+          },
+          {
             "name": "labour",
             "target": "Site",
             "targetCat": "BLD-043",
@@ -14548,6 +15587,38 @@
                 "b": 0
               }
             ]
+          },
+          {
+            "name": "upgrade-l2",
+            "target": "Building",
+            "targetCat": "BLD-043",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-043",
+                "b": 2
+              }
+            ]
+          },
+          {
+            "name": "upgrade-l3",
+            "target": "Building",
+            "targetCat": "BLD-043",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-043",
+                "b": 3
+              }
+            ]
           }
         ],
         "recipes": [],
@@ -14585,8 +15656,8 @@
       ],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged until QW-D (deep mines are levels 2-3 of their mine with a per-level yield; P2-1 gave the finite deposit and its placement)",
+      "status": "rejected",
+      "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 2 of BLD-040 (Coal Mine), upgraded in place",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Coal Mine",
@@ -14608,8 +15679,8 @@
       ],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged until QW-D (deep mines are levels 2-3 of their mine with a per-level yield; P2-1 gave the finite deposit and its placement)",
+      "status": "rejected",
+      "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 2 of BLD-041 (Gold Mine), upgraded in place",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Gold Mine",
@@ -14631,8 +15702,8 @@
       ],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged until QW-D (deep mines are levels 2-3 of their mine with a per-level yield; P2-1 gave the finite deposit and its placement)",
+      "status": "rejected",
+      "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 2 of BLD-043 (Iron Mine), upgraded in place",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Iron Mine",
@@ -14654,8 +15725,8 @@
       ],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged until QW-D (deep mines are levels 2-3 of their mine with a per-level yield; P2-1 gave the finite deposit and its placement)",
+      "status": "rejected",
+      "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 3 of BLD-040 (Coal Mine), upgraded in place",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Deep Coal Mine",
@@ -14677,8 +15748,8 @@
       ],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged until QW-D (deep mines are levels 2-3 of their mine with a per-level yield; P2-1 gave the finite deposit and its placement)",
+      "status": "rejected",
+      "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 3 of BLD-041 (Gold Mine), upgraded in place",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Deep Gold Mine",
@@ -14700,8 +15771,8 @@
       ],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged until QW-D (deep mines are levels 2-3 of their mine with a per-level yield; P2-1 gave the finite deposit and its placement)",
+      "status": "rejected",
+      "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 3 of BLD-043 (Iron Mine), upgraded in place",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Deep Iron Mine",
@@ -17982,8 +19053,150 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged until the war mill (P2-3c): copper and tin feed only bronze, which has no consumer before the bronze axe; the P2-1 deposit mechanic is ready",
+      "status": "implemented",
+      "reason": "D27 WP2 batch A: copper mine on mountain, 2 stone + 4 log (workbook) + 300 labour, storage 10; collects copper ore from a finite mountain deposit (1 node on 40% of mountain hexes, 30 units, no regrowth; provisional), one food unit from its store per 3 units (eaten by the collector); no deep levels in the workbook",
+      "def": {
+        "founder": false,
+        "placement": "Terrain",
+        "placementArg": "Mountain",
+        "capabilities": [
+          "Storage",
+          "Collect"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Stone",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 4
+              }
+            ],
+            "storage": 10,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectWare": "CopperOre",
+            "collectRadius": 2
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-060",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-060",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-060",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-060",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-060",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-060",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "deposit",
+            "target": "Building",
+            "targetCat": "BLD-060",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": 0,
+                "b": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [],
+        "endowment": [],
+        "deposit": {
+          "ware": "CopperOre",
+          "kind": "Finite",
+          "terrain": "Mountain",
+          "nodesPerHex": 1,
+          "hexPermille": 400,
+          "cap": 30,
+          "start": 30,
+          "regenPerDay": 0,
+          "foodPerUnits": 3
+        }
+      },
       "workbook": {
         "cost": "4 wood + 2 stone",
         "upgradeFrom": "",
@@ -18522,8 +19735,150 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged until the war mill (P2-3c): copper and tin feed only bronze, which has no consumer before the bronze axe; the P2-1 deposit mechanic is ready",
+      "status": "implemented",
+      "reason": "D27 WP2 batch A: tin mine on mountain, 2 stone + 4 log (workbook) + 300 labour, storage 10; collects tin ore from a finite mountain deposit (1 node on 20% of mountain hexes, 20 units, no regrowth; provisional, rarer than copper), one food unit from its store per 3 units (eaten by the collector); no deep levels in the workbook",
+      "def": {
+        "founder": false,
+        "placement": "Terrain",
+        "placementArg": "Mountain",
+        "capabilities": [
+          "Storage",
+          "Collect"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Stone",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 4
+              }
+            ],
+            "storage": 10,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectWare": "TinOre",
+            "collectRadius": 2
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-065",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-065",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-065",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-065",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-065",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-065",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "deposit",
+            "target": "Building",
+            "targetCat": "BLD-065",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": 0,
+                "b": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [],
+        "endowment": [],
+        "deposit": {
+          "ware": "TinOre",
+          "kind": "Finite",
+          "terrain": "Mountain",
+          "nodesPerHex": 1,
+          "hexPermille": 200,
+          "cap": 20,
+          "start": 20,
+          "regenPerDay": 0,
+          "foodPerUnits": 3
+        }
+      },
       "workbook": {
         "cost": "4 wood + 2 stone",
         "upgradeFrom": "",
@@ -18896,6 +20251,72 @@
       "objectId": "OBJ-026",
       "name": "Meal",
       "proposedId": 152,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-057",
+      "name": "Copper ore",
+      "proposedId": 154,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-059",
+      "name": "Tin ore",
+      "proposedId": 156,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-058",
+      "name": "Copper",
+      "proposedId": 155,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-060",
+      "name": "Tin",
+      "proposedId": 157,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-061",
+      "name": "Bronze",
+      "proposedId": 158,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-001",
+      "name": "Battle axe",
+      "proposedId": 275,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-033",
+      "name": "Sharp axe",
+      "proposedId": 278,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-006",
+      "name": "Broad axe",
+      "proposedId": 277,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-007",
+      "name": "Bronze axe",
+      "proposedId": 153,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-002",
+      "name": "Heavy battle axe",
+      "proposedId": 276,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-038",
+      "name": "Warriors axe",
+      "proposedId": 279,
       "reuse": false
     }
   ]
