@@ -15,7 +15,7 @@ namespace God.Runner.Tests
     [Parallelizable(ParallelScope.None)]
     public class D27PlanningTests
     {
-        const ushort SmeltingWorks = 2021, MetalWorkshop = 2017, Farm = 2033;
+        const ushort SmeltingWorks = 2021, MetalWorkshop = 2017, Farm = 2033, SeedPlot = 2064;
 
         static int Interior0(PrimitiveFixture f) { for (int x = 0; x < f.Grid.Count; x++) if (Interior(f, x, 3) && Motor.Passable(f.S, x)) return x; Assert.Fail("interior node"); return -1; }
 
@@ -107,6 +107,47 @@ namespace God.Runner.Tests
             }
             Assert.IsEmpty(Bad(f));
             return (f.Of<CropPlanted>().Count(e => e.Building == b.Id && e.Actor == a.Id), (int)pol.CropsTended, harvested);
+        }
+
+        [Test]
+        public void R133_Brain_HungerStanding_TakesSeedFromAStore_ThenPlants()
+        {
+            // autonomous (heuristic brain): one person beside a farm and an unaffiliated seed plot whose store holds wheat seed; it carries no
+            // seed and no food (Hunger a standing concern). It takes a seed from the store (an ordinary withdrawal) and plants it.
+            var (planted, fetched) = SeedRun(true);
+            Assert.AreEqual(1, planted, "a seed taken from the store and planted");
+            Assert.GreaterOrEqual(fetched, 1, "the seed was fetched by the crop route");
+            Assert.AreEqual(0, SeedRun(false).planted, "without the R133 seed fetch nobody plants (the R132 route starts from a carried seed)");
+        }
+
+        static (int planted, long fetched) SeedRun(bool on)
+        {
+            var f = PrimitiveFixture.Create(61, 2, t => t.Unification.Brain.Kind = BrainKind.Heuristic);
+            Rest(f);
+            int v = Interior0(f);
+            var b = Build(f, Farm, v);
+            var sp = Build(f, SeedPlot, f.Grid.Neighbour(v, 1));
+            Assert.Greater(Goods.Produce(f.S, null, Holder.Bin(sp.Storage), Ware.WheatSeed, 2, -1, 0, Owner.None, ProduceReason.Placed, 0, 0), 0, "seed in the store");
+            var a = f.Person(0);
+            SendAway(f, v, a);
+            f.Place(a, f.Grid.Neighbour(v, 0));
+            UnifiedLife.KnowAllRecipes(f.Rec(a).Brain);
+            f.S.Tuning.Unification.UN6.Decide = 1;
+            var pol = (HeuristicPolicy)f.S.Unification.BrainRuntime.Policy;
+            pol.SeedFetch = on;
+            for (int k = 0; k < 600; k++) { Calm(f, a); f.Step(); }
+            f.Place(a, f.Grid.Neighbour(v, 0));
+            foreach (var l in a.Carry.Where(l => !l.Empty).ToList()) Goods.Consume(f.S, null, Holder.Carry(a.Id), l.Id, l.Count, ConsumeReason.Eaten, a.Id); // it ate what it stocked: no food in hand
+            f.U.Index.MarkDirty();
+            int planted = 0;
+            for (int k = 0; k < 3000 && planted == 0; k++)
+            {
+                Calm(f, a);
+                f.Step();
+                planted = f.Of<CropPlanted>().Count(e => e.Building == b.Id && e.Actor == a.Id);
+            }
+            Assert.IsEmpty(Bad(f));
+            return (planted, pol.SeedsFetched);
         }
     }
 }
