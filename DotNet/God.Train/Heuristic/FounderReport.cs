@@ -92,9 +92,9 @@ namespace God.Train.Heuristic
             d["by_faction"] = fa;
         }
 
-        /// <summary>The population ledger by reason per ware (non-zero cells), plus the allowance-waste counts. Crop rot: no CropRotted event exists
-        /// on this branch, so the field is null (optional; fill it when the event lands).</summary>
-        public static Dictionary<string, object> LedgerOf(GodState s, long allowWasted, long allowWastedUnits, long cropRotted)
+        /// <summary>The population ledger by reason per ware (non-zero cells), plus the allowance-waste counts and the P2-3 crop-rot counts
+        /// (<see cref="CropRotted"/> events and the units those crops would have yielded at most).</summary>
+        public static Dictionary<string, object> LedgerOf(GodState s, long allowWasted, long allowWastedUnits, long cropRotted, long cropRottedUnits)
         {
             var led = s.Population.Ledger;
             var prod = new SortedDictionary<string, SortedDictionary<string, long>>(StringComparer.Ordinal);
@@ -105,8 +105,8 @@ namespace God.Train.Heuristic
                 for (int r = 0; r < GoodsLedger.ProduceReasons; r++) { long v = led.ProducedBy((ProduceReason)r, (Ware)w); if (v != 0) { if (!prod.TryGetValue(wn, out var m)) prod[wn] = m = new SortedDictionary<string, long>(StringComparer.Ordinal); m[((ProduceReason)r).ToString()] = v; } }
                 for (int r = 0; r < GoodsLedger.ConsumeReasons; r++) { long v = led.ConsumedBy((ConsumeReason)r, (Ware)w); if (v != 0) { if (!cons.TryGetValue(wn, out var m)) cons[wn] = m = new SortedDictionary<string, long>(StringComparer.Ordinal); m[((ConsumeReason)r).ToString()] = v; } }
             }
-            return new Dictionary<string, object> { ["produced"] = prod, ["consumed"] = cons, ["allowance_wasted_events"] = allowWasted, ["allowance_wasted_units"] = allowWastedUnits, ["crop_rot_events"] = null,
-                ["crop_rot_note"] = "no CropRotted event on this branch" };
+            return new Dictionary<string, object> { ["produced"] = prod, ["consumed"] = cons, ["allowance_wasted_events"] = allowWasted, ["allowance_wasted_units"] = allowWastedUnits, ["crop_rot_events"] = cropRotted,
+                ["crop_rot_units"] = cropRottedUnits, ["crop_rot_note"] = "P2-3 CropRotted: ripe crop left past CropRotTicks, or its field removed; units = the most it would have yielded" };
         }
 
         /// <summary>The time-budget observer's summary: shares of living ticks, whole run and per founder archetype (other persons: "born").</summary>
