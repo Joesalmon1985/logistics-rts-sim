@@ -275,6 +275,7 @@ namespace God.Sim.Unified
             // ---- the nearest perceived entities
             int sight = s.Tuning.Unification.UN2.SightNodes;
             if (sight <= 0) sight = CommsSight(s);
+            sight += Occupancy.LevelOccupied(s, npc)?.Vantage ?? 0; // D27 batch C: an occupant of a tower or sentry post sees further
             p.Sight = sight;
             int h = ix.Nearest(s, npc.Node, sight, SpatialKind.All, p._hits);
             for (int i = 0; i < h && p.EntityCount < ObsSchema.Entities; i++)

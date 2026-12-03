@@ -43,6 +43,9 @@ namespace God.Catalogue
 
         static void Expect(List<string> e, string what, int got, int want) { if (got != want) e.Add(what + " " + got + " != " + want); }
 
+        /// <summary>D27 batch C: the building has an Occupy row (cover and vantage act on occupants only).</summary>
+        static bool OccupyRow(BuildingRow b) => b.Def.Interactions.Any(r => r.Effects.Any(f => f.Kind == "Occupy"));
+
         public static IEnumerable<RowBase> AllRows(CatalogueDoc d) => d.Controls.Cast<RowBase>().Concat(d.Needs).Concat(d.Objects).Concat(d.Buildings);
 
         public static List<string> Ids(CatalogueDoc d)
@@ -158,6 +161,8 @@ namespace God.Catalogue
                     if (l.CollectWare != null && !wares.Has(l.CollectWare)) e.Add(b.Id + ": collect ware " + l.CollectWare);
                     if (l.CollectUnits.HasValue && (l.CollectUnits.Value < 1 || l.CollectUnits.Value > 255 || l.CollectWare == null || !df.Capabilities.Contains("Collect")))
                         e.Add(b.Id + ": level " + l.Level + " collectUnits " + l.CollectUnits + " (1-255, a collecting level only)"); // D27 WP2
+                    if ((l.Defence.HasValue || l.Vantage.HasValue) && ((l.Defence ?? 1) < 1 || (l.Defence ?? 1) > 255 || (l.Vantage ?? 1) < 1 || (l.Vantage ?? 1) > 255 || !OccupyRow(b)))
+                        e.Add(b.Id + ": level " + l.Level + " defence/vantage (1-255, a level someone can occupy)"); // D27 batch C: cover and vantage act on occupants
                 }
                 if (df.Deposit != null) e.AddRange(Deposit(d, b, wares)); // P2-1
                 foreach (var r in df.Recipes)

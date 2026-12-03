@@ -149,7 +149,8 @@ namespace God.Catalogue
         /// <summary>P2-3 / D27 WP2: the optional BuildingLevelDef arguments (plots, collect units), only when set (every other level's text is unchanged).</summary>
         static string LevelArgs(LevelData l)
         {
-            int p = l.Plots ?? 0, u = l.CollectUnits ?? 0;
+            int p = l.Plots ?? 0, u = l.CollectUnits ?? 0, d = l.Defence ?? 0, v = l.Vantage ?? 0;
+            if (d > 0 || v > 0) return ", " + N(p) + ", " + N(u) + ", " + N(d) + ", " + N(v); // D27 batch C
             if (u > 0) return ", " + N(p) + ", " + N(u);
             return p > 0 ? ", " + N(p) : "";
         }

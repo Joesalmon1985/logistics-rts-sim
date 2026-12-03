@@ -19,7 +19,7 @@ namespace God.Sim.Unified
     }
 
     /// <summary>
-    /// UN0 (contracts 23.7): the physics effect kinds a catalogue interaction row may name. Append-only; 26-63 reserved.
+    /// UN0 (contracts 23.7): the physics effect kinds a catalogue interaction row may name. Append-only; 27-63 reserved.
     /// Owners: UN1 (1, 2), UN3b (3-11, 19, 20), UN4 (12-14), UN7 (15), UN8a (16-18). Dispatch: <see cref="EffectRegistry"/>.
     /// </summary>
     public enum EffectKind : byte
@@ -37,6 +37,9 @@ namespace God.Sim.Unified
         Tend = 24,
         /// <summary>P2-3: harvest the ripe crop of a Field building into its output bin (A the tends that give the full yield, 0 = always full).</summary>
         Harvest = 25,
+        /// <summary>D27 batch C: practise fighting (A 0 strike, 1 evasion; B practice points gained, up to <see cref="TrainHandler.Cap"/>;
+        /// C Energy pressure the session costs). A blow reads the practice (<see cref="TrainHandler.PerPoint"/> points per attack point).</summary>
+        Train = 26,
     }
 
     /// <summary>UN0 (contracts 23.7): what the actor must hold to use an interaction row.</summary>
@@ -138,11 +141,16 @@ namespace God.Sim.Unified
         /// <summary>D27 WP2 (batch A): the units one collection at a collector of this level yields (0: the collect row's B, as before).
         /// A deep mine is a level of its mine with a larger yield per collect (same labour, same deposit).</summary>
         public readonly byte CollectUnits;
+        /// <summary>D27 WP2 (batch C): cover. A person occupying this level (any of its places) takes this much off every blow's attack,
+        /// after worn armour (at least 1 lands). 0: none.</summary>
+        public readonly byte Defence;
+        /// <summary>D27 WP2 (batch C): vantage. A person occupying this level perceives this many nodes further. 0: none.</summary>
+        public readonly byte Vantage;
 
-        public BuildingLevelDef(int labour, WareQty[] materials, int storage, byte sleepSpots, byte fixtureSlots, Ware collectWare, byte collectRadius, byte plots = 0, byte collectUnits = 0)
+        public BuildingLevelDef(int labour, WareQty[] materials, int storage, byte sleepSpots, byte fixtureSlots, Ware collectWare, byte collectRadius, byte plots = 0, byte collectUnits = 0, byte defence = 0, byte vantage = 0)
         {
             Labour = labour; Materials = new ReadOnlyArray<WareQty>(materials ?? new WareQty[0]); Storage = storage; SleepSpots = sleepSpots;
-            FixtureSlots = fixtureSlots; CollectWare = collectWare; CollectRadius = collectRadius; Plots = plots; CollectUnits = collectUnits;
+            FixtureSlots = fixtureSlots; CollectWare = collectWare; CollectRadius = collectRadius; Plots = plots; CollectUnits = collectUnits; Defence = defence; Vantage = vantage;
         }
     }
 

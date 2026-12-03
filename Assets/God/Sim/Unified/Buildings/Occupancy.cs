@@ -19,6 +19,15 @@ namespace God.Sim.Unified
             return null;
         }
 
+        /// <summary>D27 batch C: the level of the building a person occupies (null: none). Its Defence is cover, its Vantage extra sight.</summary>
+        public static BuildingLevelDef LevelOccupied(GodState s, Npc npc)
+        {
+            var o = Of(s.Unification, npc.Id);
+            if (o == null) return null;
+            var b = Buildings.ById(s.Unification, o.Building);
+            return b == null ? null : Buildings.LevelOf(s, b);
+        }
+
         /// <summary>The places one target offers: a building's basic spots (<paramref name="fixture"/> 0) or one fixture's.</summary>
         public static int PlacesOf(GodState s, Building b, int fixture, int rowPlaces)
         {
