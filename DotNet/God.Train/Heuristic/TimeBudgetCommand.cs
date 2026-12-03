@@ -28,6 +28,8 @@ namespace God.Train.Heuristic
                 var sh = N.Select(n => live > 0 ? (double)f["d24_" + n + "_ticks"] / live : 0).ToArray(); shares.Add(sh);
                 var d = new Dictionary<string, object> { ["seed"] = jobs[j].Seed, ["living_ticks"] = live, ["person_days"] = f["d24_person_days"], ["day_sum_violations"] = f["d24_day_sum_violations"], ["alive_end"] = res[j].AliveEnd, ["hash"] = res[j].Hash.ToString() };
                 for (int i = 0; i < N.Length; i++) { d[N[i] + "_ticks"] = f["d24_" + N[i] + "_ticks"]; d[N[i] + "_share"] = Math.Round(sh[i], 4); }
+                d["mean_need"] = f.Where(k => k.Key.StartsWith("d26_need_sum_")).ToDictionary(k => k.Key.Substring(13), k => live > 0 ? Math.Round((double)k.Value / live, 1) : 0);
+                d["bare_play_ticks"] = f.TryGetValue("d26_bare_play_ticks", out var bp) ? bp : 0; d["bare_rest_ticks"] = f.TryGetValue("d26_bare_rest_ticks", out var br) ? br : 0;
                 d["travel_by_goal"] = f.Where(k => k.Key.StartsWith("d24_travel_goal_")).ToDictionary(k => k.Key.Substring(16), k => k.Value);
                 perSeed.Add(d);
             }
@@ -41,6 +43,10 @@ namespace God.Train.Heuristic
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outFile)));
             File.WriteAllText(outFile, Newtonsoft.Json.JsonConvert.SerializeObject(doc, Newtonsoft.Json.Formatting.Indented));
             foreach (var n in N) { var s = (Dictionary<string, double>)summary[n]; o.WriteLine(n.PadRight(28) + " mean " + (s["mean"] * 100).ToString("F1") + "%  range " + (s["min"] * 100).ToString("F1") + "-" + (s["max"] * 100).ToString("F1") + "%"); }
+            o.WriteLine("mean pressure per living person-tick (0-1000), mean over seeds:");
+            foreach (var ch in ((Dictionary<string, double>)perSeed[0]["mean_need"]).Keys) o.WriteLine("  " + ch.PadRight(10) + " " + perSeed.Average(d => ((Dictionary<string, double>)d["mean_need"])[ch]).ToString("F0"));
+            o.WriteLine("bare play ticks per person-day " + (perSeed.Sum(d => Convert.ToDouble(d["bare_play_ticks"])) / Math.Max(1, perSeed.Sum(d => Convert.ToDouble(d["person_days"])))).ToString("F1")
+                + ", bare rest ticks per person-day " + (perSeed.Sum(d => Convert.ToDouble(d["bare_rest_ticks"])) / Math.Max(1, perSeed.Sum(d => Convert.ToDouble(d["person_days"])))).ToString("F1"));
             o.WriteLine("seeds " + seeds.Count() + ", day-sum violations " + perSeed.Sum(d => Convert.ToInt64(d["day_sum_violations"])));
             return 0;
         }

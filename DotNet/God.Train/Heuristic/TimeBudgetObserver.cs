@@ -28,6 +28,10 @@ namespace God.Train.Heuristic
         private readonly Dictionary<int, long[]> _dayCat = new Dictionary<int, long[]>();
         private readonly Dictionary<int, long> _dayLive = new Dictionary<int, long>();
         public long PersonDays, Violations;
+        /// <summary>D26: per need channel, the sum over living person-ticks of its pressure (0-1000; drives /1000), and the person-ticks of a
+        /// bare-hands row in progress (play, rest).</summary>
+        public readonly long[] NeedSum = new long[NeedChannels.Count];
+        public long BarePlayTicks, BareRestTicks;
 
         public TimeBudgetObserver(GodState s) { _s = s; _tpd = s.Setup.TicksPerDay; }
 
@@ -96,11 +100,30 @@ namespace God.Train.Heuristic
                 var goal = m != null ? m.Goal : HGoal.None;
                 int c = Classify(n, r, goal);
                 Ticks[c]++; LivingTicks++;
+                for (int ch = 0; ch < NeedChannels.Count; ch++) NeedSum[ch] += Pressure(n, r, (NeedChannel)ch);
+                if (r.ActionKind == Prim.Use && r.ActionRow >= 0 && r.ActionRow < u.Book.RowCount)
+                {
+                    var row = u.Book.Row(r.ActionRow);
+                    if (ReferenceEquals(row, PrimitiveRows.BarePlay)) BarePlayTicks++; else if (ReferenceEquals(row, PrimitiveRows.BareRest)) BareRestTicks++;
+                }
                 if (c == Travel) { string g = goal.ToString(); TravelByGoal[g] = (TravelByGoal.TryGetValue(g, out long q) ? q : 0) + 1; }
                 if (!_dayCat.TryGetValue(n.Id, out var dc)) _dayCat[n.Id] = dc = new long[Count];
                 dc[c]++; _dayLive[n.Id] = (_dayLive.TryGetValue(n.Id, out long l) ? l : 0) + 1;
             }
             if (_s.Tick % _tpd == 0) CloseDay();
+        }
+
+        private static int Pressure(Npc n, UnifiedNpc r, NeedChannel ch)
+        {
+            switch (ch)
+            {
+                case NeedChannel.Hunger: return n.DriveOf(God.Sim.Learning.Drive.Hunger);
+                case NeedChannel.Energy: return n.DriveOf(God.Sim.Learning.Drive.Fatigue);
+                case NeedChannel.Warmth: return n.DriveOf(God.Sim.Learning.Drive.Cold);
+                case NeedChannel.Safety: return n.DriveOf(God.Sim.Learning.Drive.Fear);
+                case NeedChannel.Pain: return n.DriveOf(God.Sim.Learning.Drive.Pain);
+                default: return r.NeedOf(ch);
+            }
         }
 
         private void CloseDay()
@@ -114,6 +137,8 @@ namespace God.Train.Heuristic
             for (int i = 0; i < Count; i++) family["d24_" + Names[i] + "_ticks"] = Ticks[i];
             family["d24_living_ticks"] = LivingTicks; family["d24_person_days"] = PersonDays; family["d24_day_sum_violations"] = Violations;
             foreach (var kv in TravelByGoal) family["d24_travel_goal_" + kv.Key] = kv.Value;
+            for (int ch = 0; ch < NeedChannels.Count; ch++) family["d26_need_sum_" + (NeedChannel)ch] = NeedSum[ch];
+            family["d26_bare_play_ticks"] = BarePlayTicks; family["d26_bare_rest_ticks"] = BareRestTicks;
         }
     }
 }

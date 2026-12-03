@@ -17,7 +17,7 @@ namespace God.Sim.Unified
         public static readonly InteractionDef BareRest = new InteractionDef(TargetKind.Self, 0, RestSlot, SourceReq.EmptyHand, 0, 0, 60,
             new EffectDef(EffectKind.NeedRelief, (short)NeedChannel.Comfort, 150));
 
-        public static readonly InteractionDef[] All = { BarePlay, BareRest };
+        public static readonly ReadOnlyArray<InteractionDef> All = new ReadOnlyArray<InteractionDef>(new[] { BarePlay, BareRest });
 
         public static bool Is(InteractionDef r) => ReferenceEquals(r, BarePlay) || ReferenceEquals(r, BareRest);
 

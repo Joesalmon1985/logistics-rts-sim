@@ -72,7 +72,8 @@ namespace God.Train.Heuristic
                 foreach (var m in cm.ByNeed[c])
                 {
                     var rr = new ReliefRow { Amount = m.Amount, Ticks = m.Row != null ? m.Row.Ticks : tpd, Periodic = m.Periodic, Slot = m.Row != null ? m.Row.Slot : -1, Target = m.Kind.ToString(), Source = m.Source.ToString() };
-                    if (m.Row == null) { rr.Owner = "SLEEP primitive"; rr.Amount = p.SleepOpenPerDay; rr.Ticks = tpd; rr.Basic = true; rr.Why = "body control; per day asleep, open air (hut " + p.SleepHutPerDay + ")"; }
+                    if (m.Row != null && God.Sim.Unified.PrimitiveRows.Is(m.Row)) { rr.Owner = "BARE hands"; rr.Basic = true; rr.Why = "D26 bare-hands Self row (no goods, no building)"; }
+                    else if (m.Row == null) { rr.Owner = "SLEEP primitive"; rr.Amount = p.SleepOpenPerDay; rr.Ticks = tpd; rr.Basic = true; rr.Why = "body control; per day asleep, open air (hut " + p.SleepHutPerDay + ")"; }
                     else
                     {
                         var own = OwnerObject(m.Row); bool bld = own == null;

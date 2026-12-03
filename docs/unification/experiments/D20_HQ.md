@@ -800,3 +800,24 @@ No mechanical bug was found, so no sim change and no pin moved.
 - `check-game-compile.ps1`: 0 errors.
 - `D26ChainTests` alone: 7/7.
 - Targeted God.Runner.Tests set `D18Tests|.D20|D23Tests|.D25|.D26|StaticAudit|F1Neutrality|M5Neutrality`: **68/68**, 9 min 48 s (out/d26/targeted.txt). No pin moved (no sim change).
+
+# R122 clay access: a raw collector on a water point (3 Dec)
+
+**Cause.** `Sites.SiteStatus` refused any node holding a building, site, **water point**, forage place or raw node (`Assets/God/Sim/Unified/Construction/Sites.cs:86` before the change). Wetland nodes are all fresh-water points (R90), so a clay collector almost never fitted inside a start area. `HqCorridor` asks the real rule (`Sites.SiteStatus`); it only labels the refusal, so it needed no change.
+
+**Rule (lead R122, provisional).** A raw collector (`Sites.IsRawCollector`: level 1 collects a ware and the design is placed by Terrain or Coast, the same test as `World.CollectorOf`) ignores a water point on its node: it is an open yard. Every other design still refuses a water-point node. The water point stays where it is and stays usable (drink and wash at Touch reach are unaffected by a building). World generation is unchanged: `GuaranteeShelterSites` still removes a water point when every candidate holds one (now unnecessary for raw collectors; left, as removing it moves world generation). Fixture `D26ClayWaterTests` (1/1): a clay collector placed through the motor on a fresh water point, built, then drinking and washing there succeed; a dwelling still refuses the node.
+
+**Corridor report before/after** (`god-train hq-geometry --d23 --seeds 900001-900020`, 120 start HQs; before = `out/d26/corridor.txt`, after = `out/d26/corridor_r122.txt`, not committed):
+
+| stage | Clay before | Clay after | road (L+C) before | after | all four HQ materials before | after |
+|---|---|---|---|---|---|---|
+| S0 start r6 | 5 | **32** | 1/120 | 7/120 | 0/120 | 0/120 |
+| R1 +1 road | 21 | 51 | 9 | 20 | 0 | 1 |
+| R2 +2 roads | 41 | 76 | 28 | 52 | 11 | 23 |
+| R3 +3 roads | 66 | 94 | 54 | 75 | 34 | 50 |
+| H2 +2nd HQ | 49 | 87 | 38 | 66 | 21 | 41 |
+| C city r10 | 14 | 50 | 9 | 21 | 0 | 0 |
+
+- Refused clay candidates at S0: 307 (278 water point) -> 13 (12 BadSite, 1 Occupied). Clay missing after 2 roads: 79/120 (35 blocked, 44 no raw in reach) -> 44/120 (0 blocked).
+- First road from own access 1/120 -> 7/120; a 2-road path with L, C, S, H 2/120 -> 4/120; self-sufficient second HQ 0/120 -> 1/120. The other types are unchanged (Log, Sheep, Hay, Stone the same at every stage; Fish R1 82 -> 90).
+- Clay is no longer refused for water; what remains binding is distance (no clay raw within reach) and the self-sufficiency of expansion, still mostly an exchange question (D26.5 unresolved 2).

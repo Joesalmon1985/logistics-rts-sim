@@ -274,7 +274,7 @@ namespace God.Runner.Tests
         static (long threats, int toys) PlankBesideTheCarpenter(bool net)
         {
             const ushort Carpenter = 2055;
-            var f = PrimitiveFixture.Create(61, 2, t => t.Unification.Brain.Kind = BrainKind.Heuristic);
+            var f = PrimitiveFixture.Create(61, 2, t => { t.Unification.Brain.Kind = BrainKind.Heuristic; t.Unification.D26.BareRows = 0; }); // D26: the toy is its only means of Fun (no bare-hands play), the premise of the dispute
             Rest(f);
             int v = Interior0(f);
             Build(f, Carpenter, v);

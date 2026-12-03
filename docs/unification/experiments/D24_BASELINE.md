@@ -97,3 +97,53 @@ Reading, as hypotheses:
 ## Tests run
 - check-game-compile.ps1: 0 errors.
 - `dotnet test DotNet/God.Runner.Tests --filter D18Tests|D19|D25` (includes D25TimeBudgetTests): 39 passed, 0 failed, 0 skipped (21 m 41 s; output out/wp3_final_tests.txt). Not run: the full suite, God.Sim.Tests.
+
+# D26 primitive relief (3 Dec)
+Owner D26.5, lead R123; mechanisms from `D24_PRIMITIVE_RELIEF_AUDIT.md` (commit dc5337e). Unified only, **on by default** behind `Unification.D26` (`D26Tuning`, omitted from the JSON when unchanged); `D26Tuning.Off()` and the runner flag `--d26 0` give the world before D26. Legacy untouched.
+
+| mechanism | rule (defaults) |
+|---|---|
+| bare-hands play (Fun, Social) | Self row, empty hand, slot 1, 60 ticks, Fun 300 (`PrimitiveRows.BarePlay`). Shared play: the later player gets `UN3.PlaySocialRelief` 150 (as before) and now each earlier partner in the window gets `D26.PlayMutualSocial` 150. |
+| company (Social) | every 20 ticks (id-staggered) an awake person with another living person within 2 nodes: Social -300/day. |
+| rest (Comfort) | Self row, empty hand, slot 2, 60 ticks, Comfort 150, only on soft ground (not Mountain or Desert; `BadSite` there). Asleep on soft ground: Comfort -360/day. |
+| crowding (Room) | 3+ other persons within 1 node: Room +600/day; fewer: -300/day (open space). Moving away is the relief; no heuristic candidate was added. |
+| night cover (Warmth) | in the open at night the cold rise is scaled by (1000 - cover): Forest or Mountain node 500, +200 per person within 1 node (max 3), cap 900; cover >= 500 takes no exposure damage. |
+
+The two rows are `InteractionBook.Default` extra rows, sorted after the catalogue's relieve-outdoors row (slot 0 still matches it), numbered in a second late tier of the frozen index (after the D20/D23/D25 late rows), so no existing row's frozen number moves. `CatalogueMeans` registers them as Self, empty-hand means of Fun and Comfort; the heuristic's existing UseSelf step uses them (cost: row ticks only; rest skipped off soft ground). No catalogue workbook row was added (God.Catalogue not run). `Motor.Sleep` always reports `Hut = 0`: not a bug (unified worlds have no legacy hut records; a shelter covers through `Occupying` and its Occupy rows), left unchanged.
+
+## Time budget before/after (same command as the baseline: 20 seeds, 10 days, 1 tribe x 12, `--know-every 1000000 --know-what both`)
+"Off" is `--d26 0` on the D26 code; it reproduces the 2 Dec baseline table exactly (every mean and range), so R122 and R120 commit C do not change this scenario. Outputs `out/d26/tb_off.json`, `out/d26/tb_on.json` (not committed). Observer extended (runner only): mean pressure per channel per living person-tick and bare-row ticks.
+
+| category | off (= baseline) | D26 on | change |
+|---|---|---|---|
+| sleep | 20.1% (18.9-21.9) | 20.9% (19.5-23.9) | +0.8 |
+| food and water | 13.8% (11.8-17.2) | 14.5% (12.2-18.1) | +0.7 |
+| other needs | 25.7% (17.8-32.2) | 27.6% (20.1-35.1) | +1.9 |
+| childcare and social | 0.5% | 0.4% | -0.1 |
+| construction | 0.4% | 0.4% | 0 |
+| extraction, manufacturing, exchange | 0.0% | 0.0% | 0 |
+| travel | 22.0% (16.4-32.1) | 19.6% (13.6-29.0) | -2.4 |
+| failed and searching | 1.0% | 1.1% | +0.1 |
+| **waiting and discretionary** | **16.5% (13.0-21.7)** | **15.5% (10.5-21.8)** | -1.0 |
+
+Bare-hands use (on): play 19.4 ticks and rest 3.8 ticks per person-day (about 1.9% of the day, inside "other needs"). Travel for relief fell (company, cover and sleep comfort are passive). Discretionary stays inside the D25.18 10-20% band on the mean; the lowest seed is 10.5%.
+
+## Per need: mean pressure per living person-tick (0-1000, mean over seeds)
+| channel | off | on | note |
+|---|---|---|---|
+| Hunger | 262 | 214 | |
+| Energy | 260 | 264 | |
+| Warmth | 133 | 78 | natural cover and huddling |
+| Safety | 0 | 0 | event only (peace) |
+| Pain | 0 | 0 | event only |
+| Thirst | 178 | 142 | |
+| Hygiene | 781 | 706 | unchanged mechanism; still high (not in scope) |
+| Bladder | 448 | 374 | |
+| Social | 509 | 116 | company and mutual play |
+| Fun | 774 | 638 | bare play used, but Fun stays high: an amenity, gated below survival needs |
+| Comfort | 498 | 255 | sleep on soft ground plus the rest row |
+| Room | 695 | 580 | crowding around the start hall keeps it high (3+ within 1 node) |
+
+Static table (`time-budget --needs`, `NeedsTable` now counts the bare rows as basic): Fun "BARE hands: 300 / 60 = 5.00", 0.70 uses/day, 42 ticks/day; Comfort "BARE hands: 150 / 60 = 2.50", 1.00 use/day, 60 ticks/day before the passive sleep relief (360/day x the sleep share leaves about 0.4 use/day). Warmth, Social and Room still show "FLAG no basic relief in the catalogue": their D26 relief is passive (cover, company, open space), not a row.
+
+Reading (hypotheses, no tuning session): primitive life is sustainable on these figures for Social, Comfort and Warmth. Fun, Room and Hygiene stay high in this hall-centred start; Room because 12 people sit together, Fun because play is an amenity under the survival gate. Calibration was arithmetic only.
