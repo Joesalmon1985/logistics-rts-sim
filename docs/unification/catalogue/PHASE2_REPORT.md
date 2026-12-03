@@ -311,3 +311,10 @@ Flags unchanged; catalogue content (and the shared-input recipe naming) moved th
 - God.Sim.Tests `UN0Foundation|FloatingPointStability|Rng` (includes `Wares_LayoutNeutral`): 35/35.
 - Legacy neutrality `C1Run|C3Run|F1Neutrality|M5Neutrality|SmokeParity`: 19/19 (7 min); legacy pins unchanged.
 - Not run: the full suite; the timing tests of R115 (1)(2); a dev:3 paired check.
+
+## P2-0 ware-id widening (3 Dec; R120)
+- Ware ids widened to 1024 (`Wares.PersonalCount`), with 12-bit packs and keys. Era blocks for new ids: prehistoric 72-255, historical 256-511, modern 512-767, futuristic 768-991, and 992-1023 reserved. Design: `P20_WIDEN_DESIGN_V2.md`. Commits b07480f (sim and tests) and 4fd4ef3 (catalogue tool).
+- Hash-neutral: no pin moved, D18 and legacy included. Saves at ledger widths 40 and 160 load. The UB and Later rows' new ids now come from the prehistoric block: the first free id is 143 once the R88 ids are taken.
+- `God.Catalogue generate`: byte-identical. `validate`: OK, with the new `WareIds` audit.
+- Full Release suite: God.Sim 684/684, after one fixture fix in the new `Loaded_Widens160Ledgers`. God.Runner 713 passed, 1 skipped, 1 failed: `H1_H2_H3`, the known R115 gate. Unity EditMode: not run.
+- Deferred, each moves the pins: the `TakeMiss`/`StoreFull` keys `id * 64 + ware` (commit C) and `CollectedOf[64]` (commit D).
