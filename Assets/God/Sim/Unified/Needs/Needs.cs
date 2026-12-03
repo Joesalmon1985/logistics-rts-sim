@@ -81,6 +81,45 @@ namespace God.Sim.Unified
             return m;
         }
 
+        /// <summary>
+        /// D26 (owner D26.5, R123): the passive primitive reliefs, every <c>D26.ScanTicks</c> per person (staggered by id): company relieves
+        /// Social (another living person within <c>CompanyNodes</c>, awake bodies), sleeping on soft ground relieves Comfort, and Room
+        /// follows crowding (rises with <c>CrowdAt</c> others within <c>CrowdNodes</c>, falls in open space). Every amount 0 = off.
+        /// </summary>
+        static void Primitive(GodState s, Npc npc, UnifiedNpc p, long tpd)
+        {
+            var d = s.Tuning.Unification.D26;
+            if (d.ScanTicks <= 0 || (s.Tick + npc.Id) % d.ScanTicks != 0) return;
+            bool company = d.CompanyPerDay > 0 && !npc.Action.Asleep && NeedActive(s, NeedChannel.Social);
+            bool comfort = d.SleepComfortPerDay > 0 && npc.Action.Asleep && NeedActive(s, NeedChannel.Comfort);
+            bool room = (d.CrowdRoomPerDay > 0 || d.OpenRoomFallPerDay > 0) && NeedActive(s, NeedChannel.Room);
+            if (!company && !comfort && !room) return;
+            var u = s.Unification;
+            if (comfort && PrimitiveRows.SoftGround(s, npc.Node)) Apply(s, npc, NeedChannel.Comfort, -(int)(d.SleepComfortPerDay * d.ScanTicks / tpd));
+            if (company && Others(s, u, npc, d.CompanyNodes, 1) > 0) Apply(s, npc, NeedChannel.Social, -(int)(d.CompanyPerDay * d.ScanTicks / tpd));
+            if (room)
+            {
+                bool crowded = d.CrowdAt > 0 && Others(s, u, npc, d.CrowdNodes, d.CrowdAt) >= d.CrowdAt;
+                Apply(s, npc, NeedChannel.Room, crowded ? (int)(d.CrowdRoomPerDay * d.ScanTicks / tpd) : -(int)(d.OpenRoomFallPerDay * d.ScanTicks / tpd));
+            }
+        }
+
+        static bool NeedActive(GodState s, NeedChannel ch) => Unified.NeedActive(s, ch);
+
+        /// <summary>D26: other living persons within <paramref name="nodes"/> of the body (counted up to <paramref name="enough"/>).</summary>
+        internal static int Others(GodState s, UnifiedState u, Npc npc, int nodes, int enough)
+        {
+            var hits = u.Scratch;
+            int n = u.Index.Nearest(s, npc.Node, nodes, SpatialKind.Npc, hits), k = 0;
+            for (int i = 0; i < n && k < enough; i++)
+            {
+                if (hits[i].Id == npc.Id) continue;
+                var o = s.Population.Find(hits[i].Id);
+                if (o != null && o.Alive && Bodies.IsPerson(o)) k++;
+            }
+            return k;
+        }
+
         /// <summary>One tick of the seven channels for a person (called from <c>PersonTick</c>, after the body).</summary>
         internal static void Tick(GodState s, EventBuffer ev, Npc npc)
         {
@@ -102,6 +141,7 @@ namespace God.Sim.Unified
                 int v = p.Needs[i] + (int)whole;
                 p.Needs[i] = (short)(v > 1000 ? 1000 : v);
             }
+            Primitive(s, npc, p, tpd);
             // health: thirst at or above the damage line wears the body down (the existing Health field, as hunger does in Body())
             if (Unified.NeedActive(s, NeedChannel.Thirst) && p.NeedOf(NeedChannel.Thirst) >= t.ThirstDamageAt)
             {

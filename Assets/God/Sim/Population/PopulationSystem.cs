@@ -327,12 +327,17 @@ namespace God.Sim.Population
             int coldNight = u1 == null || u1.NightColdOpenPerDay <= 0 ? tu.ColdNightPerDay : u1.NightColdOpenPerDay;
             int exposureLoss = u1 != null && u1.NightColdOpenPerDay > 0 ? u1.ExposureLossPerDay : tu.ExposureLossPerDay;
             if (covered) inHut = true;
+            bool sheltered = false; // D26: natural cover or huddling at or above NoExposureAt (no exposure damage)
             if (inHut) Add(npc, Drive.Cold, -PerTick(tu.ColdHutFallPerDay, tpd));
             else if (night)
             {
                 // E1 (D17.1): a worn good that protects warmth (an Equip row) slows the night cold in the open; unified worlds only
                 int worn = u1 != null && u1.NightColdOpenPerDay > 0 ? Unified.EquipHandler.WornPermille(s, npc, Unified.NeedChannel.Warmth) : 0;
-                Add(npc, Drive.Cold, PerTick(worn > 0 ? coldNight * (1000 - worn) / 1000 : coldNight, tpd));
+                int rise = worn > 0 ? coldNight * (1000 - worn) / 1000 : coldNight;
+                // D26 (R123): natural shelter (forest canopy, mountain overhang) and huddling with others cover a body in the open
+                int cover = u1 != null && u1.NightColdOpenPerDay > 0 ? Unified.PrimitiveCover.Permille(s, npc) : 0;
+                if (cover > 0) { rise = rise * (1000 - cover) / 1000; sheltered = cover >= s.Tuning.Unification.D26.NoExposureAt; }
+                Add(npc, Drive.Cold, PerTick(rise, tpd));
             }
             else Add(npc, Drive.Cold, -PerTick(tu.ColdDayFallPerDay, tpd));
             Add(npc, Drive.Fear, -PerTick(tu.FearFallPerDay, tpd));
@@ -352,7 +357,7 @@ namespace God.Sim.Population
             if (npc.Nutrition == 0) { loss = PerTick(tu.StarveLossAtZero, tpd); cause = DeathCause.Starvation; }
             else if (npc.Nutrition < tu.NutritionLowFrom * 1000) { loss = PerTick(tu.StarveLossLow, tpd); cause = DeathCause.Starvation; }
             if (loss > 0 && npc.Life != null) loss = loss * Households.HouseholdHooks.StarvePermille(s, npc) / 1000; // M4: children and elders take 1.5x
-            if (!inHut && npc.DriveOf(Drive.Cold) >= tu.BandPain)
+            if (!inHut && !sheltered && npc.DriveOf(Drive.Cold) >= tu.BandPain)
             {
                 int ex = PerTick(exposureLoss, tpd);
                 if (u1 != null && s.Tuning.Unification.UN5.InfantExposurePermille != 1000 && Unified.UnifiedLife.Helpless(s, npc)) ex = ex * s.Tuning.Unification.UN5.InfantExposurePermille / 1000; // S3: an infant in the open at night is frail

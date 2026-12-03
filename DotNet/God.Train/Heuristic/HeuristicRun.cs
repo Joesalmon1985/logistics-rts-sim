@@ -78,6 +78,8 @@ namespace God.Train.Heuristic
         /// and Hay that its own hexes do not produce; 2 (D26.2 diagnostic benchmark): the materials of two roads and one HQ of all four
         /// wares, whatever its hexes; 0: today).</summary>
         public int EndowMissing;
+        /// <summary>D26 (R123): 1 (default) = primitive relief on (the sim default); 0 = every D26 mechanism off (the world before D26).</summary>
+        public int D26 = 1;
         /// <summary>D26.3: --site-needs 0|1 (1: the heuristic reads the outstanding needs of sites in sight from its percept, remembers
         /// them and stops bringing a ware a site holds in full; 0: today).</summary>
         public int SiteNeeds;
@@ -97,8 +99,8 @@ namespace God.Train.Heuristic
         public bool KnowDesigns(int id) => KnowWhat == "recipes" || KnowsAtStart(id);
         /// <summary>True when every D18.6 option is at its default (the run is today's run).</summary>
         /// <summary>Copies the world-economy options (D18.2 onwards) from <paramref name="o"/> (the command line's parsed options).</summary>
-        public HRunSpec WorldFrom(HRunSpec o) { ForageStock = o.ForageStock; ForageRegenPerDay = o.ForageRegenPerDay; LeanDays = o.LeanDays; LeanPermille = o.LeanPermille; BareRest = o.BareRest; ToolYield = o.ToolYield; MadeFood = o.MadeFood; Provision = o.Provision; FoodPortions = o.FoodPortions; LeanReserve = o.LeanReserve; MateHome = o.MateHome; KinFood = o.KinFood; SurvivalFirst = o.SurvivalFirst; SurplusOffers = o.SurplusOffers; TradeReach = o.TradeReach; TradeValue = o.TradeValue; Econ = o.Econ; Preserve = o.Preserve; Paternity = o.Paternity; Nurse = o.Nurse; Hq = o.Hq; EndowMissing = o.EndowMissing; SiteNeeds = o.SiteNeeds; BondThreshold = o.BondThreshold; EncounterNightOnly = o.EncounterNightOnly; BondSleep = o.BondSleep; return this; }
-        public bool D18Default => ForagePlaces == 0 && ForageStock == 0 && ForageRegenPerDay == 0 && LeanDays == 0 && ToolYield == 0 && MadeFood == 1000 && Provision == 1 && FoodPortions == 6 && LeanReserve == 2 && MateHome == 0 && KinFood == 0 && SurvivalFirst == 0 && SurplusOffers == 0 && TradeReach == 4 && TradeValue == 0 && GearEvery == 0 && KnowEvery <= 1 && Personality.IsDefault && Econ == 1 && Preserve == 0 && Paternity == 1 && Nurse == 1 && Hq == 1 && EndowMissing == 0 && SiteNeeds == 0 && BondThreshold == 0 && EncounterNightOnly < 0 && BondSleep == 0;
+        public HRunSpec WorldFrom(HRunSpec o) { ForageStock = o.ForageStock; ForageRegenPerDay = o.ForageRegenPerDay; LeanDays = o.LeanDays; LeanPermille = o.LeanPermille; BareRest = o.BareRest; ToolYield = o.ToolYield; MadeFood = o.MadeFood; Provision = o.Provision; FoodPortions = o.FoodPortions; LeanReserve = o.LeanReserve; MateHome = o.MateHome; KinFood = o.KinFood; SurvivalFirst = o.SurvivalFirst; SurplusOffers = o.SurplusOffers; TradeReach = o.TradeReach; TradeValue = o.TradeValue; Econ = o.Econ; Preserve = o.Preserve; Paternity = o.Paternity; Nurse = o.Nurse; Hq = o.Hq; EndowMissing = o.EndowMissing; D26 = o.D26; SiteNeeds = o.SiteNeeds; BondThreshold = o.BondThreshold; EncounterNightOnly = o.EncounterNightOnly; BondSleep = o.BondSleep; return this; }
+        public bool D18Default => ForagePlaces == 0 && ForageStock == 0 && ForageRegenPerDay == 0 && LeanDays == 0 && ToolYield == 0 && MadeFood == 1000 && Provision == 1 && FoodPortions == 6 && LeanReserve == 2 && MateHome == 0 && KinFood == 0 && SurvivalFirst == 0 && SurplusOffers == 0 && TradeReach == 4 && TradeValue == 0 && GearEvery == 0 && KnowEvery <= 1 && Personality.IsDefault && Econ == 1 && Preserve == 0 && Paternity == 1 && Nurse == 1 && Hq == 1 && EndowMissing == 0 && D26 == 1 && SiteNeeds == 0 && BondThreshold == 0 && EncounterNightOnly < 0 && BondSleep == 0;
         /// <summary>WP4 (R109): the unified heuristic default before the re-pin (pinned 6e77f230fca02912): P, econ, paternity and nursing off.</summary>
         public HRunSpec OldDefault() { Provision = 0; FoodPortions = 1; LeanReserve = 0; Econ = 0; Paternity = 0; Nurse = 0; Hq = 0; return this; }
     }
@@ -215,6 +217,7 @@ namespace God.Train.Heuristic
             if (spec.Hq != 0) tuning.Unification.D20.HqMode = 1; // D20 (R110 runner default; 0: the D19 default)
             if (spec.HqRadius > 0) tuning.Unification.D20.HqDevRadius = spec.HqRadius; // D23: an explicit radius (tests)
             if (spec.EndowMissing < 0 || spec.EndowMissing > 2) throw new ArgumentException("--endow-missing 0|1|2");
+            if (spec.D26 == 0) tuning.Unification.D26 = God.Sim.Unified.D26Tuning.Off(); // D26 (R123): primitive relief off
             if (spec.EndowMissing != 0) tuning.Unification.D20.StartEndowMissing = spec.EndowMissing; // D25.9 / WP2.2 arm 1; D26.2 diagnostic arm 2 (all four wares); 0: today
         }
 
@@ -1138,7 +1141,7 @@ namespace God.Train.Heuristic
         public static HRunSpec D18Options(Dictionary<string, string> a)
         {
             int I(string k, int def) => a.TryGetValue(k, out var v) ? int.Parse(v, System.Globalization.CultureInfo.InvariantCulture) : def;
-            var o = new HRunSpec { ForagePlaces = I("forage-places", 0), ForageStock = I("forage-stock", 0), ForageRegenPerDay = I("forage-regen", 0), LeanDays = I("lean-days", 0), LeanPermille = I("lean-regen", 1000), BareRest = I("bare-rest", 1200), ToolYield = I("tool-yield", 0), MadeFood = I("made-food", 1000), Provision = I("provision", 1), FoodPortions = I("food-portions", 6), LeanReserve = I("lean-reserve", 2), MateHome = I("mate-home", 0), KinFood = I("kin-food", 0), SurvivalFirst = I("survival-first", 0), SurplusOffers = I("surplus-offers", 0), TradeReach = I("trade-reach", 4), TradeValue = I("trade-value", 0), GearEvery = I("gear-every", 0), KnowEvery = I("know-every", 1), Econ = I("econ", 1), Preserve = I("preserve", 0), Paternity = I("paternity", 1), Nurse = I("nurse", 1), Hq = I("hq", 1), EndowMissing = I("endow-missing", 0), SiteNeeds = I("site-needs", 0), BondThreshold = I("bond-threshold", 0), EncounterNightOnly = I("encounter-night", -1), BondSleep = I("bond-sleep", 0) };
+            var o = new HRunSpec { ForagePlaces = I("forage-places", 0), ForageStock = I("forage-stock", 0), ForageRegenPerDay = I("forage-regen", 0), LeanDays = I("lean-days", 0), LeanPermille = I("lean-regen", 1000), BareRest = I("bare-rest", 1200), ToolYield = I("tool-yield", 0), MadeFood = I("made-food", 1000), Provision = I("provision", 1), FoodPortions = I("food-portions", 6), LeanReserve = I("lean-reserve", 2), MateHome = I("mate-home", 0), KinFood = I("kin-food", 0), SurvivalFirst = I("survival-first", 0), SurplusOffers = I("surplus-offers", 0), TradeReach = I("trade-reach", 4), TradeValue = I("trade-value", 0), GearEvery = I("gear-every", 0), KnowEvery = I("know-every", 1), Econ = I("econ", 1), Preserve = I("preserve", 0), Paternity = I("paternity", 1), Nurse = I("nurse", 1), Hq = I("hq", 1), EndowMissing = I("endow-missing", 0), D26 = I("d26", 1), SiteNeeds = I("site-needs", 0), BondThreshold = I("bond-threshold", 0), EncounterNightOnly = I("encounter-night", -1), BondSleep = I("bond-sleep", 0) };
             if (a.TryGetValue("gear-wares", out var gw)) o.GearWares = gw;
             GearList(o.GearWares);
             if (a.TryGetValue("know-what", out var kw)) o.KnowWhat = kw;

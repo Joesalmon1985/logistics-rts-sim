@@ -41,6 +41,8 @@ namespace God.Sim.Unified
         public D18Tuning D18 = new D18Tuning();
         /// <summary>D20 Catan HQ mechanics (default off: omitted from the JSON).</summary>
         public D20Tuning D20 = new D20Tuning();
+        /// <summary>D26 primitive relief (owner D26.5, R123): on by default; omitted from the JSON when unchanged.</summary>
+        public D26Tuning D26 = new D26Tuning();
     }
 
     /// <summary><c>Unification.Needs</c>: bit i = need channel i in the order of <see cref="NeedChannel"/> (default all 12).</summary>

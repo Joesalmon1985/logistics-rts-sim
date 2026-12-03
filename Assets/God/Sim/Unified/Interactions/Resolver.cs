@@ -184,6 +184,7 @@ namespace God.Sim.Unified
             int row = Match(book, c.Target.Kind, r.Cat, c.Slot, c.SourceLot, ware, out _);
             if (row < 0) return MotorStatus.NoInteraction;
             var def = book.Row(row);
+            if (PrimitiveRows.Off(s, def)) return MotorStatus.Disabled; // D26: the bare-hands rows switched off
             if (s.Territory.Grid.Distance(npc.Node, r.Node) > def.Reach) return MotorStatus.OutOfReach;
             if (TooInjured(s, npc, def)) return MotorStatus.NotEnough; // P5: a badly injured body cannot work (it can still strike, eat and drink)
             var table = s.Unification.Effects;
@@ -241,7 +242,7 @@ namespace God.Sim.Unified
     /// </summary>
     public sealed class InteractionBook
     {
-        public static readonly InteractionBook Default = new InteractionBook(Catalogue.Objects, Catalogue.Buildings, ConflictRows.EmptyHandStrike); // P5: the empty hand strikes (manifest fix E)
+        public static readonly InteractionBook Default = new InteractionBook(Catalogue.Objects, Catalogue.Buildings, ConflictRows.EmptyHandStrike, PrimitiveRows.BarePlay, PrimitiveRows.BareRest); // P5: the empty hand strikes (manifest fix E); D26: bare-hands play and rest (late rows)
 
         private readonly ReadOnlyArray<ObjectDef> _objects;   // by CatId
         private readonly ReadOnlyArray<ObjectDef> _byWare;    // by ware (first CatId of a ware wins)
@@ -267,10 +268,12 @@ namespace God.Sim.Unified
             _objects = new ReadOnlyArray<ObjectDef>(o); _byWare = new ReadOnlyArray<ObjectDef>(w); _buildings = new ReadOnlyArray<BuildingDef>(b);
             _rows = new ReadOnlyArray<InteractionDef>(rows); _keys = new ReadOnlyArray<int>(keys);
             // D20: rows added after the index was frozen (the communal hall's construction rows) get frozen numbers after every other row
-            var frozen = new int[rows.Count]; int late = 0;
-            foreach (var r in rows) if (LateRow(r)) late++;
-            int early = 0, lateK = 0;
-            for (int i = 0; i < rows.Count; i++) frozen[i] = LateRow(rows[i]) ? rows.Count - late + lateK++ : early++;
+            // D26: the primitive rows come after those (a second tier), so adding them moves no existing row's frozen number
+            var frozen = new int[rows.Count]; int late = 0, later = 0;
+            foreach (var r in rows) if (PrimitiveRows.Is(r)) later++; else if (LateRow(r)) late++;
+            int early = 0, lateK = 0, laterK = 0;
+            for (int i = 0; i < rows.Count; i++)
+                frozen[i] = PrimitiveRows.Is(rows[i]) ? rows.Count - later + laterK++ : LateRow(rows[i]) ? rows.Count - later - late + lateK++ : early++;
             _frozen = new ReadOnlyArray<int>(frozen);
         }
 

@@ -132,6 +132,16 @@ namespace God.Sim.Unified
                     }
                 }
             }
+            // D26 (R123): the bare-hands Self rows (play, rest) are means of their need with nothing in hand (after every catalogue row)
+            foreach (var r in PrimitiveRows.All)
+            {
+                if (r.Effects.Count == 0) continue;
+                var e0 = r.Effects[0];
+                int ch = e0.Kind == EffectKind.Play ? (int)NeedChannel.Fun : e0.Kind == EffectKind.NeedRelief ? e0.A : -1;
+                int amount = e0.Kind == EffectKind.Play ? e0.A : e0.B;
+                if (ch >= 0 && ch < NeedChannels.Count && amount > 0)
+                    ByNeed[ch].Add(new NeedMeans { Channel = (NeedChannel)ch, Amount = amount, Kind = TargetKind.Self, Cat = 0, Row = r, Source = Ware.None });
+            }
             foreach (var b in Catalogue.Buildings)
             {
                 var d = new DesignMeans { Design = b.CatId, Rule = b.Placement, RuleArg = b.PlacementArg };

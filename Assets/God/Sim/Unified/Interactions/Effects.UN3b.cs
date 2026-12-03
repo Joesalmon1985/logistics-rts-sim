@@ -136,8 +136,15 @@ namespace God.Sim.Unified
     /// <summary>NeedRelief (4): A channel, B relief points, once at completion; in a row with Occupy it applies every row Ticks of occupancy instead (the occupancy tick).</summary>
     public sealed class NeedReliefHandler : IEffectHandler
     {
-        public MotorStatus Validate(GodState s, in EffectCall c) =>
-            PhysFx.Actor(s, in c) == null ? MotorStatus.Dead : PhysFx.ValidChannel(c.Effect.A) ? MotorStatus.Accepted : MotorStatus.Invalid;
+        public MotorStatus Validate(GodState s, in EffectCall c)
+        {
+            var npc = PhysFx.Actor(s, in c);
+            if (npc == null) return MotorStatus.Dead;
+            if (!PhysFx.ValidChannel(c.Effect.A)) return MotorStatus.Invalid;
+            // D26: resting on oneself with nothing in hand (the bare rest row) needs soft ground to lie on
+            if (c.Target.Kind == TargetKind.Self && c.SourceLot == 0 && !PhysFx.RowHas(c.Row, EffectKind.Occupy) && !PrimitiveRows.SoftGround(s, npc.Node)) return MotorStatus.BadSite;
+            return MotorStatus.Accepted;
+        }
 
         public MotorStatus Apply(GodState s, EventBuffer ev, in EffectCall c)
         {
@@ -527,8 +534,20 @@ namespace God.Sim.Unified
             int src = PhysFx.SourceCat(s, in c, npc);
             PhysFx.Relieved(s, ev, npc, NeedChannel.Fun, c.Effect.A, src, c.Origin);
             bool shared = false;
-            foreach (var p in u.Plays)
-                if (p.Npc != npc.Id && p.Tick >= s.Tick - t.PlayWindowTicks && s.Territory.Grid.Distance(p.Node, npc.Node) <= t.PlayNodes) { shared = true; break; }
+            int mutual = s.Tuning.Unification.D26.PlayMutualSocial;
+            for (int i = 0; i < u.Plays.Count; i++)
+            {
+                var p = u.Plays[i];
+                if (!(p.Npc != npc.Id && p.Tick >= s.Tick - t.PlayWindowTicks && s.Territory.Grid.Distance(p.Node, npc.Node) <= t.PlayNodes)) continue;
+                shared = true;
+                if (mutual <= 0) break;
+                // D26: the earlier player shares the play too (each earlier partner in the window once per later play)
+                bool seen = false;
+                for (int j = 0; j < i && !seen; j++) seen = u.Plays[j].Npc == p.Npc && u.Plays[j].Tick >= s.Tick - t.PlayWindowTicks && s.Territory.Grid.Distance(u.Plays[j].Node, npc.Node) <= t.PlayNodes;
+                if (seen) continue;
+                var other = s.Population.Find(p.Npc);
+                if (other != null && other.Alive) PhysFx.Relieved(s, ev, other, NeedChannel.Social, mutual, src, c.Origin);
+            }
             if (shared) PhysFx.Relieved(s, ev, npc, NeedChannel.Social, t.PlaySocialRelief, src, c.Origin);
             u.Plays.Add(new PlayRec { Npc = npc.Id, Node = npc.Node, Tick = s.Tick });
             return MotorStatus.Accepted;

@@ -445,7 +445,7 @@ namespace God.Sim.Unified
             {
                 var ch = (NeedChannel)c;
                 int lv = Need(ch);
-                if (lv <= 0 || Means.ByNeed[c].Count == 0) continue;
+                if (lv <= 0 || !AnyMeans(c)) continue;
                 int proj = lv + m.Rate[c] * 300 / 1000; // in about 300 ticks
                 if (proj > 1000) proj = 1000;
                 int trig = Trigger(ch, P);
@@ -634,6 +634,7 @@ namespace God.Sim.Unified
             int best = -1;
             foreach (var nm in Means.ByNeed[(int)ch])
             {
+                if (Off(nm)) continue;
                 bool known;
                 if (nm.Kind == TargetKind.None) known = true;
                 else if (nm.Kind == TargetKind.Self)
@@ -729,10 +730,20 @@ namespace God.Sim.Unified
             return false;
         }
 
+        /// <summary>D26: a means row switched off in this world (the bare-hands rows with <c>D26.BareRows</c> 0) is not a means.</summary>
+        private bool Off(NeedMeans nm) => nm.Row != null && PrimitiveRows.Off(State, nm.Row);
+
+        private bool AnyMeans(int c)
+        {
+            foreach (var nm in Means.ByNeed[c]) if (!Off(nm)) return true;
+            return false;
+        }
+
         private bool KnowsMeans(NeedChannel c)
         {
             foreach (var nm in Means.ByNeed[(int)c])
             {
+                if (Off(nm)) continue;
                 if (nm.Kind == TargetKind.None) return true;
                 if (nm.Kind == TargetKind.Self) { if (nm.Source == Ware.None || Carried(nm.Source) > 0) return true; foreach (var pr in Means.Producers(nm.Source)) if (Known(pr.Kind, pr.Cat) >= 0) return true; continue; }
                 if (Known(nm.Kind, nm.Cat) >= 0) return true;
@@ -838,6 +849,7 @@ namespace God.Sim.Unified
             var makeW = Ware.None; long makeScore = long.MinValue;
             foreach (var nm in Means.ByNeed[(int)ch])
             {
+                if (Off(nm)) continue;
                 if (++_expansions > MaxExpansions) break;
                 HPlanStep s; int gain = nm.Periodic ? Min(lv, nm.Amount * 4) : Min(lv, nm.Amount);
                 if (nm.Kind == TargetKind.None)
@@ -865,7 +877,10 @@ namespace God.Sim.Unified
                 {
                     // E1b: a relief needing only the body (relieving oneself outdoors): it costs its time and what the persons in view
                     // would suffer from it, weighed by reciprocity (a latrine it knows is then the better means)
-                    s = new HPlanStep { Kind = HStep.UseSelf, Row = nm.Row, Source = Ware.None, Effect = nm.Row.Effects[0].Kind, Cost = nm.Row.Ticks + PersonsInView() * (OutdoorCostBase + _m.P.Reciprocity / 10), Depth = depth, Why = "relieve " + ch + " where it stands" };
+                    // D26: a bare-hands play or rest costs only its time (rest needs soft ground where it stands)
+                    bool relieve = nm.Row.Effects[0].Kind == EffectKind.Relieve;
+                    if (!relieve && nm.Row.Effects[0].Kind == EffectKind.NeedRelief && !PrimitiveRows.SoftGround(State, _p.Node)) continue;
+                    s = new HPlanStep { Kind = HStep.UseSelf, Row = nm.Row, Source = Ware.None, Effect = nm.Row.Effects[0].Kind, Cost = nm.Row.Ticks + (relieve ? PersonsInView() * (OutdoorCostBase + _m.P.Reciprocity / 10) : 0), Depth = depth, Why = "relieve " + ch + " where it stands" };
                     if (Better(gain, s.Cost, ref bestScore)) { step = s; found = true; }
                     continue;
                 }
