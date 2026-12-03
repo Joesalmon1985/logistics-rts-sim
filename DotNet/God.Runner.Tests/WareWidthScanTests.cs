@@ -45,12 +45,6 @@ namespace God.Runner.Tests
             ("UnifiedGoods.cs", "dense ware-indexed array", "a static table of the frozen catalogue"),
             ("GodState.Social.cs", "ware shifted by 8 into a packed word", "legacy deal hash word; an extra word is added when a ware is 256+ (neutral)"),
             ("SocialMind.cs", "ware shifted by 8 into a packed word", "legacy deal hash word; an extra word is added when a ware is 256+ (neutral)"),
-            // P2-0 commit C (recorded, not in scope): TakeMiss / StoreFull keys id * 64 + ware collide for wares >= 64 already at width 160;
-            // the fix (Dictionary<long,long>, key (id << Wares.IdBits) | ware) moves the D18 pins, so it is its own commit.
-            ("HeuristicPolicy.cs", "ware in a key with 6 bits (id * 64 + ware)", "TakeMiss key: P2-0 commit C"),
-            ("HeuristicPolicy.Make.cs", "ware in a key with 6 bits (id * 64 + ware)", "TakeMiss key: P2-0 commit C"),
-            ("HeuristicPolicy.Conflict.cs", "ware in a key with 6 bits (id * 64 + ware)", "TakeMiss key: P2-0 commit C"),
-            ("HeuristicPolicy.Stock.cs", "ware in a key with 6 bits (id * 64 + ware)", "TakeMiss and StoreFull keys: P2-0 commit C"),
         };
 
         [Test]

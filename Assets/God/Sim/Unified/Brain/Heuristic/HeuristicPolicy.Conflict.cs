@@ -153,7 +153,7 @@ namespace God.Sim.Unified
             {
                 var x = mem[i];
                 if (x.Kind != TargetKind.Building || SeenSlot(in x, w, tick) <= 0) continue;
-                if (_m.TakeMiss.TryGetValue(x.Id * 64 + (int)w, out long mi) && mi > tick) continue;
+                if (_m.TakeMiss.TryGetValue(HeuristicMind.StoreKey(x.Id, w), out long mi) && mi > tick) continue;
                 int c = _g.Distance(_p.Node, x.Node) * 7 / lpv;
                 if (c < best) best = c;
             }

@@ -389,7 +389,7 @@ namespace God.Sim.Unified
                 if (x.Kind != TargetKind.Building || x.AvoidUntil > tick) continue;
                 int seen = SeenSlot(in x, w, tick);
                 if (seen == 0) continue;
-                if (_m.TakeMiss.TryGetValue(x.Id * 64 + (int)w, out long miss) && miss > tick) continue;
+                if (_m.TakeMiss.TryGetValue(HeuristicMind.StoreKey(x.Id, w), out long miss) && miss > tick) continue;
                 int c = _g.Distance(_p.Node, x.Node) * 7 + 10;
                 if (c < best) { best = c; found = true; step = new HPlanStep { Kind = HStep.Take, TargetKind = TargetKind.Building, TargetId = x.Id, Node = x.Node, Mem = i, Source = w, Count = 1, Cost = c, Why = "take " + w + " from a store to eat" }; }
             }
@@ -1256,7 +1256,7 @@ namespace God.Sim.Unified
             {
                 var x = mem[i];
                 if (x.Kind != TargetKind.Building || x.Empty || SeenSlot(in x, w, tick) == 0) continue;
-                if (_m.TakeMiss.TryGetValue(x.Id * 64 + (int)w, out long miss) && miss > tick) continue;
+                if (_m.TakeMiss.TryGetValue(HeuristicMind.StoreKey(x.Id, w), out long miss) && miss > tick) continue;
                 int c = _g.Distance(_p.Node, x.Node) * 7 + 10;
                 if (c < bc) { bc = c; step = new HPlanStep { Kind = HStep.Take, TargetKind = TargetKind.Building, TargetId = x.Id, Node = x.Node, Mem = i, Source = w, Count = Min(count, room), Cost = c, Depth = depth, Why = "take " + w + " for a site" }; }
             }

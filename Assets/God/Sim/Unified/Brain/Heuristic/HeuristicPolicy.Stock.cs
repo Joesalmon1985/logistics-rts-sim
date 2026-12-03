@@ -62,7 +62,7 @@ namespace God.Sim.Unified
             {
                 var x = mem[i];
                 if (x.Kind != TargetKind.Building || SeenSlot(in x, w, tick) == 0) continue;
-                if (_m.TakeMiss.TryGetValue(x.Id * 64 + (int)w, out long miss) && miss > tick) continue;
+                if (_m.TakeMiss.TryGetValue(HeuristicMind.StoreKey(x.Id, w), out long miss) && miss > tick) continue;
                 n += StockPerSeenStore;
             }
             return n;
@@ -131,7 +131,7 @@ namespace God.Sim.Unified
         }
 
         /// <summary>(a) A deposit of <paramref name="w"/> was refused Full at <paramref name="store"/> lately (its own experience).</summary>
-        private bool KnownFull(int store, Ware w) => StockAware && _m.StoreFull.TryGetValue(store * 64 + (int)w, out long until) && until > _p.Tick;
+        private bool KnownFull(int store, Ware w) => StockAware && _m.StoreFull.TryGetValue(HeuristicMind.StoreKey(store, w), out long until) && until > _p.Tick;
 
         /// <summary>(a) Remembers a deposit refused Full (and forgets expired ones).</summary>
         private void NoteStoreFull(int store, Ware w, long tick)
@@ -139,11 +139,11 @@ namespace God.Sim.Unified
             var sf = _m.StoreFull;
             if (sf.Count > 16)
             {
-                _expired.Clear();
-                foreach (var kv in sf) if (kv.Value <= tick) _expired.Add(kv.Key);
-                foreach (int k in _expired) sf.Remove(k);
+                _expiredL.Clear();
+                foreach (var kv in sf) if (kv.Value <= tick) _expiredL.Add(kv.Key);
+                foreach (long k in _expiredL) sf.Remove(k);
             }
-            sf[store * 64 + (int)w] = tick + StoreFullTicks;
+            sf[HeuristicMind.StoreKey(store, w)] = tick + StoreFullTicks;
         }
 
         private readonly System.Collections.Generic.List<int> _expired = new System.Collections.Generic.List<int>();

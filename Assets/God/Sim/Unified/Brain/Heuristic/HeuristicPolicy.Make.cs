@@ -296,7 +296,7 @@ namespace God.Sim.Unified
             // (E1b: or with its inputs partly laid out there: the rest of the work is feasible though the inputs are no longer seen)
             if (m.StackGoal == HGoal.Make && m.StackArg == (int)w) foreach (var f in m.Stack) if (f.Kind == HFrameKind.Make && f.Ware == w && (f.Worked || f.Fed0 + f.Fed1 + f.Fed2 + f.Fed3 > 0)) return true;
             foreach (var x in m.Memory)
-                if (x.Kind == TargetKind.Building && SeenSlot(in x, w, tick) > 0 && !(m.TakeMiss.TryGetValue(x.Id * 64 + (int)w, out long mi) && mi > tick)) return true;
+                if (x.Kind == TargetKind.Building && SeenSlot(in x, w, tick) > 0 && !(m.TakeMiss.TryGetValue(HeuristicMind.StoreKey(x.Id, w), out long mi) && mi > tick)) return true;
             return false;
         }
 
@@ -532,7 +532,7 @@ namespace God.Sim.Unified
             {
                 long tk = _p.Tick;
                 foreach (var x in _m.Memory)
-                    if (x.Kind == TargetKind.Building && SeenSlot(in x, w, tk) > 0 && !(_m.TakeMiss.TryGetValue(x.Id * 64 + (int)w, out long mi) && mi > tk))
+                    if (x.Kind == TargetKind.Building && SeenSlot(in x, w, tk) > 0 && !(_m.TakeMiss.TryGetValue(HeuristicMind.StoreKey(x.Id, w), out long mi) && mi > tk))
                         return Push(new HFrame { Kind = HFrameKind.Obtain, Ware = w, Count = f.Count + 1 });
             }
             if (f.Recipe == null)
@@ -732,7 +732,7 @@ namespace God.Sim.Unified
                 var d = Means.Design((ushort)x.Class);
                 if (seen == 0 && (d == null || d.Collects != w || d.Storage <= 0)) continue;
                 if (seen == 0 && x.ShowSeen > 0 && tick - x.ShowSeen <= StoreBeliefTicks) continue; // seen lately without it
-                if (_m.TakeMiss.TryGetValue(x.Id * 64 + (int)w, out long miss) && miss > tick) continue;
+                if (_m.TakeMiss.TryGetValue(HeuristicMind.StoreKey(x.Id, w), out long miss) && miss > tick) continue;
                 int c = _g.Distance(_p.Node, x.Node) * 7 + 10 - (seen > 0 ? 5 : 0);
                 if (c < bestCost)
                 {
@@ -764,7 +764,7 @@ namespace God.Sim.Unified
                     var d = Means.Design((ushort)x.Class);
                     if (d == null || d.Collects != w) continue;
                     stores++; if (x.Empty) empty++;
-                    if (_m.TakeMiss.TryGetValue(x.Id * 64 + (int)w, out long mm) && mm > tick) missed++;
+                    if (_m.TakeMiss.TryGetValue(HeuristicMind.StoreKey(x.Id, w), out long mm) && mm > tick) missed++;
                 }
                 if (Trace != null) { var sb = new System.Text.StringBuilder(); foreach (var x in mem) if (x.Kind == TargetKind.Building || x.Kind == TargetKind.RawNode) sb.Append(x.Kind == TargetKind.Building ? "B" : "R").Append(x.Class).Append('@').Append(_g.Distance(_p.Node, x.Node)).Append(' '); Trace(_p.Actor, "OBTAIN FAIL " + w + " mem " + mem.Count + ": " + sb); }
                 Finding("S2 obtain " + w + " failed: stores known " + (stores > 3 ? "4+" : stores.ToString()) + ", seen empty " + (empty > 3 ? "4+" : empty.ToString()) + ", take missed " + (missed > 3 ? "4+" : missed.ToString()));
@@ -1029,7 +1029,7 @@ namespace God.Sim.Unified
                     else if (st == MotorStatus.NoRoom) { f.Steps += 20; f.HandsFull = true; }
                 }
                 else if (f.Kind == HFrameKind.Obtain && (st != MotorStatus.Accepted || Carried(f.Ware) <= m.LastSourceCount))
-                    m.TakeMiss[m.LastTargetId * 64 + (int)f.Ware] = tick + 1500;
+                    m.TakeMiss[HeuristicMind.StoreKey(m.LastTargetId, f.Ware)] = tick + 1500;
             }
             m.Stack[fi] = f;
         }

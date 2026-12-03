@@ -303,9 +303,9 @@ namespace God.Sim.Unified
         /// <summary>What it believes of buildings: their level (from upgrades it saw placed), and until when one has no fixture room.</summary>
         public readonly Dictionary<int, int> LevelBelief = new Dictionary<int, int>();
         public readonly Dictionary<int, long> NoFixtureRoom = new Dictionary<int, long>();
-        /// <summary>Per ware: until when making it is given up (a plan failed); per store id * 64 + ware: until when a take there did not give the ware.</summary>
+        /// <summary>Per ware: until when making it is given up (a plan failed); per <see cref="StoreKey"/> (store id, ware): until when a take there did not give the ware.</summary>
         public readonly Dictionary<int, long> MakeGaveUp = new Dictionary<int, long>();
-        public readonly Dictionary<int, long> TakeMiss = new Dictionary<int, long>();
+        public readonly Dictionary<long, long> TakeMiss = new Dictionary<long, long>();
         /// <summary>S2b: per station id, when it last found someone else's inputs on the bench and went elsewhere.</summary>
         public readonly Dictionary<int, long> BenchAvoided = new Dictionary<int, long>();
         /// <summary>P5: grudges (person id -> weight 0..1000) from blows this body felt, fading with forgiveness; hostility to outsiders (non-kin) in general.</summary>
@@ -391,8 +391,8 @@ namespace God.Sim.Unified
         public long NightDay = -1;
 
         // ---- D19 WP3: stock-aware economy (empty / zero unless its policy options are on; hashed only when not) ----
-        /// <summary>(a) Per store id * 64 + ware: until when a deposit of that ware there is believed refused (it was refused Full).</summary>
-        public readonly Dictionary<int, long> StoreFull = new Dictionary<int, long>();
+        /// <summary>(a) Per <see cref="StoreKey"/> (store id, ware): until when a deposit of that ware there is believed refused (it was refused Full).</summary>
+        public readonly Dictionary<long, long> StoreFull = new Dictionary<long, long>();
         /// <summary>(d) Per design * 2^20 + anchor node: (tick &lt;&lt; 20) | <see cref="TerrainKnown"/> (low 20 bits) of a failed site search.</summary>
         public readonly Dictionary<long, long> SiteMiss = new Dictionary<long, long>();
         /// <summary>(d) Lattice nodes whose terrain it has come to know (counted while the siting memo is on).</summary>
@@ -489,6 +489,10 @@ namespace God.Sim.Unified
 
         private static void AddSet(ref StateHasher h, HashSet<int> set) { var _keys = new List<int>(set); _keys.Sort(); h.Add(_keys.Count); foreach (int k in _keys) h.Add(k); }
         private static void AddMap(ref StateHasher h, Dictionary<int, int> d) { var _keys = new List<int>(d.Keys); _keys.Sort(); h.Add(_keys.Count); foreach (int k in _keys) { h.Add(k); h.Add(d[k]); } }
+        private static void AddMap(ref StateHasher h, Dictionary<long, long> d) { var _keys = new List<long>(d.Keys); _keys.Sort(); h.Add(_keys.Count); foreach (long k in _keys) { h.Add(k); h.Add(d[k]); } }
+        /// <summary>R120 commit C: the key of a (store or site id, ware) pair in <see cref="TakeMiss"/> and <see cref="StoreFull"/>:
+        /// <c>(id &lt;&lt; Wares.IdBits) | ware</c> (12 bits for the ware; a negative id, a site, stays distinct).</summary>
+        public static long StoreKey(int id, Ware w) => ((long)id << Wares.IdBits) | (long)(int)w;
         private static void AddMap(ref StateHasher h, Dictionary<int, long> d) { var _keys = new List<int>(d.Keys); _keys.Sort(); h.Add(_keys.Count); foreach (int k in _keys) { h.Add(k); h.Add(d[k]); } }
 
         public int FindMem(TargetKind kind, int id)
