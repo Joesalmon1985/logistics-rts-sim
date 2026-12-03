@@ -664,3 +664,53 @@ Cause: catalogue content (two new deposit designs and their mountain deposits, n
 - A collector's level and its yield per collect are not in the percept.
 - The upgrade rows add two Act choices per level for the metal workshop and three mines.
 - Design head (32 options, R126): the copper mine BLD-060 sorts before the road BLD-063 (the tin mine BLD-065 after it); `PatchPlace` keeps the heuristic right, a neural policy cannot name designs past option 31.
+
+## D27 batch B: husbandry, storage and water fixtures (3 Dec; R130)
+Owner D27.3 (WP2), second batch. Owner rules as batch A; no superficial rows (the market is blocked, "train ox" is a blocker). Commits: dca0fae (code, hash-neutral), then the catalogue batch (one re-pin, with the recipe-choice fix below). Script `p27b_batch.py` (run scratchpad), then `format`. New ware ids from `next-ware Prehistoric 4`: Cattle 159, WaterFeature 160, PottedPlant 161, BathingPool 162 (all unique).
+
+**Mechanic (dca0fae):** `DrinkWash` A 2: an installed P2-2 water container uses up one unit of its own water (a fountain splashes it, a potted plant takes it up): Fixture targets only, `ConsumeReason.Poured`, `NotEnough` when dry, no relief to the actor (the row's other effects give it), no `WaterUsed` event; the heuristic does not count it as a Thirst/Hygiene means; God.Catalogue `ArgType.WaterMode` (0/1/2), relief channels only for 0/1. generate byte-identical, D18 pins unchanged. Batch-commit tool changes: the deposit audit accepts a Herd row (wild cattle); row-status lists no Hygiene for A 2.
+
+**Batch:**
+- Cattle OBJ-072 (weight 10, unique): herded on a lead (P1 Herd, empty hands, one at a time, 120 ticks) from a regenerating wild cattle population on pasture at the cattle farm (P2-1 deposit: 1 node on 30% of pasture hexes, start 2, cap 2, 1 a day, no operating food; provisional).
+- Cattle farm BLD-032 (pasture; 1 blackwood + 2 stone + 2 log, workbook, + 300 labour): Storage 6 (the enclosure) + Collect + Field with 2 pens (plots). Breeding with the P2-3 crop mechanic, recipe 1072: 2 cattle + 2 hay put in a pen (`breed`, Plant, 60 ticks) -> 3 cattle 7200 ticks (6 days) later (`take-calves`, Harvest A 0, 120 ticks; the cattle output is also an input, so it comes out in full). Time passes; nothing spawns from food. Untaken animals stray 2400 ticks after ripening (the crop rot; provisional). No tend row (no care need modelled).
+- Slaughter at the hunter's hut: recipe 21053, 1 cattle -> 4 raw meat + 2 hide, 180 ticks (the workbook gives no ratio: provisional, twice a sheep).
+- Warehouse BLD-024 (2 blackwood + 2 stone + 3 mortar + 3 wood + 1 reed, workbook, + 400 labour, in a settlement): storage 80, 3 fixture slots (its chests, racks, baskets). The workbook's "shelter and storage" is read as sheltered goods: no sleeping places and no occupy row (provisional; the alternative is a shelter occupy row without Energy).
+- Barracks BLD-012 (2 stone + 4 mortar + 4 wood + 1 reed, workbook, + 400 labour): dormitory 8 sleeping places with the dwelling's occupy relief, gear store 20, 2 fixture slots. The workbook's enlisting is not modelled (no unit or command mechanic); people equip their own gear.
+- Water feature OBJ-112 (pottery 3 clay + 1 charcoal, recipe 1112, selected by id): installed water container of 6; filling relieves Room 40; `enjoy` relieves Fun 200 and uses one unit (A 2).
+- Bathing pool OBJ-129 (stone workshop 4 stone + 2 clay, recipe 1129): installed container of 12; `bathe` is a wash (one unit, Hygiene as at a point) plus Fun 200.
+- Potted plant OBJ-116 (pottery 1 pottery + 1 water, recipe 1116): installed container of 2; `tend-plant` relieves Fun 150 and Room 40 and the plant takes up one unit (A 2), so it must be watered.
+- Unusual plant OBJ-120: rejected as an alias of OBJ-116 (the same recipe, use and needs). Not added as an alias name: the ids audit refuses a name resolving to two rows.
+- Market BLD-036: blocked (lead, R130), reason updated; "train ox" (BLD-032 produces) recorded as a blocker in the cattle and farm rows: no draught or traction mechanic.
+- Counts: 129 objects, 40 buildings, 121 recipes, 604 rows (+43). CatalogueHash 59ccde95... -> 93ccd7fbe5e19cd90a43facb47008b2428c0a53374ba3e66dd654929ae55ead4.
+
+**Rows newly mechanical:** OBJ-072, 112, 116, 129; BLD-012, 024, 032. Rejected: OBJ-120 (alias). Blocked: BLD-036 (market), "train ox".
+- row-status (no run file): objects 129 defined, 128 reachable, 127 mechanical, 127 useful, 91 planner; buildings 40 / 39 / 40 / 39 / 40.
+- Planner: cattle is a raw ware (Collect intention); the water feature and potted plant are valued as furnishings (Fun/Room), the bathing pool is not; breeding (Plant/Harvest) and the slaughter are not planned (R128 (5)).
+- Heuristic fix (batch commit, D27.5 narrow fix): the Make recipe choice (`HeuristicPolicy.Make.cs`) adds 1000 to a route whose inputs the person knows no means of (`InputsKnown`). Without it the cattle slaughter (4 raw meat per cattle) became the cheapest raw-meat route at the hunter's hut, people with no cattle source chose it, and no cooked food was made (`D18_FoodPortions_ARecipeBatchYieldsSeveralPortions`, `D18_Provision_IsAnOption_AndMeasured` failed; bisected to recipe 21053). A known route still wins as before; with the fix both tests pass.
+
+**Pins (re-pinned once):**
+
+| pin | before | D27 batch B |
+|---|---|---|
+| default 2d | 9d1038716c95464f | 505a73a21a0aa289 |
+| OldDefault | d750e0f486d4126b | f6e1c216ac259474 |
+| `--hq 0` | 53371f4c1154d61f | f26463332e743538 |
+
+Cause: catalogue content (the cattle farm design and its pasture deposits, new goods, recipes and rows) and the recipe-choice fix. R126: the D25 founding fixtures (`D25_FoundingFixture`, `_FirstRoad`, `D25_B1_ExpiredRoadSite_GivesNoRoadBelief`) pass.
+
+**Tests:**
+- New: `D27CatalogueBTests` (6: cattle herded from a wild pasture deposit at the cattle farm; breeding 2 cattle + 2 hay -> 3 cattle only after the grow time, hay consumed; slaughter ratios, warehouse 80 storage without sleeping places, barracks 8 places + storage, market absent, unusual plant absent; water feature, bathing pool and potted plant installed in the warehouse, dry -> NotEnough, filled from a jug, use relieves the need and spends one unit). `CatalogueMechanicsTests` fixture NeedRelief case: a row with a DrinkWash effect is first filled with 2 water through the fixture's Deposit row, and one unit must be used.
+- Updated: Catalogue_Tests (counts 129/40/121, rows 604, active 169, report lines), P20 (next free prehistoric 163), P21 (cattle farm 2032 in the deposit design lists; not mountain-only), S2 L1 collectors + 2032, H0 raw wares 14, UN0 `Wares_LayoutNeutral` unique list + the four new unique wares, D18 pins.
+- Gates: compile 0 errors (both commits). God.Catalogue format, generate, validate (OK), report, manifest-status; `god-train row-status`. Code commit dca0fae: generate byte-identical, D18 + P22 water tests 17/17. Batch tree: targeted God.Runner set (`D18Tests|.D25|.D26|P20|P21|P22|P23|P24|Catalogue|StaticAudit|WareWidthScan|S2World|E1Tests|WP4|D20|D27Catalogue|HeuristicBrainTests`) 477/482 before the re-pin, the failures the 4 pin tests (D18_DefaultSpec, D20_Hq0, D25_TimeBudget, WP4_OldDefault) and the known `H1_H2_H3` (Expected >= 2, was 1); the 4 pin tests 6/6 after the re-pin. Full God.Sim.Tests 684/684 after updating the UN0 unique-ware list (`Wares_LayoutNeutral` first failed on Cattle, as expected). Not run: the full God.Runner.Tests project, Unity EditMode, a heuristic run (autonomous columns not measured).
+
+**Open:**
+- The heuristic does not plan breeding (Plant/Harvest at the farm) or the slaughter (R128 (5)); cattle are collected as a raw ware but have no planned consumer, so the slaughter and calves are mechanical only.
+- The numbers are provisional: the pasture deposit (30% of pasture hexes, cap 2, 1 a day), the 6-day breeding time, 4 raw meat + 2 hide per animal, the fountain/pool/plant reliefs and capacities.
+- The warehouse's "shelter" is read as sheltered goods (no occupy row); the barracks' enlisting is not modelled.
+- "Train ox" (BLD-032) is a blocker: no draught or traction mechanic. The market BLD-036 is blocked until Phase 3 (exchange).
+- The recipe-choice fix ranks an unfed route last; it is not a planner of the input (no "go get cattle" step).
+
+**Phase 4 (neural Act encoding gaps):**
+- The pens' state (planted, ripe, strayed) and a container fixture's fill level are not in the percept.
+- Recipe selection by id: the water feature and potted plant share the pottery; cattle slaughter and the hunt share the hunter's hut.
+- Design head (32 options, R126): the cattle farm BLD-032 adds a known design; `PatchPlace` keeps the heuristic right, a neural policy cannot name designs past option 31.

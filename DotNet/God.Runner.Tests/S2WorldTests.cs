@@ -25,7 +25,7 @@ namespace God.Runner.Tests
         {
             var w = new UnifiedWorld(new UnifiedConfig { Persons = 12, Designs = true }, 7, Layout.Train, null);
             var l1 = God.Sim.Unified.Catalogue.Buildings.Where(UnifiedWorld.IsL1CollectionShelter).Select(d => d.CatId).ToArray();
-            Assert.That(l1, Is.EqualTo(new ushort[] { 2002, 2005, 2006, 2019, 2040, 2041, 2042, 2043, 2051, 2052, 2053, 2060, 2064, 2065 })); // D27 WP2 batch A: + copper and tin mines; P2-3: + the seed plot (wild field seed); P2-1: + reed yard (wetland collector), coal mine, granite mine; QW-B: + gold mine, iron mine (the test name keeps the original six)
+            Assert.That(l1, Is.EqualTo(new ushort[] { 2002, 2005, 2006, 2019, 2032, 2040, 2041, 2042, 2043, 2051, 2052, 2053, 2060, 2064, 2065 })); // D27 WP2 batch B: + cattle farm; D27 WP2 batch A: + copper and tin mines; P2-3: + the seed plot (wild field seed); P2-1: + reed yard (wetland collector), coal mine, granite mine; QW-B: + gold mine, iron mine (the test name keeps the original six)
             foreach (int id in w.People)
             {
                 var b = w.BrainOf(id);

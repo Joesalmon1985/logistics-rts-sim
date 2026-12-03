@@ -545,6 +545,7 @@ namespace God.Sim.Unified
                     int k = Known(TargetKind.Building, pr.Cat);
                     int c = k >= 0 ? _g.Distance(_p.Node, _m.Memory[k].Node) : Knowledge.KnowsDesign(_b, pr.Cat) && !FoundedOnly(pr.Cat) ? 1000 : int.MaxValue;
                     if (NetValuation && c != int.MaxValue) { int rc = RecipeCost(pr.Recipe, w, 1); c += rc == int.MaxValue ? 1000 : rc / RouteCostPerNode; } // E1b: the route that uses up least
+                    if (c != int.MaxValue && !InputsKnown(pr.Recipe, 1)) c += 1000; // D27 batch B: a route with an input it knows no means of (cattle before any herd is seen) ranks after one it can feed
                     if (c < bestCost) { bestCost = c; f.Recipe = pr.Recipe; f.Design = pr.Cat; }
                 }
                 if (f.Recipe == null) return Ex.Failed;

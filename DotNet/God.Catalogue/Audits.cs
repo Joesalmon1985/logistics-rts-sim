@@ -226,7 +226,7 @@ namespace God.Catalogue
             if (x.Kind == "Finite" && (x.RegenPerDay != 0 || (x.Start != 0 && x.Start != x.Cap))) e.Add(at + ": a finite deposit starts at its cap and never regrows");
             if (x.Kind == "Regenerating" && (x.RegenPerDay < 1 || x.RegenPerDay > short.MaxValue)) e.Add(at + ": regenPerDay " + x.RegenPerDay);
             if (x.FoodPerUnits < 0 || x.FoodPerUnits > 1000) e.Add(at + ": foodPerUnits " + x.FoodPerUnits);
-            bool row = Rows.ActiveObjects(d).Any(o => o.Def.Ware == x.Ware && o.Def.Interactions.Any(i => i.Target == "RawNode" && i.Effects.Any(f => f.Kind == "CollectRaw" && Generator.Str(f.C) == b.Id)));
+            bool row = Rows.ActiveObjects(d).Any(o => o.Def.Ware == x.Ware && o.Def.Interactions.Any(i => i.Target == "RawNode" && i.Effects.Any(f => (f.Kind == "CollectRaw" || f.Kind == "Herd") && Generator.Str(f.C) == b.Id))); // D27 batch B: a herd deposit (wild cattle)
             if (b.Status == "implemented" && !row) e.Add(at + ": no active CollectRaw row on " + x.Ware + " names " + b.Id);
             return e;
         }

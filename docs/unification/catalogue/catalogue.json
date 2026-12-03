@@ -34,7 +34,7 @@
     },
     {
       "key": "DrinkWash",
-      "text": "A 0 drink (fresh water only, relieves Thirst), 1 wash (any water, relieves Hygiene) as UN1's handler reads it; B relief in pressure points 0-1000 (UN1 currently takes the amount from Unification.UN1 DrinkRelief and WashRelief, default 400, the same number); P2-2: also on Self with carried Water as the source (one unit used up: Drunk / Washed) and on a Fixture water container (one unit of its water, NotEnough when empty); the relief is the same"
+      "text": "A 0 drink (fresh water only, relieves Thirst), 1 wash (any water, relieves Hygiene) as UN1's handler reads it; B relief in pressure points 0-1000 (UN1 currently takes the amount from Unification.UN1 DrinkRelief and WashRelief, default 400, the same number); P2-2: also on Self with carried Water as the source (one unit used up: Drunk / Washed) and on a Fixture water container (one unit of its water, NotEnough when empty); the relief is the same; D27 WP2 batch B: A 2 = the installed water container uses up one unit itself (a fountain splashes it, a plant takes it up), Poured, no relief to the actor"
     },
     {
       "key": "Eat",
@@ -4738,10 +4738,43 @@
       "fix": [
         "F"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: no UA need and no UA closure role; defined after the first tier; corrections F to apply before activation",
+      "fixApplied": [
+        "F"
+      ],
+      "corrections": [
+        "F: the workbook's two sources as one deposit (wild population) and one breeding recipe (existing adults); no spawning from food"
+      ],
+      "status": "implemented",
+      "reason": "D27 WP2 batch B: a live animal (unique, never merged): herded on a lead (empty hands, one at a time) from a regenerating wild cattle population on pasture at a cattle farm; bred there (2 cattle + 2 hay -> 3 cattle after 6 days); slaughtered at the hunter's hut (1 -> 4 raw meat + 2 hide); \"train ox\" is blocked (no draught mechanic)",
+      "def": {
+        "ware": "Cattle",
+        "weight": 10,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "raw",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "herd",
+            "target": "RawNode",
+            "targetCat": "OBJ-072",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 120,
+            "effects": [
+              {
+                "kind": "Herd",
+                "a": "Cattle",
+                "b": 1,
+                "c": "BLD-032"
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Animal",
         "source": "Cattle Farm: Existing suitable adult animals → 1\nCattle Farm: Wild cattle population → 1",
@@ -7060,10 +7093,84 @@
       "fix": [
         "G"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs charcoal (outside the UA closure); corrections G to apply before activation",
+      "fixApplied": [
+        "G"
+      ],
+      "corrections": [
+        "G: a P2-2 water container whose use spends its water"
+      ],
+      "status": "implemented",
+      "reason": "D27 WP2 batch B: pottery 3 clay + 1 charcoal -> 1 (workbook; selected by recipe id); installed, it holds up to 6 units of delivered water (a P2-2 water container; filling it relieves Room 40); enjoying it relieves Fun 200 and uses up one unit of its water (D27 DrinkWash A 2; NotEnough when dry); provisional numbers",
+      "def": {
+        "ware": "WaterFeature",
+        "weight": 6,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "fill-feature",
+            "target": "Fixture",
+            "targetCat": "OBJ-112",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Water",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": "Water",
+                "b": 6
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Room",
+                "b": 40
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-112",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          },
+          {
+            "name": "enjoy",
+            "target": "Fixture",
+            "targetCat": "OBJ-112",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 60,
+            "effects": [
+              {
+                "kind": "NeedRelief",
+                "a": "Fun",
+                "b": 200
+              },
+              {
+                "kind": "DrinkWash",
+                "a": 2,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Fixture",
         "source": "Pottery: 3 clay + 1 charcoal → 1",
@@ -7306,8 +7413,78 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs pottery (outside the UA closure)",
+      "status": "implemented",
+      "reason": "D27 WP2 batch B: pottery 1 pottery + 1 water -> 1 (workbook); installed, it holds up to 2 units of water; tending it relieves Fun 150 and Room 40 and the plant takes up one unit (D27 DrinkWash A 2; NotEnough when dry, so it needs watering); the unusual plant OBJ-120 is an alias (provisional numbers)",
+      "def": {
+        "ware": "PottedPlant",
+        "weight": 4,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "water-plant",
+            "target": "Fixture",
+            "targetCat": "OBJ-116",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Water",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": "Water",
+                "b": 2
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-116",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          },
+          {
+            "name": "tend-plant",
+            "target": "Fixture",
+            "targetCat": "OBJ-116",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "NeedRelief",
+                "a": "Fun",
+                "b": 150
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Room",
+                "b": 40
+              },
+              {
+                "kind": "DrinkWash",
+                "a": 2,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Furnishing",
         "source": "Pottery: 1 pottery + 1 water → 1",
@@ -7516,8 +7693,8 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs pottery (outside the UA closure)",
+      "status": "rejected",
+      "reason": "D27 WP2 batch B (lead): an alias of OBJ-116 Potted plant (the same recipe, 1 pottery + 1 water at the pottery, the same use and needs; \"rare variant, no magic effect\"); retired as a separate good",
       "workbook": {
         "type": "Furnishing",
         "source": "Pottery: 1 pottery + 1 water → 1",
@@ -8039,8 +8216,73 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: no UA need and no UA closure role; defined after the first tier",
+      "status": "implemented",
+      "reason": "D27 WP2 batch B: stone workshop 4 stone + 2 clay -> 1 (workbook); installed, a shallow basin holding up to 12 units of delivered water; a bath uses one unit and relieves Hygiene (as a wash) and Fun 200 (provisional)",
+      "def": {
+        "ware": "BathingPool",
+        "weight": 20,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "fill-pool",
+            "target": "Fixture",
+            "targetCat": "OBJ-129",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Water",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": "Water",
+                "b": 12
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-129",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          },
+          {
+            "name": "bathe",
+            "target": "Fixture",
+            "targetCat": "OBJ-129",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 60,
+            "effects": [
+              {
+                "kind": "DrinkWash",
+                "a": 1,
+                "b": 400
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Fun",
+                "b": 200
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Fixture",
         "source": "Stone workshop: 4 stone + 2 clay → 1",
@@ -9261,7 +9503,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "E1: hunter's hut 1 stone + 4 wood + 300 labour, in a settlement: 1 rabbit -> 1 raw meat; E1b: also slaughters a sheep (2 raw meat + 1 hide), moved from the sheep pen",
+      "reason": "E1: hunter's hut 1 stone + 4 wood + 300 labour, in a settlement: 1 rabbit -> 1 raw meat; E1b: also slaughters a sheep (2 raw meat + 1 hide), moved from the sheep pen; D27 WP2 batch B: also slaughters cattle, 1 -> 4 raw meat + 2 hide (provisional: the workbook gives no ratio; twice a sheep)",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -9440,6 +9682,28 @@
               }
             ],
             "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 21053,
+            "name": "Raw meat and hide (slaughter cattle)",
+            "inputs": [
+              {
+                "ware": "Cattle",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "RawMeat",
+                "count": 4
+              },
+              {
+                "ware": "Hide",
+                "count": 2
+              }
+            ],
+            "labourTicks": 180,
             "toolBonus": 0
           }
         ],
@@ -10720,10 +10984,244 @@
         "B",
         "H"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs mortar, reed (outside the UA closure); reed and seed are UB (G7); corrections BH to apply before activation",
+      "fixApplied": [
+        "B",
+        "H"
+      ],
+      "corrections": [
+        "B: dormitory and gear store (storage, sleeping places, fixture slots)",
+        "H: equipping is each person's own Equip row; no enlistment or unit mechanic"
+      ],
+      "status": "implemented",
+      "reason": "D27 WP2 batch B: barracks 2 stone + 4 mortar + 4 wood + 1 reed (workbook) + 400 labour, in a settlement; a dormitory (8 sleeping places, the dwelling's relief), a gear store (storage 20) and 2 fixture slots; the workbook's enlisting and equipping is physical only: people equip their own gear (Equip rows), there is no enlistment, unit or command mechanic (provisional)",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Storage",
+          "Sleep",
+          "Fixtures",
+          "Shelter"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 400,
+            "materials": [
+              {
+                "ware": "Stone",
+                "count": 2
+              },
+              {
+                "ware": "Mortar",
+                "count": 4
+              },
+              {
+                "ware": "Log",
+                "count": 4
+              },
+              {
+                "ware": "Reed",
+                "count": 1
+              }
+            ],
+            "storage": 20,
+            "sleepSpots": 8,
+            "fixtureSlots": 2,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-012",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-012",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-012",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-mortar",
+            "target": "Site",
+            "targetCat": "BLD-012",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Mortar",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Mortar",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-012",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-reed",
+            "target": "Site",
+            "targetCat": "BLD-012",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Reed",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Reed",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-012",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-012",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "deposit",
+            "target": "Building",
+            "targetCat": "BLD-012",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": 0,
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "install",
+            "target": "Building",
+            "targetCat": "BLD-012",
+            "slot": 2,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "occupy",
+            "target": "Building",
+            "targetCat": "BLD-012",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 100,
+            "effects": [
+              {
+                "kind": "Occupy",
+                "a": 0
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Energy",
+                "b": 120
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Warmth",
+                "b": 40
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Comfort",
+                "b": 30
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Safety",
+                "b": 50
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Social",
+                "b": 30
+              }
+            ]
+          }
+        ],
+        "recipes": [],
+        "endowment": []
+      },
       "workbook": {
         "cost": "2 stone + 4 mortar + 4 wood + 1 reed",
         "upgradeFrom": "",
@@ -13410,10 +13908,221 @@
       "fix": [
         "A"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs blackwood, mortar, reed (outside the UA closure); reed and seed are UB (G7); corrections A to apply before activation",
+      "fixApplied": [
+        "A"
+      ],
+      "corrections": [
+        "A: storage 80 and fixture slots; any person deposits and takes"
+      ],
+      "status": "implemented",
+      "reason": "D27 WP2 batch B: warehouse 2 blackwood + 2 stone + 3 mortar + 3 wood + 1 reed (workbook) + 400 labour, in a settlement; storage 80 under a roof (the workbook's \"shelter and storage\": sheltered goods, no sleeping places), 3 fixture slots for its chests, record racks and waste baskets (provisional)",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Storage",
+          "Fixtures"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 400,
+            "materials": [
+              {
+                "ware": "Blackwood",
+                "count": 2
+              },
+              {
+                "ware": "Stone",
+                "count": 2
+              },
+              {
+                "ware": "Mortar",
+                "count": 3
+              },
+              {
+                "ware": "Log",
+                "count": 3
+              },
+              {
+                "ware": "Reed",
+                "count": 1
+              }
+            ],
+            "storage": 80,
+            "sleepSpots": 0,
+            "fixtureSlots": 3,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-024",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-024",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-blackwood",
+            "target": "Site",
+            "targetCat": "BLD-024",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Blackwood",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Blackwood",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-024",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-mortar",
+            "target": "Site",
+            "targetCat": "BLD-024",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Mortar",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Mortar",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-024",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-reed",
+            "target": "Site",
+            "targetCat": "BLD-024",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Reed",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Reed",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-024",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-024",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "deposit",
+            "target": "Building",
+            "targetCat": "BLD-024",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": 0,
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "install",
+            "target": "Building",
+            "targetCat": "BLD-024",
+            "slot": 2,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [],
+        "endowment": []
+      },
       "workbook": {
         "cost": "2 blackwood + 2 stone + 3 mortar + 3 wood + 1 reed",
         "upgradeFrom": "",
@@ -13760,10 +14469,248 @@
       "fix": [
         "E"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs blackwood (outside the UA closure); corrections E to apply before activation",
+      "fixApplied": [
+        "E"
+      ],
+      "corrections": [
+        "E: breeding as a P2-3 crop of a Field (pens), wild cattle as a P2-1 deposit; no animal care need modelled"
+      ],
+      "status": "implemented",
+      "reason": "D27 WP2 batch B: cattle farm on pasture, 1 blackwood + 2 stone + 2 log (workbook) + 300 labour, an enclosure (storage 6) and 2 breeding pens (Field plots); herds cattle from a regenerating wild cattle population on pasture (1 node on 30% of pasture hexes, start 2, cap 2, 1 a day; no operating food); breeding with the P2-3 crop mechanic: 2 cattle + 2 hay put in a pen (labour 60) -> 3 cattle 7200 ticks (6 days) later, taken out in 120 ticks (the adults come back with the calf; time passes, nothing spawns from food); untaken animals stray 2400 ticks after (the crop rot); \"train ox\" (workbook) is blocked: there is no draught or traction mechanic (provisional numbers, lead)",
+      "def": {
+        "founder": false,
+        "placement": "Terrain",
+        "placementArg": "Pasture",
+        "capabilities": [
+          "Storage",
+          "Collect",
+          "Field"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Blackwood",
+                "count": 1
+              },
+              {
+                "ware": "Stone",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 2
+              }
+            ],
+            "storage": 6,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectWare": "Cattle",
+            "collectRadius": 2,
+            "plots": 2
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-032",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-032",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-blackwood",
+            "target": "Site",
+            "targetCat": "BLD-032",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Blackwood",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Blackwood",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-032",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-032",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-032",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-032",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "deposit",
+            "target": "Building",
+            "targetCat": "BLD-032",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": 0,
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-032",
+            "slot": 2,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "breed",
+            "target": "Building",
+            "targetCat": "BLD-032",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "Plant",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "take-calves",
+            "target": "Building",
+            "targetCat": "BLD-032",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 120,
+            "effects": [
+              {
+                "kind": "Harvest",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 1072,
+            "name": "Cattle (breeding)",
+            "inputs": [
+              {
+                "ware": "Cattle",
+                "count": 2
+              },
+              {
+                "ware": "Hay",
+                "count": 2
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Cattle",
+                "count": 3
+              }
+            ],
+            "labourTicks": 60,
+            "toolBonus": 0,
+            "growTicks": 7200
+          }
+        ],
+        "endowment": [],
+        "deposit": {
+          "ware": "Cattle",
+          "kind": "Regenerating",
+          "terrain": "Pasture",
+          "nodesPerHex": 1,
+          "hexPermille": 300,
+          "cap": 2,
+          "start": 2,
+          "regenPerDay": 1,
+          "foodPerUnits": 0
+        }
+      },
       "workbook": {
         "cost": "1 blackwood + 2 stone + 2 wood",
         "upgradeFrom": "",
@@ -14356,7 +15303,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: needs blackwood, mortar, reed (outside the UA closure); reed and seed are UB (G7); corrections C to apply before activation",
+      "reason": "D27 WP2 batch B (lead, R130): blocked, staged until Phase 3: a hand-over needs no venue and exchange places are Phase 3; a market now would have no physical function (no superficial rows, D27.3)",
       "workbook": {
         "cost": "3 blackwood + 5 stone + 3 mortar + 3 wood + 4 reed",
         "upgradeFrom": "",
@@ -17962,7 +18909,7 @@
         "G: one recipe line per workbook product (several share inputs: selected by recipe id, D25.16); provisional labour"
       ],
       "status": "implemented",
-      "reason": "P2-2: pottery 3 wood + 2 clay (workbook) + 300 labour, in a settlement; fired pottery, brick (-> 2), infusion pot, wash basin (2 clay + 1 charcoal: three recipes share the input set, selected by recipe id, D25.16), water jug (workbook); heated work: wood tongs x0.8, fire tongs x0.6; the decorative feature and the plant pots wait for P2-3b",
+      "reason": "P2-2: pottery 3 wood + 2 clay (workbook) + 300 labour, in a settlement; fired pottery, brick (-> 2), infusion pot, wash basin (2 clay + 1 charcoal: three recipes share the input set, selected by recipe id, D25.16), water jug (workbook); heated work: wood tongs x0.8, fire tongs x0.6; the decorative feature and the plant pots wait for P2-3b; D27 WP2 batch B: water feature 3 clay + 1 charcoal, potted plant 1 pottery + 1 water (workbook)",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -18212,6 +19159,50 @@
             ],
             "labourTicks": 90,
             "toolBonus": 0
+          },
+          {
+            "id": 1112,
+            "name": "Water feature",
+            "inputs": [
+              {
+                "ware": "Clay",
+                "count": 3
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "WaterFeature",
+                "count": 1
+              }
+            ],
+            "labourTicks": 150,
+            "toolBonus": 0
+          },
+          {
+            "id": 1116,
+            "name": "Potted plant",
+            "inputs": [
+              {
+                "ware": "FiredPottery",
+                "count": 1
+              },
+              {
+                "ware": "Water",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "PottedPlant",
+                "count": 1
+              }
+            ],
+            "labourTicks": 60,
+            "toolBonus": 0
           }
         ],
         "endowment": []
@@ -18242,7 +19233,7 @@
         "G: Phase 2 (D21.2): the listed furnishings that need no new mechanic are craft options here; the rest stay staged"
       ],
       "status": "implemented",
-      "reason": "Phase 2 (D21.2): stone workshop 2 log + 2 stone + 300 labour; pigment, target game, story circle, waste pit, memorial stone (building block, grinding stone, training stone, sun marker, bathing pool stay unmade: no consumer, or a grinding, training or water mechanic is missing); Phase 2 T5: also flour (1 wheat -> 1); P2-2 / OQ-2: also the building block (2 stone -> 1, selected by recipe id)",
+      "reason": "Phase 2 (D21.2): stone workshop 2 log + 2 stone + 300 labour; pigment, target game, story circle, waste pit, memorial stone (building block, grinding stone, training stone, sun marker, bathing pool stay unmade: no consumer, or a grinding, training or water mechanic is missing); Phase 2 T5: also flour (1 wheat -> 1); P2-2 / OQ-2: also the building block (2 stone -> 1, selected by recipe id); D27 WP2 batch B: bathing pool 4 stone + 2 clay (workbook)",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -18537,6 +19528,28 @@
               }
             ],
             "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 1129,
+            "name": "Bathing pool",
+            "inputs": [
+              {
+                "ware": "Stone",
+                "count": 4
+              },
+              {
+                "ware": "Clay",
+                "count": 2
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "BathingPool",
+                "count": 1
+              }
+            ],
+            "labourTicks": 240,
             "toolBonus": 0
           }
         ],
@@ -20317,6 +21330,30 @@
       "objectId": "OBJ-038",
       "name": "Warriors axe",
       "proposedId": 279,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-072",
+      "name": "Cattle",
+      "proposedId": 159,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-112",
+      "name": "Water feature",
+      "proposedId": 160,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-129",
+      "name": "Bathing pool",
+      "proposedId": 162,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-116",
+      "name": "Potted plant",
+      "proposedId": 161,
       "reuse": false
     }
   ]

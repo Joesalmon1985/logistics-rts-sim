@@ -187,6 +187,11 @@ namespace God.Sim
         BroadAxe = 277,       // OBJ-006 (historical)
         SharpAxe = 278,       // OBJ-033 (historical)
         WarriorsAxe = 279,    // OBJ-038 (historical)
+        // ---- D27 WP2 batch B (R120 era allocator: God.Catalogue next-ware) ----
+        Cattle = 159,         // OBJ-072 (prehistoric) (u)
+        WaterFeature = 160,   // OBJ-112 (prehistoric) (u)
+        PottedPlant = 161,    // OBJ-116 (prehistoric) (u)
+        BathingPool = 162,    // OBJ-129 (prehistoric) (u)
     }
 
     /// <summary>How urgently a consumer wants one input ware. Stop means it asks for none.</summary>
@@ -259,6 +264,7 @@ namespace God.Sim
                 case Ware.FellingAxe: case Ware.FireTongs: case Ware.FishingRod: case Ware.Hammer: case Ware.HuntingSpear: case Ware.KitchenTools: case Ware.Pick: case Ware.CookingGrate:
                 case Ware.FiredPottery: case Ware.InfusionPot: case Ware.WashBasin: case Ware.WaterJug:
                 case Ware.Scythe: case Ware.Shovel:
+                case Ware.Cattle: case Ware.WaterFeature: case Ware.PottedPlant: case Ware.BathingPool:
                     return true;
                 default: return false;
             }
@@ -424,6 +430,10 @@ namespace God.Sim
                 case Ware.BroadAxe: return "broad axe";
                 case Ware.SharpAxe: return "sharp axe";
                 case Ware.WarriorsAxe: return "warriors axe";
+                case Ware.Cattle: return "cattle";
+                case Ware.WaterFeature: return "water feature";
+                case Ware.PottedPlant: return "potted plant";
+                case Ware.BathingPool: return "bathing pool";
                 default: return "none";
             }
         }

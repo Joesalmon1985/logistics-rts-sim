@@ -128,7 +128,7 @@ namespace God.Train.Heuristic
                     switch (ef.Kind)
                     {
                         case EffectKind.NeedRelief: if (ef.A >= 0 && ef.A < NeedChannels.Count) channels.Add(ef.A); break;
-                        case EffectKind.DrinkWash: channels.Add(ef.A == 0 ? (int)NeedChannel.Thirst : (int)NeedChannel.Hygiene); break;
+                        case EffectKind.DrinkWash: if (ef.A < 2) channels.Add(ef.A == 0 ? (int)NeedChannel.Thirst : (int)NeedChannel.Hygiene); break; // D27: A 2, the fixture uses its own water
                         case EffectKind.Play: channels.Add((int)NeedChannel.Fun); break;
                         case EffectKind.Treat: channels.Add(ef.A >= 0 && ef.A < NeedChannels.Count ? ef.A : (int)NeedChannel.Pain); if (ef.C > 0 && !l.Contains("heals injury")) l.Add("heals injury"); break;
                         case EffectKind.Relieve: channels.Add(ef.A >= 0 && ef.A < NeedChannels.Count ? ef.A : (int)NeedChannel.Bladder); break;
