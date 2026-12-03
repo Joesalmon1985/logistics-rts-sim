@@ -162,6 +162,13 @@ namespace God.Sim
         IronShield = 270,     // OBJ-080 (historical)
         IronBreastplate = 271, // OBJ-082 (historical)
         CookingGrate = 272,   // OBJ-089 (historical) (u)
+        // ---- P2-2 (R120 era allocator: God.Catalogue next-ware Prehistoric; R88 ids where reserved) ----
+        FiredPottery = 148,   // OBJ-064 (prehistoric) (u)
+        FiredBrick = 149,     // OBJ-065 (prehistoric)
+        BuildingBlock = 101,  // OBJ-066 (R88 id)
+        InfusionPot = 112,    // OBJ-100 (u; R88 id)
+        WashBasin = 115,      // OBJ-104 (u; R88 id)
+        WaterJug = 136,       // OBJ-137 (u; R88 id)
     }
 
     /// <summary>How urgently a consumer wants one input ware. Stop means it asks for none.</summary>
@@ -232,6 +239,7 @@ namespace God.Sim
                 case Ware.DrinkCounter: case Ware.Hoop: case Ware.TallyToken: case Ware.RecordRack: case Ware.StrategyBoard: case Ware.WorkSurface: case Ware.JumpPlatform: case Ware.ModelHut: case Ware.WasteBasket: case Ware.ClimbingFrame: case Ware.MedicineBox: case Ware.ToyCart: case Ware.NoticeBoard: case Ware.CoolChest: case Ware.MessageToken: case Ware.ToyBox: case Ware.FoodStall:
                 case Ware.WoodTongs: case Ware.BreadPaddle: case Ware.GrindingStone:
                 case Ware.FellingAxe: case Ware.FireTongs: case Ware.FishingRod: case Ware.Hammer: case Ware.HuntingSpear: case Ware.KitchenTools: case Ware.Pick: case Ware.CookingGrate:
+                case Ware.FiredPottery: case Ware.InfusionPot: case Ware.WashBasin: case Ware.WaterJug:
                     return true;
                 default: return false;
             }
@@ -375,6 +383,12 @@ namespace God.Sim
                 case Ware.IronShield: return "iron big shield";
                 case Ware.IronBreastplate: return "iron breastplate";
                 case Ware.CookingGrate: return "cooking grate";
+                case Ware.FiredPottery: return "fired pottery";
+                case Ware.FiredBrick: return "fired brick";
+                case Ware.BuildingBlock: return "building block";
+                case Ware.InfusionPot: return "infusion pot";
+                case Ware.WashBasin: return "wash basin";
+                case Ware.WaterJug: return "water jug";
                 default: return "none";
             }
         }

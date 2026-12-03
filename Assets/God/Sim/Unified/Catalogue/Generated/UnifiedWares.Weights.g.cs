@@ -40,6 +40,7 @@ namespace God.Sim.Unified
                 case Ware.RawMeat: weight = 2; break;
                 case Ware.Hide: weight = 2; break;
                 case Ware.Wool: weight = 1; break;
+                case Ware.BuildingBlock: weight = 3; break;
                 case Ware.StonePick: weight = 3; break;
                 case Ware.WoodTongs: weight = 1; break;
                 case Ware.PaintingEasel: weight = 4; break;
@@ -49,8 +50,10 @@ namespace God.Sim.Unified
                 case Ware.TallyToken: weight = 1; break;
                 case Ware.RecordRack: weight = 10; break;
                 case Ware.StrategyBoard: weight = 3; break;
+                case Ware.InfusionPot: weight = 2; break;
                 case Ware.HerbalInfusion: weight = 1; break;
                 case Ware.WorkSurface: weight = 12; break;
+                case Ware.WashBasin: weight = 4; break;
                 case Ware.JumpPlatform: weight = 12; break;
                 case Ware.ModelHut: weight = 2; break;
                 case Ware.GrindingStone: weight = 5; break;
@@ -70,6 +73,7 @@ namespace God.Sim.Unified
                 case Ware.StoryCircle: weight = 15; break;
                 case Ware.ToyBox: weight = 6; break;
                 case Ware.WastePit: weight = 15; break;
+                case Ware.WaterJug: weight = 2; break;
                 case Ware.CleaningCloth: weight = 1; break;
                 case Ware.Blackwood: weight = 3; break;
                 case Ware.FoodStall: weight = 15; break;
@@ -81,6 +85,8 @@ namespace God.Sim.Unified
                 case Ware.Gold: weight = 2; break;
                 case Ware.GoldOre: weight = 3; break;
                 case Ware.IronOre: weight = 3; break;
+                case Ware.FiredPottery: weight = 3; break;
+                case Ware.FiredBrick: weight = 2; break;
                 case Ware.FellingAxe: weight = 3; break;
                 case Ware.FireTongs: weight = 2; break;
                 case Ware.FishingRod: weight = 1; break;

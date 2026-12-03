@@ -62,9 +62,9 @@ OBJ-060,1060,Tin,object,Later,deferred,
 OBJ-061,1061,Bronze,object,Later,deferred,
 OBJ-062,1062,Steel,object,Later,implemented,
 OBJ-063,1063,Planks,object,UA-initial,implemented,
-OBJ-064,1064,Pottery,object,UB,staged,
-OBJ-065,1065,Brick,object,UB,staged,
-OBJ-066,1066,Building block,object,UB,staged,
+OBJ-064,1064,Pottery,object,UB,implemented,
+OBJ-065,1065,Brick,object,UB,implemented,
+OBJ-066,1066,Building block,object,UB,implemented,
 OBJ-067,1067,Leather,object,UB,implemented,
 OBJ-068,1068,Stone hammer,object,UA-initial,implemented,E
 OBJ-069,1069,Stone axe,object,UA-initial,implemented,E
@@ -98,11 +98,11 @@ OBJ-096,1096,Rattle alarm,object,UB,staged,
 OBJ-097,1097,Stool,object,UA-initial,implemented,
 OBJ-098,1098,Strategy board,object,UB,implemented,D
 OBJ-099,1099,Sun marker,object,Later,deferred,G
-OBJ-100,1100,Infusion pot,object,UB,staged,
+OBJ-100,1100,Infusion pot,object,UB,implemented,
 OBJ-101,1101,Herbal infusion,object,UB,implemented,
 OBJ-102,1102,Work surface,object,UB,implemented,
 OBJ-103,1103,Cradle,object,UA-initial,implemented,A
-OBJ-104,1104,Wash basin,object,UB,staged,
+OBJ-104,1104,Wash basin,object,UB,implemented,
 OBJ-105,1105,Low jump platform,object,UB,implemented,G
 OBJ-106,1106,Model hut,object,UB,implemented,
 OBJ-107,1107,Storage chest,object,UA-initial,implemented,A
@@ -135,7 +135,7 @@ OBJ-133,1133,Toy box,object,UB,implemented,A
 OBJ-134,1134,Waste pit,object,UB,implemented,
 OBJ-135,1135,Training stone,object,UB,staged,
 OBJ-136,1136,Latrine,object,UA-initial,implemented,A
-OBJ-137,1137,Water jug,object,UB,staged,
+OBJ-137,1137,Water jug,object,UB,implemented,
 OBJ-138,1138,Cleaning cloth,object,UB,implemented,
 BLD-001,2001,Communal hall,building,UA-initial,implemented,AF
 BLD-002,2002,Fisher's shelter,building,UA-initial,implemented,FG
@@ -192,7 +192,7 @@ BLD-052,2052,Shepherd's shelter,building,UA-initial,implemented,FG
 BLD-053,2053,Hay gatherer's shelter,building,UA-initial,implemented,FG
 BLD-054,2054,Primitive hearth,building,UA-initial,implemented,G
 BLD-055,2055,Carpenter,building,UA-initial,implemented,G
-BLD-056,2056,Pottery,building,UB,staged,G
+BLD-056,2056,Pottery,building,UB,implemented,G
 BLD-057,2057,Stone workshop,building,UB,implemented,G
 BLD-058,2058,Sheep pen,building,UB,implemented,FG
 BLD-059,2059,Tannery,building,UB,implemented,

@@ -504,3 +504,60 @@ Cause: catalogue content (new recipes, rows and goods; batch B also raw wares an
   - 2 stone: grinding stone, memorial stone.
 - The `Armed` slot is not in the percept (only `OEquipped`).
 - Choosing a tool lot for a RecipeWork slot-3 tool row.
+
+## P2-2 containers, physical water and the pottery chain (3 Dec; R127)
+Design: `P2_TIERS_DESIGN.md` section 4. Owner rules: water is finite and physical; recipes keep their original ingredients (water restored); identical inputs are selected by recipe id; brick and building block are L3 shelter materials (OQ-2 default). Commits: 0183961 (code, hash-neutral), then the catalogue batch (one re-pin). Every new good gets an allocator or R88 id; nothing reuses a legacy id (R125).
+
+**Mechanic (0183961):**
+- `EffectKind.Fill = 22` (owner UN1, `Interactions/EffectHandlers.P22.cs`). A vessel object declares its own row: Target WaterPoint (OBJ-039), Source Tool = the vessel, `Fill A Water, B units per vessel`. Fresh points only (salt: `NoInteraction`); draws `PopulationModule.Room` units (the vessels' free capacity, weight and hands), `ProduceReason.Drawn`, origin the point. Points stay inexhaustible: the finiteness is the vessel and the trip.
+- `Vessels`: capacity derived from the carry (largest own Fill B x units carried); no new state.
+- DrinkWash: also on `Self` with carried Water as the source (one unit, `Drunk`/`Washed`) and on a `Fixture` water container (one unit of its bin; `NotEnough` when empty). Same relief as at a point.
+- Water exists only in vessels, workstation input bins and containers whose Fixture Deposit row names Water:
+  - a move onto the ground pours it (new `ConsumeReason.Poured = 9`; reasons 8-15 hash only when non-zero);
+  - a vessel leaving a carry (drop, hand-over, death spill, wear) pours what the remaining vessels cannot hold;
+  - `Room`, `Goods.Fits` and `Take.CarryFits` cap carried water by vessel room (no vessel: `NoRoom`);
+  - Deposit takes water only into a water container (partial, up to the brim; `Full` when full) or a station input.
+- New invariant **Water-1** (`UnifiedInvariants`).
+- Heuristic minimal step (D25.1): an input or need for Water -> Fill at the nearest known fresh point with a carried vessel; no vessel carried -> an Obtain frame for one (store or make). Carried water is a Self means of Thirst/Hygiene.
+- God.Catalogue: kind Fill (args, audit: WaterPoint target, own Source Tool; a vessel is a valid Tool source). God.Train: row-status benefit text ("vessel: holds B water", "water container B"), time budget (Fill as food/water), scenario `pottery:N`.
+- Neutrality: no Water lots or Fill rows existed; generate byte-identical; D18 pins unchanged.
+
+**Batch:**
+- Pottery BLD-056 (3 log + 2 clay, 300 labour, in a settlement): fired pottery 1064 (2 clay + 1 log), brick 1065 (2 clay + 1 charcoal -> 2), infusion pot 1100, wash basin 1104 (both 2 clay + 1 charcoal; three recipes share the set, selected by id), water jug 1137 (1 clay + 1 charcoal). Wood tongs x0.8 and fire tongs x0.6 also apply there.
+- Building block OBJ-066 (R88 id 101): stone workshop 2 stone -> 1 (recipe 1066; shares the 2-stone set with memorial stone and grinding stone).
+- Water jug OBJ-137 (R88 id 136): Fill 4, weight 2. Infusion pot OBJ-100 (R88 id 112): Fill 3, RecipeWork x0.7 on 1101, 200 uses. Wash basin OBJ-104 (R88 id 115): installed, Deposit Water 6, wash (DrinkWash 1) on the Fixture, uninstall needs it empty. Fired pottery OBJ-064 (FiredPottery 148): installable store, Deposit any 6, Room 40 (provisional). Brick OBJ-065 (FiredBrick 149).
+- Water OBJ-039: + drink-carried, wash-carried (Self, Source Ware Water).
+- Water restored: mortar 1017 (1 stone + 1 water + 1 charcoal), 11017 (2 stone + 1 water + 1 charcoal -> 2), bread 1029 (2 wheat + 1 water + 1 charcoal -> 2), 11029 (+1 water), beer 1003 (2 wheat + 2 water -> 2), infusion 1101 (1 water + 1 herbs + 1 charcoal), leather 1067 (1 hide + 1 water, the log removed). New lime kiln recipe 21017: 2 stone + 1 water + 1 coal -> 2 mortar.
+- OQ-2 (lead default in force): the six collection shelters' L3 is 20 log + 4 building block + 4 brick, site labour 600 -> 300; contribute-buildingblock and contribute-firedbrick replace contribute-stone.
+- Counts: 109 objects, 35 buildings, 101 recipes, 500 rows (+26). CatalogueHash 23e8523a... -> 5dd5206a....
+
+**Rows newly mechanical:** OBJ-064, 065, 066, 100, 104, 137 and BLD-056 (OBJ-039 gains the carried rows).
+- row-status: objects 109 defined, 108 reachable, 107 mechanical, 107 useful, 84 planner; buildings 35 / 34 / 35 / 34 / 35. Autonomous columns not measured (no heuristic run file).
+- Planner: the infusion pot is valued as a tool; brick and building block as materials (Build/Upgrade frame); the jug, the basin and the pottery store read "not valued by the planner" (like the chests). The jug is reached only through the Fill route when water is needed.
+
+Recorded benefit (P24CatalogueTests tool benefit): infusion pot cost 450 ticks, saves 27 per infusion, payback 17 uses, 4950 ticks net over 200 uses. The jug saves a walk per drink (4 uses per fill), the basin a walk per wash (6 per filling).
+
+**Pins (re-pinned once):**
+
+| pin | before | P2-2 batch |
+|---|---|---|
+| default 2d | 2d33677a81bbca29 | be0470e948a6f1a0 |
+| OldDefault | 122e9674a326c2f0 | b0fe1335a96bfa67 |
+| `--hq 0` | 4840e8159213520f | 2b6a16cc88c2f768 |
+
+Cause: catalogue content (water in seven recipes, a new station and goods, shelter L3).
+
+**Behaviour regression (accepted under D22.7, recorded):** mortar, bread, beer, infusion and leather now need water carried in a vessel; the founders start without a jug, so these chains run only after a pottery and a jug exist.
+
+**Tests:**
+- New: `P22WaterTests` (7, catalogue-independent test book: fill, salt and weight, one unit per use and a jug is not a well, pour on set-down and when a vessel leaves, death spill, no-vessel take refused, store refuses water and a bench takes it, basin brim/wash/empty/uninstall, Water-1 flags) and `P22CatalogueTests` (5: vessels and containers, water restored and recipe sharing, shelter L3, a made jug carried to the tannery and spent by leather, scenario pottery:1).
+- CatalogueMechanics: Fill and carried/basin DrinkWash branches; DrinkWash counts as covered elsewhere only for water points.
+- Updated: Catalogue_Tests (counts, kinds 1-22, vessels as Tool sources, report line, shelter L3 decision), P20 (next free prehistoric 150), UN0 `Wares_LayoutNeutral` unique list, D18 pins.
+- Follow-up e1f3e4f (God.Sim tests failing after 0183961, found in the full run): UN0 `Effect_RegistryDispatch` probes reserved kind 23 (22 is Fill); F1 `Static_PersonLoopsUseIsPerson` allow-lists the Water-1 carry loop.
+- Gates: compile 0 errors (both commits). God.Catalogue format, generate, validate (OK), report, manifest-status. Code commit: generate byte-identical, targeted Runner set 273/275 (the two P22WaterTests failures were test bugs, fixed; 7/7). Batch tree: targeted Runner set (`D18Tests|.D25|.D26|P20|P21|P22|P24|Catalogue|StaticAudit_NoMutableStatics|WareWidthScan|S2World|HeuristicBrainTests`) 374/379, then the 4 expected updates (rows 500, kinds 1-22, shelter L3 decision, the three pins via D18/WP4/D20/D25_TimeBudget) rerun 29/29; the remaining failure is the known `H1_H2_H3`. D25 founding fixtures pass (PatchPlace, R126). Full God.Sim.Tests 681/684: the two above (fixed, pass) and the known `World_Scale_NoAllPairs` (1.1 ms/tick on this machine). Not run: the full God.Runner.Tests project, Unity EditMode.
+
+**Phase 4 (neural Act encoding gaps):**
+- Recipe-id selection between shared input sets: 2 clay + 1 charcoal (brick, infusion pot, wash basin); 2 stone (building block, grinding stone, memorial stone).
+- Vessel capacity, carried water and a container's fill level are not in the percept.
+- The design head (32 options): the pottery is one more known design before the road BLD-063; `PatchPlace` (R126) keeps the heuristic correct (D25 founding fixtures pass), a neural policy cannot name designs past option 31.
+- Choosing the vessel lot for a Fill USE (Source Tool) and the water lot for a carried drink.

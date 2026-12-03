@@ -124,9 +124,9 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-061 | 65 | Bronze | Metal | Smelting Works: 2 copper + 1 tin + 1 charcoal -> 1 | input |  | Later |  | deferred |
 | OBJ-062 | 66 | Steel | Metal | Smelting Works: 2 iron + 1 charcoal -> 1 | input |  | Later |  | implemented |
 | OBJ-063 | 67 | Planks | Material | Carpenter: 1 wood -> 2 | input |  | UA-initial |  | implemented |
-| OBJ-064 | 68 | Pottery | Material | Pottery: 2 clay + 1 wood -> 1 | input |  | UB |  | staged |
-| OBJ-065 | 69 | Brick | Material | Pottery: 2 clay + 1 charcoal -> 2 | input |  | UB |  | staged |
-| OBJ-066 | 70 | Building block | Material | Stone workshop: 2 stone -> 1 | input |  | UB |  | staged |
+| OBJ-064 | 68 | Pottery | Material | Pottery: 2 clay + 1 wood -> 1 | input |  | UB |  | implemented |
+| OBJ-065 | 69 | Brick | Material | Pottery: 2 clay + 1 charcoal -> 2 | input |  | UB |  | implemented |
+| OBJ-066 | 70 | Building block | Material | Stone workshop: 2 stone -> 1 | input |  | UB |  | implemented |
 | OBJ-067 | 71 | Leather | Material | Tannery: 1 hide + 1 water -> 1 | input |  | UB |  | implemented |
 | OBJ-068 | 72 | Stone hammer | Tool | Carpenter: 1 wood + 1 stone -> 1 | tool | Early construction work | UA-initial | E | implemented |
 | OBJ-069 | 73 | Stone axe | Tool | Carpenter: 1 wood + 1 stone -> 1 | tool | Early wood collection; still needs a collection shelter | UA-initial | E | implemented |
@@ -160,11 +160,11 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-097 | 101 | Stool | Furnishing | Carpenter: 2 wood -> 1 | install+use | One seat [Comfort] | UA-initial |  | implemented |
 | OBJ-098 | 102 | Strategy board | Portable good | Carpenter: 1 wood + 1 stone -> 1 | handheld | Solo or consensual shared play [Fun; Social] | UB | D | implemented |
 | OBJ-099 | 103 | Sun marker | Fixture | Stone workshop: 2 stone -> 1 | fixture | Local daylight time cue | Later | G | deferred |
-| OBJ-100 | 104 | Infusion pot | Furnishing | Pottery: 2 clay + 1 charcoal -> 1 | install+use | Supports preparing herb drink [Thirst; Comfort] | UB |  | staged |
+| OBJ-100 | 104 | Infusion pot | Furnishing | Pottery: 2 clay + 1 charcoal -> 1 | install+use | Supports preparing herb drink [Thirst; Comfort] | UB |  | implemented |
 | OBJ-101 | 105 | Herbal infusion | Consumable | Primitive hearth: 1 water + 1 herbs + 1 charcoal -> 1 | USE on self | Drinkable; no automatic medical claim [Thirst] | UB |  | implemented |
 | OBJ-102 | 106 | Work surface | Furnishing | Carpenter: 2 planks -> 1 | install+use | Work and display surface [Room] | UB |  | implemented |
 | OBJ-103 | 107 | Cradle | Furnishing | Carpenter: 2 wood + 1 bedding -> 1 | install+use | Safe resting slot for infant; caregiver access [Energy; Comfort] | UA-initial | A | implemented |
-| OBJ-104 | 108 | Wash basin | Furnishing | Pottery: 2 clay + 1 charcoal -> 1 | install+use | Wash self or objects with supplied water [Hygiene] | UB |  | staged |
+| OBJ-104 | 108 | Wash basin | Furnishing | Pottery: 2 clay + 1 charcoal -> 1 | install+use | Wash self or objects with supplied water [Hygiene] | UB |  | implemented |
 | OBJ-105 | 109 | Low jump platform | Fixture | Carpenter: 3 wood -> 1 | fixture | Safe water play only; no automatic swimming [Fun] | UB | G | implemented |
 | OBJ-106 | 110 | Model hut | Portable good | Carpenter: 1 wood + 1 reed -> 1 | handheld | Imaginative play [Fun] | UB |  | implemented |
 | OBJ-107 | 111 | Storage chest | Furnishing | Carpenter: 2 planks -> 1 | install+use | Finite physical container [Room] | UA-initial | A | implemented |
@@ -197,7 +197,7 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-134 | 138 | Waste pit | Fixture | Stone workshop: 2 stone + 1 clay -> 1 | fixture | Contains waste; disposal process recorded [Hygiene; Room] | UB |  | implemented |
 | OBJ-135 | 139 | Training stone | Furnishing | Stone workshop: 2 stone -> 1 | install+use | Physical exercise; increases fatigue [Fun; Health] | UB |  | staged |
 | OBJ-136 | 140 | Latrine | Fixture | Carpenter: 2 wood + 1 clay -> 1 | fixture | Relieve bladder privately; generates waste [Bladder; Hygiene] | UA-initial | A | implemented |
-| OBJ-137 | 141 | Water jug | Portable good | Pottery: 1 clay + 1 charcoal -> 1 | USE on water source / self / compatible target | Carry physical water; finite capacity [Thirst; Hygiene] | UB |  | staged |
+| OBJ-137 | 141 | Water jug | Portable good | Pottery: 1 clay + 1 charcoal -> 1 | USE on water source / self / compatible target | Carry physical water; finite capacity [Thirst; Hygiene] | UB |  | implemented |
 | OBJ-138 | 142 | Cleaning cloth | Portable good | Weaving Mill: 1 cloth -> 1 | USE on water source / self / compatible target | Reusable cleaning implement; needs washing [Hygiene; Room] | UB |  | implemented |
 
 ### 3.2 Buildings (65)
@@ -261,7 +261,7 @@ Columns: ID; WB row; name; build/upgrade cost; upgrade from; produces / enables;
 | BLD-053 | 57 | Hay gatherer's shelter | L1: labour only; L2: 10 wood; L3: 20 wood + 10 stone (draft) | - | 1 hay | Sleeping mat / bed; store; stool | UA-initial | FG | implemented |
 | BLD-054 | 58 | Primitive hearth | 1 stone | - | 1 meat; 1 cooked fish; 1 charcoal; 1 mortar; 1 herbal infusion; 1 flour | Cooking grate; infusion pot; grinding stone | UA-initial | G | implemented |
 | BLD-055 | 59 | Carpenter | 3 wood + 1 stone | - | 2 planks; 1 bread paddle; 1 stone hammer; 1 stone axe; 1 stone pick; 1 wood tongs; 1 bedding; 1 painting board; 1 drink counter; 1 target ball; 1 bed; 1 bedding mat; 1 tally token; 1 record rack; 1 rattle alarm; 1 stool; 1 strategy board; 1 work surface; 1 cradle; 1 jump platform; 1 model hut; 1 storage chest; 1 carved ornament; 1 food stall; 1 climbing frame; 1 medicine box; 1 toy cart; 1 notice board; 1 wall art; 1 drum; 1 cool storage; 1 bench; 1 fire watch; 1 message token; 1 toy; 1 toy box; 1 latrine | Work surface; tool storage | UA-initial | G | implemented |
-| BLD-056 | 60 | Pottery | 3 wood + 2 clay | - | 1 pottery; 2 brick; 1 fish basin; 1 infusion pot; 1 wash basin; 1 water basin; 1 potted plant; 1 unusual plant; 1 water jug | Work surface; storage | UB | G | staged |
+| BLD-056 | 60 | Pottery | 3 wood + 2 clay | - | 1 pottery; 2 brick; 1 fish basin; 1 infusion pot; 1 wash basin; 1 water basin; 1 potted plant; 1 unusual plant; 1 water jug | Work surface; storage | UB | G | implemented |
 | BLD-057 | 61 | Stone workshop | 2 wood + 2 stone | - | 1 building block; 1 sundial; 1 grinding stone; 1 memorial stone; 1 pigment; 1 target game; 1 bathing pool; 1 story circle; 1 waste pit; 1 training stone | Work surface; tool storage | UB | G | implemented |
 | BLD-058 | 62 | Sheep pen | 2 wood | - | 2 wool; 2 raw meat + 1 hide | Animal enclosure; water basin | UB | FG | implemented |
 | BLD-059 | 63 | Tannery | 3 wood + 2 stone | - | 1 leather; 1 hide ball | As required / space allows | UB |  | implemented |

@@ -34,7 +34,7 @@
     },
     {
       "key": "DrinkWash",
-      "text": "A 0 drink (fresh water only, relieves Thirst), 1 wash (any water, relieves Hygiene) as UN1's handler reads it; B relief in pressure points 0-1000 (UN1 currently takes the amount from Unification.UN1 DrinkRelief and WashRelief, default 400, the same number)"
+      "text": "A 0 drink (fresh water only, relieves Thirst), 1 wash (any water, relieves Hygiene) as UN1's handler reads it; B relief in pressure points 0-1000 (UN1 currently takes the amount from Unification.UN1 DrinkRelief and WashRelief, default 400, the same number); P2-2: also on Self with carried Water as the source (one unit used up: Drunk / Washed) and on a Fixture water container (one unit of its water, NotEnough when empty); the relief is the same"
     },
     {
       "key": "Eat",
@@ -55,6 +55,10 @@
     {
       "key": "Deposit",
       "text": "A ware (0 any), B capacity override of the target container (0 = the building's storage bin)"
+    },
+    {
+      "key": "Fill",
+      "text": "P2-2: A Water, B units one vessel holds; declared on the vessel object (Target WaterPoint, targetCat OBJ-039, Source Tool = the vessel); draws as many units as the carried vessels, weight and hands hold at a fresh point (Drawn); water exists only in vessels, workstation input bins and water containers (a Deposit row naming Water), and is poured away anywhere else"
     },
     {
       "key": "Install",
@@ -1057,7 +1061,7 @@
         "E: tools only change durations (P2-4 multiplier with catalogue targets; never a gate)"
       ],
       "status": "implemented",
-      "reason": "QW-C: metal workshop 1 iron + 1 wood -> 1 (workbook; the iron tools share this input set, selected by recipe id); heated work x0.6: recipe labour at the hearth, kilns, wood hardener, forge, smelting works, metal workshop and helm smithy (wood tongs x0.8 at the first four); wears out after 300 uses",
+      "reason": "QW-C: metal workshop 1 iron + 1 wood -> 1 (workbook; the iron tools share this input set, selected by recipe id); heated work x0.6: recipe labour at the hearth, kilns, wood hardener, forge, smelting works, metal workshop, helm smithy and pottery (P2-2) (wood tongs x0.8 at the first four); wears out after 300 uses",
       "def": {
         "ware": "FireTongs",
         "weight": 2,
@@ -1078,7 +1082,8 @@
               "BLD-061",
               "BLD-021",
               "BLD-017",
-              "BLD-035"
+              "BLD-035",
+              "BLD-056"
             ]
           }
         ],
@@ -2429,7 +2434,7 @@
         "E: explicit interaction slots; tools only change durations; raw fish gives no nutrition"
       ],
       "status": "implemented",
-      "reason": "Water: natural fresh-water points plus the well; drink and wash are separate slots, no lot is created (G3)",
+      "reason": "Water: natural fresh-water points plus the well; drink and wash at a point need no vessel and create no lot (G3); P2-2 (water is finite and physical): drawn into a carried vessel (Fill on the jug and the infusion pot), one unit drunk or washed per use from the carry, poured into a wash basin or a station input (mortar, bread, beer, infusion, leather); outside a vessel it runs away (Poured)",
       "def": {
         "ware": "Water",
         "weight": 1,
@@ -2463,6 +2468,38 @@
             "slot": 2,
             "source": "EmptyHand",
             "reach": 1,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "DrinkWash",
+                "a": 1,
+                "b": 400
+              }
+            ]
+          },
+          {
+            "name": "drink-carried",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Water",
+            "reach": 0,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "DrinkWash",
+                "a": 0,
+                "b": 400
+              }
+            ]
+          },
+          {
+            "name": "wash-carried",
+            "target": "Self",
+            "slot": 2,
+            "source": "Ware",
+            "sourceArg": "Water",
+            "reach": 0,
             "ticks": 20,
             "effects": [
               {
@@ -3698,8 +3735,56 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: stays staged (Phase 2 T2): the pottery station is not active; its only consumers are potted plants and the water jug (live plants, container fill)",
+      "status": "implemented",
+      "reason": "P2-2: pottery 2 clay + 1 wood -> 1 (workbook); an installable storage vessel (Deposit any, 6 units; Room 40 like a small chest; provisional, lead); not a water container (dry goods); later input of potted plants (P2-3b) and the rattle alarm (P2-8); new ware id (R125: the legacy Pottery 14 stays)",
+      "def": {
+        "ware": "FiredPottery",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "store",
+            "target": "Fixture",
+            "targetCat": "OBJ-064",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": 0,
+                "b": 6
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Room",
+                "b": 40
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-064",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Material",
         "source": "Pottery: 2 clay + 1 wood → 1",
@@ -3719,8 +3804,19 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: stays staged (Phase 2 T2): no active consumer of brick (no building takes it); wait for walls or storage buildings",
+      "status": "implemented",
+      "reason": "P2-2 / OQ-2 (lead default in force): pottery 2 clay + 1 charcoal -> 2 (workbook; selected by recipe id); a material of the six collection shelters' level 3 (4 brick + 4 building block + 20 wood, site labour 300); new ware id (R125: the legacy Brick 9 stays)",
+      "def": {
+        "ware": "FiredBrick",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Material",
         "source": "Pottery: 2 clay + 1 charcoal → 2",
@@ -3740,8 +3836,19 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: stays staged (Phase 2 T2): no active consumer of the building block",
+      "status": "implemented",
+      "reason": "P2-2 / OQ-2 (lead default in force): stone workshop 2 stone -> 1 (workbook; shares the 2-stone input set with the memorial stone and the grinding stone, selected by recipe id); a material of the six collection shelters' level 3",
+      "def": {
+        "ware": "BuildingBlock",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Material",
         "source": "Stone workshop: 2 stone → 1",
@@ -3980,7 +4087,7 @@
         "E: tools only change durations (P2-4: RecipeWork multiplier with station targets)"
       ],
       "status": "implemented",
-      "reason": "P2-4: carpenter 1 wood -> 1 (workbook; shares the 1-wood input set, selected by recipe id); a tool for heated work: recipe labour x0.8 at the primitive hearth, charcoal kiln, lime kiln and wood hardener (tool rows generated on those stations); wears out after 100 uses",
+      "reason": "P2-4: carpenter 1 wood -> 1 (workbook; shares the 1-wood input set, selected by recipe id); a tool for heated work: recipe labour x0.8 at the primitive hearth, charcoal kiln, lime kiln, wood hardener and pottery (P2-2) (tool rows generated on those stations); wears out after 100 uses",
       "def": {
         "ware": "WoodTongs",
         "weight": 1,
@@ -3997,7 +4104,8 @@
               "BLD-054",
               "BLD-014",
               "BLD-016",
-              "BLD-025"
+              "BLD-025",
+              "BLD-056"
             ]
           }
         ],
@@ -5588,8 +5696,46 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: stays staged (Phase 2 T5): the herbal infusion is made at the hearth without a pot, and the pottery station that would make the pot has no other active product",
+      "status": "implemented",
+      "reason": "P2-2: pottery 2 clay + 1 charcoal -> 1 (workbook; shares the input set with brick and wash basin, selected by recipe id); a kettle: holds 3 units of water (Fill), and the herbal infusion (1101) takes x0.7 labour with it at the primitive hearth (tool row generated); wears out after 200 sped-up uses",
+      "def": {
+        "ware": "InfusionPot",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "vessel",
+        "endowmentOnly": false,
+        "toolMultipliers": [
+          {
+            "effect": "RecipeWork",
+            "permille": 700,
+            "targets": [
+              "1101"
+            ]
+          }
+        ],
+        "interactions": [
+          {
+            "name": "fill",
+            "target": "WaterPoint",
+            "targetCat": "OBJ-039",
+            "slot": 3,
+            "source": "Tool",
+            "sourceArg": "OBJ-100",
+            "reach": 1,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Fill",
+                "a": "Water",
+                "b": 3
+              }
+            ]
+          }
+        ],
+        "uses": 200
+      },
       "workbook": {
         "type": "Furnishing",
         "source": "Pottery: 2 clay + 1 charcoal → 1",
@@ -5800,8 +5946,68 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: stays staged (Phase 2 T2): needs supplied water in a container (fill and pour do not exist) and the pottery station",
+      "status": "implemented",
+      "reason": "P2-2: pottery 2 clay + 1 charcoal -> 1 (workbook; selected by recipe id); installed in a building with fixture slots, it holds up to 6 units of water poured from a vessel (Deposit Water 6, its container bin); wash there (one unit per wash, Hygiene as at a point, NotEnough when empty); uninstalling needs it empty",
+      "def": {
+        "ware": "WashBasin",
+        "weight": 4,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "fill-basin",
+            "target": "Fixture",
+            "targetCat": "OBJ-104",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Water",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": "Water",
+                "b": 6
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-104",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          },
+          {
+            "name": "wash",
+            "target": "Fixture",
+            "targetCat": "OBJ-104",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "DrinkWash",
+                "a": 1,
+                "b": 400
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Furnishing",
         "source": "Pottery: 2 clay + 1 charcoal → 1",
@@ -7636,8 +7842,37 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: stays staged (Phase 2 T2): carries water with a finite capacity: container fill and pour do not exist, and a kept jug that relieves Thirst would be an unlimited well",
+      "status": "implemented",
+      "reason": "P2-2: pottery 1 clay + 1 charcoal -> 1 (workbook; selected by recipe id); a vessel: filled at a fresh water point (Fill, 4 units per jug, Source Tool), the water drunk or washed with one unit per use (Water drink-carried / wash-carried rows), poured into a wash basin or a station's input; water exists only in vessels (P2-2 Water-1): a dropped jug pours what the others cannot hold",
+      "def": {
+        "ware": "WaterJug",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "vessel",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "fill",
+            "target": "WaterPoint",
+            "targetCat": "OBJ-039",
+            "slot": 3,
+            "source": "Tool",
+            "sourceArg": "OBJ-137",
+            "reach": 1,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Fill",
+                "a": "Water",
+                "b": 4
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Portable good",
         "source": "Pottery: 1 clay + 1 charcoal → 1",
@@ -8088,7 +8323,7 @@
         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
       ],
       "status": "implemented",
-      "reason": "Collection shelter L1-L3 for fish; stands on a coast node (G1); 600 / 300 / 600 labour ticks, storage 10/30/60, sleeping spots 2/4/6, radius 2; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
+      "reason": "Collection shelter L1-L3 for fish; stands on a coast node (G1); 600 / 300 / 600 labour ticks, storage 10/30/60, sleeping spots 2/4/6, radius 2; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building); P2-2 / OQ-2 (lead default in force): level 3 is 20 wood + 4 building block + 4 brick, site labour 300 (was 20 wood + 10 stone, 600)",
       "def": {
         "founder": false,
         "placement": "Coast",
@@ -8131,15 +8366,19 @@
           },
           {
             "level": 3,
-            "labour": 600,
+            "labour": 300,
             "materials": [
               {
                 "ware": "Log",
                 "count": 20
               },
               {
-                "ware": "Stone",
-                "count": 10
+                "ware": "BuildingBlock",
+                "count": 4
+              },
+              {
+                "ware": "FiredBrick",
+                "count": 4
               }
             ],
             "storage": 60,
@@ -8287,18 +8526,35 @@
             ]
           },
           {
-            "name": "contribute-stone",
+            "name": "contribute-buildingblock",
             "target": "Site",
             "targetCat": "BLD-002",
             "slot": 1,
             "source": "Ware",
-            "sourceArg": "Stone",
+            "sourceArg": "BuildingBlock",
             "reach": 1,
             "ticks": 10,
             "effects": [
               {
                 "kind": "Contribute",
-                "a": "Stone",
+                "a": "BuildingBlock",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-firedbrick",
+            "target": "Site",
+            "targetCat": "BLD-002",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "FiredBrick",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "FiredBrick",
                 "b": 0
               }
             ]
@@ -8611,7 +8867,7 @@
         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
       ],
       "status": "implemented",
-      "reason": "Collection shelter L1-L3 for wood; stands on forest; same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
+      "reason": "Collection shelter L1-L3 for wood; stands on forest; same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building); P2-2 / OQ-2 (lead default in force): level 3 is 20 wood + 4 building block + 4 brick, site labour 300 (was 20 wood + 10 stone, 600)",
       "def": {
         "founder": false,
         "placement": "Terrain",
@@ -8655,15 +8911,19 @@
           },
           {
             "level": 3,
-            "labour": 600,
+            "labour": 300,
             "materials": [
               {
                 "ware": "Log",
                 "count": 20
               },
               {
-                "ware": "Stone",
-                "count": 10
+                "ware": "BuildingBlock",
+                "count": 4
+              },
+              {
+                "ware": "FiredBrick",
+                "count": 4
               }
             ],
             "storage": 60,
@@ -8811,18 +9071,35 @@
             ]
           },
           {
-            "name": "contribute-stone",
+            "name": "contribute-buildingblock",
             "target": "Site",
             "targetCat": "BLD-005",
             "slot": 1,
             "source": "Ware",
-            "sourceArg": "Stone",
+            "sourceArg": "BuildingBlock",
             "reach": 1,
             "ticks": 10,
             "effects": [
               {
                 "kind": "Contribute",
-                "a": "Stone",
+                "a": "BuildingBlock",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-firedbrick",
+            "target": "Site",
+            "targetCat": "BLD-005",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "FiredBrick",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "FiredBrick",
                 "b": 0
               }
             ]
@@ -8908,7 +9185,7 @@
         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
       ],
       "status": "implemented",
-      "reason": "Collection shelter L1-L3 for stone; stands on mountain; same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
+      "reason": "Collection shelter L1-L3 for stone; stands on mountain; same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building); P2-2 / OQ-2 (lead default in force): level 3 is 20 wood + 4 building block + 4 brick, site labour 300 (was 20 wood + 10 stone, 600)",
       "def": {
         "founder": false,
         "placement": "Terrain",
@@ -8952,15 +9229,19 @@
           },
           {
             "level": 3,
-            "labour": 600,
+            "labour": 300,
             "materials": [
               {
                 "ware": "Log",
                 "count": 20
               },
               {
-                "ware": "Stone",
-                "count": 10
+                "ware": "BuildingBlock",
+                "count": 4
+              },
+              {
+                "ware": "FiredBrick",
+                "count": 4
               }
             ],
             "storage": 60,
@@ -9108,18 +9389,35 @@
             ]
           },
           {
-            "name": "contribute-stone",
+            "name": "contribute-buildingblock",
             "target": "Site",
             "targetCat": "BLD-006",
             "slot": 1,
             "source": "Ware",
-            "sourceArg": "Stone",
+            "sourceArg": "BuildingBlock",
             "reach": 1,
             "ticks": 10,
             "effects": [
               {
                 "kind": "Contribute",
-                "a": "Stone",
+                "a": "BuildingBlock",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-firedbrick",
+            "target": "Site",
+            "targetCat": "BLD-006",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "FiredBrick",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "FiredBrick",
                 "b": 0
               }
             ]
@@ -9557,7 +9855,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "Phase 2 T5: bakery 2 blackwood + 2 stone + 2 log + 2 reed + 300 labour (provisional labour); 2 wheat + 1 charcoal -> 2 bread (water dropped: it cannot be carried) or 2 flour + 1 charcoal -> 3 bread (provisional: milling raises the yield by half; the bread paddle and oven furnishings are not modelled)",
+      "reason": "Phase 2 T5: bakery 2 blackwood + 2 stone + 2 log + 2 reed + 300 labour (provisional labour); 2 wheat + 1 charcoal -> 2 bread (water dropped: it cannot be carried) or 2 flour + 1 charcoal -> 3 bread (provisional: milling raises the yield by half; the bread paddle and oven furnishings are not modelled); P2-2 (D25.13): water restored to its recipes (physical, from a vessel into the input)",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -9749,6 +10047,10 @@
                 "count": 2
               },
               {
+                "ware": "Water",
+                "count": 1
+              },
+              {
                 "ware": "Charcoal",
                 "count": 1
               }
@@ -9769,6 +10071,10 @@
               {
                 "ware": "Flour",
                 "count": 2
+              },
+              {
+                "ware": "Water",
+                "count": 1
               },
               {
                 "ware": "Charcoal",
@@ -10078,7 +10384,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "Phase 2 (D21.2): lime kiln 1 blackwood + 2 stone + 4 log + 300 labour; 2 stone + 1 charcoal -> 2 mortar (the water of the workbook recipe dropped: it cannot be carried)",
+      "reason": "Phase 2 (D21.2): lime kiln 1 blackwood + 2 stone + 4 log + 300 labour; 2 stone + 1 charcoal -> 2 mortar (the water of the workbook recipe dropped: it cannot be carried); P2-2 (D25.13): water restored to its recipes (physical, from a vessel into the input); and 2 stone + 1 water + 1 coal -> 2 mortar (21017, workbook; a coal consumer)",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -10249,7 +10555,37 @@
                 "count": 2
               },
               {
+                "ware": "Water",
+                "count": 1
+              },
+              {
                 "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Mortar",
+                "count": 2
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 21017,
+            "name": "Mortar (lime kiln, coal)",
+            "inputs": [
+              {
+                "ware": "Stone",
+                "count": 2
+              },
+              {
+                "ware": "Water",
+                "count": 1
+              },
+              {
+                "ware": "Coal",
                 "count": 1
               }
             ],
@@ -10785,7 +11121,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "Phase 2 T5: micro brewery 2 blackwood + 3 stone + 3 log + 2 reed + 300 labour (provisional labour); 2 wheat -> 2 beer in 180 ticks (water dropped: it cannot be carried)",
+      "reason": "Phase 2 T5: micro brewery 2 blackwood + 3 stone + 3 log + 2 reed + 300 labour (provisional labour); 2 wheat -> 2 beer in 180 ticks (water dropped: it cannot be carried); P2-2 (D25.13): water restored to its recipes (physical, from a vessel into the input)",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -10974,6 +11310,10 @@
             "inputs": [
               {
                 "ware": "Wheat",
+                "count": 2
+              },
+              {
+                "ware": "Water",
                 "count": 2
               }
             ],
@@ -13813,7 +14153,7 @@
         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
       ],
       "status": "implemented",
-      "reason": "Collection shelter L1-L3 for clay; stands on wetland (stored as terrain Hills, which UN1 maps to Wetland); same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
+      "reason": "Collection shelter L1-L3 for clay; stands on wetland (stored as terrain Hills, which UN1 maps to Wetland); same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building); P2-2 / OQ-2 (lead default in force): level 3 is 20 wood + 4 building block + 4 brick, site labour 300 (was 20 wood + 10 stone, 600)",
       "def": {
         "founder": false,
         "placement": "Terrain",
@@ -13857,15 +14197,19 @@
           },
           {
             "level": 3,
-            "labour": 600,
+            "labour": 300,
             "materials": [
               {
                 "ware": "Log",
                 "count": 20
               },
               {
-                "ware": "Stone",
-                "count": 10
+                "ware": "BuildingBlock",
+                "count": 4
+              },
+              {
+                "ware": "FiredBrick",
+                "count": 4
               }
             ],
             "storage": 60,
@@ -14013,18 +14357,35 @@
             ]
           },
           {
-            "name": "contribute-stone",
+            "name": "contribute-buildingblock",
             "target": "Site",
             "targetCat": "BLD-051",
             "slot": 1,
             "source": "Ware",
-            "sourceArg": "Stone",
+            "sourceArg": "BuildingBlock",
             "reach": 1,
             "ticks": 10,
             "effects": [
               {
                 "kind": "Contribute",
-                "a": "Stone",
+                "a": "BuildingBlock",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-firedbrick",
+            "target": "Site",
+            "targetCat": "BLD-051",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "FiredBrick",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "FiredBrick",
                 "b": 0
               }
             ]
@@ -14110,7 +14471,7 @@
         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
       ],
       "status": "implemented",
-      "reason": "Collection shelter L1-L3 for sheep; stands on pasture; same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
+      "reason": "Collection shelter L1-L3 for sheep; stands on pasture; same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building); P2-2 / OQ-2 (lead default in force): level 3 is 20 wood + 4 building block + 4 brick, site labour 300 (was 20 wood + 10 stone, 600)",
       "def": {
         "founder": false,
         "placement": "Terrain",
@@ -14154,15 +14515,19 @@
           },
           {
             "level": 3,
-            "labour": 600,
+            "labour": 300,
             "materials": [
               {
                 "ware": "Log",
                 "count": 20
               },
               {
-                "ware": "Stone",
-                "count": 10
+                "ware": "BuildingBlock",
+                "count": 4
+              },
+              {
+                "ware": "FiredBrick",
+                "count": 4
               }
             ],
             "storage": 60,
@@ -14310,18 +14675,35 @@
             ]
           },
           {
-            "name": "contribute-stone",
+            "name": "contribute-buildingblock",
             "target": "Site",
             "targetCat": "BLD-052",
             "slot": 1,
             "source": "Ware",
-            "sourceArg": "Stone",
+            "sourceArg": "BuildingBlock",
             "reach": 1,
             "ticks": 10,
             "effects": [
               {
                 "kind": "Contribute",
-                "a": "Stone",
+                "a": "BuildingBlock",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-firedbrick",
+            "target": "Site",
+            "targetCat": "BLD-052",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "FiredBrick",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "FiredBrick",
                 "b": 0
               }
             ]
@@ -14407,7 +14789,7 @@
         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
       ],
       "status": "implemented",
-      "reason": "Collection shelter L1-L3 for hay; stands on fields; same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building)",
+      "reason": "Collection shelter L1-L3 for hay; stands on fields; same numbers as the other five; E1b: occupying gives protection (Safety 50 per period) and company (Social 30 per period, only while another person occupies the same building); P2-2 / OQ-2 (lead default in force): level 3 is 20 wood + 4 building block + 4 brick, site labour 300 (was 20 wood + 10 stone, 600)",
       "def": {
         "founder": false,
         "placement": "Terrain",
@@ -14451,15 +14833,19 @@
           },
           {
             "level": 3,
-            "labour": 600,
+            "labour": 300,
             "materials": [
               {
                 "ware": "Log",
                 "count": 20
               },
               {
-                "ware": "Stone",
-                "count": 10
+                "ware": "BuildingBlock",
+                "count": 4
+              },
+              {
+                "ware": "FiredBrick",
+                "count": 4
               }
             ],
             "storage": 60,
@@ -14607,18 +14993,35 @@
             ]
           },
           {
-            "name": "contribute-stone",
+            "name": "contribute-buildingblock",
             "target": "Site",
             "targetCat": "BLD-053",
             "slot": 1,
             "source": "Ware",
-            "sourceArg": "Stone",
+            "sourceArg": "BuildingBlock",
             "reach": 1,
             "ticks": 10,
             "effects": [
               {
                 "kind": "Contribute",
-                "a": "Stone",
+                "a": "BuildingBlock",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-firedbrick",
+            "target": "Site",
+            "targetCat": "BLD-053",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "FiredBrick",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "FiredBrick",
                 "b": 0
               }
             ]
@@ -14701,7 +15104,7 @@
         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
       ],
       "status": "implemented",
-      "reason": "Primitive hearth: 1 stone + 120 ticks; cooked fish only in UA (meat, charcoal, mortar, infusion, flour are UB); fuel 1 wood per 1,200 ticks, warms within 2 nodes; Phase 2 (D21.2): also charcoal (2 log -> 1) and mortar (1 stone + 1 charcoal -> 1), the water of the workbook recipe dropped; Phase 2 T5: also herbal infusion (1 herbs + 1 charcoal -> 1)",
+      "reason": "Primitive hearth: 1 stone + 120 ticks; cooked fish only in UA (meat, charcoal, mortar, infusion, flour are UB); fuel 1 wood per 1,200 ticks, warms within 2 nodes; Phase 2 (D21.2): also charcoal (2 log -> 1) and mortar (1 stone + 1 charcoal -> 1), the water of the workbook recipe dropped; Phase 2 T5: also herbal infusion (1 herbs + 1 charcoal -> 1); P2-2 (D25.13): water restored to its recipes (physical, from a vessel into the input)",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -14929,6 +15332,10 @@
                 "count": 1
               },
               {
+                "ware": "Water",
+                "count": 1
+              },
+              {
                 "ware": "Charcoal",
                 "count": 1
               }
@@ -14946,6 +15353,10 @@
             "id": 1101,
             "name": "Herbal infusion",
             "inputs": [
+              {
+                "ware": "Water",
+                "count": 1
+              },
               {
                 "ware": "Herbs",
                 "count": 1
@@ -15872,10 +16283,267 @@
       "fix": [
         "G"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "staged",
-      "reason": "UB: stays staged in Phase 2 T2: its products have no sink without a mechanic that does not exist (pottery and brick have no consumer; basin, jug, pot, feature, plant need water fill and pour, infusion or living plants)",
+      "fixApplied": [
+        "G"
+      ],
+      "corrections": [
+        "G: one recipe line per workbook product (several share inputs: selected by recipe id, D25.16); provisional labour"
+      ],
+      "status": "implemented",
+      "reason": "P2-2: pottery 3 wood + 2 clay (workbook) + 300 labour, in a settlement; fired pottery, brick (-> 2), infusion pot, wash basin (2 clay + 1 charcoal: three recipes share the input set, selected by recipe id, D25.16), water jug (workbook); heated work: wood tongs x0.8, fire tongs x0.6; the decorative feature and the plant pots wait for P2-3b",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Workstation"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Log",
+                "count": 3
+              },
+              {
+                "ware": "Clay",
+                "count": 2
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-056",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-056",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-056",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-clay",
+            "target": "Site",
+            "targetCat": "BLD-056",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Clay",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Clay",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-056",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-056",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-056",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-056",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 1064,
+            "name": "Pottery",
+            "inputs": [
+              {
+                "ware": "Clay",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "FiredPottery",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
+          },
+          {
+            "id": 1065,
+            "name": "Brick",
+            "inputs": [
+              {
+                "ware": "Clay",
+                "count": 2
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "FiredBrick",
+                "count": 2
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
+          },
+          {
+            "id": 1100,
+            "name": "Infusion pot",
+            "inputs": [
+              {
+                "ware": "Clay",
+                "count": 2
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "InfusionPot",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 1104,
+            "name": "Wash basin",
+            "inputs": [
+              {
+                "ware": "Clay",
+                "count": 2
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "WashBasin",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 1137,
+            "name": "Water jug",
+            "inputs": [
+              {
+                "ware": "Clay",
+                "count": 1
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "WaterJug",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "3 wood + 2 clay",
         "upgradeFrom": "",
@@ -15902,7 +16570,7 @@
         "G: Phase 2 (D21.2): the listed furnishings that need no new mechanic are craft options here; the rest stay staged"
       ],
       "status": "implemented",
-      "reason": "Phase 2 (D21.2): stone workshop 2 log + 2 stone + 300 labour; pigment, target game, story circle, waste pit, memorial stone (building block, grinding stone, training stone, sun marker, bathing pool stay unmade: no consumer, or a grinding, training or water mechanic is missing); Phase 2 T5: also flour (1 wheat -> 1)",
+      "reason": "Phase 2 (D21.2): stone workshop 2 log + 2 stone + 300 labour; pigment, target game, story circle, waste pit, memorial stone (building block, grinding stone, training stone, sun marker, bathing pool stay unmade: no consumer, or a grinding, training or water mechanic is missing); Phase 2 T5: also flour (1 wheat -> 1); P2-2 / OQ-2: also the building block (2 stone -> 1, selected by recipe id)",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -16180,6 +16848,24 @@
             ],
             "labourTicks": 120,
             "toolBonus": 0
+          },
+          {
+            "id": 1066,
+            "name": "Building block",
+            "inputs": [
+              {
+                "ware": "Stone",
+                "count": 2
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "BuildingBlock",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
           }
         ],
         "endowment": []
@@ -16378,7 +17064,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "E1: tannery 3 wood + 2 stone + 300 labour: leather (1 hide + 1 wood) and light armour (2 cloth + 1 leather)",
+      "reason": "E1: tannery 3 wood + 2 stone + 300 labour: leather (1 hide + 1 wood) and light armour (2 cloth + 1 leather); P2-2 (D25.13): water restored to its recipes (physical, from a vessel into the input); leather is 1 hide + 1 water (the log input removed)",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -16528,7 +17214,7 @@
                 "count": 1
               },
               {
-                "ware": "Log",
+                "ware": "Water",
                 "count": 1
               }
             ],

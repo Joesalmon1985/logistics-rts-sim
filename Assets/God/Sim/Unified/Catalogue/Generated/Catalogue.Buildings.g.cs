@@ -68,7 +68,7 @@ namespace God.Sim.Unified
                     {
                         new BuildingLevelDef(600, new WareQty[] {  }, 10, 4, 1, Ware.Fish, 2),
                         new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 4), new WareQty(Ware.Plank, 6) }, 30, 4, 2, Ware.Fish, 2),
-                        new BuildingLevelDef(600, new WareQty[] { new WareQty(Ware.Log, 20), new WareQty(Ware.Stone, 10) }, 60, 6, 4, Ware.Fish, 2),
+                        new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 20), new WareQty(Ware.BuildingBlock, 4), new WareQty(Ware.FiredBrick, 4) }, 60, 6, 4, Ware.Fish, 2),
                     },
                     PlacementRule.Coast, 0,
                     Capabilities.Storage | Capabilities.Sleep | Capabilities.Fixtures | Capabilities.Collect | Capabilities.Shelter,
@@ -93,8 +93,10 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.PlaceSite, (short)2002, (short)3, (short)0)),
                         new InteractionDef(TargetKind.Site, 2002, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
                             new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
-                        new InteractionDef(TargetKind.Site, 2002, 1, SourceReq.Ware, (int)Ware.Stone, 1, 10,
-                            new EffectDef(EffectKind.Contribute, (short)Ware.Stone, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2002, 1, SourceReq.Ware, (int)Ware.BuildingBlock, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.BuildingBlock, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2002, 1, SourceReq.Ware, (int)Ware.FiredBrick, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.FiredBrick, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2002, 1, SourceReq.Ware, (int)Ware.Plank, 1, 10,
                             new EffectDef(EffectKind.Contribute, (short)Ware.Plank, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2002, 1, SourceReq.EmptyHand, 0, 1, 30,
@@ -147,7 +149,7 @@ namespace God.Sim.Unified
                     {
                         new BuildingLevelDef(600, new WareQty[] {  }, 10, 4, 1, Ware.Log, 2),
                         new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 4), new WareQty(Ware.Plank, 6) }, 30, 4, 2, Ware.Log, 2),
-                        new BuildingLevelDef(600, new WareQty[] { new WareQty(Ware.Log, 20), new WareQty(Ware.Stone, 10) }, 60, 6, 4, Ware.Log, 2),
+                        new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 20), new WareQty(Ware.BuildingBlock, 4), new WareQty(Ware.FiredBrick, 4) }, 60, 6, 4, Ware.Log, 2),
                     },
                     PlacementRule.Terrain, 1 /* Terrain.Forest */,
                     Capabilities.Storage | Capabilities.Sleep | Capabilities.Fixtures | Capabilities.Collect | Capabilities.Shelter,
@@ -172,8 +174,10 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.PlaceSite, (short)2005, (short)3, (short)0)),
                         new InteractionDef(TargetKind.Site, 2005, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
                             new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
-                        new InteractionDef(TargetKind.Site, 2005, 1, SourceReq.Ware, (int)Ware.Stone, 1, 10,
-                            new EffectDef(EffectKind.Contribute, (short)Ware.Stone, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2005, 1, SourceReq.Ware, (int)Ware.BuildingBlock, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.BuildingBlock, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2005, 1, SourceReq.Ware, (int)Ware.FiredBrick, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.FiredBrick, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2005, 1, SourceReq.Ware, (int)Ware.Plank, 1, 10,
                             new EffectDef(EffectKind.Contribute, (short)Ware.Plank, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2005, 1, SourceReq.EmptyHand, 0, 1, 30,
@@ -192,7 +196,7 @@ namespace God.Sim.Unified
                     {
                         new BuildingLevelDef(600, new WareQty[] {  }, 10, 4, 1, Ware.Stone, 2),
                         new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 4), new WareQty(Ware.Plank, 6) }, 30, 4, 2, Ware.Stone, 2),
-                        new BuildingLevelDef(600, new WareQty[] { new WareQty(Ware.Log, 20), new WareQty(Ware.Stone, 10) }, 60, 6, 4, Ware.Stone, 2),
+                        new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 20), new WareQty(Ware.BuildingBlock, 4), new WareQty(Ware.FiredBrick, 4) }, 60, 6, 4, Ware.Stone, 2),
                     },
                     PlacementRule.Terrain, 4 /* Terrain.Mountain */,
                     Capabilities.Storage | Capabilities.Sleep | Capabilities.Fixtures | Capabilities.Collect | Capabilities.Shelter,
@@ -217,8 +221,10 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.PlaceSite, (short)2006, (short)3, (short)0)),
                         new InteractionDef(TargetKind.Site, 2006, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
                             new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
-                        new InteractionDef(TargetKind.Site, 2006, 1, SourceReq.Ware, (int)Ware.Stone, 1, 10,
-                            new EffectDef(EffectKind.Contribute, (short)Ware.Stone, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2006, 1, SourceReq.Ware, (int)Ware.BuildingBlock, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.BuildingBlock, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2006, 1, SourceReq.Ware, (int)Ware.FiredBrick, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.FiredBrick, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2006, 1, SourceReq.Ware, (int)Ware.Plank, 1, 10,
                             new EffectDef(EffectKind.Contribute, (short)Ware.Plank, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2006, 1, SourceReq.EmptyHand, 0, 1, 30,
@@ -325,8 +331,8 @@ namespace God.Sim.Unified
                     },
                     new RecipeDef[]
                     {
-                        new RecipeDef(1029, 2011, new WareQty[] { new WareQty(Ware.Wheat, 2), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Bread, 2) }, 150, 0), // Bread
-                        new RecipeDef(11029, 2011, new WareQty[] { new WareQty(Ware.Flour, 2), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Bread, 3) }, 150, 0), // Bread (flour)
+                        new RecipeDef(1029, 2011, new WareQty[] { new WareQty(Ware.Wheat, 2), new WareQty(Ware.Water, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Bread, 2) }, 150, 0), // Bread
+                        new RecipeDef(11029, 2011, new WareQty[] { new WareQty(Ware.Flour, 2), new WareQty(Ware.Water, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Bread, 3) }, 150, 0), // Bread (flour)
                     }),
                 // BLD-014 Charcoal Kiln
                 new BuildingDef(2014,
@@ -400,7 +406,8 @@ namespace God.Sim.Unified
                     },
                     new RecipeDef[]
                     {
-                        new RecipeDef(11017, 2016, new WareQty[] { new WareQty(Ware.Stone, 2), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Mortar, 2) }, 120, 0), // Mortar (lime kiln)
+                        new RecipeDef(11017, 2016, new WareQty[] { new WareQty(Ware.Stone, 2), new WareQty(Ware.Water, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Mortar, 2) }, 120, 0), // Mortar (lime kiln)
+                        new RecipeDef(21017, 2016, new WareQty[] { new WareQty(Ware.Stone, 2), new WareQty(Ware.Water, 1), new WareQty(Ware.Coal, 1) }, new WareQty[] { new WareQty(Ware.Mortar, 2) }, 120, 0), // Mortar (lime kiln, coal)
                     }),
                 // BLD-017 Metal Workshop
                 new BuildingDef(2017,
@@ -485,7 +492,7 @@ namespace God.Sim.Unified
                     },
                     new RecipeDef[]
                     {
-                        new RecipeDef(1003, 2018, new WareQty[] { new WareQty(Ware.Wheat, 2) }, new WareQty[] { new WareQty(Ware.Beer, 2) }, 180, 0), // Beer
+                        new RecipeDef(1003, 2018, new WareQty[] { new WareQty(Ware.Wheat, 2), new WareQty(Ware.Water, 2) }, new WareQty[] { new WareQty(Ware.Beer, 2) }, 180, 0), // Beer
                     }),
                 // BLD-019 Reed Yard
                 new BuildingDef(2019,
@@ -861,7 +868,7 @@ namespace God.Sim.Unified
                     {
                         new BuildingLevelDef(600, new WareQty[] {  }, 10, 4, 1, Ware.Clay, 2),
                         new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 4), new WareQty(Ware.Plank, 6) }, 30, 4, 2, Ware.Clay, 2),
-                        new BuildingLevelDef(600, new WareQty[] { new WareQty(Ware.Log, 20), new WareQty(Ware.Stone, 10) }, 60, 6, 4, Ware.Clay, 2),
+                        new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 20), new WareQty(Ware.BuildingBlock, 4), new WareQty(Ware.FiredBrick, 4) }, 60, 6, 4, Ware.Clay, 2),
                     },
                     PlacementRule.Terrain, 2 /* Terrain.Hills */,
                     Capabilities.Storage | Capabilities.Sleep | Capabilities.Fixtures | Capabilities.Collect | Capabilities.Shelter,
@@ -886,8 +893,10 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.PlaceSite, (short)2051, (short)3, (short)0)),
                         new InteractionDef(TargetKind.Site, 2051, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
                             new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
-                        new InteractionDef(TargetKind.Site, 2051, 1, SourceReq.Ware, (int)Ware.Stone, 1, 10,
-                            new EffectDef(EffectKind.Contribute, (short)Ware.Stone, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2051, 1, SourceReq.Ware, (int)Ware.BuildingBlock, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.BuildingBlock, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2051, 1, SourceReq.Ware, (int)Ware.FiredBrick, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.FiredBrick, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2051, 1, SourceReq.Ware, (int)Ware.Plank, 1, 10,
                             new EffectDef(EffectKind.Contribute, (short)Ware.Plank, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2051, 1, SourceReq.EmptyHand, 0, 1, 30,
@@ -906,7 +915,7 @@ namespace God.Sim.Unified
                     {
                         new BuildingLevelDef(600, new WareQty[] {  }, 10, 4, 1, Ware.Sheep, 2),
                         new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 4), new WareQty(Ware.Plank, 6) }, 30, 4, 2, Ware.Sheep, 2),
-                        new BuildingLevelDef(600, new WareQty[] { new WareQty(Ware.Log, 20), new WareQty(Ware.Stone, 10) }, 60, 6, 4, Ware.Sheep, 2),
+                        new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 20), new WareQty(Ware.BuildingBlock, 4), new WareQty(Ware.FiredBrick, 4) }, 60, 6, 4, Ware.Sheep, 2),
                     },
                     PlacementRule.Terrain, 5 /* Terrain.Pasture */,
                     Capabilities.Storage | Capabilities.Sleep | Capabilities.Fixtures | Capabilities.Collect | Capabilities.Shelter,
@@ -931,8 +940,10 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.PlaceSite, (short)2052, (short)3, (short)0)),
                         new InteractionDef(TargetKind.Site, 2052, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
                             new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
-                        new InteractionDef(TargetKind.Site, 2052, 1, SourceReq.Ware, (int)Ware.Stone, 1, 10,
-                            new EffectDef(EffectKind.Contribute, (short)Ware.Stone, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2052, 1, SourceReq.Ware, (int)Ware.BuildingBlock, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.BuildingBlock, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2052, 1, SourceReq.Ware, (int)Ware.FiredBrick, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.FiredBrick, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2052, 1, SourceReq.Ware, (int)Ware.Plank, 1, 10,
                             new EffectDef(EffectKind.Contribute, (short)Ware.Plank, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2052, 1, SourceReq.EmptyHand, 0, 1, 30,
@@ -951,7 +962,7 @@ namespace God.Sim.Unified
                     {
                         new BuildingLevelDef(600, new WareQty[] {  }, 10, 4, 1, Ware.Hay, 2),
                         new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 4), new WareQty(Ware.Plank, 6) }, 30, 4, 2, Ware.Hay, 2),
-                        new BuildingLevelDef(600, new WareQty[] { new WareQty(Ware.Log, 20), new WareQty(Ware.Stone, 10) }, 60, 6, 4, Ware.Hay, 2),
+                        new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 20), new WareQty(Ware.BuildingBlock, 4), new WareQty(Ware.FiredBrick, 4) }, 60, 6, 4, Ware.Hay, 2),
                     },
                     PlacementRule.Terrain, 3 /* Terrain.Fields */,
                     Capabilities.Storage | Capabilities.Sleep | Capabilities.Fixtures | Capabilities.Collect | Capabilities.Shelter,
@@ -976,8 +987,10 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.PlaceSite, (short)2053, (short)3, (short)0)),
                         new InteractionDef(TargetKind.Site, 2053, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
                             new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
-                        new InteractionDef(TargetKind.Site, 2053, 1, SourceReq.Ware, (int)Ware.Stone, 1, 10,
-                            new EffectDef(EffectKind.Contribute, (short)Ware.Stone, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2053, 1, SourceReq.Ware, (int)Ware.BuildingBlock, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.BuildingBlock, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2053, 1, SourceReq.Ware, (int)Ware.FiredBrick, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.FiredBrick, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2053, 1, SourceReq.Ware, (int)Ware.Plank, 1, 10,
                             new EffectDef(EffectKind.Contribute, (short)Ware.Plank, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2053, 1, SourceReq.EmptyHand, 0, 1, 30,
@@ -1025,6 +1038,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Building, 2054, 3, SourceReq.Tool, 1071, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2054, 3, SourceReq.Tool, 1089, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2054, 3, SourceReq.Tool, 1100, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
@@ -1032,8 +1047,8 @@ namespace God.Sim.Unified
                         new RecipeDef(1054, 2054, new WareQty[] { new WareQty(Ware.Fish, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.CookedFish, 1) }, 60, 0), // Cooked fish
                         new RecipeDef(1027, 2054, new WareQty[] { new WareQty(Ware.RawMeat, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.Meat, 1) }, 60, 0), // Meat
                         new RecipeDef(1051, 2054, new WareQty[] { new WareQty(Ware.Log, 2) }, new WareQty[] { new WareQty(Ware.Charcoal, 1) }, 90, 0), // Charcoal
-                        new RecipeDef(1017, 2054, new WareQty[] { new WareQty(Ware.Stone, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Mortar, 1) }, 90, 0), // Mortar
-                        new RecipeDef(1101, 2054, new WareQty[] { new WareQty(Ware.Herbs, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.HerbalInfusion, 1) }, 90, 0), // Herbal infusion
+                        new RecipeDef(1017, 2054, new WareQty[] { new WareQty(Ware.Stone, 1), new WareQty(Ware.Water, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Mortar, 1) }, 90, 0), // Mortar
+                        new RecipeDef(1101, 2054, new WareQty[] { new WareQty(Ware.Water, 1), new WareQty(Ware.Herbs, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.HerbalInfusion, 1) }, 90, 0), // Herbal infusion
                     }),
                 // BLD-055 Carpenter
                 new BuildingDef(2055,
@@ -1101,6 +1116,45 @@ namespace God.Sim.Unified
                         new RecipeDef(1071, 2055, new WareQty[] { new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.WoodTongs, 1) }, 60, 0), // Wood tongs
                         new RecipeDef(1005, 2055, new WareQty[] { new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.BreadPaddle, 1) }, 60, 0), // Bread paddle
                     }),
+                // BLD-056 Pottery
+                new BuildingDef(2056,
+                    new BuildingLevelDef[]
+                    {
+                        new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Log, 3), new WareQty(Ware.Clay, 2) }, 0, 0, 0, Ware.None, 0),
+                    },
+                    PlacementRule.InSettlement, 0,
+                    Capabilities.Workstation,
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Placement, 2056, 1, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.PlaceSite, (short)2056, (short)1, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2056, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2056, 1, SourceReq.Ware, (int)Ware.Clay, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Clay, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2056, 1, SourceReq.EmptyHand, 0, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2056, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2056, 1, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2056, 3, SourceReq.EmptyHand, 0, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2056, 3, SourceReq.Tool, 1011, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2056, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2056, 3, SourceReq.Tool, 1071, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
+                    },
+                    new RecipeDef[]
+                    {
+                        new RecipeDef(1064, 2056, new WareQty[] { new WareQty(Ware.Clay, 2), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.FiredPottery, 1) }, 90, 0), // Pottery
+                        new RecipeDef(1065, 2056, new WareQty[] { new WareQty(Ware.Clay, 2), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.FiredBrick, 2) }, 90, 0), // Brick
+                        new RecipeDef(1100, 2056, new WareQty[] { new WareQty(Ware.Clay, 2), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.InfusionPot, 1) }, 120, 0), // Infusion pot
+                        new RecipeDef(1104, 2056, new WareQty[] { new WareQty(Ware.Clay, 2), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.WashBasin, 1) }, 120, 0), // Wash basin
+                        new RecipeDef(1137, 2056, new WareQty[] { new WareQty(Ware.Clay, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.WaterJug, 1) }, 90, 0), // Water jug
+                    }),
                 // BLD-057 Stone workshop
                 new BuildingDef(2057,
                     new BuildingLevelDef[]
@@ -1139,6 +1193,7 @@ namespace God.Sim.Unified
                         new RecipeDef(1115, 2057, new WareQty[] { new WareQty(Ware.Stone, 2) }, new WareQty[] { new WareQty(Ware.MemorialStone, 1) }, 120, 0), // Memorial stone
                         new RecipeDef(1110, 2057, new WareQty[] { new WareQty(Ware.Wheat, 1) }, new WareQty[] { new WareQty(Ware.Flour, 1) }, 90, 0), // Flour
                         new RecipeDef(1109, 2057, new WareQty[] { new WareQty(Ware.Stone, 2) }, new WareQty[] { new WareQty(Ware.GrindingStone, 1) }, 120, 0), // Grinding stone
+                        new RecipeDef(1066, 2057, new WareQty[] { new WareQty(Ware.Stone, 2) }, new WareQty[] { new WareQty(Ware.BuildingBlock, 1) }, 120, 0), // Building block
                     }),
                 // BLD-058 Sheep pen
                 new BuildingDef(2058,
@@ -1198,7 +1253,7 @@ namespace God.Sim.Unified
                     },
                     new RecipeDef[]
                     {
-                        new RecipeDef(1067, 2059, new WareQty[] { new WareQty(Ware.Hide, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.Leather, 1) }, 90, 0), // Leather
+                        new RecipeDef(1067, 2059, new WareQty[] { new WareQty(Ware.Hide, 1), new WareQty(Ware.Water, 1) }, new WareQty[] { new WareQty(Ware.Leather, 1) }, 90, 0), // Leather
                         new RecipeDef(1083, 2059, new WareQty[] { new WareQty(Ware.Cloth, 2), new WareQty(Ware.Leather, 1) }, new WareQty[] { new WareQty(Ware.LightArmour, 1) }, 150, 0), // Light armour
                         new RecipeDef(11083, 2059, new WareQty[] { new WareQty(Ware.Hide, 2), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.LightArmour, 1) }, 150, 0), // Light armour (hide garment)
                         new RecipeDef(11084, 2059, new WareQty[] { new WareQty(Ware.Hide, 1), new WareQty(Ware.Hay, 1) }, new WareQty[] { new WareQty(Ware.Bedding, 2) }, 90, 0), // Bedding (hide and hay)

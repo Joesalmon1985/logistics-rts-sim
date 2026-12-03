@@ -58,7 +58,7 @@ namespace God.Sim.Unified
                     }, 300),
                 // OBJ-011 Fire tongs
                 new ObjectDef(1011, Ware.FireTongs, true, 2, 0, 0, 0,
-                    new ToolMul[] { new ToolMul(EffectKind.RecipeWork, 600, 2054), new ToolMul(EffectKind.RecipeWork, 600, 2014), new ToolMul(EffectKind.RecipeWork, 600, 2016), new ToolMul(EffectKind.RecipeWork, 600, 2025), new ToolMul(EffectKind.RecipeWork, 600, 2061), new ToolMul(EffectKind.RecipeWork, 600, 2021), new ToolMul(EffectKind.RecipeWork, 600, 2017), new ToolMul(EffectKind.RecipeWork, 600, 2035) },
+                    new ToolMul[] { new ToolMul(EffectKind.RecipeWork, 600, 2054), new ToolMul(EffectKind.RecipeWork, 600, 2014), new ToolMul(EffectKind.RecipeWork, 600, 2016), new ToolMul(EffectKind.RecipeWork, 600, 2025), new ToolMul(EffectKind.RecipeWork, 600, 2061), new ToolMul(EffectKind.RecipeWork, 600, 2021), new ToolMul(EffectKind.RecipeWork, 600, 2017), new ToolMul(EffectKind.RecipeWork, 600, 2035), new ToolMul(EffectKind.RecipeWork, 600, 2056) },
                     new InteractionDef[]
                     {
                     }, 300),
@@ -246,6 +246,10 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.WaterPoint, 1039, 1, SourceReq.EmptyHand, 0, 1, 20,
                             new EffectDef(EffectKind.DrinkWash, (short)0, (short)400, (short)0)),
                         new InteractionDef(TargetKind.WaterPoint, 1039, 2, SourceReq.EmptyHand, 0, 1, 20,
+                            new EffectDef(EffectKind.DrinkWash, (short)1, (short)400, (short)0)),
+                        new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.Water, 0, 20,
+                            new EffectDef(EffectKind.DrinkWash, (short)0, (short)400, (short)0)),
+                        new InteractionDef(TargetKind.Self, 0, 2, SourceReq.Ware, (int)Ware.Water, 0, 20,
                             new EffectDef(EffectKind.DrinkWash, (short)1, (short)400, (short)0))
                     }),
                 // OBJ-040 Wheat
@@ -414,6 +418,29 @@ namespace God.Sim.Unified
                     new InteractionDef[]
                     {
                     }),
+                // OBJ-064 Pottery
+                new ObjectDef(1064, Ware.FiredPottery, true, 3, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Fixture, 1064, 1, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.Deposit, (short)0, (short)6, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)11, (short)40, (short)0)),
+                        new InteractionDef(TargetKind.Fixture, 1064, 2, SourceReq.EmptyHand, 0, 1, 15,
+                            new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0))
+                    }),
+                // OBJ-065 Brick
+                new ObjectDef(1065, Ware.FiredBrick, false, 2, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                    }),
+                // OBJ-066 Building block
+                new ObjectDef(1066, Ware.BuildingBlock, false, 3, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                    }),
                 // OBJ-067 Leather
                 new ObjectDef(1067, Ware.Leather, false, 2, 0, 0, 0,
                     new ToolMul[] {  },
@@ -446,7 +473,7 @@ namespace God.Sim.Unified
                     }),
                 // OBJ-071 Wood tongs
                 new ObjectDef(1071, Ware.WoodTongs, true, 1, 0, 0, 0,
-                    new ToolMul[] { new ToolMul(EffectKind.RecipeWork, 800, 2054), new ToolMul(EffectKind.RecipeWork, 800, 2014), new ToolMul(EffectKind.RecipeWork, 800, 2016), new ToolMul(EffectKind.RecipeWork, 800, 2025) },
+                    new ToolMul[] { new ToolMul(EffectKind.RecipeWork, 800, 2054), new ToolMul(EffectKind.RecipeWork, 800, 2014), new ToolMul(EffectKind.RecipeWork, 800, 2016), new ToolMul(EffectKind.RecipeWork, 800, 2025), new ToolMul(EffectKind.RecipeWork, 800, 2056) },
                     new InteractionDef[]
                     {
                     }, 100),
@@ -655,6 +682,14 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.StrategyBoard, 0, 90,
                             new EffectDef(EffectKind.Play, (short)300, (short)0, (short)0))
                     }),
+                // OBJ-100 Infusion pot
+                new ObjectDef(1100, Ware.InfusionPot, true, 2, 0, 0, 0,
+                    new ToolMul[] { new ToolMul(EffectKind.RecipeWork, 700, 1101) },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.WaterPoint, 1039, 3, SourceReq.Tool, 1100, 1, 20,
+                            new EffectDef(EffectKind.Fill, (short)Ware.Water, (short)3, (short)0))
+                    }, 200),
                 // OBJ-101 Herbal infusion
                 new ObjectDef(1101, Ware.HerbalInfusion, false, 1, 300, 0, 0,
                     new ToolMul[] {  },
@@ -684,6 +719,18 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.NeedRelief, (short)10, (short)150, (short)0)),
                         new InteractionDef(TargetKind.Fixture, 1103, 2, SourceReq.EmptyHand, 0, 1, 15,
                             new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0))
+                    }),
+                // OBJ-104 Wash basin
+                new ObjectDef(1104, Ware.WashBasin, true, 4, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Fixture, 1104, 1, SourceReq.Ware, (int)Ware.Water, 1, 10,
+                            new EffectDef(EffectKind.Deposit, (short)Ware.Water, (short)6, (short)0)),
+                        new InteractionDef(TargetKind.Fixture, 1104, 2, SourceReq.EmptyHand, 0, 1, 15,
+                            new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Fixture, 1104, 3, SourceReq.EmptyHand, 0, 1, 20,
+                            new EffectDef(EffectKind.DrinkWash, (short)1, (short)400, (short)0))
                     }),
                 // OBJ-105 Low jump platform
                 new ObjectDef(1105, Ware.JumpPlatform, true, 12, 0, 0, 0,
@@ -939,6 +986,14 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.Relieve, (short)7, (short)1000, (short)20)),
                         new InteractionDef(TargetKind.Fixture, 1136, 2, SourceReq.EmptyHand, 0, 1, 15,
                             new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0))
+                    }),
+                // OBJ-137 Water jug
+                new ObjectDef(1137, Ware.WaterJug, true, 2, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.WaterPoint, 1039, 3, SourceReq.Tool, 1137, 1, 20,
+                            new EffectDef(EffectKind.Fill, (short)Ware.Water, (short)4, (short)0))
                     }),
                 // OBJ-138 Cleaning cloth
                 new ObjectDef(1138, Ware.CleaningCloth, true, 1, 0, 0, 0,
