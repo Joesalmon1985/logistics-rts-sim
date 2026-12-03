@@ -302,10 +302,11 @@ namespace God.Sim.Unified
 
         public DesignMeans Design(ushort design) { foreach (var d in Designs) if (d.Design == design) return d; return null; }
 
-        /// <summary>The ware of a perceived class (a catalogue object's ware; 3000 + ware for wares without a row).</summary>
+        /// <summary>The ware of a perceived class (a catalogue object's ware; 3000 + ware for wares without a row; P2-0: the ware
+        /// classes are 3000 to 3000 + <see cref="Wares.IdLimit"/> - 1).</summary>
         public static Ware WareOfClass(int cls)
         {
-            if (cls >= Percept.ClassWareBase && cls < Percept.ClassWareBase + 1000) return (Ware)(cls - Percept.ClassWareBase);
+            if (cls >= Percept.ClassWareBase && cls < Percept.ClassWareBase + Wares.IdLimit) return (Ware)(cls - Percept.ClassWareBase);
             if (cls <= 0 || cls > ushort.MaxValue) return Ware.None;
             var o = Catalogue.Object((ushort)cls);
             return o != null ? o.Ware : Ware.None;

@@ -240,7 +240,7 @@ namespace God.Sim.Social
                 var d = Deals[i];
                 h.Add(d.DealId); h.Add(d.Partner); h.Add(d.Handle); h.Add(d.MessageId); h.Add(d.Cause); h.Add(d.OpenedTick); h.Add(d.LastTick);
                 h.Add((int)d.Kind | ((int)d.Status << 8) | (d.Rounds << 16) | (d.IProposed ? 1 << 24 : 0));
-                h.Add((int)d.MyWare | ((int)d.TheirWare << 8)); h.Add(d.MyCount | (d.TheirCount << 8) | (d.MyGiven << 16) | (d.TheirGiven << 24));
+                h.Add((int)d.MyWare | ((int)d.TheirWare << 8)); if ((int)d.MyWare >= 256 || (int)d.TheirWare >= 256) h.Add((int)d.MyWare ^ ((int)d.TheirWare << 16)); /* P2-0: neutral extra word for wares 256+ */ h.Add(d.MyCount | (d.TheirCount << 8) | (d.MyGiven << 16) | (d.TheirGiven << 24));
             }
             h.Add(Act.Verb); h.Add(Act.Handle); h.Add(Act.TargetAs); h.Add(Act.DealId); h.Add(Act.MessageId); h.Add((int)Act.Ware); h.Add(Act.Count); h.Add(Act.StartTick);
             for (int i = 0; i < Price.Length; i++) h.Add(Price[i]);

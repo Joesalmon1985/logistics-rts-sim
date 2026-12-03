@@ -65,7 +65,9 @@ namespace God.Sim
         Herbs = 32,
         // ---- 40-71 reserved for industry (contracts 22.3). ----
         // ---- UN0 (contracts 23.4): the unification block 72-159. UA wares fixed now (catalogue OBJ-nnn in the comments; "u" =
-        //      unique, never merges); 94-159 are appended by UN3a/UB in manifest order. They exist only in unified games. ----
+        //      unique, never merges); 94-159 are appended by UN3a/UB in manifest order. They exist only in unified games.
+        //      P2-0: the block is 72-991 in era blocks (prehistoric 72-255, historical 256-511, modern 512-767, futuristic
+        //      768-991; 992-1023 reserved). Values are decimal (the catalogue tool parses them). ----
         Mushroom = 72,        // OBJ-044
         WildEgg = 73,         // OBJ-046
         Rabbit = 74,          // OBJ-047
@@ -154,9 +156,28 @@ namespace God.Sim
         /// Every ware including the personal goods of the population (M3): the population ledger's array length. 40 since F1.17
         /// (32 before): the population hash keeps the old 32-ware order and adds wares 32-39 only when any of them is non-zero.
         /// <para>UN0 (contracts 23.4): 160, so the unification block 72-159 fits (40-71 stay reserved for industry). The population
-        /// part hashes wares 40-159 (and ledger reasons 8-15) only when any of them is non-zero, so every older game hashes as before.</para>
+        /// part hashes wares 40+ (and ledger reasons 8-15) only when any of them is non-zero, so every older game hashes as before.</para>
+        /// <para>P2-0 (P20_WIDEN_DESIGN_V2): 1024 (ids 0-1023), in era blocks (<see cref="PrehistoricFirst"/> ...). The hash keys
+        /// of the wide slots do not depend on this width (<c>PopulationModule.LedgerKey</c>), so widening moves no hash; packs and
+        /// keys are written for <see cref="IdBits"/> bits, so a later step to 4096 is a constant change.</para>
         /// </summary>
-        public const int PersonalCount = 160;
+        public const int PersonalCount = 1024;
+
+        /// <summary>P2-0: the ledger width of UN0 (160): the hash key layout of wares 0-159 and the width of UN0-era saves.</summary>
+        public const int UN0PersonalCount = 160;
+
+        /// <summary>
+        /// P2-0: the bits every ware pack and composite key reserves for a ware (12: ids 0-4095), above <see cref="PersonalCount"/>
+        /// so a later widening changes no pack. <see cref="IdLimit"/> = 1 &lt;&lt; IdBits.
+        /// </summary>
+        public const int IdBits = 12, IdLimit = 1 << IdBits;
+
+        /// <summary>
+        /// P2-0: the era blocks new ware ids are allocated from (the catalogue tool, lowest free id in manifest order). An id never
+        /// moves or is reused; a good of several eras keeps its first id. 992-1023 are reserved (test sentinels), never allocated.
+        /// </summary>
+        public const int PrehistoricFirst = 72, PrehistoricLast = 255, HistoricalFirst = 256, HistoricalLast = 511,
+            ModernFirst = 512, ModernLast = 767, FuturisticFirst = 768, FuturisticLast = 991, ReservedFirst = 992, ReservedLast = 1023;
 
         /// <summary>The ledger width the population hash was laid out for before F1.17 (wares 0-31).</summary>
         public const int LegacyPersonalCount = 32;
@@ -167,8 +188,8 @@ namespace God.Sim
         /// </summary>
         public const int F1PersonalCount = 40;
 
-        /// <summary>UN0 (contracts 23.4): the first and last ware of the unification block.</summary>
-        public const int UnifiedFirst = 72, UnifiedLast = 159;
+        /// <summary>UN0 (contracts 23.4): the first and last ware of the unification block. P2-0: every era block (72-991).</summary>
+        public const int UnifiedFirst = 72, UnifiedLast = 991;
 
         /// <summary>
         /// UN0 (contracts 23.4): a durable object that never merges (count 1 per lot): the axe and every "u" ware of the

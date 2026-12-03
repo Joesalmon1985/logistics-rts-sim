@@ -40,8 +40,8 @@ namespace God.Sim.Unified
 
         /// <summary>
         /// After a load, before the systems are installed (<c>GodSim.FromState</c>): ledgers saved at the F1 width (8 reasons x 40
-        /// wares; the miracle ledger at 40 wares per god) are widened in place, every count kept at its ware and reason; a tuning
-        /// that asks for a unified game must come with its state.
+        /// wares; the miracle ledger at 40 wares per god) or at the UN0 width (16 reasons x 160; 160 per god, P2-0) are widened in
+        /// place, every count kept at its ware and reason; a tuning that asks for a unified game must come with its state.
         /// </summary>
         public static void Loaded(GodState s)
         {
@@ -54,7 +54,7 @@ namespace God.Sim.Unified
             }
             var m = s.Divinity?.Miracles?.Ledger;
             int gods = s.FactionCount + 1;
-            if (m != null && m.Created != null && m.Created.Length == gods * Wares.F1PersonalCount)
+            if (m != null && m.Created != null && (m.Created.Length == gods * Wares.F1PersonalCount || m.Created.Length == gods * Wares.UN0PersonalCount))
             {
                 int rows = gods;
                 m.Created = Widen(m.Created, rows, Wares.PersonalCount);
@@ -62,12 +62,17 @@ namespace God.Sim.Unified
             }
         }
 
-        /// <summary>A row-major array re-laid at <paramref name="width"/> columns; an array already that size is returned as it is.</summary>
-        private static long[] Widen(long[] a, int rows, int width)
+        /// <summary>
+        /// A row-major array re-laid at <paramref name="width"/> columns; an array already that size is returned as it is. The old
+        /// width is the UN0 one (160) when the array is exactly <paramref name="rows"/> x 160 (tested first: 8 x 40 = 320 is also
+        /// 2 x 160), else the F1 one (40, at most <paramref name="rows"/> rows); any other size throws.
+        /// </summary>
+        public static long[] Widen(long[] a, int rows, int width)
         {
             if (a == null) return new long[rows * width];
             if (a.Length == rows * width) return a;
-            int oldWidth = a.Length % Wares.F1PersonalCount == 0 && a.Length / Wares.F1PersonalCount <= rows ? Wares.F1PersonalCount : 0;
+            int oldWidth = a.Length == rows * Wares.UN0PersonalCount ? Wares.UN0PersonalCount
+                : a.Length % Wares.F1PersonalCount == 0 && a.Length / Wares.F1PersonalCount <= rows ? Wares.F1PersonalCount : 0;
             if (oldWidth == 0) throw new System.InvalidOperationException("ledger of unexpected size " + a.Length);
             var b = new long[rows * width];
             int oldRows = a.Length / oldWidth;

@@ -651,7 +651,7 @@ namespace God.Train.Heuristic
                     ("retaliations_chosen", heur.RetaliationsChosen), ("retreat_episodes", heur.RetreatEpisodes), ("retreat_steps", heur.RetreatsChosen), ("strikes_submitted", heur.StrikesTried), ("takes_submitted", heur.TakesTried), ("takes_declined_by_cost", heur.TakesDeclinedByCost) };
                 foreach (var (k, v) in c5) res.Conflict[k] = v;
                 // E1b diagnostics: disputes started / escalated by ware, and started by the disputer's reason (its stack goal)
-                for (int wi5 = 0; wi5 < 256; wi5++)
+                for (int wi5 = 0; wi5 < heur.DisputeStartsByWare.Length; wi5++)
                 {
                     if (heur.DisputeStartsByWare[wi5] > 0) res.Conflict["dispute_start_ware " + (Ware)wi5] = heur.DisputeStartsByWare[wi5];
                     if (heur.EscalationsByWare[wi5] > 0) res.Conflict["escalation_ware " + (Ware)wi5] = heur.EscalationsByWare[wi5];

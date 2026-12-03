@@ -333,7 +333,7 @@ namespace God.Sim.Tests
         [Test]
         public void Wares_LayoutNeutral()
         {
-            Assert.AreEqual(160, Wares.PersonalCount); Assert.AreEqual(32, Wares.LegacyPersonalCount); Assert.AreEqual(40, Wares.F1PersonalCount); Assert.AreEqual(28, Wares.Count);
+            Assert.AreEqual(1024, Wares.PersonalCount); Assert.AreEqual(160, Wares.UN0PersonalCount); Assert.AreEqual(32, Wares.LegacyPersonalCount); Assert.AreEqual(40, Wares.F1PersonalCount); Assert.AreEqual(28, Wares.Count);
             Assert.AreEqual(1, (int)Ware.Log); Assert.AreEqual(20, (int)Ware.Axe); Assert.AreEqual(27, (int)Ware.LightArmour); Assert.AreEqual(31, (int)Ware.Nightshade); Assert.AreEqual(32, (int)Ware.Herbs);
             Assert.AreEqual(72, (int)Ware.Mushroom); Assert.AreEqual(79, (int)Ware.Sheep); Assert.AreEqual(93, (int)Ware.SleepingMat);
             Assert.IsFalse(Enum.GetValues(typeof(Ware)).Cast<int>().Any(w => w >= 33 && w <= 71), "33-71 stay free (industry 40-71)");
@@ -359,9 +359,9 @@ namespace God.Sim.Tests
         {
             var sim = Game(11, false);
             var s = sim.State; var l = s.Population.Ledger;
-            Assert.AreEqual(16 * 160, l.Produced.Length);
+            Assert.AreEqual(16 * Wares.PersonalCount, l.Produced.Length);
             ulong h0 = PopulationModule.HashPopulation(s);
-            foreach (var (reason, ware) in new[] { (0, 40), (3, 72), (7, 159), (8, 1), (10, 72), (15, 0) })
+            foreach (var (reason, ware) in new[] { (0, 40), (3, 72), (7, 159), (8, 1), (10, 72), (15, 0), (0, 160), (7, 1023), (15, 500) })
             {
                 l.Produced[reason * Wares.PersonalCount + ware] = 3;
                 Assert.AreNotEqual(h0, PopulationModule.HashPopulation(s), "a non-zero slot (" + reason + ", " + ware + ") enters the part");
@@ -396,7 +396,7 @@ namespace God.Sim.Tests
             Assert.Greater(w, 0);
             Assert.AreEqual(4, s.Population.Ledger.ProducedBy(ProduceReason.Collected, Ware.Berries));
             Assert.AreEqual(1, s.Population.Ledger.ConsumedBy(ConsumeReason.Washed, Ware.Berries));
-            Assert.IsEmpty(SimInvariants.Check(s), "U-C1 over 16 reasons and 160 wares");
+            Assert.IsEmpty(SimInvariants.Check(s), "U-C1 over 16 reasons and all wares");
         }
 
         [Test]
@@ -413,6 +413,196 @@ namespace God.Sim.Tests
             UnifiedModule.Loaded(s);
             CollectionAssert.AreEqual(p, l.Produced); CollectionAssert.AreEqual(c, l.Consumed);
             Assert.AreEqual(h, PopulationModule.HashPopulation(s));
+        }
+
+        // ---------------------------------------------------------------- P2-0 widening to 1024 (P20_WIDEN_DESIGN_V2)
+
+        /// <summary>The pre-P2-0 population ledger hash, exactly as at width 160 (the raw 160-wide index in the UNIF tail).</summary>
+        private static ulong LedgerHashAt160(long[] p, long[] c)
+        {
+            const int Old = 32, F1 = 40, W = 160, R = 8;
+            bool Wide160(int i) => i / W >= R || i % W >= F1;
+            var h = new StateHasher(); bool extra = false, wide = false;
+            for (int r = 0; r < R; r++) for (int w = 0; w < F1; w++) { long v = p[r * W + w]; if (w < Old) h.Add(v); else if (v != 0) extra = true; }
+            for (int r = 0; r < R; r++) for (int w = 0; w < F1; w++) { long v = c[r * W + w]; if (w < Old) h.Add(v); else if (v != 0) extra = true; }
+            if (extra)
+            {
+                h.Add(0x48455242);
+                for (int r = 0; r < R; r++) for (int w = Old; w < F1; w++) h.Add(p[r * W + w]);
+                for (int r = 0; r < R; r++) for (int w = Old; w < F1; w++) h.Add(c[r * W + w]);
+            }
+            for (int i = 0; i < p.Length && !wide; i++) if (p[i] != 0 && Wide160(i)) wide = true;
+            for (int i = 0; i < c.Length && !wide; i++) if (c[i] != 0 && Wide160(i)) wide = true;
+            if (wide)
+            {
+                h.Add(0x554E4946);
+                for (int i = 0; i < p.Length; i++) if (p[i] != 0 && Wide160(i)) { h.Add(i); h.Add(p[i]); }
+                h.Add(-1);
+                for (int i = 0; i < c.Length; i++) if (c[i] != 0 && Wide160(i)) { h.Add(i); h.Add(c[i]); }
+            }
+            return h.Value;
+        }
+
+        /// <summary>The pre-P2-0 miracle ledger hash at width 160.</summary>
+        private static ulong MiracleHashAt160(long[] cr, long[] de)
+        {
+            const int W = 160, F1 = 40;
+            int rows = cr.Length / W;
+            var h = new StateHasher();
+            h.Add(rows * F1);
+            for (int g = 0; g < rows; g++) for (int w = 0; w < F1; w++) { h.Add(cr[g * W + w]); h.Add(de[g * W + w]); }
+            bool wide = false;
+            for (int i = 0; i < cr.Length && !wide; i++) if (i % W >= F1 && (cr[i] != 0 || de[i] != 0)) wide = true;
+            if (wide) { h.Add(0x554E4946); for (int i = 0; i < cr.Length; i++) if (i % W >= F1 && (cr[i] != 0 || de[i] != 0)) { h.Add(i); h.Add(cr[i]); h.Add(de[i]); } }
+            return h.Value;
+        }
+
+        /// <summary>Copies the first 160 columns of a row-major ledger at the current width into a 160-wide one.</summary>
+        private static long[] To160(long[] a, int rows)
+        {
+            var b = new long[rows * 160];
+            for (int r = 0; r < rows; r++) for (int w = 0; w < 160; w++) b[r * 160 + w] = a[r * Wares.PersonalCount + w];
+            return b;
+        }
+
+        [Test]
+        public void Ledger_UnifKeyStable()
+        {
+            const int W = Wares.PersonalCount;
+            var l = new GoodsLedger();
+            ulong Now() { var h = new StateHasher(); PopulationModule.HashLedger(ref h, l); return h.Value; }
+            Assert.AreEqual(LedgerHashAt160(To160(l.Produced, 16), To160(l.Consumed, 16)), Now(), "empty");
+            for (int r = 0; r < 16; r++) for (int w = 0; w < 160; w++)
+            {
+                if ((r * 7 + w) % 13 == 0) l.Produced[r * W + w] = r * 1000 + w + 1;
+                if ((r * 5 + w) % 11 == 0) l.Consumed[r * W + w] = r * 300 + w + 2;
+            }
+            ulong old = LedgerHashAt160(To160(l.Produced, 16), To160(l.Consumed, 16));
+            Assert.AreEqual(old, Now(), "every slot below ware 160 (legacy window, HERB block and UNIF tail) hashes as at width 160");
+            foreach (var (r, w) in new[] { (0, 160), (3, 255), (7, 1023), (15, 500) })
+            {
+                l.Produced[r * W + w] = 1;
+                Assert.AreNotEqual(old, Now(), "a slot at ware " + w + " enters the hash");
+                l.Produced[r * W + w] = 0;
+                Assert.AreEqual(old, Now());
+            }
+            var keys = new HashSet<int>();
+            for (int r = 0; r < 16; r++) for (int w = 0; w < Wares.IdLimit; w++)
+            {
+                int k = PopulationModule.LedgerKey(r, w);
+                Assert.IsTrue(keys.Add(k), "LedgerKey is injective: " + r + "," + w);
+                if (w < 160) Assert.AreEqual(r * 160 + w, k, "the 160-wide index below ware 160");
+            }
+        }
+
+        [Test]
+        public void Miracle_UnifKeyStable()
+        {
+            const int W = Wares.PersonalCount;
+            var m = new MiracleLedger(2);
+            int rows = m.Created.Length / W;
+            ulong Now() { var h = new StateHasher(); m.AddTo(ref h); return h.Value; }
+            for (int g = 0; g < rows; g++) for (int w = 0; w < 160; w++)
+            {
+                if ((g * 3 + w) % 7 == 0) m.Created[g * W + w] = g * 100 + w + 1;
+                if ((g + w) % 9 == 0) m.Destroyed[g * W + w] = w + 3;
+            }
+            ulong old = MiracleHashAt160(To160(m.Created, rows), To160(m.Destroyed, rows));
+            Assert.AreEqual(old, Now(), "every slot below ware 160 hashes as at width 160");
+            m.Created[1 * W + 1023] = 1;
+            Assert.AreNotEqual(old, Now());
+        }
+
+        [Test]
+        public void Loaded_Widens160Ledgers()
+        {
+            var sim = Game(14, false, divinity: 1);
+            var s = sim.State;
+            var l = s.Population.Ledger;
+            const int W = Wares.PersonalCount;
+            l.Produced[2 * W + 1] = 7; l.Produced[9 * W + 72] = 5; l.Produced[15 * W + 142] = 2;
+            l.Consumed[5 * W + 32] = 4; l.Consumed[12 * W + 159] = 3; l.Consumed[3 * W + 100] = 1;
+            ulong h = PopulationModule.HashPopulation(s);
+            var p = (long[])l.Produced.Clone(); var c = (long[])l.Consumed.Clone();
+            l.Produced = To160(p, 16); l.Consumed = To160(c, 16);
+            Assert.IsNotNull(s.Divinity, "divinity on");
+            if (s.Divinity.Miracles == null) s.Divinity.Miracles = new MiracleState(); // created on the first booking (DivineLedger)
+            if (s.Divinity.Miracles.Ledger == null) s.Divinity.Miracles.Ledger = new MiracleLedger(s.FactionCount);
+            var m = s.Divinity.Miracles.Ledger;
+            int rows = m.Created.Length / W;
+            Assert.AreEqual(s.FactionCount + 1, rows);
+            m.Created[1 * W + 72] = 3; m.Destroyed[0 * W + 5] = 1; m.Created[rows * W - W + 120] = 2;
+            var hm = new StateHasher(); m.AddTo(ref hm);
+            var mc = (long[])m.Created.Clone(); var md = (long[])m.Destroyed.Clone();
+            m.Created = To160(mc, rows); m.Destroyed = To160(md, rows);
+            UnifiedModule.Loaded(s);
+            CollectionAssert.AreEqual(p, l.Produced); CollectionAssert.AreEqual(c, l.Consumed);
+            Assert.AreEqual(h, PopulationModule.HashPopulation(s), "a 16 x 160 save loads to the same hash");
+            CollectionAssert.AreEqual(mc, m.Created); CollectionAssert.AreEqual(md, m.Destroyed);
+            var hm2 = new StateHasher(); m.AddTo(ref hm2);
+            Assert.AreEqual(hm.Value, hm2.Value, "a gods x 160 miracle ledger loads to the same hash");
+        }
+
+        [Test]
+        public void Loaded_Widen_PicksWidthAndRejectsOthers()
+        {
+            var f1 = new long[8 * 40]; f1[3 * 40 + 39] = 9;
+            var a = UnifiedModule.Widen(f1, 16, Wares.PersonalCount);
+            Assert.AreEqual(9, a[3 * Wares.PersonalCount + 39], "8 x 40 (also 2 x 160) is the F1 layout");
+            var un0 = new long[16 * 160]; un0[15 * 160 + 159] = 8;
+            var b = UnifiedModule.Widen(un0, 16, Wares.PersonalCount);
+            Assert.AreEqual(8, b[15 * Wares.PersonalCount + 159]);
+            Assert.Throws<InvalidOperationException>(() => UnifiedModule.Widen(new long[4100], 16, Wares.PersonalCount));
+        }
+
+        [Test]
+        public void Ware_MaxIdRoundTrips()
+        {
+            foreach (int id in new[] { Wares.PersonalCount - 1, Wares.IdLimit - 1, 255, 256 })
+            {
+                var w = (Ware)id;
+                Assert.AreEqual(w, Miracles.CreateWare(Miracles.PackCreate(w, 9)), "miracle pack " + id);
+                Assert.AreEqual(9, Miracles.CreateCount(Miracles.PackCreate(w, 9)));
+                Assert.AreEqual(w, CatalogueMeans.WareOfClass(Percept.ClassWareBase + id), "class " + id);
+                Assert.AreEqual(id, God.Sim.Comms.Messages.OfWare(w).Id);
+                var r1 = new Referent { Kind = ReferentKind.Ware, Ware = (short)id }; var r0 = new Referent { Kind = ReferentKind.Ware, Ware = 0 };
+                var h1 = new StateHasher(); r1.AddTo(ref h1); var h0 = new StateHasher(); r0.AddTo(ref h0);
+                Assert.AreNotEqual(h0.Value, h1.Value);
+            }
+            Assert.AreEqual(((int)Ware.Fish << 8) | 5, Miracles.PackCreate(Ware.Fish, 5), "the magnitude of a ware below 256 is unchanged");
+            var max = (Ware)(Wares.PersonalCount - 1);
+            var l = new GoodsLedger();
+            l.Produce(ProduceReason.Collected, max, 3); l.Consume(ConsumeReason.Drunk, max, 2);
+            Assert.AreEqual(3, l.ProducedBy(ProduceReason.Collected, max)); Assert.AreEqual(2, l.ConsumedBy(ConsumeReason.Drunk, max));
+            var m = new MiracleLedger(2);
+            m.Created[2 * Wares.PersonalCount + (int)max] = 4;
+            Assert.AreEqual(4, m.CreatedBy(2, max)); Assert.AreEqual(4, m.CreatedOf(max));
+            Assert.IsFalse(UnifiedGoods.Led(max));
+            Assert.AreEqual(Wares.PersonalCount, new HeuristicPolicy().DisputeStartsByWare.Length);
+        }
+
+        [Test]
+        public void Wares_FitWidth()
+        {
+            Assert.AreEqual(1024, Wares.PersonalCount); Assert.AreEqual(12, Wares.IdBits); Assert.AreEqual(4096, Wares.IdLimit);
+            Assert.GreaterOrEqual(Wares.IdLimit, Wares.PersonalCount);
+            Assert.LessOrEqual(Percept.ClassWareBase + Wares.IdLimit - 1, short.MaxValue, "ware classes fit the Obs short");
+            Assert.Greater(Percept.ClassWareBase, CatId.BuildingMax, "ware classes lie above the catalogue ids");
+            var blocks = new[] { (Wares.PrehistoricFirst, Wares.PrehistoricLast), (Wares.HistoricalFirst, Wares.HistoricalLast), (Wares.ModernFirst, Wares.ModernLast),
+                (Wares.FuturisticFirst, Wares.FuturisticLast), (Wares.ReservedFirst, Wares.ReservedLast) };
+            for (int i = 0; i < blocks.Length; i++)
+            {
+                Assert.LessOrEqual(blocks[i].Item1, blocks[i].Item2);
+                if (i > 0) Assert.AreEqual(blocks[i - 1].Item2 + 1, blocks[i].Item1, "era blocks are contiguous");
+            }
+            Assert.AreEqual(Wares.UnifiedFirst, Wares.PrehistoricFirst); Assert.AreEqual(Wares.UnifiedLast, Wares.FuturisticLast);
+            Assert.AreEqual(Wares.PersonalCount - 1, Wares.ReservedLast);
+            foreach (int w in Enum.GetValues(typeof(Ware)).Cast<int>())
+            {
+                Assert.Less(w, Wares.PersonalCount);
+                Assert.IsFalse(w >= Wares.ReservedFirst, "no ware in the reserved block: " + w);
+                Assert.IsFalse(w >= 33 && w <= 71, "33-71 stay free: " + w);
+            }
         }
 
         // ---------------------------------------------------------------- schemas (23.6)

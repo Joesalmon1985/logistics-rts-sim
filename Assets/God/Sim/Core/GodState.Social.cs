@@ -78,7 +78,7 @@ namespace God.Sim.Social
             {
                 h.Add(d.DealId); h.Add(d.A); h.Add(d.B); h.Add((int)d.Kind | ((int)d.Outcome << 8) | (d.Agreed ? 1 << 16 : 0));
                 h.Add(d.OpenedTick); h.Add(d.LastStepTick); h.Add(d.MessageId);
-                h.Add((int)d.AWare | ((int)d.BWare << 8)); h.Add(d.ACount); h.Add(d.BCount); h.Add(d.AGiven); h.Add(d.BGiven); h.Add(d.Steps);
+                h.Add((int)d.AWare | ((int)d.BWare << 8)); if ((int)d.AWare >= 256 || (int)d.BWare >= 256) h.Add((int)d.AWare ^ ((int)d.BWare << 16)); /* P2-0: a ware of 256+ would overlap the packed word; the extra word only then (neutral) */ h.Add(d.ACount); h.Add(d.BCount); h.Add(d.AGiven); h.Add(d.BGiven); h.Add(d.Steps);
                 h.Add(d.AGain); h.Add(d.BGain);
             }
             h.Add(Gestures); h.Add(Decoded); h.Add(Misread);

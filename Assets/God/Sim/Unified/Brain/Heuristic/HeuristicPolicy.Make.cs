@@ -310,14 +310,14 @@ namespace God.Sim.Unified
         public int RouteCostPerNode = 5;
         /// <summary>E1b: the share (permille) of a one-use fixture relief (a latrine, an ornament) a furnishing is worth: the body has its own means (outdoors, a carried ornament).</summary>
         public int FixtureOneShotPermille = 250;
-        private readonly int[] _costMemo = new int[256]; private readonly long[] _costAt = new long[256]; private int _costActor = -1;
+        private readonly int[] _costMemo = new int[Wares.PersonalCount]; private readonly long[] _costAt = new long[Wares.PersonalCount]; private int _costActor = -1;
 
         /// <summary>E1b: the least that making one unit of the ware uses up over the recipes the person knows and can reach (0 when none):
         /// an edible input forgoes half its nutrition (the same scale as <see cref="GoodValue"/>), a made input its own cost, a collected
         /// one its fetching; an input the recipe hands back (shearing) is not used up; recipe labour counts by <see cref="LabourPerValue"/>.</summary>
         private int InputCost(Ware w, int depth)
         {
-            int k = (int)w & 255;
+            int k = (int)w;
             if (depth == 0 && _costActor == _p.Actor && _costAt[k] == _p.Tick + 1) return _costMemo[k];
             int best = int.MaxValue, any = int.MaxValue;
             foreach (var pr in Means.Producers(w))

@@ -85,6 +85,8 @@ namespace God.Sim.Divinity
         /// UN0 (contracts 23.14): the F1 layout exactly (length and values of gods x wares 0-39, stride 40), then, only when a
         /// ware 40+ has a non-zero count, a marker and those slots as (index, created, destroyed): <c>Wares.PersonalCount</c> 160
         /// leaves the divine part of every older game unchanged.
+        /// <para>P2-0: the index hashed is <c>PopulationModule.LedgerKey(god, ware)</c> (the 160-wide index for wares 0-159), so the
+        /// hash does not depend on <c>Wares.PersonalCount</c>.</para>
         /// </summary>
         public void AddTo(ref StateHasher h)
         {
@@ -96,7 +98,7 @@ namespace God.Sim.Divinity
             for (int i = 0; i < Created.Length && !wide; i++) if (i % W >= F1 && (Created[i] != 0 || Destroyed[i] != 0)) wide = true;
             if (!wide) return;
             h.Add(0x554E4946); // "UNIF"
-            for (int i = 0; i < Created.Length; i++) if (i % W >= F1 && (Created[i] != 0 || Destroyed[i] != 0)) { h.Add(i); h.Add(Created[i]); h.Add(Destroyed[i]); }
+            for (int i = 0; i < Created.Length; i++) if (i % W >= F1 && (Created[i] != 0 || Destroyed[i] != 0)) { h.Add(global::God.Sim.Population.PopulationModule.LedgerKey(i / W, i % W)); h.Add(Created[i]); h.Add(Destroyed[i]); }
         }
     }
 

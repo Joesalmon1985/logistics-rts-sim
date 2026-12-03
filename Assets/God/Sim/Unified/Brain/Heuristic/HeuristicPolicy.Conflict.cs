@@ -34,7 +34,7 @@ namespace God.Sim.Unified
         /// <summary>E1b diagnostics (observer only): disputes started and escalated by ware (index = ware), and disputes started by the
         /// reason the disputer wanted the good (index = its stack goal x 16 + the relieved channel for a Relieve stack; 0 = food while hungry
         /// with no stack need).</summary>
-        public readonly long[] DisputeStartsByWare = new long[256], EscalationsByWare = new long[256], DisputeStartsByGoal = new long[32 * 16];
+        public readonly long[] DisputeStartsByWare = new long[Wares.PersonalCount], EscalationsByWare = new long[Wares.PersonalCount], DisputeStartsByGoal = new long[32 * 16];
 
         /// <summary>Why a strike was chosen: 1 retaliation for a blow felt, 2 for a take from its carry, 3 for a blow on kin (seen), 4 kin
         /// defence (stepping in), 5 defence of another, 6 an escalated dispute, 7 gain without a dispute (none: kept for the record).</summary>
@@ -307,7 +307,7 @@ namespace God.Sim.Unified
                 m.DispWith = arg; m.DispWare = _disputeWare; m.DispStage = 1; m.DispSince = tick; m.DispCorr = NewCorr();
                 m.ThreatenedAt[arg] = tick;
                 Threats++;
-                DisputeStartsByWare[(int)m.DispWare & 255]++;
+                DisputeStartsByWare[(int)m.DispWare]++;
                 DisputeStartsByGoal[StackNeeds(m.DispWare) ? ((int)m.StackGoal & 31) * 16 + (m.StackGoal == HGoal.Relieve ? m.StackArg & 15 : 0) : 0]++;
                 step = GestureStep(GestureAct.Threaten, arg, _p.EntityNode[te], new Referent { Kind = ReferentKind.Person, Id = arg }, new Referent { Kind = ReferentKind.Ware, Ware = (short)m.DispWare }, 0, m.DispCorr, 2, "threaten for " + m.DispWare);
                 return true;
@@ -335,7 +335,7 @@ namespace God.Sim.Unified
             if (esc <= EscalateBar) { EndDispute(false); return false; }
             if (!StrikeAt(arg, te, out step)) { EndDispute(false); return false; }
             Escalations++;
-            EscalationsByWare[(int)m.DispWare & 255]++;
+            EscalationsByWare[(int)m.DispWare]++;
             SetWhy(arg, StrikeWhy.Dispute);
             m.Grudge[arg] = (m.Grudge.TryGetValue(arg, out int g0) ? g0 : 0) + 200; m.GrudgeWhy[arg] = StrikeWhy.Dispute; // the quarrel turned into a fight
             m.DispWith = 0; m.DispStage = 0; m.DispCorr = 0;

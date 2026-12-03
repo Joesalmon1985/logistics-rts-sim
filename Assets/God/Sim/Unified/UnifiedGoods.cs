@@ -58,7 +58,7 @@ namespace God.Sim.Unified
 
         private static ReadOnlyArray<bool> BuildLed()
         {
-            var a = new bool[256];
+            var a = new bool[Wares.PersonalCount];
             foreach (var o in Catalogue.Objects)
                 foreach (var r in o.Interactions)
                     if (r.Effects.Count > 0 && r.Effects[0].Kind == EffectKind.Herd && (int)o.Ware >= 0 && (int)o.Ware < a.Length) a[(int)o.Ware] = true;

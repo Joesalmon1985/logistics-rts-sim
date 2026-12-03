@@ -57,9 +57,10 @@ namespace God.Sim.Divinity
 
         // ---------------- magnitude packing ----------------
 
-        /// <summary>CreateResource carries the ware and the count in <c>Magnitude</c>: <c>ware &lt;&lt; 8 | count</c>.</summary>
-        public static int PackCreate(Ware ware, int count) => ((int)ware << 8) | (count & 255);
-        public static Ware CreateWare(int magnitude) => (Ware)((magnitude >> 8) & 255);
+        /// <summary>CreateResource carries the ware and the count in <c>Magnitude</c>: <c>ware &lt;&lt; 8 | count</c>. P2-0: the ware takes
+        /// <see cref="Wares.IdBits"/> bits (8-19); every magnitude of a ware below 256 is unchanged.</summary>
+        public static int PackCreate(Ware ware, int count) => (((int)ware & (Wares.IdLimit - 1)) << 8) | (count & 255);
+        public static Ware CreateWare(int magnitude) => (Ware)((magnitude >> 8) & (Wares.IdLimit - 1));
         public static int CreateCount(int magnitude) => magnitude & 255;
 
         /// <summary>The wares a miracle may create (basic personal wares: food, logs, the axe).</summary>

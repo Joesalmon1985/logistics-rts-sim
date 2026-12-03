@@ -424,8 +424,10 @@ namespace God.Sim.Population
         /// <para>UN0 (contracts 23.14): the ledger is 16 reasons x 160 wares; the two blocks above cover reasons 0-7 and wares
         /// 0-39 exactly as before. Then, only when any slot outside that window (wares 40-159 of reasons 0-7, or any ware of
         /// reasons 8-15) is non-zero, a second marker and every such non-zero slot as (index, value) in index order.</para>
+        /// <para>P2-0: the "index" hashed is <see cref="LedgerKey"/> (the 160-wide index for wares 0-159), not the array index, so
+        /// the hash does not depend on <see cref="Wares.PersonalCount"/>; slots are still emitted in array (reason, ware) order.</para>
         /// </summary>
-        internal static void HashLedger(ref StateHasher h, GoodsLedger l)
+        public static void HashLedger(ref StateHasher h, GoodsLedger l)
         {
             const int Old = Wares.LegacyPersonalCount, F1 = Wares.F1PersonalCount, W = Wares.PersonalCount, R = GoodsLedger.LegacyReasons;
             bool extra = false, wide = false;
@@ -441,10 +443,18 @@ namespace God.Sim.Population
             for (int i = 0; i < l.Consumed.Length && !wide; i++) if (l.Consumed[i] != 0 && Wide(i)) wide = true;
             if (!wide) return;
             h.Add(0x554E4946); // "UNIF"
-            for (int i = 0; i < l.Produced.Length; i++) if (l.Produced[i] != 0 && Wide(i)) { h.Add(i); h.Add(l.Produced[i]); }
+            for (int i = 0; i < l.Produced.Length; i++) if (l.Produced[i] != 0 && Wide(i)) { h.Add(LedgerKey(i / W, i % W)); h.Add(l.Produced[i]); }
             h.Add(-1);
-            for (int i = 0; i < l.Consumed.Length; i++) if (l.Consumed[i] != 0 && Wide(i)) { h.Add(i); h.Add(l.Consumed[i]); }
+            for (int i = 0; i < l.Consumed.Length; i++) if (l.Consumed[i] != 0 && Wide(i)) { h.Add(LedgerKey(i / W, i % W)); h.Add(l.Consumed[i]); }
         }
+
+        /// <summary>
+        /// P2-0: the hash key of a (row, ware) slot, independent of the ledger width: the UN0 160-wide index for wares 0-159 (so every
+        /// game whose slots all hold wares below 160 hashes as at width 160), else a disjoint key above 2^20 that reserves
+        /// <see cref="Wares.IdBits"/> bits for the ware. Injective for rows below 256. Used by the miracle ledger too (row = god).
+        /// </summary>
+        public static int LedgerKey(int row, int ware) =>
+            ware < Wares.UN0PersonalCount ? row * Wares.UN0PersonalCount + ware : (1 << 20) + (row << Wares.IdBits) + ware;
 
         /// <summary>A ledger slot outside the F1 window (reason 8+ or ware 40+).</summary>
         private static bool Wide(int i) => i / Wares.PersonalCount >= GoodsLedger.LegacyReasons || i % Wares.PersonalCount >= Wares.F1PersonalCount;
