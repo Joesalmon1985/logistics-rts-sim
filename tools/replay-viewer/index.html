@@ -178,8 +178,8 @@ function curPeople(){
   });
   return out;
 }
-function wareName(w){ return (idx.ware&&idx.ware[w])||("ware "+w); }
-function bName(d){ return BNAME[d]||("design "+d); }
+function wareName(w){ var n = T && T.static && T.static.wareNames && T.static.wareNames[w]; return n||(idx.ware&&idx.ware[w])||("ware "+w); }
+function bName(d){ var n = T && T.static && T.static.designNames && T.static.designNames[d]; return n||BNAME[d]||("design "+d); } // static.designNames (from the catalogue) first, then the built-in table
 function shortName(d){ var n = bName(d); return n.replace(/'s shelter$/i,"").replace(/ gatherer$/i,"").replace(/^Primitive /,""); }
 function tribeOf(pid){ return (idx.tribe && idx.tribe[pid]!==undefined) ? idx.tribe[pid] : -1; }
 // observer-only tribe tally (not a game rule: unified mode has no victory points, R79)
@@ -247,9 +247,14 @@ function draw(){
   if(s>0.9){ ctx.fillStyle="#7a5a3a"; st.raw.forEach(function(r){ var x=sx(r[1]),y=sy(r[2]); ctx.fillRect(x-1.5,y-1.5,3,3); }); }
   st.water.forEach(function(w){ ctx.fillStyle = w[3]?"#6cc8ff":"#8fb0c8"; var r = Math.max(1,s*1.2); ctx.fillRect(sx(w[1])-r/2,sy(w[2])-r/2,r,r); });
   st.forage.forEach(function(w){ ctx.fillStyle="#b6f06a"; var r = Math.max(2,s*3); ctx.beginPath(); ctx.arc(sx(w[1]),sy(w[2]),r,0,6.3); ctx.fill(); });
+  // WP6: HQ development areas (dashed once only a settlement, solid circle for a city), roads, city markers
+  (st.roads||[]).forEach(function(r){ if(r[6]>tick) return; ctx.strokeStyle=TRIBE[r[1]%TRIBE.length]; ctx.globalAlpha=.85; ctx.lineWidth=Math.max(2,s*1.6); ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(sx(r[2]),sy(r[3])); ctx.lineTo(sx(r[4]),sy(r[5])); ctx.stroke(); ctx.globalAlpha=1; ctx.lineCap="butt"; });
+  (st.hqs||[]).forEach(function(h){ if(h[6]<0||h[6]>tick) return; var city = h[7]>=0&&h[7]<=tick, rad=(city?h[8]:h[5])*s, x=sx(h[2]), y=sy(h[3]), col=TRIBE[h[1]%TRIBE.length];
+    ctx.save(); ctx.globalAlpha=.12; ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x,y,rad,0,6.3); ctx.fill(); ctx.globalAlpha=.8; ctx.strokeStyle=col; ctx.lineWidth=city?2.5:1.2; ctx.setLineDash(city?[]:[6,4]); ctx.stroke(); ctx.restore();
+    if(city){ ctx.fillStyle=col; ctx.strokeStyle="#fff"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(x,y-11); ctx.lineTo(x+9,y+7); ctx.lineTo(x-9,y+7); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle="#fff"; ctx.font="bold 10px system-ui"; ctx.fillText("city",x+11,y+4); } });
   // sites under construction (progress bar) and finished buildings
   f.s.forEach(function(r){ var q = idx.sites[r[0]]; if(!q) return; var x=sx(q[3]),y=sy(q[4]), w=Math.max(10,s*14); ctx.setLineDash([3,2]); ctx.strokeStyle="#ffe27a"; ctx.lineWidth=1.5; ctx.strokeRect(x-w/2,y-w/2,w,w); ctx.setLineDash([]); var pr = r[2]>0?r[1]/r[2]:0; ctx.fillStyle="rgba(255,226,122,.55)"; ctx.fillRect(x-w/2,y+w/2-w*pr,w,w*pr); ctx.fillStyle="#fff"; ctx.font="10px system-ui"; ctx.fillText(Math.round(pr*100)+"%",x-w/2,y-w/2-3); });
-  f.b.forEach(function(r){ var q = idx.bld[r[0]]; if(!q) return; var x=sx(q[3]),y=sy(q[4]), w=Math.max(10,s*14), tb=tribeOf(q[8]); ctx.fillStyle="#a9805a"; ctx.fillRect(x-w/2,y-w/2,w,w); ctx.strokeStyle=tb>=0?TRIBE[tb%TRIBE.length]:"#3a2a1a"; ctx.lineWidth=3; ctx.strokeRect(x-w/2,y-w/2,w,w); var oc=r.length-2; ctx.fillStyle="#fff"; ctx.font="bold 10px system-ui"; ctx.fillText((s>1.6?bName(q[1]):shortName(q[1]))+(oc?" ("+oc+" in)":""),x-w/2,y-w/2-3); });
+  f.b.forEach(function(r){ var q = idx.bld[r[0]]; if(!q) return; var x=sx(q[3]),y=sy(q[4]), w=Math.max(10,s*14), tb=(q.length>9&&q[9]>=0)?q[9]:tribeOf(q[8]); ctx.fillStyle="#a9805a"; ctx.fillRect(x-w/2,y-w/2,w,w); ctx.strokeStyle=tb>=0?TRIBE[tb%TRIBE.length]:"#3a2a1a"; ctx.lineWidth=3; ctx.strokeRect(x-w/2,y-w/2,w,w); var oc=r.length-2; ctx.fillStyle="#fff"; ctx.font="bold 10px system-ui"; ctx.fillText((s>1.6?bName(q[1]):shortName(q[1]))+(oc?" ("+oc+" in)":""),x-w/2,y-w/2-3); });
   if(T.meta.settlements){ var dn = Math.floor(tick/T.meta.tpd)+1; T.meta.settlements.forEach(function(q){
     if(q.home>=0 || q.day>dn || !q.nodes.length) return; var cx=0, cz=0, mxd=0; q.nodes.forEach(function(n){ cx+=n[0]; cz+=n[1]; }); cx/=q.nodes.length; cz/=q.nodes.length;
     q.nodes.forEach(function(n){ mxd=Math.max(mxd,Math.hypot(n[0]-cx,n[1]-cz)); }); var rr = (mxd+2)*s+12, x=sx(cx), y=sy(cz), live = q.merged<0 && q.last>=dn-1;
@@ -293,6 +298,10 @@ function evText(e){
       if(e[3]==="accuse") return a+" accused"+tg+o.accuse; return a+" "+vb+tg; }
     case "handover": return a+" handed "+(e[5]>1?e[5]+" ":"")+e[4]+" to <a class=p data-p='"+e[3]+"'>#"+e[3]+"</a>";
     case "learned": return a+" learned "+e[3]+" "+e[4]+(e[5]?" from <a class=p data-p='"+e[5]+"'>#"+e[5]+"</a>":"");
+    case "hq": return "<b>HQ #"+e[3]+"</b> completed ("+TRIBENAME[e[4]%TRIBENAME.length]+" tribe)";
+    case "hq_site": return "HQ site #"+e[3]+" placed ("+TRIBENAME[e[4]%TRIBENAME.length]+" tribe)";
+    case "city": return "<b>HQ #"+e[3]+" became a city</b> ("+TRIBENAME[e[4]%TRIBENAME.length]+" tribe)";
+    case "road": return "road #"+e[3]+" completed ("+TRIBENAME[e[4]%TRIBENAME.length]+" tribe, "+e[5]+" steps)";
     case "take": return a+" took "+wareName(e[5])+" from "+(e[3]===1?"building "+e[4]:"<a class=p data-p='"+e[4]+"'>#"+e[4]+"</a>");
   } return a+" "+k;
 }
@@ -318,7 +327,9 @@ function refreshUI(){
   var tt = tribeTally(f, n), th = "<table style='width:100%;border-collapse:collapse'><tr style='color:var(--dim)'><td>tribe</td><td title='alive now / alive at start (births raise, deaths lower)'>pop now/start</td><td>built</td><td>stored</td><td title='goods handed over'>hand-overs</td><td title='tells and teaches (gestures)'>tells</td><td title='accusations'>accusations</td><td title='buildings + stored goods / 10'>score</td></tr>";
   Object.keys(tt).sort(function(a,b){ var A=tt[a],B=tt[b]; return (B.built+Math.floor(B.dep/10))-(A.built+Math.floor(A.dep/10)); }).forEach(function(k){ var r = tt[k];
     th += "<tr><td><span class=tag style='background:"+TRIBE[k%TRIBE.length]+"'></span>"+(TRIBENAME[k%TRIBENAME.length])+"</td><td>"+(r.start+r.born-r.deaths)+"/"+r.start+(r.born?" <span style='color:#7be3d4'>+"+r.born+"</span>":"")+"</td><td>"+r.built+"</td><td>"+r.dep+"</td><td>"+(r.hand||0)+"</td><td>"+(r.told||0)+"</td><td>"+(r.acc||0)+"</td><td><b>"+(r.built+Math.floor(r.dep/10))+"</b></td></tr>"; });
-  $("tribes").innerHTML = th + "</table>";
+  var tr = T.meta && T.meta.tribe_territory, tx = ""; if(tr && tr.length){ var dn = Math.min(tr.length-1, Math.floor(tick/T.meta.tpd)), row = tr[dn]; tx = "<div style='margin-top:4px;color:var(--dim)'>territory, day "+row[0]+" (HQs / roads / cities)</div>"; for(var k=1;k<row.length;k++) tx += "<div><span class=tag style='background:"+TRIBE[(k-1)%TRIBE.length]+"'></span>"+TRIBENAME[(k-1)%TRIBENAME.length]+": "+row[k].join(" / ")+"</div>"; }
+  var tc = T.meta && T.meta.tribe_conflict; if(tc) tx += "<div style='margin-top:4px;color:var(--dim)'>conflict totals per tribe (whole run): threats "+tc.threats.join("/")+", takes from buildings "+tc.takes_building.join("/")+", takes from people "+tc.takes_person.join("/")+"</div>";
+  $("tribes").innerHTML = th + "</table>" + tx;
   var only = $("onlysel").checked && sel, html = "", shown = 0;
   for(var j=n-1;j>=0&&shown<60;j--){ var ev=T.events[j]; if(only && ev[2]!==sel) continue; shown++; html += "<div class='"+ev[1]+"'><span class=t>d"+(Math.floor(ev[0]/T.meta.tpd)+1)+" t"+ev[0]+"</span>"+evText(ev)+"</div>"; }
   $("log").innerHTML = html || "<div style='color:var(--dim)'>no events yet</div>";
@@ -333,6 +344,8 @@ function selPanel(f, tick){
   var h = "<div><span class=tag style='background:"+TRIBE[p[1]%TRIBE.length]+"'></span><b>#"+p[0]+"</b> "+TRIBENAME[p[1]%TRIBENAME.length]+" tribe | "+describe(p)+" | face "+p[4]+"</div>";
   NEEDS.forEach(function(n){ var v = p[n[1]], pct = Math.max(0,Math.min(100,v/10)), good = n[0]==="health"; var col = good ? n[2] : (v>800?"#ff4a4a":v>500?"#ffb84a":n[2]); h += "<div class=nb><span>"+n[0]+"</span><i><b style='width:"+pct+"%;background:"+col+"'></b></i><span>"+v+"</span></div>"; });
   var cr = p[17], items = []; for(var i=0;i<cr.length;i+=2) items.push(cr[i+1]+" "+wareName(cr[i]));
+  var ps = T.meta && T.meta.personality && T.meta.personality[sel];
+  if(ps) h += "<div style='margin-top:4px;color:var(--dim)'>personality"+(ps[5]?" ("+ps[5]+")":"")+": aggression "+ps[0]+", risk aversion "+ps[1]+", reciprocity "+ps[2]+", forgiveness "+ps[3]+", trust "+ps[4]+"</div>";
   h += "<div>carrying: "+(items.join(", ")||"nothing")+"</div><div style='margin-top:4px;color:var(--dim)'>recent actions</div>";
   // recent actions: change points over the previous frames
   var fi = Math.min(T.frames.length-1,Math.floor(pos)), out = [], prev = null;

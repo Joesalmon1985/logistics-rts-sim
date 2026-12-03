@@ -57,6 +57,7 @@ namespace God.Train
                     case "hq-geometry": return God.Train.Scenario.HqGeometry.Command(a, o, e);
                     case "heuristic": return God.Train.Heuristic.HeuristicRun.Command(a, o, e);
                     case "time-budget": return God.Train.Heuristic.TimeBudgetCommand.Command(a, o, e);
+                    case "bios": return God.Train.Heuristic.Bios.Command(a, o, e);
                     case "row-status": return God.Train.Heuristic.RowStatus.Command(a, o, e);
                     default: e.WriteLine(Help); return Usage;
                 }

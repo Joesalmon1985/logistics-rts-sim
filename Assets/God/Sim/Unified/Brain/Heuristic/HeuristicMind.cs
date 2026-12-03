@@ -377,6 +377,8 @@ namespace God.Sim.Unified
         public uint DispCorr;
         /// <summary>When it last threatened each person (a cooldown); the reason and target of its last chosen strike; a retreat it keeps.</summary>
         public readonly Dictionary<int, long> ThreatenedAt = new Dictionary<int, long>();
+        /// <summary>D27 WP5 (report counter only; not hashed, never read by the policy): threats this person made.</summary>
+        public int ThreatsMade;
         public int StrikeWhyTarget, StrikeWhyCode, RetreatFrom;
         public long RetreatUntil;
 

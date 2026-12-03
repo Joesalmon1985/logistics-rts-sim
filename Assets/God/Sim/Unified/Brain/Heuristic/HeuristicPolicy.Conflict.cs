@@ -306,7 +306,7 @@ namespace God.Sim.Unified
                 // a new dispute: threaten, naming the ware
                 m.DispWith = arg; m.DispWare = _disputeWare; m.DispStage = 1; m.DispSince = tick; m.DispCorr = NewCorr();
                 m.ThreatenedAt[arg] = tick;
-                Threats++;
+                Threats++; m.ThreatsMade++;
                 DisputeStartsByWare[(int)m.DispWare]++;
                 DisputeStartsByGoal[StackNeeds(m.DispWare) ? ((int)m.StackGoal & 31) * 16 + (m.StackGoal == HGoal.Relieve ? m.StackArg & 15 : 0) : 0]++;
                 step = GestureStep(GestureAct.Threaten, arg, _p.EntityNode[te], new Referent { Kind = ReferentKind.Person, Id = arg }, new Referent { Kind = ReferentKind.Ware, Ware = (short)m.DispWare }, 0, m.DispCorr, 2, "threaten for " + m.DispWare);

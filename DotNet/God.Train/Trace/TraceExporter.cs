@@ -140,6 +140,9 @@ namespace God.Train.Trace
             var late = new List<string>(); // late persons (born during the run): [id,tribe,bornTick,mother,generation]
             var structs = new SortedDictionary<int, StructRec>();
             var buildings = new SortedDictionary<int, StructRec>();
+            // WP6: per-tribe conflict counters (threat gestures by speaker tribe; takes by the taker's tribe, split by what was taken from)
+            var threatsT = new int[Math.Max(1, o.Tribes)]; var takesB = new int[Math.Max(1, o.Tribes)]; var takesP = new int[Math.Max(1, o.Tribes)];
+            void CountTribe(int[] arr, int actor) { var an = s.Population.Find(actor); int f = an == null ? 0 : (int)an.Faction; if (f >= 0 && f < arr.Length) arr[f]++; }
             w.EventSink = list =>
             {
                 curTick = w.Tick;
@@ -179,6 +182,7 @@ namespace God.Train.Trace
                             || gm.Act == God.Sim.Comms.GestureAct.Accept || gm.Act == God.Sim.Comms.GestureAct.Promise || gm.Act == God.Sim.Comms.GestureAct.Refuse
                             || gm.Act == God.Sim.Comms.GestureAct.Accuse || gm.Act == God.Sim.Comms.GestureAct.NeedFood
                             || gm.Act == God.Sim.Comms.GestureAct.Threaten || gm.Act == God.Sim.Comms.GestureAct.Surrender):
+                            if (gm.Act == God.Sim.Comms.GestureAct.Threaten) CountTribe(threatsT, gm.Speaker);
                             EvS("gesture", gm.Speaker, gm.Act.ToString().ToLowerInvariant(), gm.Target, gm.Node); break;
                         case ItemMoved im when im.Reason == MoveReason.HandOver && im.FromKind == HolderKind.Carry && im.ToKind == HolderKind.Carry:
                             if (evCount++ > 0) ev.Append(',');
@@ -197,6 +201,8 @@ namespace God.Train.Trace
                             }
                             EvTail(why); break;
                         case ControlApplied ca:
+                            if (ca.Control == Prim.Take && (ca.TargetKind == God.Sim.Unified.TargetKind.Building || ca.TargetKind == God.Sim.Unified.TargetKind.Npc))
+                                CountTribe(ca.TargetKind == God.Sim.Unified.TargetKind.Building ? takesB : takesP, ca.Actor);
                             if (ca.Control == Prim.Take && (ca.TargetKind == God.Sim.Unified.TargetKind.Building || ca.TargetKind == God.Sim.Unified.TargetKind.Npc))
                                 Ev("take", ca.Actor, ca.TargetKind == God.Sim.Unified.TargetKind.Building ? 1 : 2, ca.TargetId, ca.Ware);
                             break;
@@ -277,6 +283,7 @@ namespace God.Train.Trace
                 knownSettle = settleObs.All.Count;
                 SampleSettle(day + 1);
             }
+            int i0g = g.IMin + 5, j0g = g.JMin + 5;
             var body = new BodyReading();
             var frames = new List<string>(); var frameSb = new StringBuilder();
             long frameBytes = 0, mul = 1;
@@ -292,8 +299,77 @@ namespace God.Train.Trace
                 }
             }
 
+            // WP6: buildings that were never completed by an event (scenario buildings at tick 0) get a static row from state; faction = the building's affiliation
+            void SyncBuildings()
+            {
+                foreach (var b in s.Unification.Buildings)
+                {
+                    if (!buildings.TryGetValue(b.Id, out var rec))
+                    {
+                        if (RoadRules.IsRoad(s, b.Cat)) continue;
+                        buildings[b.Id] = rec = new StructRec { Id = b.Id, Design = b.Cat, Level = b.Level, X = g.X(b.Node), Z = g.Z(b.Node), Placed = w.Tick, Done = w.Tick, Founder = b.Founder };
+                    }
+                    if (rec.Faction < 0)
+                    {
+                        int fa = b.Faction;
+                        if (fa < 0 && b.Founder > 0) { var fn = s.Population.Find(b.Founder); if (fn != null) fa = (int)fn.Faction; }
+                        rec.Faction = fa;
+                    }
+                }
+            }
+            // WP6: personality (heuristic brain) as first seen: [aggression, riskAversion, reciprocity, forgiveness, trust, archetype]
+            var personality = new SortedDictionary<int, string>();
+            int archOn = o.Spec != null ? o.Spec.Personality.Archetypes : 0;
+            void SyncPersonality()
+            {
+                if (!(s.Unification?.BrainRuntime?.Policy is HeuristicPolicy hp0)) return;
+                for (int i = 0; i < ids.Count; i++)
+                {
+                    int id = ids[i]; if (personality.ContainsKey(id)) continue;
+                    var m = hp0.MindOf(id); if (m == null) continue;
+                    var q = m.P;
+                    string arch = archOn == 1 ? (q.RiskAversion == 100 ? "hawk" : q.RiskAversion == 900 ? "dove" : q.RiskAversion == 500 ? "retaliator" : "other") : "";
+                    personality[id] = "[" + q.Aggression + "," + q.RiskAversion + "," + q.Reciprocity + "," + q.Forgiveness + "," + q.Trust + ",\"" + arch + "\"]";
+                }
+            }
+            // WP6: HQs and roads, as first seen (checked every step; both lists are small): hq id -> [faction, x, z, doneTick, cityTick]; road id -> row
+            var hqRec = new SortedDictionary<int, long[]>(); var hqXZ = new Dictionary<int, double[]>();
+            var roadRec = new SortedDictionary<int, string>();
+            double stepLen = 1; { var dv = Lattice.X(i0g + NodeGrid.DI[0], j0g + NodeGrid.DJ[0]) - Lattice.X(i0g, j0g); var dz = Lattice.Z(i0g + NodeGrid.DI[0], j0g + NodeGrid.DJ[0]) - Lattice.Z(i0g, j0g); stepLen = Math.Sqrt(dv * dv + dz * dz); }
+            void SyncTerritory()
+            {
+                var tt = s.Territory;
+                foreach (var h in tt.Hqs)
+                {
+                    if (!hqRec.TryGetValue(h.Id, out var r)) { hqRec[h.Id] = r = new long[] { (int)h.Faction, 0, 0, -1, -1 }; hqXZ[h.Id] = new[] { g.X(h.Node), g.Z(h.Node) }; Ev("hq_site", 0, h.Id, (int)h.Faction, 0); }
+                    if (!h.Site && r[3] < 0) { r[3] = w.Tick; Ev("hq", 0, h.Id, (int)h.Faction, 0); }
+                    if (!h.Site && h.Citadel && r[4] < 0) { r[4] = w.Tick; Ev("city", 0, h.Id, (int)h.Faction, 0); }
+                }
+                foreach (var rd in tt.Roads)
+                {
+                    if (roadRec.ContainsKey(rd.Id) || rd.Nodes == null || rd.Nodes.Length < 2) continue;
+                    int n0 = rd.Nodes[0], n1 = rd.Nodes[rd.Nodes.Length - 1];
+                    roadRec[rd.Id] = "[" + rd.Id + "," + (int)rd.Faction + "," + F(g.X(n0)) + "," + F(g.Z(n0)) + "," + F(g.X(n1)) + "," + F(g.Z(n1)) + "," + w.Tick + "]";
+                    Ev("road", 0, rd.Id, (int)rd.Faction, rd.Nodes.Length - 1);
+                }
+            }
+            // per sim day: [day, [hqs, roads, cities] per faction]
+            var tribeTerr = new StringBuilder(); int tribeTerrN = 0;
+            void SampleTerritory(long day)
+            {
+                int nf = Math.Max(1, o.Tribes);
+                var hq = new int[nf]; var rdc = new int[nf]; var cy = new int[nf];
+                foreach (var h in s.Territory.Hqs) { int f = (int)h.Faction; if (h.Site || f < 0 || f >= nf) continue; hq[f]++; if (h.Citadel) cy[f]++; }
+                foreach (var rd in s.Territory.Roads) { int f = (int)rd.Faction; if (f >= 0 && f < nf) rdc[f]++; }
+                if (tribeTerrN++ > 0) tribeTerr.Append(',');
+                tribeTerr.Append('[').Append(day);
+                for (int f = 0; f < nf; f++) tribeTerr.Append(",[").Append(hq[f]).Append(',').Append(rdc[f]).Append(',').Append(cy[f]).Append(']');
+                tribeTerr.Append(']');
+            }
+
             void Frame()
             {
+                SyncBuildings(); SyncPersonality();
                 var fr = frameSb; fr.Clear();
                 fr.Append("{\"t\":").Append(w.Tick).Append(",\"p\":[");
                 for (int i = 0; i < ids.Count; i++)
@@ -343,18 +419,21 @@ namespace God.Train.Trace
                 if (o.MaxMb > 0) Thin();
             }
 
+            SyncTerritory(); SampleTerritory(0);
             Frame();
             for (long t = 0; t < ticks; t++)
             {
                 w.Step();
                 curTick = w.Tick;
+                SyncTerritory();
                 while (wasAlive.Count < ids.Count) wasAlive.Add(true); // people born this step were appended to w.People
                 for (int i = 0; i < ids.Count; i++)
                     if (wasAlive[i] && !w.Alive(ids[i])) { wasAlive[i] = false; Ev("death", ids[i], 0, 0, 0); DeathCause(ev, w.CauseOf(ids[i])); }
                 if (t % w.TicksPerDay == nightAt) SettleNight(t / w.TicksPerDay);
-                if ((t + 1) % w.TicksPerDay == 0) SampleTribes((t + 1) / w.TicksPerDay);
+                if ((t + 1) % w.TicksPerDay == 0) { SampleTribes((t + 1) / w.TicksPerDay); SampleTerritory((t + 1) / w.TicksPerDay); }
                 if ((t + 1) % (every * mul) == 0 || t == ticks - 1) Frame();
             }
+            SyncBuildings();
             finalHash = w.StateHash();
             if (mul > 1) every = (int)(every * mul);
             var frJ = new StringBuilder();
@@ -374,6 +453,12 @@ namespace God.Train.Trace
                 foreach (var kv in droppedKinds) { if (!fd) sb.Append(','); fd = false; sb.Append('"').Append(kv.Key).Append("\":[").Append(string.Join(",", kv.Value)).Append(']'); }
                 sb.Append('}');
             }
+            // WP6: archetypes flag, per-day territory counts, per-tribe conflict counters, personality as first seen
+            sb.Append(",\"archetypes\":").Append(archOn).Append(",\"tribe_territory\":[").Append(tribeTerr).Append(']')
+              .Append(",\"tribe_conflict\":{\"threats\":[").Append(string.Join(",", threatsT)).Append("],\"takes_building\":[").Append(string.Join(",", takesB)).Append("],\"takes_person\":[").Append(string.Join(",", takesP)).Append("]}");
+            sb.Append(",\"personality_fields\":[\"aggression\",\"riskAversion\",\"reciprocity\",\"forgiveness\",\"trust\",\"archetype\"],\"personality\":{");
+            { bool fp = true; foreach (var kv in personality) { if (!fp) sb.Append(','); fp = false; sb.Append('"').Append(kv.Key).Append("\":").Append(kv.Value); } }
+            sb.Append('}');
             sb.Append('}');
             // static
             var topo = g.Topology;
@@ -416,8 +501,24 @@ namespace God.Train.Trace
             foreach (var x in structs.Values) { if (!first2) sb.Append(','); first2 = false; sb.Append("[").Append(x.Id).Append(',').Append(x.Design).Append(',').Append(x.Level).Append(',').Append(F(x.X)).Append(',').Append(F(x.Z)).Append(',').Append(x.Placed).Append(',').Append(x.Done).Append(',').Append(x.Building).Append(',').Append(x.Founder).Append(']'); }
             sb.Append("],\"buildings\":[");
             first2 = true;
-            foreach (var x in buildings.Values) { if (!first2) sb.Append(','); first2 = false; sb.Append("[").Append(x.Id).Append(',').Append(x.Design).Append(',').Append(x.Level).Append(',').Append(F(x.X)).Append(',').Append(F(x.Z)).Append(',').Append(x.Placed).Append(',').Append(x.Done).Append(',').Append(x.Site).Append(',').Append(x.Founder).Append(']'); }
-            sb.Append("]}");
+            foreach (var x in buildings.Values) { if (!first2) sb.Append(','); first2 = false; sb.Append("[").Append(x.Id).Append(',').Append(x.Design).Append(',').Append(x.Level).Append(',').Append(F(x.X)).Append(',').Append(F(x.Z)).Append(',').Append(x.Placed).Append(',').Append(x.Done).Append(',').Append(x.Site).Append(',').Append(x.Founder).Append(',').Append(x.Faction).Append(']'); }
+            // WP6: HQs [id, faction, x, z, city (1/0 at the end), area radius (world units, current), done tick (-1 unfinished), city tick (-1), city radius], roads [id, faction, x1, z1, x2, z2, tick]
+            sb.Append("],\"buildingFields\":[\"id\",\"design\",\"level\",\"x\",\"z\",\"placed\",\"done\",\"site\",\"founder\",\"faction\"],\"hqs\":[");
+            first2 = true;
+            foreach (var kv in hqRec)
+            {
+                var h = s.Territory.HqOf(kv.Key); var xz = hqXZ[kv.Key]; if (h == null) continue;
+                if (!first2) sb.Append(','); first2 = false;
+                sb.Append('[').Append(kv.Key).Append(',').Append(kv.Value[0]).Append(',').Append(F(xz[0])).Append(',').Append(F(xz[1])).Append(',').Append(h.Citadel ? 1 : 0).Append(',')
+                  .Append(F(s.Tuning.Unification.D20.HqDevRadius * stepLen)).Append(',').Append(kv.Value[3]).Append(',').Append(kv.Value[4]).Append(',').Append(F(s.Tuning.Unification.D20.CityDevRadius * stepLen)).Append(']');
+            }
+            sb.Append("],\"roads\":[").Append(string.Join(",", roadRec.Values)).Append("],\"designNames\":{");
+            first2 = true;
+            foreach (var kv in CatalogueNames("buildings")) { if (!first2) sb.Append(','); first2 = false; sb.Append('"').Append(kv.Key).Append("\":\"").Append(Esc(kv.Value)).Append('"'); }
+            sb.Append("},\"wareNames\":{");
+            first2 = true;
+            foreach (Ware wr in Enum.GetValues(typeof(Ware))) { if (!first2) sb.Append(','); first2 = false; sb.Append('"').Append((int)wr).Append("\":\"").Append(Esc(Pretty(wr.ToString()))).Append('"'); }
+            sb.Append("}}");
             sb.Append(",\"late\":[").Append(string.Join(",", late)).Append(']');
             sb.Append(",\"frames\":[").Append(frJ).Append("],\"events\":[").Append(ev).Append("]}");
             return sb.ToString();
@@ -469,7 +570,32 @@ namespace God.Train.Trace
             ev.Append(",\"").Append(Esc(cause)).Append("\"]");
         }
 
-        private sealed class StructRec { public int Id, Design, Level, Building, Founder, Site; public double X, Z; public long Placed, Done = -1; }
+        /// <summary>WP6: catalogue names by catId from docs/unification/catalogue/catalogue.json (found by walking up from the working directory, as RowStatus does); empty when the file is not found.</summary>
+        private static SortedDictionary<int, string> CatalogueNames(string section)
+        {
+            var d = new SortedDictionary<int, string>();
+            try
+            {
+                string dir = System.IO.Directory.GetCurrentDirectory(), file = null;
+                while (dir != null) { string f = System.IO.Path.Combine(dir, "docs/unification/catalogue/catalogue.json"); if (System.IO.File.Exists(f)) { file = f; break; } dir = System.IO.Path.GetDirectoryName(dir); }
+                if (file == null) return d;
+                var arr = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(file))[section] as Newtonsoft.Json.Linq.JArray;
+                if (arr == null) return d;
+                foreach (var row in arr) { int id = (int?)row["catId"] ?? 0; string nm = (string)row["name"]; if (id != 0 && !string.IsNullOrEmpty(nm)) d[id] = nm; }
+            }
+            catch (Exception) { }
+            return d;
+        }
+
+        /// <summary>WP6: an enum name as a display name (CamelCase split into words).</summary>
+        private static string Pretty(string n)
+        {
+            var sb = new StringBuilder();
+            for (int i = 0; i < n.Length; i++) { if (i > 0 && char.IsUpper(n[i]) && !char.IsUpper(n[i - 1])) sb.Append(' '); sb.Append(n[i]); }
+            return sb.ToString();
+        }
+
+        private sealed class StructRec { public int Id, Design, Level, Building, Founder, Site, Faction = -1; public double X, Z; public long Placed, Done = -1; }
 
         private static string F(double v) => Math.Round(v, 1).ToString("0.#", Inv);
         private static string Esc(string s) => (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"");
