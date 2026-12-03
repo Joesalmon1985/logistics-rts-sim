@@ -5,6 +5,7 @@ using God.Sim;
 using God.Sim.Learning;
 using God.Sim.Population;
 using God.Sim.Unified;
+using God.Train.Scenario;
 using NUnit.Framework;
 using static God.Runner.Tests.Support.UN3bWorld;
 using Cat = God.Sim.Unified.Catalogue;
@@ -23,6 +24,8 @@ namespace God.Runner.Tests
     [Parallelizable(ParallelScope.None)]
     public class P24CatalogueTests
     {
+        const ushort Forge = 2061, Smelting = 2021, MetalWorkshop = 2017, HelmSmithy = 2035, IronMine = 2043, GoldMine = 2041;
+
         // ---------------------------------------------------------------- cost model (labour ticks; travel and operating food excluded)
 
         /// <summary>
@@ -84,7 +87,7 @@ namespace God.Runner.Tests
                 checkedTools++;
             }
             foreach (var l in lines) TestContext.WriteLine(l);
-            Assert.GreaterOrEqual(checkedTools, 5, "stone tools + P2-4 tools");
+            Assert.GreaterOrEqual(checkedTools, 13, "stone tools + P2-4 + QW-C tools");
         }
 
         [Test]
@@ -103,11 +106,120 @@ namespace God.Runner.Tests
                 int blows = o.StrikeAttack > 0 ? (1000000 + o.StrikeAttack * dmg - 1) / (o.StrikeAttack * dmg) : 0;
                 TestContext.WriteLine(CatId.Code(o.CatId) + " " + o.Ware + ": " + (arm ? slot.ToString().ToLowerInvariant() + " slot" : "held only") + ", attack " + o.StrikeAttack
                     + (strike != null ? " reach " + strike.Reach + " (" + strike.Ticks + " ticks)" : "") + (blows > 0 ? ", " + blows + " blows fell an unarmoured body" : "")
-                    + (o.Defence > 0 ? ", defence " + o.Defence + " (a bow blow lands " + System.Math.Max(1, Cat.Object(1078).StrikeAttack - o.Defence) + ")" : ""));
+                    + (o.Defence > 0 ? ", defence " + o.Defence + " (a sword blow lands " + System.Math.Max(1, Cat.Object(1076).StrikeAttack - o.Defence) + ")" : ""));
             }
-            Assert.AreEqual(WornSlot.Offensive, EquipHandler.SlotOf(book, Ware.Bow), "bow (arm row)");
-            Assert.AreEqual(WornSlot.Offensive, EquipHandler.SlotOf(book, Ware.Sling), "sling (arm row)");
-            Assert.AreEqual(WornSlot.Defensive, EquipHandler.SlotOf(book, Ware.SmallShield), "small shield");
+            Assert.AreEqual(5, Cat.Object(1076).StrikeAttack, "sword");
+            Assert.AreEqual(WornSlot.Offensive, EquipHandler.SlotOf(book, Cat.Object(1076).Ware));
+            Assert.AreEqual(WornSlot.Defensive, EquipHandler.SlotOf(book, Cat.Object(1037).Ware), "warhelm");
+        }
+
+        // ---------------------------------------------------------------- a made tool on its generated row, and its wear
+
+        [Test]
+        public void MadeHammer_ShortensSiteLabour_OnItsGeneratedRow_AndWears()
+        {
+            var f = PrimitiveFixture.Create(61, 2, t => { t.Population.CarryWeight = 40; t.Unification.UN5.CarryStrength = 40; t.Unification.UN5.PracticeGain = 0; });
+            Rest(f);
+            int v = -1; for (int x = 0; x < f.Grid.Count; x++) if (Interior(f, x, 3) && Motor.Passable(f.S, x)) { v = x; break; }
+            var ws = Build(f, MetalWorkshop, v);
+            var a = f.Person(0);
+            SendAway(f, v, a); f.Place(a, f.Grid.Neighbour(v, 0)); f.U.Index.MarkDirty();
+            var hammerDef = Cat.Object(1018);
+            GiveBin(f, Workstations.InputBin(ws), Cat.Object(1021).Ware, 1); GiveBin(f, Workstations.InputBin(ws), Ware.Log, 1);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Building, ws.Id), 0, 3, 1018), "make a hammer (recipe 1018, selected by id)");
+            var bin = Goods.BinById(f.S.Population, Workstations.OutputBin(ws));
+            var made = bin.Lots.First(l => !l.Empty && l.Ware == hammerDef.Ware);
+            Assert.AreEqual(hammerDef.Uses, made.Uses, "a made hammer lasts its uses");
+            Assert.IsTrue(Goods.Move(f.S, null, Holder.Bin(bin.Id), made.Id, 1, Holder.Carry(a.Id), MoveReason.Withdraw, a.Id).Ok, "the made hammer into the hand (fixture move)");
+            int lot = CarryLot(a, hammerDef.Ware);
+            Assert.Greater(lot, 0);
+            // a carpenter site: the hammer's generated labour row (Source Tool) halves each labour use
+            var site = Sites.Place(f.S, null, a.Id, 2055, At(f, v, 3, a.Node), 0, ControlOrigin.Fixture);
+            Assert.IsNotNull(site, "a carpenter site");
+            f.U.Index.Reset();
+            f.Place(a, StandNear(f, site.Node));
+            var c = f.C(Prim.Use, a, T(TargetKind.Site, site.Id), lot, 1);
+            Assert.AreEqual(MotorStatus.Accepted, f.Submit(c), "labour with the hammer in hand");
+            Assert.AreEqual(30 * 500 / 1000, f.Rec(a).ActionTicksLeft, "labour 30 x 0.5");
+            Run(f, a, false);
+            Assert.AreEqual(hammerDef.Uses - 1, a.Carry.First(l => l.Id == lot).Uses, "one use worn");
+            Assert.IsEmpty(Bad(f));
+        }
+
+        static int StandNear(PrimitiveFixture f, int node)
+        {
+            var g = f.Grid;
+            for (int d = 0; d < 6; d++) { int w = g.Neighbour(node, d); if (w >= 0 && g.IsLand(w) && Motor.Passable(f.S, w)) return w; }
+            Assert.Fail("no place next to " + node); return -1;
+        }
+
+        // ---------------------------------------------------------------- the ore mines (P2-1 mechanic, QW-B rows)
+
+        static PrimitiveFixture WorldWith(ushort design)
+        {
+            for (ulong seed = 61; seed < 120; seed++)
+            {
+                var f = PrimitiveFixture.Create(seed, 2, t => { t.Population.CarryWeight = 40; t.Unification.UN5.CarryStrength = 40; });
+                if (f.U.RawNodes.Any(r => r.Kind != 0 && r.Design == design)) { Rest(f); return f; }
+            }
+            Assert.Fail("no seed with a deposit of " + CatId.Code(design)); return null;
+        }
+
+        [TestCase(IronMine), TestCase(GoldMine)]
+        public void OreMine_OnMountain_CollectsOre_FoodEatenByTheCollector(ushort mine)
+        {
+            var def = Cat.Building(mine);
+            Assert.IsNotNull(def.Deposit, "a deposit design");
+            Assert.AreEqual(DepositKind.Finite, def.Deposit.Kind);
+            var f = WorldWith(mine); var g = f.Grid;
+            var dep = f.U.RawNodes.Where(r => r.Kind != 0 && r.Design == mine).OrderBy(r => r.Id).First();
+            Assert.AreEqual(HexType.Mountain, f.U.HexKinds[dep.Hex], "on mountain");
+            int at = -1;
+            for (int n = 0; n < g.Count && at < 0; n++)
+                if (n != dep.Node && g.Distance(n, dep.Node) <= 2 && g.IsLand(n) && Motor.Passable(f.S, n) && !f.U.Index.Any(f.S, n, SpatialKind.RawNode | SpatialKind.ForagePlace | SpatialKind.Building)) at = n;
+            Assert.GreaterOrEqual(at, 0);
+            var b = Build(f, mine, at);
+            var a = f.Person(0);
+            int stand = -1; for (int d = 0; d < 6 && stand < 0; d++) { int w = g.Neighbour(dep.Node, d); if (w >= 0 && w != at && g.IsLand(w) && Motor.Passable(f.S, w)) stand = w; }
+            SendAway(f, dep.Node, a); f.Place(a, stand); f.U.Index.MarkDirty();
+            Assert.AreEqual(MotorStatus.NotEnough, f.Submit(f.C(Prim.Use, a, T(TargetKind.RawNode, dep.Id), 0, 1)), "no food in the mine's store: refused");
+            GiveBin(f, b.Storage, Ware.Mushroom, 1);
+            a.Drives[Drive.Hunger] = 500000;
+            int ore0 = CarryCount(a, def.Deposit.Ware), stock0 = dep.Stock;
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.RawNode, dep.Id), 0, 1), "collect " + def.Deposit.Ware);
+            Assert.AreEqual(ore0 + 1, CarryCount(a, def.Deposit.Ware));
+            Assert.AreEqual(stock0 - 1, dep.Stock, "a finite deposit gives up one unit");
+            Assert.AreEqual(0, BinCount(f, b.Storage, Ware.Mushroom), "one food unit eaten (one per " + def.Deposit.FoodPerUnits + " units)");
+            Assert.Less(a.Drives[Drive.Hunger], 500000, "by the collector");
+            Assert.IsEmpty(Bad(f));
+        }
+
+        // ---------------------------------------------------------------- developed scenario (D22.6)
+
+        [Test]
+        public void Scenario_MetalBuildingsAndOreMines_PlacedInsideAnHqArea_Completed()
+        {
+            var metal = new HashSet<ushort>(); var mines = new HashSet<ushort>();
+            foreach (long seed in new long[] { 900001, 900002, 900003 })
+            {
+                var rep = ScenarioCheck.Build(seed, ScenarioSpec.Parse("dev:3,deposits:1,metal:1"), 12, out var s);
+                Assert.IsTrue(rep.AllLegal, string.Join("; ", rep.Problems));
+                foreach (var (fac, cat, node, id) in rep.MetalBuildings.Concat(rep.DepositBuildings))
+                {
+                    var b = Buildings.ById(s.Unification, id);
+                    Assert.IsNotNull(b, CatId.Code(cat) + " exists");
+                    Assert.AreEqual(cat, b.Cat); Assert.AreEqual(1, b.Level, "completed at level 1");
+                    Assert.IsFalse(s.Unification.Sites.Any(x => x.Node == node), "a building, not a site");
+                    Assert.IsTrue(HqRules.InArea(s, fac, node), CatId.Code(cat) + " inside the faction's completed HQ area");
+                    if (Cat.Building(cat).Placement != PlacementRule.InSettlement) Assert.IsTrue(World.RuleFits(s, Cat.Building(cat), node), "its terrain rule"); // a settlement station: the HQ area check above
+                    if (rep.MetalBuildings.Any(m => m.id == id)) metal.Add(cat); else mines.Add(cat);
+                }
+                Assert.AreEqual(3 * ScenarioBuilder.MetalDesigns.Length, rep.MetalBuildings.Count, "every metal design in every developed faction");
+                TestContext.WriteLine("seed " + seed + ": " + rep.MetalBuildings.Count + " metal buildings, " + rep.DepositBuildings.Count + " deposit buildings; missing: " + string.Join(", ", rep.DepositMissing));
+                Assert.IsEmpty(ScenarioCheck.Build(seed, ScenarioSpec.Parse("dev:3"), 12, out _).MetalBuildings, "off by default");
+            }
+            CollectionAssert.AreEquivalent(ScenarioBuilder.MetalDesigns, metal.ToArray());
+            CollectionAssert.IsSubsetOf(new[] { IronMine, GoldMine }, mines.ToArray(), "the ore mines placed in some developed area");
         }
     }
 }

@@ -142,6 +142,26 @@ namespace God.Sim
         WoodTongs = 103,      // OBJ-071 (u; R88 id)
         BreadPaddle = 144,    // OBJ-005 (prehistoric) (u)
         GrindingStone = 118,  // OBJ-109 (u; R88 id)
+        FellingAxe = 256,     // OBJ-010 (historical) (u)
+        FireTongs = 257,      // OBJ-011 (historical) (u)
+        FishingRod = 258,     // OBJ-013 (historical) (u)
+        Gold = 145,           // OBJ-014 (prehistoric)
+        GoldOre = 146,        // OBJ-015 (prehistoric)
+        Hammer = 259,         // OBJ-018 (historical) (u)
+        IronHelmet = 260,     // OBJ-019 (historical)
+        HuntingSpear = 261,   // OBJ-020 (historical) (u)
+        IronBar = 262,        // OBJ-021 (historical)
+        IronOre = 147,        // OBJ-022 (prehistoric)
+        KitchenTools = 263,   // OBJ-023 (historical) (u)
+        HelmetMask = 264,     // OBJ-025 (historical)
+        Pick = 265,           // OBJ-028 (historical) (u)
+        Warhelm = 266,        // OBJ-037 (historical)
+        SteelBar = 267,       // OBJ-062 (historical)
+        IronSword = 268,      // OBJ-076 (historical)
+        IronSpear = 269,      // OBJ-077 (historical)
+        IronShield = 270,     // OBJ-080 (historical)
+        IronBreastplate = 271, // OBJ-082 (historical)
+        CookingGrate = 272,   // OBJ-089 (historical) (u)
     }
 
     /// <summary>How urgently a consumer wants one input ware. Stop means it asks for none.</summary>
@@ -211,6 +231,7 @@ namespace God.Sim
                 case Ware.MemorialStone: case Ware.WallArt: case Ware.TargetGame: case Ware.StoryCircle: case Ware.WastePit:
                 case Ware.DrinkCounter: case Ware.Hoop: case Ware.TallyToken: case Ware.RecordRack: case Ware.StrategyBoard: case Ware.WorkSurface: case Ware.JumpPlatform: case Ware.ModelHut: case Ware.WasteBasket: case Ware.ClimbingFrame: case Ware.MedicineBox: case Ware.ToyCart: case Ware.NoticeBoard: case Ware.CoolChest: case Ware.MessageToken: case Ware.ToyBox: case Ware.FoodStall:
                 case Ware.WoodTongs: case Ware.BreadPaddle: case Ware.GrindingStone:
+                case Ware.FellingAxe: case Ware.FireTongs: case Ware.FishingRod: case Ware.Hammer: case Ware.HuntingSpear: case Ware.KitchenTools: case Ware.Pick: case Ware.CookingGrate:
                     return true;
                 default: return false;
             }
@@ -334,6 +355,26 @@ namespace God.Sim
                 case Ware.WoodTongs: return "wood tongs";
                 case Ware.BreadPaddle: return "bread paddle";
                 case Ware.GrindingStone: return "grinding stone";
+                case Ware.FellingAxe: return "felling axe";
+                case Ware.FireTongs: return "fire tongs";
+                case Ware.FishingRod: return "fishing rod";
+                case Ware.Gold: return "gold";
+                case Ware.GoldOre: return "gold ore";
+                case Ware.Hammer: return "hammer";
+                case Ware.IronHelmet: return "iron helmet";
+                case Ware.HuntingSpear: return "hunting spear";
+                case Ware.IronBar: return "iron bar";
+                case Ware.IronOre: return "iron ore";
+                case Ware.KitchenTools: return "kitchen tools";
+                case Ware.HelmetMask: return "helmet mask";
+                case Ware.Pick: return "pick";
+                case Ware.Warhelm: return "warhelm";
+                case Ware.SteelBar: return "steel bar";
+                case Ware.IronSword: return "iron sword";
+                case Ware.IronSpear: return "iron spear";
+                case Ware.IronShield: return "iron big shield";
+                case Ware.IronBreastplate: return "iron breastplate";
+                case Ware.CookingGrate: return "cooking grate";
                 default: return "none";
             }
         }

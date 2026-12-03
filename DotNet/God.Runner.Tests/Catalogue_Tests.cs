@@ -212,11 +212,11 @@ namespace God.Runner.Tests
                 if (m.Status == "implemented") Assert.IsNotNull(m.Def.Deposit, m.Id);
                 else { Assert.AreEqual("deferred", m.Status); Assert.IsTrue(m.Reason.Contains("no bootstrap path") || m.Reason.Contains("staged until"), m.Id); }
             }
-            CollectionAssert.AreEquivalent(new[] { "BLD-040", "BLD-042" }, mines.Where(m => m.Status == "implemented").Select(m => m.Id).ToArray(), "QW-A: coal and granite mines");
+            CollectionAssert.AreEquivalent(new[] { "BLD-040", "BLD-041", "BLD-042", "BLD-043" }, mines.Where(m => m.Status == "implemented").Select(m => m.Id).ToArray(), "QW-A: coal and granite mines; QW-B: gold and iron mines");
             var deposits = d.Objects.Where(o => o.Stage != "UA-initial" && o.Workbook["source"].Contains("deposit")).ToList();
             Assert.AreEqual(5, deposits.Count);
             foreach (var o in deposits) { Assert.AreEqual("Later", o.Stage); if (o.Status != "implemented") StringAssert.Contains("staged until", o.Reason, o.Id); }
-            var seeded = Store.Clone(d); seeded.Buildings.First(b => b.Id == "BLD-041").Reason = "Later: someday";
+            var seeded = Store.Clone(d); seeded.Buildings.First(b => b.Id == "BLD-060").Reason = "Later: someday"; // QW-B: the gold mine (BLD-041) is active; the copper mine stays deferred
             Assert.IsNotEmpty(Audits.Cycles(seeded, out _));
             var noDeposit = Store.Clone(d); noDeposit.Buildings.First(b => b.Id == "BLD-040").Def.Deposit = null;
             Assert.IsNotEmpty(Audits.Cycles(noDeposit, out _), "an active mine without a deposit block");
@@ -254,7 +254,7 @@ namespace God.Runner.Tests
             var p = P; var d = Doc();
             Assert.IsEmpty(Audits.Wording(d));
             var active = Rows.ActiveObjects(d).Count() + Rows.ActiveBuildings(d).Count();
-            Assert.AreEqual(111, active); // P2-4: + wood tongs, bread paddle, grinding stone; P2-1/QW-A: + coal, coal mine, granite mine; D23: + the road (BLD-063); S5: + the dwelling (BLD-008); E1 tier 1: + 8 objects, 4 buildings; Phase 2 T3: + 7 objects; T4: + 17 objects; T5: + 7 objects, 5 buildings
+            Assert.AreEqual(137, active); // QW-B/C: + 20 objects, 6 buildings; P2-4: + wood tongs, bread paddle, grinding stone; P2-1/QW-A: + coal, coal mine, granite mine; D23: + the road (BLD-063); S5: + the dwelling (BLD-008); E1 tier 1: + 8 objects, 4 buildings; Phase 2 T3: + 7 objects; T4: + 17 objects; T5: + 7 objects, 5 buildings
             // every UA row with fix codes has them applied, with a recorded correction each
             foreach (var r in d.Objects.Cast<RowBase>().Concat(d.Buildings).Where(r => r.Stage == "UA-initial"))
             {
@@ -287,7 +287,7 @@ namespace God.Runner.Tests
         {
             var p = P; var d = Doc(); var wares = p.Wares();
             Assert.IsEmpty(Audits.Effects(d, wares));
-            Assert.AreEqual(83, Cat.Objects.Count); Assert.AreEqual(28, Cat.Buildings.Count); Assert.AreEqual(74, Cat.Recipes.Count); // P2-4: + wood tongs, bread paddle, grinding stone and their 3 recipes; P2-1/QW-A: + coal, + coal mine and granite mine, - the reed yard's hay recipe 1031; D23: + the road; Phase 2 T5: + 7 objects, 5 stations, 10 recipes; E1 tier 1: + 8 objects, 4 stations, 8 recipes; Phase 2 T3: + 7 objects (sleeping mat now implemented), 10 recipes; T1/T2: + 10 objects, 5 stations, 13 recipes; T4: + 17 objects, 17 recipes
+            Assert.AreEqual(103, Cat.Objects.Count); Assert.AreEqual(34, Cat.Buildings.Count); Assert.AreEqual(94, Cat.Recipes.Count); // QW-B/C: + 20 objects (ores, metals, iron tools, weapons, armour, cooking grate), 6 buildings (iron and gold mines, forge, smelting works, metal workshop, helm smithy), 20 recipes; P2-4: + wood tongs, bread paddle, grinding stone and their 3 recipes; P2-1/QW-A: + coal, + coal mine and granite mine, - the reed yard's hay recipe 1031; D23: + the road; Phase 2 T5: + 7 objects, 5 stations, 10 recipes; E1 tier 1: + 8 objects, 4 stations, 8 recipes; Phase 2 T3: + 7 objects (sleeping mat now implemented), 10 recipes; T1/T2: + 10 objects, 5 stations, 13 recipes; T4: + 17 objects, 17 recipes
             Assert.IsFalse(Cat.IsEmpty);
             for (int i = 1; i < Cat.Objects.Count; i++) Assert.Less(Cat.Objects[i - 1].CatId, Cat.Objects[i].CatId);
             for (int i = 1; i < Cat.Buildings.Count; i++) Assert.Less(Cat.Buildings[i - 1].CatId, Cat.Buildings[i].CatId);
@@ -327,7 +327,7 @@ namespace God.Runner.Tests
                 if (row.Source == SourceReq.Tool) { var tool = Cat.Object((ushort)row.SourceArg); Assert.IsNotNull(tool, who); Assert.IsTrue(tool.ToolMultiplier.Count > 0 || tool.StrikeAttack > 0, who); }
                 if (row.TargetCat != 0) Assert.IsTrue(CatId.IsObject(row.TargetCat) || CatId.IsBuilding(row.TargetCat), who);
             }
-            Assert.AreEqual(357, rows); // P2-4: +8 (arm rows on bow and sling; 6 generated tool rows: wood tongs on 4 heated stations, bread paddle at the bakery, grinding stone at the stone workshop); P2-1/QW-A: +16 (reed yard -1: input and work rows out, deposit row in; reed collect +1; coal collect +1; coal mine and granite mine +6 each; stone granite collect +2; hearth coal fuel +1); D25.7: +1 hall row (upgrade-l2, the city); D23: +5 road rows (BLD-063: place, 2 contribute, 2 labour), +3 hall contribute rows (clay, sheep, hay); Phase 2 T5: +47 rows (5 buildings x 8-9 construction and work rows, bread/ration eat and feed, beer and infusion drink); Phase 2 T4: +29 rows (fixture, deposit, uninstall and play rows); Phase 2 T1/T2: +48 rows (5 buildings x 8-9 construction and work rows, 5 object rows) ; Phase 2 T3: +8 object rows (hide ball, drum, cleaning cloth, painting board 2, shield, sling, bow). D20: +5 hall construction rows (BLD-001: place, 2 contribute, 2 labour). E1b: +1 waste row (relieve outdoors, Self). E1 tier 1: +5 object rows (meat eat/feed, pick strike, garment wear, stone collect-tool), +27 station rows; S2: +2 bedding fixture rows, +6 contribute-plank rows; S3: +8 feed rows (a food used on another person); S5: +7 dwelling rows (BLD-008: install, occupy, place, 2 contribute, 2 labour)
+            Assert.AreEqual(474, rows); // QW-B/C: +117 (4 stations x 7-10 construction and work rows, iron and gold mines 6 each, ore collect 2, strike rows on 4 iron tools and 2 weapons, 2 arm rows, 5 armour wear rows; 53 generated tool rows: hammer on the 34 site labour rows, fire tongs on 8 stations, pick on 5 mineral rows, kitchen tools 2, felling axe, fishing rod, hunting spear, cooking grate 1 each); P2-4: +8 (arm rows on bow and sling; 6 generated tool rows: wood tongs on 4 heated stations, bread paddle at the bakery, grinding stone at the stone workshop); P2-1/QW-A: +16 (reed yard -1: input and work rows out, deposit row in; reed collect +1; coal collect +1; coal mine and granite mine +6 each; stone granite collect +2; hearth coal fuel +1); D25.7: +1 hall row (upgrade-l2, the city); D23: +5 road rows (BLD-063: place, 2 contribute, 2 labour), +3 hall contribute rows (clay, sheep, hay); Phase 2 T5: +47 rows (5 buildings x 8-9 construction and work rows, bread/ration eat and feed, beer and infusion drink); Phase 2 T4: +29 rows (fixture, deposit, uninstall and play rows); Phase 2 T1/T2: +48 rows (5 buildings x 8-9 construction and work rows, 5 object rows) ; Phase 2 T3: +8 object rows (hide ball, drum, cleaning cloth, painting board 2, shield, sling, bow). D20: +5 hall construction rows (BLD-001: place, 2 contribute, 2 labour). E1b: +1 waste row (relieve outdoors, Self). E1 tier 1: +5 object rows (meat eat/feed, pick strike, garment wear, stone collect-tool), +27 station rows; S2: +2 bedding fixture rows, +6 contribute-plank rows; S3: +8 feed rows (a food used on another person); S5: +7 dwelling rows (BLD-008: install, occupy, place, 2 contribute, 2 labour)
             // slots are distinct per (target, source) in the generated tables too
             foreach (var g in all.GroupBy(x => (x.row.TargetKind, x.row.TargetCat)))
             {
@@ -561,8 +561,8 @@ namespace God.Runner.Tests
             // counts equal T2
             StringAssert.Contains("| Controls | 12 | 12 | 0 | 0 | 0 | 12 | 0 | 0 | 0 |", a);
             StringAssert.Contains("| Needs | 12 | 12 | 0 | 0 | 0 | 12 | 0 | 0 | 0 |", a);
-            StringAssert.Contains("| Objects | 138 | 29 | 54 | 55 | 0 | 83 | 8 | 47 | 0 |", a); // P2-4: + wood tongs, bread paddle, grinding stone; E1: 8 UB rows implemented; Phase 2 T3: + 8; P2-1 QW-A: + coal
-            StringAssert.Contains("| Buildings | 65 | 11 | 13 | 41 | 0 | 28 | 1 | 35 | 1 |", a); // P2-1 QW-A: + coal mine, granite mine; D25.11: BLD-062 rejected (retired duplicate of BLD-001); D23: + the road (BLD-063); E1: 4 UB rows implemented
+            StringAssert.Contains("| Objects | 138 | 29 | 54 | 55 | 0 | 103 | 8 | 27 | 0 |", a); // QW-B/C: + 20; P2-4: + wood tongs, bread paddle, grinding stone; E1: 8 UB rows implemented; Phase 2 T3: + 8; P2-1 QW-A: + coal
+            StringAssert.Contains("| Buildings | 65 | 11 | 13 | 41 | 0 | 34 | 1 | 29 | 1 |", a); // QW-B/C: + iron and gold mines, forge, smelting works, metal workshop, helm smithy; P2-1 QW-A: + coal mine, granite mine; D25.11: BLD-062 rejected (retired duplicate of BLD-001); D23: + the road (BLD-063); E1: 4 UB rows implemented
             // every row appears with its status
             foreach (var r in d.Objects.Cast<RowBase>().Concat(d.Buildings))
                 StringAssert.Contains("| " + r.Id + " | " + r.CatId + " | " + r.WorkbookRow + " | " + r.Name.Replace("|", "/") + " | " + r.Stage + " | " + r.Status + " |", a, r.Id);

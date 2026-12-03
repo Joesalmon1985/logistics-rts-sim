@@ -39,7 +39,7 @@ namespace God.Runner.Tests
             Assert.That(log.Radius, Is.GreaterThan(0));
             // every food the catalogue can forage has an Eat means; every raw ware has a design that collects it
             foreach (var f in CatalogueMeans.ForageFoods) Assert.That(CatalogueMeans.ByNeed[(int)NeedChannel.Hunger].Any(m => m.Source == f), f.ToString());
-            Assert.That(CatalogueMeans.RawWares.Count, Is.EqualTo(8)); // P2-1: + reed (wetland deposit), + coal (mountain deposit)
+            Assert.That(CatalogueMeans.RawWares.Count, Is.EqualTo(10)); // P2-1: + reed (wetland deposit), + coal (mountain deposit); QW-B: + iron ore, gold ore (mountain deposits)
             foreach (var w in CatalogueMeans.RawWares) Assert.That(CatalogueMeans.Designs.Any(d => d.Collects == w && d.PlaceRow != null && d.LabourRow != null), w.ToString());
             // occupying a collection shelter relieves Energy, Warmth and Comfort (catalogue rows, as the V4 record measured);
             // E1b: and Safety and Social (every Occupy row: shelter; company only while another person occupies it)

@@ -54,7 +54,9 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Site, 2001, 1, SourceReq.Ware, (int)Ware.Hay, 1, 10,
                             new EffectDef(EffectKind.Contribute, (short)Ware.Hay, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2001, 3, SourceReq.EmptyHand, 0, 1, 10,
-                            new EffectDef(EffectKind.PlaceSite, (short)2001, (short)2, (short)0))
+                            new EffectDef(EffectKind.PlaceSite, (short)2001, (short)2, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2001, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
                     {
@@ -98,6 +100,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Site, 2002, 1, SourceReq.EmptyHand, 0, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2002, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2002, 1, SourceReq.Tool, 1018, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
@@ -126,6 +130,10 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Building, 2004, 1, SourceReq.Any, 0, 1, 10,
                             new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2004, 3, SourceReq.EmptyHand, 0, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2004, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2004, 3, SourceReq.Tool, 1020, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
@@ -171,6 +179,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Site, 2005, 1, SourceReq.EmptyHand, 0, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2005, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2005, 1, SourceReq.Tool, 1018, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
@@ -214,6 +224,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Site, 2006, 1, SourceReq.EmptyHand, 0, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2006, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2006, 1, SourceReq.Tool, 1018, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
@@ -247,6 +259,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Site, 2008, 1, SourceReq.EmptyHand, 0, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2008, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2008, 1, SourceReq.Tool, 1018, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
@@ -269,6 +283,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Site, 2010, 1, SourceReq.EmptyHand, 0, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2010, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2010, 1, SourceReq.Tool, 1018, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
@@ -303,7 +319,9 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Building, 2011, 3, SourceReq.EmptyHand, 0, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2011, 3, SourceReq.Tool, 1005, 1, 0,
-                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2011, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
                     {
@@ -336,6 +354,10 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2014, 3, SourceReq.EmptyHand, 0, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2014, 3, SourceReq.Tool, 1011, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2014, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2014, 3, SourceReq.Tool, 1071, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
                     },
@@ -369,12 +391,66 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2016, 3, SourceReq.EmptyHand, 0, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2016, 3, SourceReq.Tool, 1011, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2016, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2016, 3, SourceReq.Tool, 1071, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
                     {
                         new RecipeDef(11017, 2016, new WareQty[] { new WareQty(Ware.Stone, 2), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Mortar, 2) }, 120, 0), // Mortar (lime kiln)
+                    }),
+                // BLD-017 Metal Workshop
+                new BuildingDef(2017,
+                    new BuildingLevelDef[]
+                    {
+                        new BuildingLevelDef(400, new WareQty[] { new WareQty(Ware.Blackwood, 1), new WareQty(Ware.Stone, 2), new WareQty(Ware.Mortar, 1), new WareQty(Ware.Log, 1), new WareQty(Ware.Reed, 1) }, 0, 0, 0, Ware.None, 0),
+                    },
+                    PlacementRule.InSettlement, 0,
+                    Capabilities.Workstation,
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Placement, 2017, 1, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.PlaceSite, (short)2017, (short)1, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2017, 1, SourceReq.Ware, (int)Ware.Blackwood, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Blackwood, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2017, 1, SourceReq.Ware, (int)Ware.Stone, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Stone, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2017, 1, SourceReq.Ware, (int)Ware.Mortar, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Mortar, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2017, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2017, 1, SourceReq.Ware, (int)Ware.Reed, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Reed, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2017, 1, SourceReq.EmptyHand, 0, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2017, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2017, 1, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2017, 3, SourceReq.EmptyHand, 0, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2017, 3, SourceReq.Tool, 1011, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2017, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
+                    },
+                    new RecipeDef[]
+                    {
+                        new RecipeDef(1010, 2017, new WareQty[] { new WareQty(Ware.IronBar, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.FellingAxe, 1) }, 120, 0), // Felling axe
+                        new RecipeDef(1011, 2017, new WareQty[] { new WareQty(Ware.IronBar, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.FireTongs, 1) }, 120, 0), // Fire tongs
+                        new RecipeDef(1013, 2017, new WareQty[] { new WareQty(Ware.IronBar, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.FishingRod, 1) }, 120, 0), // Fishing rod
+                        new RecipeDef(1018, 2017, new WareQty[] { new WareQty(Ware.IronBar, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.Hammer, 1) }, 120, 0), // Hammer
+                        new RecipeDef(1020, 2017, new WareQty[] { new WareQty(Ware.IronBar, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.HuntingSpear, 1) }, 120, 0), // Hunting spear
+                        new RecipeDef(1023, 2017, new WareQty[] { new WareQty(Ware.IronBar, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.KitchenTools, 1) }, 120, 0), // Kitchen tools
+                        new RecipeDef(1028, 2017, new WareQty[] { new WareQty(Ware.IronBar, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.Pick, 1) }, 120, 0), // Pick
+                        new RecipeDef(11005, 2017, new WareQty[] { new WareQty(Ware.IronBar, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.BreadPaddle, 1) }, 120, 0), // Bread paddle (iron)
+                        new RecipeDef(1076, 2017, new WareQty[] { new WareQty(Ware.IronBar, 2), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.IronSword, 1) }, 180, 0), // Sword
+                        new RecipeDef(1077, 2017, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.IronBar, 1) }, new WareQty[] { new WareQty(Ware.IronSpear, 1) }, 150, 0), // Spear
+                        new RecipeDef(1080, 2017, new WareQty[] { new WareQty(Ware.Plank, 2), new WareQty(Ware.IronBar, 1) }, new WareQty[] { new WareQty(Ware.IronShield, 1) }, 150, 0), // Big shield
+                        new RecipeDef(1082, 2017, new WareQty[] { new WareQty(Ware.IronBar, 3), new WareQty(Ware.Leather, 1) }, new WareQty[] { new WareQty(Ware.IronBreastplate, 1) }, 240, 0), // Breastplate
                     }),
                 // BLD-018 Micro Brewery
                 new BuildingDef(2018,
@@ -403,7 +479,9 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Building, 2018, 1, SourceReq.Any, 0, 1, 10,
                             new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2018, 3, SourceReq.EmptyHand, 0, 1, 0,
-                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2018, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
                     {
@@ -430,12 +508,55 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Site, 2019, 1, SourceReq.Tool, 1068, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2019, 1, SourceReq.Any, 0, 1, 10,
-                            new EffectDef(EffectKind.Deposit, (short)0, (short)0, (short)0))
+                            new EffectDef(EffectKind.Deposit, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2019, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
                     {
                     },
                     new DepositDef(Ware.Reed, DepositKind.Regenerating, 2 /* Terrain.Hills */, 2, 1000, 12, 6, 4, 4)),
+                // BLD-021 Smelting Works
+                new BuildingDef(2021,
+                    new BuildingLevelDef[]
+                    {
+                        new BuildingLevelDef(400, new WareQty[] { new WareQty(Ware.Blackwood, 1), new WareQty(Ware.Stone, 1), new WareQty(Ware.Mortar, 1), new WareQty(Ware.Log, 3), new WareQty(Ware.Reed, 2) }, 0, 0, 0, Ware.None, 0),
+                    },
+                    PlacementRule.InSettlement, 0,
+                    Capabilities.Workstation,
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Placement, 2021, 1, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.PlaceSite, (short)2021, (short)1, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2021, 1, SourceReq.Ware, (int)Ware.Blackwood, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Blackwood, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2021, 1, SourceReq.Ware, (int)Ware.Stone, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Stone, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2021, 1, SourceReq.Ware, (int)Ware.Mortar, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Mortar, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2021, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2021, 1, SourceReq.Ware, (int)Ware.Reed, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Reed, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2021, 1, SourceReq.EmptyHand, 0, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2021, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2021, 1, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2021, 3, SourceReq.EmptyHand, 0, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2021, 3, SourceReq.Tool, 1011, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2021, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
+                    },
+                    new RecipeDef[]
+                    {
+                        new RecipeDef(11021, 2021, new WareQty[] { new WareQty(Ware.IronOre, 2), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.IronBar, 2) }, 180, 0), // Iron (smelting works)
+                        new RecipeDef(1014, 2021, new WareQty[] { new WareQty(Ware.GoldOre, 2), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Gold, 2) }, 180, 0), // Gold
+                        new RecipeDef(1062, 2021, new WareQty[] { new WareQty(Ware.IronBar, 2), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.SteelBar, 1) }, 240, 0), // Steel
+                    }),
                 // BLD-022 Tavern
                 new BuildingDef(2022,
                     new BuildingLevelDef[]
@@ -463,6 +584,10 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Building, 2022, 1, SourceReq.Any, 0, 1, 10,
                             new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2022, 3, SourceReq.EmptyHand, 0, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2022, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2022, 3, SourceReq.Tool, 1023, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
@@ -495,6 +620,10 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2025, 3, SourceReq.EmptyHand, 0, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2025, 3, SourceReq.Tool, 1011, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2025, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2025, 3, SourceReq.Tool, 1071, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
                     },
@@ -527,11 +656,54 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Building, 2033, 1, SourceReq.Any, 0, 1, 10,
                             new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2033, 3, SourceReq.EmptyHand, 0, 1, 0,
-                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2033, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
                     {
                         new RecipeDef(1040, 2033, new WareQty[] { new WareQty(Ware.WheatSeed, 1) }, new WareQty[] { new WareQty(Ware.Wheat, 3) }, 600, 0), // Wheat
+                    }),
+                // BLD-035 Helm Smithy
+                new BuildingDef(2035,
+                    new BuildingLevelDef[]
+                    {
+                        new BuildingLevelDef(400, new WareQty[] { new WareQty(Ware.Blackwood, 1), new WareQty(Ware.Stone, 2), new WareQty(Ware.Mortar, 2), new WareQty(Ware.Log, 3), new WareQty(Ware.Reed, 3) }, 0, 0, 0, Ware.None, 0),
+                    },
+                    PlacementRule.InSettlement, 0,
+                    Capabilities.Workstation,
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Placement, 2035, 1, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.PlaceSite, (short)2035, (short)1, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2035, 1, SourceReq.Ware, (int)Ware.Blackwood, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Blackwood, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2035, 1, SourceReq.Ware, (int)Ware.Stone, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Stone, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2035, 1, SourceReq.Ware, (int)Ware.Mortar, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Mortar, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2035, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2035, 1, SourceReq.Ware, (int)Ware.Reed, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Reed, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2035, 1, SourceReq.EmptyHand, 0, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2035, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2035, 1, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2035, 3, SourceReq.EmptyHand, 0, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2035, 3, SourceReq.Tool, 1011, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2035, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
+                    },
+                    new RecipeDef[]
+                    {
+                        new RecipeDef(1019, 2035, new WareQty[] { new WareQty(Ware.IronBar, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.IronHelmet, 1) }, 150, 0), // Helmet
+                        new RecipeDef(1025, 2035, new WareQty[] { new WareQty(Ware.IronBar, 2), new WareQty(Ware.Leather, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.HelmetMask, 1) }, 210, 0), // Helmet mask
+                        new RecipeDef(1037, 2035, new WareQty[] { new WareQty(Ware.SteelBar, 2), new WareQty(Ware.Gold, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Warhelm, 1) }, 300, 0), // Warhelm
                     }),
                 // BLD-038 Weaving Mill
                 new BuildingDef(2038,
@@ -556,7 +728,9 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Building, 2038, 1, SourceReq.Any, 0, 1, 10,
                             new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2038, 3, SourceReq.EmptyHand, 0, 1, 0,
-                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2038, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
                     {
@@ -586,12 +760,43 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Site, 2040, 1, SourceReq.Tool, 1068, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2040, 1, SourceReq.Any, 0, 1, 10,
-                            new EffectDef(EffectKind.Deposit, (short)0, (short)0, (short)0))
+                            new EffectDef(EffectKind.Deposit, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2040, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
                     {
                     },
                     new DepositDef(Ware.Coal, DepositKind.Finite, 4 /* Terrain.Mountain */, 1, 600, 40, 40, 0, 3)),
+                // BLD-041 Gold Mine
+                new BuildingDef(2041,
+                    new BuildingLevelDef[]
+                    {
+                        new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Stone, 2), new WareQty(Ware.Log, 4) }, 10, 0, 0, Ware.GoldOre, 2),
+                    },
+                    PlacementRule.Terrain, 4 /* Terrain.Mountain */,
+                    Capabilities.Storage | Capabilities.Collect,
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Placement, 2041, 1, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.PlaceSite, (short)2041, (short)1, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2041, 1, SourceReq.Ware, (int)Ware.Stone, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Stone, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2041, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2041, 1, SourceReq.EmptyHand, 0, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2041, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2041, 1, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.Deposit, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2041, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
+                    },
+                    new RecipeDef[]
+                    {
+                    },
+                    new DepositDef(Ware.GoldOre, DepositKind.Finite, 4 /* Terrain.Mountain */, 1, 300, 20, 20, 0, 3)),
                 // BLD-042 Granite Mine
                 new BuildingDef(2042,
                     new BuildingLevelDef[]
@@ -613,12 +818,43 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Site, 2042, 1, SourceReq.Tool, 1068, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2042, 1, SourceReq.Any, 0, 1, 10,
-                            new EffectDef(EffectKind.Deposit, (short)0, (short)0, (short)0))
+                            new EffectDef(EffectKind.Deposit, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2042, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
                     {
                     },
                     new DepositDef(Ware.Stone, DepositKind.Finite, 4 /* Terrain.Mountain */, 1, 500, 40, 40, 0, 3)),
+                // BLD-043 Iron Mine
+                new BuildingDef(2043,
+                    new BuildingLevelDef[]
+                    {
+                        new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Stone, 2), new WareQty(Ware.Log, 4) }, 10, 0, 0, Ware.IronOre, 2),
+                    },
+                    PlacementRule.Terrain, 4 /* Terrain.Mountain */,
+                    Capabilities.Storage | Capabilities.Collect,
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Placement, 2043, 1, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.PlaceSite, (short)2043, (short)1, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2043, 1, SourceReq.Ware, (int)Ware.Stone, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Stone, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2043, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2043, 1, SourceReq.EmptyHand, 0, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2043, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2043, 1, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.Deposit, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2043, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
+                    },
+                    new RecipeDef[]
+                    {
+                    },
+                    new DepositDef(Ware.IronOre, DepositKind.Finite, 4 /* Terrain.Mountain */, 1, 500, 40, 40, 0, 3)),
                 // BLD-051 Clay gatherer's shelter
                 new BuildingDef(2051,
                     new BuildingLevelDef[]
@@ -657,6 +893,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Site, 2051, 1, SourceReq.EmptyHand, 0, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2051, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2051, 1, SourceReq.Tool, 1018, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
@@ -700,6 +938,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Site, 2052, 1, SourceReq.EmptyHand, 0, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2052, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2052, 1, SourceReq.Tool, 1018, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
@@ -743,6 +983,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Site, 2053, 1, SourceReq.EmptyHand, 0, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2053, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2053, 1, SourceReq.Tool, 1018, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
@@ -774,7 +1016,15 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2054, 2, SourceReq.Ware, (int)Ware.Coal, 1, 10,
                             new EffectDef(EffectKind.Fuel, (short)2400, (short)2, (short)100)),
+                        new InteractionDef(TargetKind.Building, 2054, 3, SourceReq.Tool, 1011, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2054, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2054, 3, SourceReq.Tool, 1023, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2054, 3, SourceReq.Tool, 1071, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2054, 3, SourceReq.Tool, 1089, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
@@ -808,7 +1058,9 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Building, 2055, 1, SourceReq.Any, 0, 1, 10,
                             new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2055, 3, SourceReq.EmptyHand, 0, 1, 0,
-                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2055, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
                     {
@@ -873,6 +1125,8 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2057, 3, SourceReq.EmptyHand, 0, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2057, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2057, 3, SourceReq.Tool, 1109, 1, 0,
                             new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
                     },
@@ -907,7 +1161,9 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Building, 2058, 1, SourceReq.Any, 0, 1, 10,
                             new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2058, 3, SourceReq.EmptyHand, 0, 1, 0,
-                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2058, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
                     {
@@ -936,7 +1192,9 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Building, 2059, 1, SourceReq.Any, 0, 1, 10,
                             new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2059, 3, SourceReq.EmptyHand, 0, 1, 0,
-                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2059, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
                     {
@@ -947,6 +1205,40 @@ namespace God.Sim.Unified
                         new RecipeDef(1090, 2059, new WareQty[] { new WareQty(Ware.Leather, 1), new WareQty(Ware.Hay, 1) }, new WareQty[] { new WareQty(Ware.HideBall, 1) }, 60, 0), // Hide ball
                         new RecipeDef(1081, 2059, new WareQty[] { new WareQty(Ware.Plank, 1), new WareQty(Ware.Leather, 1) }, new WareQty[] { new WareQty(Ware.SmallShield, 1) }, 120, 0), // Small shield
                         new RecipeDef(1079, 2059, new WareQty[] { new WareQty(Ware.Leather, 1), new WareQty(Ware.Cloth, 1) }, new WareQty[] { new WareQty(Ware.Sling, 1) }, 90, 0), // Sling
+                    }),
+                // BLD-061 Primitive forge
+                new BuildingDef(2061,
+                    new BuildingLevelDef[]
+                    {
+                        new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Stone, 3), new WareQty(Ware.Clay, 2) }, 0, 0, 0, Ware.None, 0),
+                    },
+                    PlacementRule.InSettlement, 0,
+                    Capabilities.Workstation,
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Placement, 2061, 1, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.PlaceSite, (short)2061, (short)1, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2061, 1, SourceReq.Ware, (int)Ware.Stone, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Stone, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2061, 1, SourceReq.Ware, (int)Ware.Clay, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Clay, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2061, 1, SourceReq.EmptyHand, 0, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2061, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2061, 1, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2061, 3, SourceReq.EmptyHand, 0, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2061, 3, SourceReq.Tool, 1011, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2061, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
+                    },
+                    new RecipeDef[]
+                    {
+                        new RecipeDef(1021, 2061, new WareQty[] { new WareQty(Ware.IronOre, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.IronBar, 1) }, 150, 0), // Iron (forge)
+                        new RecipeDef(1089, 2061, new WareQty[] { new WareQty(Ware.IronBar, 2) }, new WareQty[] { new WareQty(Ware.CookingGrate, 1) }, 120, 0), // Cooking grate
                     }),
                 // BLD-063 Road
                 new BuildingDef(2063,
@@ -967,6 +1259,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Site, 2063, 1, SourceReq.EmptyHand, 0, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Site, 2063, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2063, 1, SourceReq.Tool, 1018, 1, 30,
                             new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
@@ -993,7 +1287,9 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Building, 2064, 1, SourceReq.Any, 0, 1, 10,
                             new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2064, 3, SourceReq.EmptyHand, 0, 1, 0,
-                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0))
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2064, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
                     {

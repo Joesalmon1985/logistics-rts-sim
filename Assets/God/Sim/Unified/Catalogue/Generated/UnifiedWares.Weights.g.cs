@@ -78,6 +78,26 @@ namespace God.Sim.Unified
                 case Ware.Ration: weight = 1; break;
                 case Ware.Coal: weight = 3; break;
                 case Ware.BreadPaddle: weight = 1; break;
+                case Ware.Gold: weight = 2; break;
+                case Ware.GoldOre: weight = 3; break;
+                case Ware.IronOre: weight = 3; break;
+                case Ware.FellingAxe: weight = 3; break;
+                case Ware.FireTongs: weight = 2; break;
+                case Ware.FishingRod: weight = 1; break;
+                case Ware.Hammer: weight = 3; break;
+                case Ware.IronHelmet: weight = 2; break;
+                case Ware.HuntingSpear: weight = 2; break;
+                case Ware.IronBar: weight = 2; break;
+                case Ware.KitchenTools: weight = 2; break;
+                case Ware.HelmetMask: weight = 3; break;
+                case Ware.Pick: weight = 3; break;
+                case Ware.Warhelm: weight = 3; break;
+                case Ware.SteelBar: weight = 2; break;
+                case Ware.IronSword: weight = 2; break;
+                case Ware.IronSpear: weight = 2; break;
+                case Ware.IronShield: weight = 2; break;
+                case Ware.IronBreastplate: weight = 2; break;
+                case Ware.CookingGrate: weight = 4; break;
             }
         }
     }

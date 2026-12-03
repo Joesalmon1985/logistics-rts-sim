@@ -392,3 +392,115 @@ Cause: catalogue content (deposits generated, restored recipes, reed yard, mines
   - S2 L1 shelters: 9.
   - E1b FunPressing and WP3c: D26 bare rows off. With bare play on, the brain keeps the log, now a valued building material, and plays bare-handed.
   - WP3c horizon 3000 -> 1500 for both arms: on makes the toy at about 400; off is blocked until another route takes a stool at about 2240.
+
+## P2-4 tools and QW-B/C metals (3 Dec; R125)
+Design: `P2_TIERS_DESIGN.md` (P2-4, QW-B, QW-C). Commits: 4711d03 (code, hash-neutral), 4b9fcf0 (batch A: tools), then batch B (metals). Twin decision applied: every new good gets a new era id (`--no-reuse`; legacy Iron 10, Steel 15, Sword 18, Spear 19, BigShield 23, Helmet 24 and Breastplate 26 stay stage-3 goods).
+
+**Mechanic (4711d03):**
+- Duration order: base -> recipe labour -> tool -> injury -> practice. A tool multiplier applies to any effect kind of the row (the smallest permille among the multipliers whose effect is in the row). `ToolMul.Target` filters: 0 any, a building or object CatId (the row's target), or a recipe id (only while that recipe is selected).
+- Wear: `ObjectDef.Uses`. A made lot gets its object's uses. Each use the multiplier shortens wears one use, and a worn-out lot is consumed (`ConsumeReason.Wear`).
+- Two worn slots: `Equipped` (defensive: defence or a protected channel) and new `Armed` (offensive: a strike attack and neither). `Armed` is hashed only when set. An empty-hand blow strikes with the armed weapon's attack. A second item replaces the first in its slot. `WornGear.Released` clears a slot when its lot leaves the carry.
+- God.Catalogue: multiplier `targets` ("BLD-nnn", "OBJ-nnn", recipe id, "*"). It emits one `ToolMul` per target and a `Source Tool` clone of each targeted empty-hand row, and supports `uses`. Generated output is byte-identical without targets.
+- row-status lists targets and wear, and counts generated tool rows as mechanical. Scenario `metal:N` places the forge, smelting works, metal workshop and helm smithy in each developed HQ area.
+- Neutrality: generate byte-identical; D18, F1/M5, SmokeParity, C1, C3, WP4, E1, P5Combat, S5, UN2Interface, UN3b 92/93. The one failure was `Motor_Scale_NoAllPairs` (Encode allocation under load); it passes alone.
+
+**Batch A (4b9fcf0):**
+- Wood tongs OBJ-071 (R88 id 103): carpenter 1 log. RecipeWork x0.8 at the hearth, charcoal kiln, lime kiln and wood hardener; 100 uses.
+- Bread paddle OBJ-005 (id 144): carpenter 1 log, or metal workshop 1 iron + 1 log from batch B. Bread recipes 1029/11029 x0.75; 150 uses.
+- Grinding stone OBJ-109 (R88 id 118): stone workshop 2 stone. Flour 1110 x0.5; 400 uses.
+- Bow and sling get an arm row (offensive slot).
+- Counts: 83 objects, 28 buildings, 74 recipes, 357 rows. CatalogueHash e621650c... -> c08653bd....
+
+**Batch B:**
+- Ores and mines:
+  - iron ore OBJ-022 (147) and gold ore OBJ-015 (146);
+  - iron mine BLD-043 and gold mine BLD-041 (Mountain, finite; 50%/30% of mountain hexes, cap 40/20, 1 food per 3).
+- Metals: iron OBJ-021 (IronBar 262), gold OBJ-014 (145), steel OBJ-062 (SteelBar 267).
+- Primitive forge BLD-061:
+  - iron: 1 ore + 1 charcoal;
+  - cooking grate: 2 iron.
+- Smelting works BLD-021:
+  - iron: 2 ore + 1 charcoal -> 2;
+  - gold: 2 ore + 1 charcoal -> 2;
+  - steel: 2 iron + 1 charcoal -> 1.
+- Metal workshop BLD-017, iron tools (1 iron + 1 log, 300 uses each):
+  - felling axe: wood collection x0.4;
+  - fire tongs: RecipeWork x0.6 at 8 heated stations;
+  - fishing rod: fish x0.6;
+  - hammer: construction labour x0.5 on every site;
+  - hunting spear: hunter's hut x0.7;
+  - kitchen tools: hearth and tavern x0.7;
+  - pick: stone, coal and ores x0.5;
+  - iron bread paddle.
+- Metal workshop BLD-017, weapons and armour:
+  - sword: attack 5;
+  - spear: attack 4, reach 2;
+  - big shield: defence 4;
+  - breastplate: defence 5, warmth.
+- Helm smithy BLD-035: helmet (defence 2), helmet mask (defence 3), warhelm (defence 5; the consumer of gold and steel).
+- Cooking grate OBJ-089 (272): cooked fish and meat x0.75; 600 uses.
+- Staged:
+  - copper, tin and bronze, their ores and mines BLD-060/065: no consumer before the war mill;
+  - scythe and shovel: until P2-3 crops.
+- Counts: 103 objects, 34 buildings, 94 recipes, 474 rows (53 generated tool rows). CatalogueHash c08653bd... -> 23e8523a....
+
+**Recorded benefit (P24CatalogueTests; labour ticks, travel and food excluded):**
+
+| Tool | Cost (ticks) | Saved per use (ticks) | Payback (uses) | Net over its life (ticks) |
+|---|---|---|---|---|
+| bread paddle | 120 | 38 | 4 | 5580 over 150 uses |
+| wood tongs | 120 | 12-24 | 10 | 1080 over 100 uses |
+| grinding stone | 300 | 45 | 7 | 17700 over 400 uses |
+| felling axe | 465 | 36 | 13 | — |
+| fire tongs | 465 | 24-120 | 20 | — |
+| fishing rod | 465 | 24 | 20 | — |
+| hammer | 465 | 15 | 31 | — |
+| hunting spear | 465 | 18-36 | 26 | — |
+| kitchen tools | 465 | 18-27 | 26 | — |
+| pick | 465 | 45-60 | 11 | — |
+| cooking grate | 690 | 15 | 46 | 8310 over 600 uses |
+
+Combat values: sword 5 (3 blows fell an unarmoured body), spear 4 at reach 2. A sword blow against each armour lands as follows:
+
+| Armour | Defence | Sword blow lands |
+|---|---|---|
+| warhelm | 5 | 1 |
+| breastplate | 5 | 1 |
+| big shield | 4 | 1 |
+| helmet mask | 3 | 2 |
+| helmet | 2 | 3 |
+
+- Rows newly mechanical: OBJ-005, 071, 109 (A); OBJ-010, 011, 013, 014, 015, 018, 019, 020, 021, 022, 023, 025, 028, 037, 062, 076, 077, 080, 082, 089 and BLD-017, 021, 035, 041, 043, 061 (B).
+- row-status counts:
+  - A: objects 83 defined, 82 reachable, 81 mechanical, 81 useful, 69 planner.
+  - B: objects 103 defined, 102 reachable, 101 mechanical, 101 useful, 81 planner; buildings 34 / 33 / 34 / 33 / 34.
+  - Weapons, armour (except the breastplate), gold and steel read "not valued by the planner".
+
+**Pins (re-pinned once per batch):**
+
+| pin | before | batch A | batch B |
+|---|---|---|---|
+| default 2d | ba83b9239c8589e9 | cb0c75c4e4187c65 | 2d33677a81bbca29 |
+| OldDefault | 9f690f382923aaa7 | 269bcec315d7f07d | 122e9674a326c2f0 |
+| `--hq 0` | b013ed4e3dc02326 | c72e5198c5735c99 | 4840e8159213520f |
+
+Cause: catalogue content (new recipes, rows and goods; batch B also raw wares and deposit designs).
+
+**Tests:**
+- New: `P24ToolTests` (7, catalogue-independent) and `P24CatalogueTests` (6: payback, combat values, made hammer on its generated row with wear, both ore mines, scenario metal:1).
+- Updated: Catalogue_Tests counts and mines, CatalogueMechanics (per ToolMul entry and slot), P20 ids (next free 148; historical 256-272), P21 deposit designs (+ gold and iron mines), H0 raw wares 10, S2 L1 collectors 11, UN0 `Wares_LayoutNeutral` unique list. That last one was missed in batch A: God.Sim failed it between the two commits.
+- Gate (batch B tree): Runner targeted set 495/503 plus the reruns above. God.Sim 682/684.
+  - Fixed after the gate: P24 scenario (InSettlement is not a terrain rule), S2, H0, `Wares_LayoutNeutral` (all pass now).
+  - Environment, failing at 33bcbeb too on this machine today: `Motor_Scale_NoAllPairs` (Encode allocation), `World_Scale_NoAllPairs` (1.1 ms/tick).
+  - Known: `H1_H2_H3`.
+  - **Open, caused by batch B:** `D25_FoundingFixture`, `D25_FoundingFixture_FirstRoad`, `D25_B1_ExpiredRoadSite_GivesNoRoadBelief`. In seed 900001 no road site is placed: the founders stay on the hall upgrade (Obtain Hay fails) and Build BLD-063 finds no legal site.
+    - Isolated to the two ore-mine designs being active. It is not their deposit nodes (hexPermille 0 still fails), not the hammer clone rows, and not the ore preference draws (ores out of RawWares still fail).
+    - Batch A passes them. Not fixed, and the tests were not changed.
+
+**Phase 4 (neural Act encoding gaps):**
+- Recipe-id selection between shared input sets:
+  - 1 log: tongs, paddle, toy, carving;
+  - 1 iron + 1 log: seven iron tools, the iron paddle, the spear;
+  - 2 stone: grinding stone, memorial stone.
+- The `Armed` slot is not in the percept (only `OEquipped`).
+- Choosing a tool lot for a RecipeWork slot-3 tool row.

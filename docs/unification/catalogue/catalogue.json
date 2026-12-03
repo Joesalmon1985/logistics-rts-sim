@@ -805,7 +805,7 @@
         "F: one recipe line per station; P2-4 RecipeWork multiplier on the two bread recipes"
       ],
       "status": "implemented",
-      "reason": "P2-4: carpenter 1 wood -> 1 (workbook; shares the 1-wood input set, selected by recipe id); a baking tool: bread labour x0.75 (recipes 1029 and 11029 at the bakery); wears out after 150 uses",
+      "reason": "P2-4: carpenter 1 wood -> 1 (workbook; shares the 1-wood input set, selected by recipe id) and metal workshop 1 iron + 1 wood -> 1 (QW-C); a baking tool: bread labour x0.75 (recipes 1029 and 11029 at the bakery); wears out after 150 uses",
       "def": {
         "ware": "BreadPaddle",
         "weight": 1,
@@ -986,10 +986,51 @@
       "fix": [
         "E"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs iron (outside the UA closure); corrections E to apply before activation",
+      "fixApplied": [
+        "E"
+      ],
+      "corrections": [
+        "E: tools only change durations (P2-4 multiplier with catalogue targets; never a gate)"
+      ],
+      "status": "implemented",
+      "reason": "QW-C: metal workshop 1 iron + 1 wood -> 1 (workbook; the iron tools share this input set, selected by recipe id); wood collection x0.4 (the stone axe x0.6); wears out after 300 uses; strike attack 3",
+      "def": {
+        "ware": "FellingAxe",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 3,
+        "defence": 0,
+        "role": "tool",
+        "endowmentOnly": false,
+        "toolMultipliers": [
+          {
+            "effect": "CollectRaw",
+            "permille": 400,
+            "targets": [
+              "OBJ-024"
+            ]
+          }
+        ],
+        "interactions": [
+          {
+            "name": "strike",
+            "target": "Npc",
+            "slot": 3,
+            "source": "Ware",
+            "sourceArg": "FellingAxe",
+            "reach": 1,
+            "ticks": 12,
+            "effects": [
+              {
+                "kind": "Strike",
+                "a": 3,
+                "b": 100
+              }
+            ]
+          }
+        ],
+        "uses": 300
+      },
       "workbook": {
         "type": "Tool",
         "source": "Metal Workshop: 1 iron + 1 wood → 1",
@@ -1009,10 +1050,41 @@
       "fix": [
         "E"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs iron (outside the UA closure); corrections E to apply before activation",
+      "fixApplied": [
+        "E"
+      ],
+      "corrections": [
+        "E: tools only change durations (P2-4 multiplier with catalogue targets; never a gate)"
+      ],
+      "status": "implemented",
+      "reason": "QW-C: metal workshop 1 iron + 1 wood -> 1 (workbook; the iron tools share this input set, selected by recipe id); heated work x0.6: recipe labour at the hearth, kilns, wood hardener, forge, smelting works, metal workshop and helm smithy (wood tongs x0.8 at the first four); wears out after 300 uses",
+      "def": {
+        "ware": "FireTongs",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "tool",
+        "endowmentOnly": false,
+        "toolMultipliers": [
+          {
+            "effect": "RecipeWork",
+            "permille": 600,
+            "targets": [
+              "BLD-054",
+              "BLD-014",
+              "BLD-016",
+              "BLD-025",
+              "BLD-061",
+              "BLD-021",
+              "BLD-017",
+              "BLD-035"
+            ]
+          }
+        ],
+        "interactions": [],
+        "uses": 300
+      },
       "workbook": {
         "type": "Tool",
         "source": "Metal Workshop: 1 iron + 1 wood → 1",
@@ -1088,10 +1160,34 @@
       "fix": [
         "E"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs iron (outside the UA closure); corrections E to apply before activation",
+      "fixApplied": [
+        "E"
+      ],
+      "corrections": [
+        "E: tools only change durations (P2-4 multiplier with catalogue targets; never a gate)"
+      ],
+      "status": "implemented",
+      "reason": "QW-C: metal workshop 1 iron + 1 wood -> 1 (workbook; the iron tools share this input set, selected by recipe id); fish collection x0.6 (still needs a fisher's shelter in radius); wears out after 300 uses",
+      "def": {
+        "ware": "FishingRod",
+        "weight": 1,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "tool",
+        "endowmentOnly": false,
+        "toolMultipliers": [
+          {
+            "effect": "CollectRaw",
+            "permille": 600,
+            "targets": [
+              "OBJ-012"
+            ]
+          }
+        ],
+        "interactions": [],
+        "uses": 300
+      },
       "workbook": {
         "type": "Tool",
         "source": "Metal Workshop: 1 iron + 1 wood → 1",
@@ -1111,8 +1207,19 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs gold ore, charcoal (outside the UA closure)",
+      "status": "implemented",
+      "reason": "QW-B: smelting works 2 gold ore + 1 charcoal -> 2 (workbook); input of the warhelm (helm smithy); the warriors axe waits for the war mill",
+      "def": {
+        "ware": "Gold",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Metal",
         "source": "Smelting Works: 2 gold ore + 1 charcoal → 2",
@@ -1132,10 +1239,43 @@
       "fix": [
         "F"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged until QW-B (smelting is its only consumer; an ore without a use is not mechanical): the P2-1 deposit mechanic is ready (finite mountain deposit at its mine)",
+      "fixApplied": [
+        "F"
+      ],
+      "corrections": [
+        "F: one collect line per mine level; level 1 yields 1; deep and deeper mines (L2/L3) deferred until QW-D"
+      ],
+      "status": "implemented",
+      "reason": "QW-B (D25.14): collected at a gold mine from a finite mountain gold deposit (rarer than iron); smelted at the smelting works (2 ore + 1 charcoal -> 2 gold)",
+      "def": {
+        "ware": "GoldOre",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "collect",
+            "target": "RawNode",
+            "targetCat": "OBJ-015",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 120,
+            "effects": [
+              {
+                "kind": "CollectRaw",
+                "a": "GoldOre",
+                "b": 1,
+                "c": "BLD-041"
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Mineral",
         "source": "Gold Mine: Finite gold deposit → 1\nDeep Gold Mine: Finite gold deposit → 2\nDeeper Gold Mine: Finite gold deposit → 3",
@@ -1302,10 +1442,51 @@
       "fix": [
         "E"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs iron (outside the UA closure); corrections E to apply before activation",
+      "fixApplied": [
+        "E"
+      ],
+      "corrections": [
+        "E: tools only change durations (P2-4 multiplier with catalogue targets; never a gate)"
+      ],
+      "status": "implemented",
+      "reason": "QW-C: metal workshop 1 iron + 1 wood -> 1 (workbook; the iron tools share this input set, selected by recipe id); construction labour x0.5 on every site (the stone hammer x0.7); the site is credited the full labour; wears out after 300 uses; strike attack 3",
+      "def": {
+        "ware": "Hammer",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 3,
+        "defence": 0,
+        "role": "tool",
+        "endowmentOnly": false,
+        "toolMultipliers": [
+          {
+            "effect": "Labour",
+            "permille": 500,
+            "targets": [
+              "*"
+            ]
+          }
+        ],
+        "interactions": [
+          {
+            "name": "strike",
+            "target": "Npc",
+            "slot": 3,
+            "source": "Ware",
+            "sourceArg": "Hammer",
+            "reach": 1,
+            "ticks": 12,
+            "effects": [
+              {
+                "kind": "Strike",
+                "a": 3,
+                "b": 100
+              }
+            ]
+          }
+        ],
+        "uses": 300
+      },
       "workbook": {
         "type": "Tool",
         "source": "Metal Workshop: 1 iron + 1 wood → 1",
@@ -1325,10 +1506,42 @@
       "fix": [
         "H"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs iron, charcoal (outside the UA closure); corrections H to apply before activation",
+      "fixApplied": [
+        "H"
+      ],
+      "corrections": [
+        "H: equip row (defensive slot, P2-4)"
+      ],
+      "status": "implemented",
+      "reason": "QW-C: helm smithy 1 iron + 1 charcoal -> 1 (workbook); defence 2 (provisional), worn in the defensive slot",
+      "def": {
+        "ware": "IronHelmet",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 2,
+        "role": "armour",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "wear",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "IronHelmet",
+            "reach": 0,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Equip",
+                "a": 3,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Armour",
         "source": "Helm Smithy: 1 iron + 1 charcoal → 1",
@@ -1348,10 +1561,51 @@
       "fix": [
         "E"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs iron (outside the UA closure); corrections E to apply before activation",
+      "fixApplied": [
+        "E"
+      ],
+      "corrections": [
+        "E: tools only change durations (P2-4 multiplier with catalogue targets; never a gate)"
+      ],
+      "status": "implemented",
+      "reason": "QW-C: metal workshop 1 iron + 1 wood -> 1 (workbook; the iron tools share this input set, selected by recipe id); game handling x0.7: recipe labour at the hunter's hut; wears out after 300 uses; strike attack 3",
+      "def": {
+        "ware": "HuntingSpear",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 3,
+        "defence": 0,
+        "role": "tool",
+        "endowmentOnly": false,
+        "toolMultipliers": [
+          {
+            "effect": "RecipeWork",
+            "permille": 700,
+            "targets": [
+              "BLD-004"
+            ]
+          }
+        ],
+        "interactions": [
+          {
+            "name": "strike",
+            "target": "Npc",
+            "slot": 3,
+            "source": "Ware",
+            "sourceArg": "HuntingSpear",
+            "reach": 1,
+            "ticks": 12,
+            "effects": [
+              {
+                "kind": "Strike",
+                "a": 3,
+                "b": 100
+              }
+            ]
+          }
+        ],
+        "uses": 300
+      },
       "workbook": {
         "type": "Tool",
         "source": "Metal Workshop: 1 iron + 1 wood → 1",
@@ -1371,8 +1625,19 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs iron ore, charcoal (outside the UA closure)",
+      "status": "implemented",
+      "reason": "QW-B: primitive forge 1 iron ore + 1 charcoal -> 1, smelting works 2 iron ore + 1 charcoal -> 2 (workbook); input of iron tools, weapons, armour, steel and the cooking grate",
+      "def": {
+        "ware": "IronBar",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Metal",
         "source": "Primitive forge: 1 iron ore + 1 charcoal → 1\nSmelting Works: 2 iron ore + 1 charcoal → 2",
@@ -1392,10 +1657,43 @@
       "fix": [
         "F"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged until QW-B (smelting is its only consumer; an ore without a use is not mechanical): the P2-1 deposit mechanic is ready (finite mountain deposit at its mine)",
+      "fixApplied": [
+        "F"
+      ],
+      "corrections": [
+        "F: one collect line per mine level; level 1 yields 1; deep and deeper mines (L2/L3) deferred until QW-D"
+      ],
+      "status": "implemented",
+      "reason": "QW-B (D25.14): collected at an iron mine from a finite mountain iron deposit; smelted at the primitive forge (1 ore + 1 charcoal -> 1 iron) and the smelting works (2 ore + 1 charcoal -> 2)",
+      "def": {
+        "ware": "IronOre",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "collect",
+            "target": "RawNode",
+            "targetCat": "OBJ-022",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 90,
+            "effects": [
+              {
+                "kind": "CollectRaw",
+                "a": "IronOre",
+                "b": 1,
+                "c": "BLD-043"
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Mineral",
         "source": "Iron Mine: Finite iron deposit → 1\nDeep Iron Mine: Finite iron deposit → 2\nDeeper Iron Mine: Finite iron deposit → 3",
@@ -1415,10 +1713,35 @@
       "fix": [
         "E"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs iron (outside the UA closure); corrections E to apply before activation",
+      "fixApplied": [
+        "E"
+      ],
+      "corrections": [
+        "E: tools only change durations (P2-4 multiplier with catalogue targets; never a gate)"
+      ],
+      "status": "implemented",
+      "reason": "QW-C: metal workshop 1 iron + 1 wood -> 1 (workbook; the iron tools share this input set, selected by recipe id); food preparation x0.7: recipe labour at the primitive hearth and the tavern; wears out after 300 uses",
+      "def": {
+        "ware": "KitchenTools",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "tool",
+        "endowmentOnly": false,
+        "toolMultipliers": [
+          {
+            "effect": "RecipeWork",
+            "permille": 700,
+            "targets": [
+              "BLD-054",
+              "BLD-022"
+            ]
+          }
+        ],
+        "interactions": [],
+        "uses": 300
+      },
       "workbook": {
         "type": "Tool",
         "source": "Metal Workshop: 1 iron + 1 wood → 1",
@@ -1506,10 +1829,42 @@
       "fix": [
         "H"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs iron, leather, charcoal (outside the UA closure); corrections H to apply before activation",
+      "fixApplied": [
+        "H"
+      ],
+      "corrections": [
+        "H: equip row (defensive slot, P2-4)"
+      ],
+      "status": "implemented",
+      "reason": "QW-C: helm smithy 2 iron + 1 leather + 1 charcoal -> 1 (workbook); defence 3 (provisional), worn in the defensive slot",
+      "def": {
+        "ware": "HelmetMask",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 3,
+        "role": "armour",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "wear",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "HelmetMask",
+            "reach": 0,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Equip",
+                "a": 3,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Armour",
         "source": "Helm Smithy: 2 iron + 1 leather + 1 charcoal → 1",
@@ -1621,10 +1976,54 @@
       "fix": [
         "E"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs iron (outside the UA closure); corrections E to apply before activation",
+      "fixApplied": [
+        "E"
+      ],
+      "corrections": [
+        "E: tools only change durations (P2-4 multiplier with catalogue targets; never a gate)"
+      ],
+      "status": "implemented",
+      "reason": "QW-C: metal workshop 1 iron + 1 wood -> 1 (workbook; the iron tools share this input set, selected by recipe id); mineral extraction x0.5: stone (stonecutter and granite mine), coal, iron ore and gold ore (the stone pick x0.7 on stone); wears out after 300 uses; strike attack 3",
+      "def": {
+        "ware": "Pick",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 3,
+        "defence": 0,
+        "role": "tool",
+        "endowmentOnly": false,
+        "toolMultipliers": [
+          {
+            "effect": "CollectRaw",
+            "permille": 500,
+            "targets": [
+              "OBJ-016",
+              "OBJ-009",
+              "OBJ-022",
+              "OBJ-015"
+            ]
+          }
+        ],
+        "interactions": [
+          {
+            "name": "strike",
+            "target": "Npc",
+            "slot": 3,
+            "source": "Ware",
+            "sourceArg": "Pick",
+            "reach": 1,
+            "ticks": 12,
+            "effects": [
+              {
+                "kind": "Strike",
+                "a": 3,
+                "b": 100
+              }
+            ]
+          }
+        ],
+        "uses": 300
+      },
       "workbook": {
         "type": "Tool",
         "source": "Metal Workshop: 1 iron + 1 wood → 1",
@@ -1835,7 +2234,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: needs iron (outside the UA closure); corrections E to apply before activation",
+      "reason": "Later: staged until P2-3 crops (Plant/Harvest): its tool multiplier has no row to apply to before then; the metal workshop and iron exist (QW-C)",
       "workbook": {
         "type": "Tool",
         "source": "Metal Workshop: 1 iron + 1 wood → 1",
@@ -1881,7 +2280,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: needs iron (outside the UA closure); corrections E to apply before activation",
+      "reason": "Later: staged until P2-3 crops (Plant/Harvest): its tool multiplier has no row to apply to before then; the metal workshop and iron exist (QW-C)",
       "workbook": {
         "type": "Tool",
         "source": "Metal Workshop: 1 iron + 1 wood → 1",
@@ -1945,10 +2344,42 @@
       "fix": [
         "H"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs steel, gold, charcoal (outside the UA closure); corrections H to apply before activation",
+      "fixApplied": [
+        "H"
+      ],
+      "corrections": [
+        "H: equip row (defensive slot, P2-4)"
+      ],
+      "status": "implemented",
+      "reason": "QW-C: helm smithy 2 steel + 1 gold + 1 charcoal -> 1 (workbook); defence 5 (provisional), worn in the defensive slot; the consumer of gold and steel",
+      "def": {
+        "ware": "Warhelm",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 5,
+        "role": "armour",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "wear",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Warhelm",
+            "reach": 0,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Equip",
+                "a": 3,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Armour",
         "source": "Helm Smithy: 2 steel + 1 gold + 1 charcoal → 1",
@@ -3099,7 +3530,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: staged until QW-B (smelting is its only consumer; an ore without a use is not mechanical): the P2-1 deposit mechanic is ready (finite mountain deposit at its mine)",
+      "reason": "Later: staged until the war mill (P2-3c MinLevel): bronze, its only product line, has no consumer before the bronze axe; copper and tin feed only bronze (the deposit mechanic and smelting works are ready)",
       "workbook": {
         "type": "Mineral",
         "source": "Copper Mine: Finite copper deposit → 1",
@@ -3120,7 +3551,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: needs copper ore, charcoal (outside the UA closure)",
+      "reason": "Later: staged until the war mill (P2-3c MinLevel): bronze, its only product line, has no consumer before the bronze axe; copper and tin feed only bronze (the deposit mechanic and smelting works are ready)",
       "workbook": {
         "type": "Metal",
         "source": "Smelting Works: 2 copper ore + 1 charcoal → 2",
@@ -3141,7 +3572,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: staged until QW-B (smelting is its only consumer; an ore without a use is not mechanical): the P2-1 deposit mechanic is ready (finite mountain deposit at its mine)",
+      "reason": "Later: staged until the war mill (P2-3c MinLevel): bronze, its only product line, has no consumer before the bronze axe; copper and tin feed only bronze (the deposit mechanic and smelting works are ready)",
       "workbook": {
         "type": "Mineral",
         "source": "Tin Mine: Finite tin deposit → 1",
@@ -3162,7 +3593,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: needs tin ore, charcoal (outside the UA closure)",
+      "reason": "Later: staged until the war mill (P2-3c MinLevel): bronze, its only product line, has no consumer before the bronze axe; copper and tin feed only bronze (the deposit mechanic and smelting works are ready)",
       "workbook": {
         "type": "Metal",
         "source": "Smelting Works: 2 tin ore + 1 charcoal → 2",
@@ -3183,7 +3614,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: needs copper, tin, charcoal (outside the UA closure)",
+      "reason": "Later: staged until the war mill (P2-3c MinLevel): bronze, its only product line, has no consumer before the bronze axe; copper and tin feed only bronze (the deposit mechanic and smelting works are ready)",
       "workbook": {
         "type": "Metal",
         "source": "Smelting Works: 2 copper + 1 tin + 1 charcoal → 1",
@@ -3203,8 +3634,19 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs iron, charcoal (outside the UA closure)",
+      "status": "implemented",
+      "reason": "QW-B: smelting works 2 iron + 1 charcoal -> 1 (workbook); input of the warhelm (helm smithy); the heavy battle axe and warriors axe wait for the war mill",
+      "def": {
+        "ware": "SteelBar",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
       "workbook": {
         "type": "Metal",
         "source": "Smelting Works: 2 iron + 1 charcoal → 1",
@@ -3739,10 +4181,58 @@
       "fix": [
         "H"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs iron (outside the UA closure); corrections H to apply before activation",
+      "fixApplied": [
+        "H"
+      ],
+      "corrections": [
+        "H: equip and strike rows (two worn slots, P2-4)"
+      ],
+      "status": "implemented",
+      "reason": "QW-C: metal workshop 2 iron + 1 wood -> 1 (workbook); a strike with attack 5 at reach 1 (provisional, D25.15); worn in the offensive slot (arm row)",
+      "def": {
+        "ware": "IronSword",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 5,
+        "defence": 0,
+        "role": "weapon",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "strike",
+            "target": "Npc",
+            "slot": 3,
+            "source": "Ware",
+            "sourceArg": "IronSword",
+            "reach": 1,
+            "ticks": 12,
+            "effects": [
+              {
+                "kind": "Strike",
+                "a": 5,
+                "b": 100
+              }
+            ]
+          },
+          {
+            "name": "arm",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "IronSword",
+            "reach": 0,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Equip",
+                "a": 0,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Equipment",
         "source": "Metal Workshop: 2 iron + 1 wood → 1",
@@ -3762,10 +4252,58 @@
       "fix": [
         "H"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs iron (outside the UA closure); corrections H to apply before activation",
+      "fixApplied": [
+        "H"
+      ],
+      "corrections": [
+        "H: equip and strike rows (two worn slots, P2-4)"
+      ],
+      "status": "implemented",
+      "reason": "QW-C: metal workshop 1 wood + 1 iron -> 1 (workbook; shares the iron tools' input set, selected by recipe id); a strike with attack 4 at reach 2 (provisional); worn in the offensive slot",
+      "def": {
+        "ware": "IronSpear",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 4,
+        "defence": 0,
+        "role": "weapon",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "strike",
+            "target": "Npc",
+            "slot": 3,
+            "source": "Ware",
+            "sourceArg": "IronSpear",
+            "reach": 2,
+            "ticks": 14,
+            "effects": [
+              {
+                "kind": "Strike",
+                "a": 4,
+                "b": 100
+              }
+            ]
+          },
+          {
+            "name": "arm",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "IronSpear",
+            "reach": 0,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Equip",
+                "a": 0,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Equipment",
         "source": "Metal Workshop: 1 wood + 1 iron → 1",
@@ -3927,10 +4465,42 @@
       "fix": [
         "F"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs iron (outside the UA closure); corrections F to apply before activation",
+      "fixApplied": [
+        "F"
+      ],
+      "corrections": [
+        "H: equip row (defensive slot, P2-4)"
+      ],
+      "status": "implemented",
+      "reason": "QW-C: metal workshop 2 planks + 1 iron -> 1 (workbook); defence 4 (the small shield 2), worn in the defensive slot (provisional)",
+      "def": {
+        "ware": "IronShield",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 4,
+        "role": "armour",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "carry-shield",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "IronShield",
+            "reach": 0,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Equip",
+                "a": 3,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Equipment",
         "source": "Metal Workshop: 2 planks + 1 iron → 1",
@@ -4005,10 +4575,42 @@
       "fix": [
         "H"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs iron, leather (outside the UA closure); corrections H to apply before activation",
+      "fixApplied": [
+        "H"
+      ],
+      "corrections": [
+        "H: equip row (defensive slot, P2-4)"
+      ],
+      "status": "implemented",
+      "reason": "QW-C: metal workshop 3 iron + 1 leather -> 1 (workbook); defence 5, night cold rises 200 permille slower (provisional); worn in the defensive slot",
+      "def": {
+        "ware": "IronBreastplate",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 5,
+        "role": "armour",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "wear",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "IronBreastplate",
+            "reach": 0,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Equip",
+                "a": 2,
+                "b": 200
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Equipment",
         "source": "Metal Workshop: 3 iron + 1 leather → 1",
@@ -4343,8 +4945,29 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs iron (outside the UA closure)",
+      "status": "implemented",
+      "reason": "QW-B: primitive forge 2 iron -> 1 (workbook); supports cooking over the hearth: cooked fish (1054) and meat (1027) labour x0.75 at the primitive hearth; carried there (a portable grate); wears out after 600 uses",
+      "def": {
+        "ware": "CookingGrate",
+        "weight": 4,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "tool",
+        "endowmentOnly": false,
+        "toolMultipliers": [
+          {
+            "effect": "RecipeWork",
+            "permille": 750,
+            "targets": [
+              "1054",
+              "1027"
+            ]
+          }
+        ],
+        "interactions": [],
+        "uses": 600
+      },
       "workbook": {
         "type": "Furnishing",
         "source": "Primitive forge: 2 iron → 1",
@@ -9662,10 +10285,486 @@
         "F",
         "G"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs blackwood, mortar, reed (outside the UA closure); reed and seed are UB (G7); corrections FG to apply before activation",
+      "fixApplied": [
+        "F",
+        "G"
+      ],
+      "corrections": [
+        "F: one recipe line per workbook product (several share inputs: selected by recipe id, D25.16); provisional labour; scythe and shovel staged until P2-3",
+        "G: bow, sling, small shield and light armour keep their earlier stations (Phase 2, D21.2); the listed furnishings are not modelled"
+      ],
+      "status": "implemented",
+      "reason": "QW-C: metal workshop 1 blackwood + 2 stone + 1 mortar + 1 wood + 1 reed (workbook) + 400 labour; iron tools (felling axe, fire tongs, fishing rod, hammer, hunting spear, kitchen tools, pick, iron bread paddle: 1 iron + 1 wood, selected by recipe id), sword, spear, big shield, breastplate (workbook); scythe and shovel wait for P2-3 crops; bow, sling, small shield and light armour keep their earlier stations",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Workstation"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 400,
+            "materials": [
+              {
+                "ware": "Blackwood",
+                "count": 1
+              },
+              {
+                "ware": "Stone",
+                "count": 2
+              },
+              {
+                "ware": "Mortar",
+                "count": 1
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              },
+              {
+                "ware": "Reed",
+                "count": 1
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-017",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-017",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-blackwood",
+            "target": "Site",
+            "targetCat": "BLD-017",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Blackwood",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Blackwood",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-017",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-mortar",
+            "target": "Site",
+            "targetCat": "BLD-017",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Mortar",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Mortar",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-017",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-reed",
+            "target": "Site",
+            "targetCat": "BLD-017",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Reed",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Reed",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-017",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-017",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-017",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-017",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 1010,
+            "name": "Felling axe",
+            "inputs": [
+              {
+                "ware": "IronBar",
+                "count": 1
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "FellingAxe",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 1011,
+            "name": "Fire tongs",
+            "inputs": [
+              {
+                "ware": "IronBar",
+                "count": 1
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "FireTongs",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 1013,
+            "name": "Fishing rod",
+            "inputs": [
+              {
+                "ware": "IronBar",
+                "count": 1
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "FishingRod",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 1018,
+            "name": "Hammer",
+            "inputs": [
+              {
+                "ware": "IronBar",
+                "count": 1
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Hammer",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 1020,
+            "name": "Hunting spear",
+            "inputs": [
+              {
+                "ware": "IronBar",
+                "count": 1
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "HuntingSpear",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 1023,
+            "name": "Kitchen tools",
+            "inputs": [
+              {
+                "ware": "IronBar",
+                "count": 1
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "KitchenTools",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 1028,
+            "name": "Pick",
+            "inputs": [
+              {
+                "ware": "IronBar",
+                "count": 1
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Pick",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 11005,
+            "name": "Bread paddle (iron)",
+            "inputs": [
+              {
+                "ware": "IronBar",
+                "count": 1
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "BreadPaddle",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 1076,
+            "name": "Sword",
+            "inputs": [
+              {
+                "ware": "IronBar",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "IronSword",
+                "count": 1
+              }
+            ],
+            "labourTicks": 180,
+            "toolBonus": 0
+          },
+          {
+            "id": 1077,
+            "name": "Spear",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 1
+              },
+              {
+                "ware": "IronBar",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "IronSpear",
+                "count": 1
+              }
+            ],
+            "labourTicks": 150,
+            "toolBonus": 0
+          },
+          {
+            "id": 1080,
+            "name": "Big shield",
+            "inputs": [
+              {
+                "ware": "Plank",
+                "count": 2
+              },
+              {
+                "ware": "IronBar",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "IronShield",
+                "count": 1
+              }
+            ],
+            "labourTicks": 150,
+            "toolBonus": 0
+          },
+          {
+            "id": 1082,
+            "name": "Breastplate",
+            "inputs": [
+              {
+                "ware": "IronBar",
+                "count": 3
+              },
+              {
+                "ware": "Leather",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "IronBreastplate",
+                "count": 1
+              }
+            ],
+            "labourTicks": 240,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "1 blackwood + 2 stone + 1 mortar + 1 wood + 1 reed",
         "upgradeFrom": "",
@@ -10093,8 +11192,280 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs blackwood, mortar, reed (outside the UA closure); reed and seed are UB (G7)",
+      "status": "implemented",
+      "reason": "QW-B: smelting works 1 blackwood + 1 stone + 1 mortar + 3 wood + 2 reed (workbook) + 400 labour; iron 2 ore + 1 charcoal -> 2, gold 2 ore + 1 charcoal -> 2, steel 2 iron + 1 charcoal -> 1 (workbook); copper, tin and bronze stay staged (bronze has no consumer before the war mill)",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Workstation"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 400,
+            "materials": [
+              {
+                "ware": "Blackwood",
+                "count": 1
+              },
+              {
+                "ware": "Stone",
+                "count": 1
+              },
+              {
+                "ware": "Mortar",
+                "count": 1
+              },
+              {
+                "ware": "Log",
+                "count": 3
+              },
+              {
+                "ware": "Reed",
+                "count": 2
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-021",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-021",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-blackwood",
+            "target": "Site",
+            "targetCat": "BLD-021",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Blackwood",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Blackwood",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-021",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-mortar",
+            "target": "Site",
+            "targetCat": "BLD-021",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Mortar",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Mortar",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-021",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-reed",
+            "target": "Site",
+            "targetCat": "BLD-021",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Reed",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Reed",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-021",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-021",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-021",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-021",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 11021,
+            "name": "Iron (smelting works)",
+            "inputs": [
+              {
+                "ware": "IronOre",
+                "count": 2
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "IronBar",
+                "count": 2
+              }
+            ],
+            "labourTicks": 180,
+            "toolBonus": 0
+          },
+          {
+            "id": 1014,
+            "name": "Gold",
+            "inputs": [
+              {
+                "ware": "GoldOre",
+                "count": 2
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Gold",
+                "count": 2
+              }
+            ],
+            "labourTicks": 180,
+            "toolBonus": 0
+          },
+          {
+            "id": 1062,
+            "name": "Steel",
+            "inputs": [
+              {
+                "ware": "IronBar",
+                "count": 2
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "SteelBar",
+                "count": 1
+              }
+            ],
+            "labourTicks": 240,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "1 blackwood + 1 stone + 1 mortar + 3 wood + 2 reed",
         "upgradeFrom": "",
@@ -11011,8 +12382,288 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs blackwood, mortar, reed (outside the UA closure); reed and seed are UB (G7)",
+      "status": "implemented",
+      "reason": "QW-C: helm smithy 1 blackwood + 2 stone + 2 mortar + 3 wood + 3 reed (workbook) + 400 labour; helmet, helmet mask, warhelm (workbook)",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Workstation"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 400,
+            "materials": [
+              {
+                "ware": "Blackwood",
+                "count": 1
+              },
+              {
+                "ware": "Stone",
+                "count": 2
+              },
+              {
+                "ware": "Mortar",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 3
+              },
+              {
+                "ware": "Reed",
+                "count": 3
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-035",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-035",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-blackwood",
+            "target": "Site",
+            "targetCat": "BLD-035",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Blackwood",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Blackwood",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-035",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-mortar",
+            "target": "Site",
+            "targetCat": "BLD-035",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Mortar",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Mortar",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-035",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-reed",
+            "target": "Site",
+            "targetCat": "BLD-035",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Reed",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Reed",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-035",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-035",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-035",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-035",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 1019,
+            "name": "Helmet",
+            "inputs": [
+              {
+                "ware": "IronBar",
+                "count": 1
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "IronHelmet",
+                "count": 1
+              }
+            ],
+            "labourTicks": 150,
+            "toolBonus": 0
+          },
+          {
+            "id": 1025,
+            "name": "Helmet mask",
+            "inputs": [
+              {
+                "ware": "IronBar",
+                "count": 2
+              },
+              {
+                "ware": "Leather",
+                "count": 1
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "HelmetMask",
+                "count": 1
+              }
+            ],
+            "labourTicks": 210,
+            "toolBonus": 0
+          },
+          {
+            "id": 1037,
+            "name": "Warhelm",
+            "inputs": [
+              {
+                "ware": "SteelBar",
+                "count": 2
+              },
+              {
+                "ware": "Gold",
+                "count": 1
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Warhelm",
+                "count": 1
+              }
+            ],
+            "labourTicks": 300,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "1 blackwood + 2 stone + 2 mortar + 3 wood + 3 reed",
         "upgradeFrom": "",
@@ -11502,8 +13153,150 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged until QW-B (its ore has no consumer before smelting): the P2-1 deposit mechanic is ready (Collect, Terrain Mountain, finite deposit, operating food)",
+      "status": "implemented",
+      "reason": "QW-B (D25.14): gold mine on mountain, 2 stone + 4 log (workbook) + 300 labour, storage 10; collects gold ore from a finite mountain deposit (1 node on 30% of mountain hexes, 20 units, no regrowth), one food unit per 3 units (eaten by the collector); deep levels stay QW-D",
+      "def": {
+        "founder": false,
+        "placement": "Terrain",
+        "placementArg": "Mountain",
+        "capabilities": [
+          "Storage",
+          "Collect"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Stone",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 4
+              }
+            ],
+            "storage": 10,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectWare": "GoldOre",
+            "collectRadius": 2
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-041",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-041",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-041",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-041",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-041",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-041",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "deposit",
+            "target": "Building",
+            "targetCat": "BLD-041",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": 0,
+                "b": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [],
+        "endowment": [],
+        "deposit": {
+          "ware": "GoldOre",
+          "kind": "Finite",
+          "terrain": "Mountain",
+          "nodesPerHex": 1,
+          "hexPermille": 300,
+          "cap": 20,
+          "start": 20,
+          "regenPerDay": 0,
+          "foodPerUnits": 3
+        }
+      },
       "workbook": {
         "cost": "2 stone + 4 wood",
         "upgradeFrom": "",
@@ -11686,8 +13479,150 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged until QW-B (its ore has no consumer before smelting): the P2-1 deposit mechanic is ready (Collect, Terrain Mountain, finite deposit, operating food)",
+      "status": "implemented",
+      "reason": "QW-B (D25.14): iron mine on mountain, 2 stone + 4 log (workbook) + 300 labour, storage 10; collects iron ore from a finite mountain deposit (1 node on 50% of mountain hexes, 40 units, no regrowth), one food unit from its store per 3 units (eaten by the collector); deep levels stay QW-D",
+      "def": {
+        "founder": false,
+        "placement": "Terrain",
+        "placementArg": "Mountain",
+        "capabilities": [
+          "Storage",
+          "Collect"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Stone",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 4
+              }
+            ],
+            "storage": 10,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectWare": "IronOre",
+            "collectRadius": 2
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-043",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-043",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-043",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-043",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-043",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-043",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "deposit",
+            "target": "Building",
+            "targetCat": "BLD-043",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": 0,
+                "b": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [],
+        "endowment": [],
+        "deposit": {
+          "ware": "IronOre",
+          "kind": "Finite",
+          "terrain": "Mountain",
+          "nodesPerHex": 1,
+          "hexPermille": 500,
+          "cap": 40,
+          "start": 40,
+          "regenPerDay": 0,
+          "foodPerUnits": 3
+        }
+      },
       "workbook": {
         "cost": "2 stone + 4 wood",
         "upgradeFrom": "",
@@ -14761,7 +16696,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: staged until QW-B (its ore has no consumer before smelting): the P2-1 deposit mechanic is ready (Collect, Terrain Mountain, finite deposit, operating food)",
+      "reason": "Later: staged until the war mill (P2-3c): copper and tin feed only bronze, which has no consumer before the bronze axe; the P2-1 deposit mechanic is ready",
       "workbook": {
         "cost": "4 wood + 2 stone",
         "upgradeFrom": "",
@@ -14781,10 +16716,197 @@
       "fix": [
         "G"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: no UA need and no UA closure role; defined after the first tier; corrections G to apply before activation",
+      "fixApplied": [
+        "G"
+      ],
+      "corrections": [
+        "G: the primitive tongs of the workbook function are the wood tongs (OBJ-071, carpenter); fuel storage not modelled; one recipe line per product, provisional labour"
+      ],
+      "status": "implemented",
+      "reason": "QW-B: primitive forge 3 stone + 2 clay (workbook) + 300 labour, in a settlement; 1 iron ore + 1 charcoal -> 1 iron, 2 iron -> 1 cooking grate (workbook)",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Workstation"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Stone",
+                "count": 3
+              },
+              {
+                "ware": "Clay",
+                "count": 2
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-061",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-061",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-061",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-clay",
+            "target": "Site",
+            "targetCat": "BLD-061",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Clay",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Clay",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-061",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-061",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-061",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-061",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 1021,
+            "name": "Iron (forge)",
+            "inputs": [
+              {
+                "ware": "IronOre",
+                "count": 1
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "IronBar",
+                "count": 1
+              }
+            ],
+            "labourTicks": 150,
+            "toolBonus": 0
+          },
+          {
+            "id": 1089,
+            "name": "Cooking grate",
+            "inputs": [
+              {
+                "ware": "IronBar",
+                "count": 2
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "CookingGrate",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "3 stone + 2 clay",
         "upgradeFrom": "",
@@ -15133,7 +17255,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "deferred",
-      "reason": "Later: staged until QW-B (its ore has no consumer before smelting): the P2-1 deposit mechanic is ready (Collect, Terrain Mountain, finite deposit, operating food)",
+      "reason": "Later: staged until the war mill (P2-3c): copper and tin feed only bronze, which has no consumer before the bronze axe; the P2-1 deposit mechanic is ready",
       "workbook": {
         "cost": "4 wood + 2 stone",
         "upgradeFrom": "",
