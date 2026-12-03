@@ -1,6 +1,6 @@
-# Next run prompt (D25: finish D23 founding, D24, then P2-0 and Phase 2)
+# Next run prompt (after 3 Dec: remaining Phase 2 rows, then Phase 3 heuristic planning)
 
-To start the next run, open a new Claude Code session in `C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs` and paste the block below. It is self-contained. The plan in force is the checklist: its D21 Roadmap section at the top, then the D19/D20 block. The D19 12-hour plan that this prompt replaced is in git history (24fa245).
+To start the next run, open a new Claude Code session in `C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs` and paste the block below. It is self-contained. The plan in force is the checklist: its D21 Roadmap section at the top, then the D19/D20 block and the "3 Dec run plan". **The section "State at hand-over (3 Dec, evening)" below this block is the current truth; where the block's older FACTS (pins, coverage, open items) and WORK items (A0 to P2-8) disagree with it, the State section wins.** The D19 12-hour plan that this prompt replaced is in git history (24fa245).
 
 ```
 You are the lead of the "God of the Island" headless artificial-life run
@@ -24,6 +24,9 @@ GOAL AND PHASE ORDER (owner D21 and D25.1; it controls everything)
 Neural training stays paused until Phase 4.
 
 READ FIRST, and nothing else up front:
+0. This file's "State at hand-over (3 Dec, evening)" (below the block), then
+   docs/civdiv/OWNER_DECISION_REGISTER.md D26 and D27, and LEAD_RULINGS
+   R118-R131.
 1. CLAUDE.md.
 2. docs/civdiv/OWNER_DECISION_REGISTER.md D23-D25 (D25 = owner answers of
    2 Dec; they override earlier lead defaults).
@@ -255,6 +258,69 @@ WORKING RULES
   are reference/mechanical evidence, never "learned" or "emergent".
 - Owner questions go in LEAD_RULINGS with a default; keep working.
 ```
+
+## State at hand-over (3 Dec, evening)
+
+Self-contained: read this before the block's older FACTS and WORK. Detail: DEV_LOG "3 Dec 2026", PHASE2_REPORT.md (sections P2-0 to D27 batch C), LEAD_RULINGS R118-R131, docs/unification/experiments/D27_BEHAVIOUR.md and D19_SCENARIO.md ("D27 developed world").
+
+**Where things stand**
+- **Last pushed verified commit:** PLACEHOLDER_COMMIT (the lead fills this in). The docs-only hand-over commit sits above it. Last full-suite result recorded: God.Sim 684/684, God.Runner 713 passed, 1 skipped, 1 failed at the P2-0 commits (R120); everything after was targeted sets plus compile at 0 errors. **Start the next run with a full suite alone** (out/suite_start.txt), unless the lead has recorded one for the final tree.
+- **D18 pins now in DotNet/God.Runner.Tests/D18Tests.cs:**
+  - default 2d: 453a14c7106517c2;
+  - OldDefault: 188b2c4c66ba0317;
+  - `--hq 0`: 06e584cac7e20814;
+  - D27 scenario pin (`dev:3,full:1,stock:2`, seed 900001, 2 days): 10595590888189749343.
+  History of the default pin on 3 Dec: 03e10ab1 -> eb7880a9 (D26) -> ba83b923 (P2-1) -> cb0c75c4 -> 2d33677a (P2-4 A, B) -> be0470e9 (P2-2) -> 50cdd5ee (P2-3) -> 9d103871 (batch A) -> 505a73a2 (batch B) -> 453a14c7 (batch C). Re-pin once per batch, recording old -> new.
+- **Known failing gate:** `HeuristicBrainTests.H1_H2_H3` ("Expected >= 2, was 1"; R115, radius 6). Never weaken it.
+- **Machine-timing tests (load-sensitive):** `World_Scale_NoAllPairs` (about 0.31 ms/tick against a 0.5 threshold when alone) and `Motor_Scale_NoAllPairs` (failed once under load, passed alone). Do not run them with other work going.
+- **Catalogue coverage:** 130 objects and 46 buildings defined, from 138 goods and 65 building rows in the workbook, counting the approved level aliases (e.g. citadel as fortress level 2, ax workshop and war mill as metal workshop levels, brewery and tavern levels, unusual plant as an alias of the potted plant). 663 interaction rows. Authoritative per-row status: docs/unification/catalogue/ROW_STATUS.md (regenerate with `god-train row-status`).
+- **Exact remaining rows and blockers:**
+  - ferry, ship, ferry yard, shipyard and port: there are no sea nodes or vehicles;
+  - fish basin and display fish: the capture route is TBD;
+  - market: blocked as superficial (R130): a hand-over needs no venue, exchange is Phase 3;
+  - train ox: no draught mechanic;
+  - fire warning station: no alarm mechanic (vantage belongs to a building level, not a fixture);
+  - tally token, message token and rattle alarm: the information mechanic is not built;
+  - ranged combat: there is no arrow row (bow and sling arm a melee reach);
+  - sun marker, gamekeeper's hut and ranger's hut: proposed for retirement, awaiting the owner.
+- **Key gap (Phase 3):** the heuristic does not plan Plant, Tend or Harvest, level upgrades or MinLevel recipes, nor use cover, training or breeding (R128 (5)). Many new mechanics are mechanical (tested by scripted fixtures) but not autonomous: nobody smelts in the 30-day recordings, no crop is planted (crop rot 0), and 14-17 building types are never used in the developed runs.
+
+**Done 3 Dec, for orientation:** D26.1-D26.4 (city sites expire, `--endow-missing 2`, site perception behind `--site-needs`), D26.5 fixtures and `hq-geometry --d23`, R122 clay on water points, R123 primitive relief, P2-0 widening to 1024 (era blocks: prehistoric 72-255, historical 256-511; next free ids from `God.Catalogue next-ware`), P2-1, P2-4 with metals, P2-2 physical water and pottery, P2-3 crops over days, D27 batches A-C, R126 `PatchPlace`, the E1b fixture, the developed-world scenario (`full:1`, `stock:N`, presets `developed`, `developed3`, `developed2`), the behaviour slice and four recordings.
+
+**D24 findings (R123, 20 seeds, 10 days):** discretionary time is about 15.5% with D26 on (range 10.5-21.8), inside the 10-20% band. Social (509 -> 116), Comfort (498 -> 255) and Warmth (133 -> 78) pressure fell; Fun (638), Room (580) and Hygiene (706) stay high in the hall-centred start. Calibration was arithmetic only; the 85/70/55/40/25% stage shares remain hypotheses.
+
+**Experiment headlines (D27_BEHAVIOUR.md; hand-written heuristic, 3 seeds x 30 days, extensions on 1-2 seeds; exploratory, nothing learned)**
+- Assigned personality decides who lives: strikes 0.01 against 4.0 per founder, wound deaths 0 against 29 per 100 founders, founder survival 0.97 against 0.74. Doves outlive hawks in 15 of 15 seed-cells (0.91-0.92 against 0.36-0.53 outside scarcity). This is the most robust result.
+- Productive and cooperative founders beat subsistence founders on survival at 30 days (16 of 18 seed-cells) but not on children (7 of 18). At 60 days they starve about twice as often and no longer survive better; at 120 days (one seed each) subsistence lineages are larger (18.3 against 12.0 descendants, Y2).
+- Finite forage (the D18 "R" flags) collapses dev:3: founder survival 0.31, starvation 71 per 100 founders.
+- Development multiplies births 1.9-2.5 times at equal headcount, not survival.
+- The developed economy is thin: exchange 0.0% of time, about a quarter of building-days idle, grain 0.
+- Caveats: three seeds and no significance test; observed-strategy classes are confounded by survivorship and arbitrary thresholds; founders live about 60 days (all dead by day 64 in Y2), so survival beyond that mixes causes; scarcity flags were calibrated for small tribes. Do not call any of it learned or emergent evolution.
+- Recordings (LocalData/demo_2026-12-03/, not committed; seed 900001, 30 days): developed6 (30 HQs, 590 of 784 alive), developed3, scarcity (81 of 283 alive), wilderness. check-trace passes; no ware id >= 256 appears; viewer not checked in a browser.
+
+**Phase 4 neural-encoding gaps collected from R125-R131 (and R119, R120)**
+- The Act design head has 32 options; `PatchPlace` keeps the heuristic correct, a learned policy cannot name designs past option 31 (R126).
+- Recipe selection by id for shared input sets (2 clay + 1 charcoal: brick, infusion pot, wash basin; 2 stone: building block, grinding stone, memorial stone; the iron-tool set: scythe, shovel and others).
+- The Armed slot is not in the percept (R125).
+- Vessel fill, carried water, container level, plot occupancy, crop ripeness and tends, practice, cover and an occupied level's vantage are not in the percept (R127, R128, R131).
+- Site-need observation: Obs v1 has no per-site required or outstanding wares or labour left, neural place memory cannot hold them, and there is no Site referent (R119).
+- Act v2/Obs v2 (R120): the network cannot name a recipe or a ware referent, and its class inputs saturate.
+
+**Owner questions to raise (lead defaults in force until answered)**
+1. The proposed retirements: sun marker, gamekeeper's hut, ranger's hut.
+2. Should developed scenarios keep `stock:N` endowments (they substitute physically for missing raws, and the D26.2 rule says not to keep raising endowments to compensate for weak heuristics)?
+3. Lifescale: founders die by about day 64 at the default, so survival comparisons beyond about 60 days mix old age with violence and hunger. Keep, or change for experiments?
+4. Finite-forage collapse of the developed world (survival 0.31): is that the intended pressure, or are the scarcity flags to be recalibrated for 225-450 people?
+5. Should the heuristic be given crop and upgrade planning next (Plant, Tend, Harvest, level upgrades, MinLevel recipes)? This is Phase 3 work and lifts the biggest autonomy gap.
+6. Provisional values to confirm: cattle, cover, vantage, practice and Energy values, workbook-TBD costs (tavern L3, citadel), the water-container and farm numbers.
+
+**Recommended next steps (keep the D21 phase order; neural training stays paused)**
+1. Lead: full suite alone on the final tree; record the result in LEAD_RULINGS; fill PLACEHOLDER_COMMIT. Check the viewer on the four recordings in a browser.
+2. Phase 2 close-out: get the owner's answer on the three retirements; decide for each blocked row whether a generic mechanic is wanted (sea nodes and vehicles; capture route for fish; draught; alarm and information tokens; arrow row). Build only mechanics with a physical function (D27.3: no superficial rows). Regenerate ROW_STATUS.
+3. Phase 3 (needs the owner's go on question 5): minimal heuristic planning for Plant, Tend and Harvest, level upgrades and MinLevel recipes, then cover, training and breeding, one chain at a time, measured on the developed scenario. Do not rewrite the brain; narrow fixes only where a functional interaction is inaccessible.
+4. Re-run the D27 paired experiments after each planning step, on the same seeds, reporting honestly; add 120-day runs for the most informative configurations. Keep the D24 time-budget report (time budget per need, discretionary share) alongside.
+5. Natural founding remains the Phase 3 benchmark (D26.5): do not spend hours on it before the planning steps above.
+6. Phase 4 and 5 only after the heuristic reference is accepted; start by widening the design head and the Obs/Act schema using the gap list above.
 
 ## State at hand-over (2 Dec 2026, about 23:30)
 

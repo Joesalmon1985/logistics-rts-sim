@@ -2153,3 +2153,59 @@ Paste the block in `docs/unification/NEXT_RUN_PROMPT.md` and start at WP0.
   1. Answer R118 Q1-4 and the D24 five-channel question.
   2. Run the full suite alone.
   3. Follow NEXT_RUN_PROMPT work A0 (remaining), then A1, then A2 (P2-0).
+
+## 3 Dec 2026: owner D26 and D27 (six-hour extension); P2-0 to P2-4 and batches A-C; developed world; behaviour slice; recordings (unity/poc)
+- **Owner:** D26 (answers to R118 and direction) and D27 (six-hour extension: catalogue, developed world, exploratory Phase 3 slice, recordings) are in the register. Neural training stays paused. Rulings R118-R131 in LEAD_RULINGS.
+- **Commits (33bcbeb to 3bb65c6, plus the ROW_STATUS regeneration 3b7e563):** about 46 on the day. By work package:
+  - D26.1-D26.4: edc9309 (R119).
+  - Owner registers: D26 0beea74, D27 06d8f5f.
+  - P2-0 widening: b07480f, 4fd4ef3, 7614570 (R120).
+  - D26.5 physical fixtures and corridor tool: d35f874, 470a819, e5a3ceb (R121).
+  - R122 clay: dd617bc. R123 primitive relief: dc5337e. Re-pin: 4b6f1cc, 59c7359, 0944ac2.
+  - P2-1: fec8453, 33bcbeb. P2-4 and metals: 4711d03, 4b9fcf0, a295f44.
+  - R126: 543a89a. P2-2: 0183961, e1f3e4f, 4005546. P2-3: 459421d, f69cfb7, 1c91c5d.
+  - D27 batches: A 4de52b0 and b38715b; B dca0fae and 5449b51; C 80c0404 and f6d37e0.
+  - D27 WP3: f023bdf, d06a9ee, f82ab2e, 96d5ed9. WP5/WP6: b230646, e2f25dc, c87163c, 1a980e9, 4eb26e5, 3bb65c6.
+- **Verification (what ran):**
+  - Full Release suite at the P2-0 commits (R120): God.Sim 684/684 after one fixture fix; God.Runner 713 passed, 1 skipped, 1 failed. The failure is `HeuristicBrainTests.H1_H2_H3` ("Expected >= 2, was 1"), the known R115 gate, unchanged since 1 Dec.
+  - After that, each code commit and each catalogue batch had a targeted God.Runner set plus compile at 0 errors. The last, batch C, ran 484/489 before its re-pin (failures: the 4 pin tests and H1_H2_H3) and the pin tests and D25 founding fixtures 9/9 after it; full God.Sim.Tests 684/684.
+  - A full suite on the final tree was running when this entry was written; its result is not recorded here. Machine-timing tests `World_Scale_NoAllPairs` and `Motor_Scale_NoAllPairs` are load-sensitive (the latter failed once under load in P2-4 and passed alone).
+  - Not run: Unity EditMode, and any heuristic run on the final tree other than the D27 experiments below.
+- **R118 answers applied (D26.1-D26.4, edc9309, R119):**
+  - An unfinished city-upgrade site expires under the same progress-scaled rule as HQ and road sites; its materials spill at the site node (counter `city_sites_expired`).
+  - Endowments: `--endow-missing 2` is a diagnostic arm (2 roads + 1 HQ of all four wares in the start hall bin); arms 0 and 1 unchanged.
+  - Site perception: struct-only fields on `Percept` (required, held, labour), within sight and the 16 nearest; the heuristic remembers them; `--site-needs 1` (default 0) lets it act on them. Obs v1 unchanged. No coordination was added (D26.4): anyone can already contribute to any site.
+  - Known heuristic gap: after a city site expires the person still believes the hall is at L2 (`ExpandUpgrade`).
+- **D26.5 physical fixtures and corridor geometry (R121):**
+  - `hq-geometry --d23` reports corridor access: a raw type is accessible when a legal collector site in the area lies within collect radius of a node of that type.
+  - On 120 start HQs (seeds 900001-900020): road legality and HQ vertices never block; own-access first road 1/120; self-sufficient second HQ 0/120; all four HQ materials on a 2-road path 2/120. Clay was binding: 5/120 start areas had a clay collector site, and 278 of 307 refused clay candidates held a water point.
+  - `D26ChainTests` 7/7 prove road, area through roads, extraction in the new area, connected HQ, city L2, roll weighting 1:2:2:3 (126/252/252/378 issued) and cooperation (89 vs 177 ticks). No mechanical bug found.
+- **R122 (dd617bc):** a raw collector may stand on a natural water point (the point stays usable). Clay accessible at the start 5 -> 32 of 120, after 2 roads 41 -> 76; refused clay candidates 307 -> 13; self-sufficient second HQ 0 -> 1/120. Clay now binds by distance.
+- **R123 primitive relief (dc5337e):** on by default (`--d26 0` restores the old world):
+  - bare-hands play (Fun 300, 60 ticks) and rest (Comfort 150, soft ground only) rows; mutual play Social;
+  - passive company Social, sleep comfort on soft ground, crowding Room, natural night cover for Warmth.
+  - Time budget (20 seeds, 10 days): discretionary 16.5% -> 15.5% (10.5-21.8, inside the D25.18 10-20% band); travel 22.0 -> 19.6; other needs 25.7 -> 27.6. Mean pressure: Social 509 -> 116, Comfort 498 -> 255, Warmth 133 -> 78, Fun 774 -> 638, Room 695 -> 580. Fun, Room and Hygiene (781 -> 706) stay high in the hall-centred start. Calibration was arithmetic only.
+  - One re-pin for R122 + R123 + R120 commit C (`TakeMiss`/`StoreFull` long keys).
+- **P2-0 (R120):** ware ids widen to 1024 (12-bit packs and keys; era blocks prehistoric 72-255, historical 256-511, modern 512-767, futuristic 768-991, 992-1023 reserved). Hash-neutral; saves at ledger widths 40 and 160 load; `WareWidthScanTests` guards 8-bit assumptions. Deferred: `CollectedOf[64]` (commit D, changes behaviour).
+- **Catalogue tiers (each tier re-pinned once; details in PHASE2_REPORT.md):**
+  - **P2-1 (R124):** catalogue-driven deposits (regenerating or finite, by terrain, food-accounted labour); reed yard on wetland; the R116 recipes restored to workbook inputs; coal, coal mine, granite mine. Counts 80 objects, 28 buildings.
+  - **P2-4 and metals (R125):** tool multipliers with targets after recipe labour, tool wear, two worn slots (`Equipped` defensive, `Armed` offensive). Batch A: wood tongs, bread paddle, grinding stone, bow and sling arm rows. Batch B: iron and gold ore and mines, iron, gold, steel, forge, smelting works, metal workshop (7 iron tools, sword, spear, big shield, breastplate), helm smithy, cooking grate. Counts 103 objects, 34 buildings. Recorded payback per tool in PHASE2_REPORT.
+  - **P2-2 (R127):** `Fill = 22`; water exists only in vessels, station bins and water containers, otherwise poured (invariant Water-1); pottery, brick, building block, water jug, infusion pot, wash basin; water restored to seven recipes. Accepted regression: mortar, bread, beer, infusion and leather need a jug first. Counts 109 objects, 35 buildings.
+  - **P2-3 (R128):** `Plant 23`, `Tend 24`, `Harvest 25` on Field plots, growth over days, rot after 2400 ticks (invariant Crop-1), `RecipeDef.MinLevel`; farm, wild seed plot, scythe, shovel, brewery and tavern levels. Counts 114 objects, 35 buildings.
+  - **D27 batch A (R129):** `BuildingLevelDef.CollectUnits`; copper, tin and bronze (ores, mines, smelting), six axes at metal workshop levels 2-3, deep mines as levels.
+  - **D27 batch B (R130):** `DrinkWash` A 2 water-container use; cattle and the cattle farm (breeding over days), slaughter, warehouse, barracks, water feature, bathing pool, potted plant. Market kept blocked, train ox blocked, unusual plant rejected as an alias of the potted plant. One narrow heuristic fix: a Make route with an input the person knows no means of is penalised (keeps hunt-fed meat).
+  - **D27 batch C (R131):** cover (`Defence`), vantage, `Train = 26`; barrier, sentry, tower, fortress (citadel as level 2), training camp, battle arena, training stone.
+  - **Coverage at the end:** 130 objects and 46 buildings defined (of 138 goods and 65 building rows, counting approved level aliases); 663 interaction rows.
+- **R126, the founding break (543a89a):** the Act `design` head names only the first 32 known designs. The new designs of batch B moved the road and hay shelter past option 32, so every road placement decoded to design 0 and was refused as `NoInteraction`; each refusal marked the node bad until no node was left, and seed 900001 never got a road site. Fix (heuristic only): `PatchPlace` writes the planned design id into the decoded placement. Hash-neutral for the first 32; D25 founding fixtures pass. Open for Phase 4: a learned policy cannot name designs past option 31.
+- **E1b (459421d):** `E1b_Dispute_WeighsTheGoodNetOfItsOwnMeans` failed after P2-2 because leather became hide + water and the fixture carried a log; the fixture now supplies hide and carried water and makes from a full carry. Test-side only.
+- **WP3 developed world (f023bdf, d06a9ee, f82ab2e, 96d5ed9):** `--scenario dev:N[,prim:M],full:1[,stock:K]` and presets `developed`, `developed3`, `developed2`. `full:1` places every active design per faction through the normal site rules; `stock:K` endows raw inputs (about 522 units per dev:6 seed) through `Goods.Produce(..., Founder)`; every founder knows every placed design and recipe. Fit 20/20 for dev:1/2/3/6: 30 HQs, 450 adults, 25-32 of 34 designs per faction, 0 refused upgrades. Missing by geography: deposit mines 91-103 of 120 faction-seeds, reed yard 54, seed plot 34, farm 11. Grain is blocked only where a faction has no farm. The 5-day cost is about 13 s per simulated day for 450 adults. Scenario pin (dev:3,full:1,stock:2, 2 days): 10595590888189749343.
+- **WP4/WP5 experiments (D27_BEHAVIOUR.md; 3 seeds x 30 days, 60-day extensions on 2 seeds, two 120-day runs on 1 seed; hand-written heuristic, nothing learned):**
+  - Personality decides who lives: strikes 0.01 vs 4.0 per founder, wound deaths 0 vs 29 per 100 founders, founder survival 0.97 vs 0.74. Doves outlive hawks in 15/15 seed-cells (0.91-0.92 vs 0.36-0.53 outside scarcity).
+  - Productive and cooperative founders beat subsistence on survival at 30 days (16 of 18 seed-cells) but not on children (7 of 18); at 60 days they starve about twice as often and no longer survive better; at 120 days subsistence lineages are larger (18.3 vs 12.0 descendants in Y2).
+  - Finite forage (the D18 "R" flags) collapses dev:3: founder survival 0.31, starvation 71 per 100 founders.
+  - Development multiplies births 1.9-2.5 times at equal headcount, not survival.
+  - The developed economy is thin: exchange 0.0% of time, about a quarter of building-days idle, 14-17 building types never used, grain 0, no crop planted (crop rot 0 events).
+  - Caveats: three seeds, no significance test; classifier thresholds arbitrary; founders live about 60 days (all dead by day 64 in Y2), so survival after that mixes causes; scarcity flags were calibrated for small tribes. Observer-only fix 1a980e9 (the ledger counts `CropRotted`). No sim or brain change.
+- **WP6 recordings (`LocalData/demo_2026-12-03/`, not committed):** seed 900001, 30 days, heuristic, archetypes: a_developed6 (30 HQs, 784 persons, 590 alive), b_developed3, c_scarcity (81 of 283 alive), d_wilderness. `check-trace` exit 0 on all; hashes equal the heuristic run's. No ware id >= 256 appears (no smelted goods were made). Not checked: the viewer in a browser (no launch.json in this worktree).
+- **Not done:** the exact remaining rows are in NEXT_RUN_PROMPT "State at hand-over (3 Dec, evening)". The heuristic plans no crops, level upgrades, cover, training or breeding. Natural founding stays a Phase 3 benchmark (D26.5).
+- **Resume here:** read the "State at hand-over (3 Dec, evening)" in `docs/unification/NEXT_RUN_PROMPT.md`; answer its owner questions; run the full suite alone.

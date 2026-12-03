@@ -138,7 +138,7 @@ Review evidence (2e7b778, 30 d, 900001-900004; `docs/unification/experiments/REV
       - the 10-day primitive baseline (D25.18), split into physical, actual and waste.
     - Accept: the report runs deterministically, and the findings are written in docs/unification/experiments/D24_BASELINE.md.
     - Stop: 18:15.
-  - [ ] **WP4 P2-0 widening (Opus, 18:00-19:30, only if WP0-WP2 are verified).** Not started 2 Dec. The time went to WP2b (founding blockers), per DIR-1, which puts D23 first. Next run.
+  - [x] **WP4 P2-0 widening (Opus, 18:00-19:30, only if WP0-WP2 are verified).** Not started 2 Dec; **done 3 Dec** (b07480f, 4fd4ef3; R120: ware ids to 1024, hash-neutral). The 2 Dec note: the time went to WP2b (founding blockers), per DIR-1, which puts D23 first.
     - Scope: choose the range under D25.17; follow P20_WIDEN_DESIGN.md.
     - Accept: Wares_LayoutNeutral and the legacy pins are byte-identical; save/load holds.
     - Stop: 19:45.
@@ -233,6 +233,23 @@ Same percept, 12 controls and physics as the neural brains (`Brain.Kind` heurist
 - [ ] Save/load and hashing of heuristic minds; heuristic interruption fixture
 - [x] Replay viewer: `god-train trace` and `tools/replay-viewer/index.html` (samples V2, V3, heuristic on seed 900002)
 - Neural V4 (slice 2, `unity/s2b`): stopped under D14; world fixes kept
+
+- [ ] **3 Dec run plan (owner D26, then the D27 six-hour extension; handed over evening 3 Dec).** Detail: DEV_LOG 3 Dec, PHASE2_REPORT.md, LEAD_RULINGS R118-R131, NEXT_RUN_PROMPT "State at hand-over (3 Dec, evening)". Neural training stays paused.
+  - [x] **D26.1-D26.4 (R118 answers):** city sites expire, `--endow-missing 2` diagnostic arm, site perception (`--site-needs`), no coordination added (edc9309, R119).
+  - [x] **D26.5 physical chain by fixtures:** `hq-geometry --d23` corridor tool; `D26ChainTests` 7/7 (road, area, extraction, connected HQ, city, roll weights, cooperation) (R121).
+  - [ ] **Natural founding** stays a Phase 3 benchmark (D26.5); no change on 3 Dec.
+  - [x] **R122** clay collector on a water point; **R123** primitive relief for the twelve needs (discretionary 15.5%, inside 10-20%). Open: Fun, Room and Hygiene pressure stay high in the hall-centred start.
+  - [x] **P2-0** ware-id widening to 1024 (R120). Deferred: `CollectedOf[64]` (commit D).
+  - [x] **P2-1** deposits, reed yard, R116 recipes, coal, granite (R124). [x] **P2-4** tool multipliers, wear, two worn slots, metals (R125). [x] **P2-2** physical water and the pottery chain (R127). [x] **P2-3** crops over days and station levels (R128).
+  - [x] **D27 WP2 batches:** A copper, tin, bronze, axes, deep mines (R129); B husbandry, storage, water fixtures (R130); C cover, vantage, training, defence (R131). Coverage 130 objects and 46 buildings defined of 138 goods and 65 building rows (approved aliases counted).
+  - [ ] **Rows still open (blocker):** ferry, ship, ferry yard, shipyard, port (no sea nodes or vehicles); fish basin and display fish (capture route TBD); market (blocked as superficial, R130); train ox (no draught mechanic); fire warning station (no alarm mechanic); tally token, message token, rattle alarm (information mechanic not built); ranged combat (no arrow row); sun marker, gamekeeper's hut, ranger's hut (proposed for retirement, owner to decide). P2-5 (transport) and P2-8 (alarms, information) are therefore not started.
+  - [x] **R126** heuristic placement names its design id (`PatchPlace`). [x] **E1b** fixture after P2-2.
+  - [ ] **Neural encoding gaps recorded for Phase 4:** design head 32 options; recipe selection by id for shared input sets; `Armed` slot, vessel fill, plot ripeness, practice, cover and level not in the percept; site needs (R119).
+  - [x] **D27 WP3** developed-world scenario (`full:1`, `stock:N`, presets); fit 20/20; pin 10595590888189749343.
+  - [x] **D27 WP4/WP5** behaviour slice (D27_BEHAVIOUR.md): exploratory, 3 seeds x 30 days plus extensions. [ ] Not done: configurations beyond one 120-day seed; any claim of learned evolution (none made).
+  - [x] **D27 WP6** four recordings in `LocalData/demo_2026-12-03/` (not committed); [ ] viewer not checked in a browser; no ware id >= 256 appears in them.
+  - [ ] **Heuristic planning of the new mechanics (Phase 3):** Plant, Tend, Harvest, level upgrades and MinLevel recipes, cover, training, breeding. Nobody smelts in the 30-day recordings; 14-17 building types are never used.
+  - [ ] **Verification debt:** a full suite on the final tree (the lead's run was in progress at hand-over); known failing gate `H1_H2_H3`; machine-timing `World_Scale_NoAllPairs` and `Motor_Scale_NoAllPairs`; Unity EditMode not run.
 
 ## Later slices (not started; branches kept)
 - Slice 3 exchange and conflict: `unity/un8a` (strike, equip, treat), UN7 (not started)
