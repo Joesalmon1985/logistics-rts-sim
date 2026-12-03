@@ -743,3 +743,60 @@ No re-pin: no sim or brain code changed. The unified default (`PinnedDefault2dVa
 - No fix committed (see "Fixes tried and dropped" and the owner questions).
 - The road step's placement failures (findings x228 / x124) and the 25 factions with a vertex but no road site were not traced per site.
 - The full suite and hq-geometry --d23 were not run.
+
+---------------------------------------------------------------------------------------------------------
+
+# D26 physical feasibility (3 Dec)
+
+Owner D26.5: finish the D23 physical work (WP2.3 corridor access) and prove the physical chain with controlled mechanical fixtures (scripted primitive controls, no brain). Natural founding stays a Phase 3 benchmark; the heuristic was not touched. No sim code changed.
+
+## Corridor-access report (`god-train hq-geometry --d23`, `DotNet/God.Train/Scenario/HqCorridor.cs`)
+
+Read-only, on the wilderness start (`ScenarioCheck.Build`, Dev 0, Prim 6, 12 per tribe; HqMode 1, nothing stepped). Per start HQ it lays hypothetical completed own roads on a throwaway state and asks the real rules (`RoadRules.RoadStatus`, `HqRules.InArea`, `Sites.SiteStatus`). A raw type is **accessible** when a legal collector site for it stands inside the faction's area within the collector's CollectRadius of one of its raw nodes. This is the physical rule: `CollectionGate.Find` refuses any raw collection without a collector within its radius, and a collector may only be placed inside the placer's area (D20.3). Stages: S0 the start (r 6); R1 one road (best over every legal edge); R2 two roads (every legal path); R3 three roads; H2 a second completed HQ on a road-connected distance-2 vertex; C the start hall as a city (r 10, no roads). The stages are cumulative unions over paths, except the "one path" rows. Run: seeds 900001-900020, 120 start HQs, 1.1 s (out/d26/corridor.txt and .json, not committed).
+
+| stage | Log | Clay | Sheep | Hay | Stone | all four HQ materials | road materials (L+C) |
+|---|---|---|---|---|---|---|---|
+| S0 start r6 | 37 | **5** | 39 | 31 | 35 | 0/120 | **1/120** |
+| R1 +1 road | 55 | 21 | 59 | 53 | 51 | 0/120 | 9/120 |
+| R2 +2 roads | 85 | 41 | 86 | 85 | 73 | 11/120 (union of paths) | 28/120 |
+| R3 +3 roads | 97 | 66 | 101 | 105 | 94 | 34/120 | 54/120 |
+| H2 +2nd HQ | 94 | 49 | 97 | 99 | 80 | 21/120 | 38/120 |
+| C city r10 | 57 | 14 | 62 | 50 | 47 | 0/120 | 9/120 |
+
+- Every start HQ has 3 legal first road edges, and every faction has at least one connectable distance-2 HQ vertex (5-6 per faction): **geometry and road legality never block expansion.**
+- **Own hexes are often not accessible at r 6:** of the factions whose vertex touches a type, S0 reaches Log 37/62, Clay **5/54**, Sheep 39/65, Hay 31/55, Stone 35/48.
+- **Clay is the binding type.** The refused in-area collector candidates at S0 are 307 for clay, 278 of them a water point on the node: wetland nodes are all fresh water (R90), and `GuaranteeShelterSites` guarantees one free clay site per wetland cluster, but not one inside a start area. The other types are refused for terrain (`BadSite`: the node is on another hex) or because no raw node is within reach.
+- **Self-sufficient expansion is physically impossible from the start on every seed:** only 1/120 factions can build its first road (Log and Clay) from its own S0 access. 0/120 can then, on one 2-road path to a connectable vertex, reach all of Log, Clay, Sheep and Hay. Even ignoring the road materials, 2/120 have such a path. City materials (Hay and Stone) are both accessible at S0 for 4/120.
+- Missing after 2 roads (cause): Log 35/120 (no raw in reach 35); Clay 79/120 (water point or terrain 35, no raw in reach 44); Sheep 34/120 (no raw 34); Hay 35/120 (no raw 35). Another faction's start area has the missing type for Log 30/35, Clay 15/79, Sheep 33/34 and Hay 32/35. Anyone may use any collector (affiliation is not ownership), so exchange or another faction's collector is a physical route for Log, Sheep and Hay. It is not one for Clay: across all 120 start areas only 5 have a clay collector site.
+- Per seed (factions of 6): first road from own access 0 on 19 seeds and 1 on 900011; all four within 2 roads (union) 0-2; one 2-road path with all four only on 900009 and 900011 (1 each).
+- **Answer to "can each faction physically access the materials needed to expand under the current rules?": no.** Without an endowment (D26.2 arm a), a faction's first road needs Log and Clay from outside its own collector reach (another faction's collector, exchange, or the endowment). Arm (b), `--endow-missing 2`, supplies 2 roads and 1 HQ physically. After that, two roads reach all four HQ materials on one path for only 2/120. Expansion therefore depends on exchange and cooperation (Phase 3 behaviour), or on raw access rules (an owner question, below).
+- The tool counts collector access only. It ignores ground lots, other factions' existing buildings (none at the start), and the legacy hand-gathering paths (not live in the unified motor).
+
+## Mechanical chain fixtures (`DotNet/God.Runner.Tests/D26ChainTests.cs`, 7 tests, all pass)
+
+Every step under test runs through scripted primitive controls on `PrimitiveFixture` (no brain decides). Materials are declared fixture goods (`ProduceReason.Placed`), so the goods ledger shows exactly what was consumed. Each test ends with `SimInvariants` empty (C1 ledger, Geo-1/Geo-2).
+
+| step | test | result |
+|---|---|---|
+| (a) road: place, 3 Log + 3 Clay, labour 120, completed edge | `Chain_a_Road_...` | pass. The road record carries the edge's 13 nodes, `NodeRoad` and network join; LabourContributed sums to 120; Placed = Built = 3 each; 187 ticks for one person. |
+| (b) area through roads, not before | `Chain_b_AreaExpansion_...` | pass. Seed 31, faction 0, roads 170 then 158: a clay collector site (node 31658) outside the r6 circle is BadSite before (rules and motor). It stays BadSite with the second road one clay short. It becomes Accepted when that road completes (by the corridor, not the circle). It is BadSite for faction 1. Placed through the motor. |
+| (c) extraction in the new area | `Chain_c_...` | pass. The collector is placed, supplied and laboured in the corridor. Raw clay node 142, outside the area before, is collected (RawCollected reserved in the new collector; hex `CollectedEver` and ledger `Collected` +1) and deposited. Geo-1/Geo-2 hold. |
+| (d) connected HQ | `Chain_d_...` | pass. The hall is BadSite with 0 and with 1 road, Accepted with 2 roads built through the motor. The HQ site opens no area. 5 Log + 5 Clay + 5 Sheep (led) + 5 Hay and 20 labour units complete it. Built = cost per ware = Placed; the site bin is gone. The new radius-6 circle opens; the hex shared with the start HQ gets factor 2. |
+| (e) city L1 -> L2 | `Chain_e_...` | pass. Hall row slot 3, 10 Hay + 15 Stone, labour; level 2, Citadel, radius 10 (a node 8-10 steps out enters the area); Built = cost; weight 2 on its three hexes. |
+| (f) settlement / city weighting | `Chain_f_...` | pass. Same seed, same 6/8 hex, 6 days, drained: issued (and materialised) **126 / 252 / 252 / 378** for 1 settlement / 2 settlements / a city / a city + settlement = **1 : 2 : 2 : 3** = k = max(1, Σw). The HQs are put down directly; their construction is (d) and (e). |
+| (g) cooperation | `Chain_g_...` | pass. Road site: a brings 3 Log and b 3 Clay at the same time, then both labour. **89 ticks together against 177 alone**, for the same faction and for two factions. Both are recorded (MaterialContributed per actor, LabourContributed from both, summing exactly to the 120 need) and both are provenance; the road keeps the placer's affiliation. |
+
+No mechanical bug was found, so no sim change and no pin moved.
+
+## Unresolved
+
+1. **Clay access (owner question, R121.2):** wetland nodes are all water points, so a clay collector rarely fits inside a start area (5/120). Options: let a clay collector stand on a water-point node, guarantee one clay site per wetland cluster within the nearest HQ area, or keep the scarcity and rely on exchange. Not changed (meaningful scarcity, D23.7).
+2. Self-sufficient expansion from the wilderness start is 0/120 under the current rules even with roads. Arm (a) needs cross-faction exchange or use of foreign collectors for the first road. This is Phase 3 behaviour, the benchmark, not a mechanical gap: (g) shows cooperation works physically.
+3. The corridor (2 steps) adds little: R1 adds Clay for 16 more factions, and R2 41 in total. A wider corridor or a road-end clearing would change this. That is tuning (D23 provisional), not done.
+4. The chain fixtures use declared goods for materials (fixture supply). Collected-and-hauled supply is proven separately in (c), not end-to-end in one world.
+5. Not run: the full suite and Unity EditMode.
+
+## Tests (Debug)
+- `check-game-compile.ps1`: 0 errors.
+- `D26ChainTests` alone: 7/7.
+- Targeted God.Runner.Tests set `D18Tests|.D20|D23Tests|.D25|.D26|StaticAudit|F1Neutrality|M5Neutrality`: **68/68**, 9 min 48 s (out/d26/targeted.txt). No pin moved (no sim change).
