@@ -9,7 +9,8 @@ using God.Sim.Unified;
 namespace God.Train.Scenario
 {
     /// <summary>
-    /// D20 geometry experiment: <c>god-train hq-geometry --seeds 900001-900020 --radii 6,8,10,12 [--workers N] [--json f]</c>.
+    /// D20 geometry experiment: <c>god-train hq-geometry --seeds 900001-900020 --radii 6,8,10,12 [--workers N] [--json f]</c>
+    /// (with <c>--d23</c>: the corridor-access report, <see cref="HqCorridor"/>).
     /// Read-only: builds the state like scenario-check (6 primitive tribes, nothing stepped) and measures, per seed and development
     /// radius r, where a settlement HQ may stand (D20.2: exactly 3 hexes meet, 1-3 land), how many fit under the distance rule,
     /// the room, water and extractor sites inside the circle of radius r (NodeGrid InCircle formula di^2+di*dj+dj^2 &lt;= r^2),
@@ -389,6 +390,7 @@ namespace God.Train.Scenario
 
         public static int Command(Dictionary<string, string> a, System.IO.TextWriter o, System.IO.TextWriter e)
         {
+            if (a.ContainsKey("d23")) return HqCorridor.Command(a, o, e); // D23 / WP2.3 corridor-access report
             var seeds = God.Train.Honesty.SeedPolicy.ParseSeeds(a.TryGetValue("seeds", out var sv) ? sv : "900001-900020");
             var radii = (a.TryGetValue("radii", out var rv) ? rv : "6,8,10,12").Split(',').Select(v => int.Parse(v.Trim())).ToArray();
             int workers = a.TryGetValue("workers", out var wv) ? int.Parse(wv) : 4;
