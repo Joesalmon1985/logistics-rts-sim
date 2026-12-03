@@ -333,7 +333,7 @@ Self-contained: read this before the block's older FACTS and WORK. Detail: DEV_L
 3. Lifescale: founders die by about day 64 at the default, so survival comparisons beyond about 60 days mix old age with violence and hunger. Keep, or change for experiments?
 4. Finite-forage collapse of the developed world (survival 0.31): is that the intended pressure, or are the scarcity flags to be recalibrated for 225-450 people?
 5. Should the heuristic be given more planning next (level upgrades, MinLevel recipes, cover, training, breeding)? Crops were started under D27.5 (R132/R133). This is Phase 3 work and lifts the biggest autonomy gap.
-7. Store visibility: allow a store to show or yield more than 3 wares (see the late addition above)? It blocks the iron chain and hall seed.
+7. Store visibility: allow a store to show or yield more than 3 wares (see the late addition above)? It blocks the iron chain and hall seed. **Owner, 3 Dec 23:20: "Not yet".** Keep `Percept.StoreShows = 3`; do not change it without a new owner decision.
 6. Provisional values to confirm: cattle, cover, vantage, practice and Energy values, workbook-TBD costs (tavern L3, citadel), the water-container and farm numbers.
 
 **Recommended next steps (keep the D21 phase order; neural training stays paused)**
