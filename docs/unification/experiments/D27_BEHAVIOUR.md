@@ -849,3 +849,27 @@ Narrow heuristic fixes under D27.5 (details and scope in LEAD_RULINGS R132). Eac
 - **Crops.** The wheat seed lies in the hall store (16 units), and nobody carries one. The route starts from a carried seed. The next minimal step is to fetch seed from a known store, or collect wild seed, in order to plant.
 
 These two blockers are the open items. One seed and 10 days only.
+
+### Seed fetch and the charcoal diagnosis (R133, 3 Dec)
+
+- **Seed fetch (landed).** Under the same standing-hunger trigger, a person with a field it knows and no seed in hand fetches seed first. It takes a seed from a store it may use (an ordinary withdrawal), or it collects wild seed beside a seed plot. The fixture is `R133_Brain_HungerStanding_TakesSeedFromAStore_ThenPlants`: with the fix the person plants 1 seed; without it, 0.
+- **Charcoal (diagnosed, not fixed).** The kiln is not the cause. The hearth's charcoal recipe is known, and its station and its input (log) are known. Charcoal has no value of its own, so it is made only inside a chain. The iron chain fails earlier, at iron ore. The 30 ore lie in the hall, but a store shows only its first 3 wares, and a TAKE reaches only those. Nobody remembers an iron mine. The only feasible use of charcoal, the water feature, is worth less than its inputs (about 45 against 65). The 16 wheat seed in the hall are out of reach for the same reason. The run's seed came from wild seed at the seed plot.
+
+Same command, seed 900001, 10 days. Before is 0d6dbda; after is this branch.
+
+| | before | after |
+|---|---|---|
+| iron bars smelted | 0 | 0 |
+| tools made (all stone hammers) | 3 | 3 |
+| Plant / Harvest submitted | 0 / 0 | 69 / 61 |
+| wheat harvested (3 per harvest) | 0 | 15 (5 harvests) |
+| wild wheat seed collected | 0 | 8 |
+| RecipeWork / WorkInput submitted | 161 / 271 | 174 / 359 |
+| kinds of made goods | 14 | 18 |
+| alive end share | 1.32 | 1.324 |
+| mean Hunger | 272.2 | 279.5 |
+| run hash | fc20abf3221115a7 | f3e8e667e5f49b19 |
+
+**Pins.** The wilderness D18 pins are unchanged. The D27 scenario pin (dev:3,full:1,stock:2, 2 days) moves from 11005710631659727258 to 14975895960816317890.
+
+**Open.** Iron needs ore that people can see. Making a store's other wares visible or takeable is a mechanics change (the percept, or TAKE by ware). The owner should decide it; it is not a planner fix.

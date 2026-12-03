@@ -63,6 +63,9 @@ namespace God.Sim.Unified
             if (p >= 0) _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 0, Score = go - opportunity / 2 });
             else if (HungerStanding(hunger) && CropField((i, d) => CarriesCropInputs(d.Crop) && CropAt(_m.Memory[i].Id, 3) <= tick, out _) >= 0)
                 _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 1, Score = go - opportunity });
+            // R133: no seed in hand: fetch one first (an ordinary withdrawal from a store it may use, or wild seed at a seed plot)
+            else if (SeedFetch && HungerStanding(hunger) && CropField((i, d) => CropAt(_m.Memory[i].Id, 3) <= tick, out var fd) >= 0 && SeedStep(fd.Crop, out _))
+                _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 4, Score = go - opportunity });
             // tend: only when cheap (at the field already) and it has a crop growing there
             int t = CropField((i, d) => d.TendRow != null && CropAt(_m.Memory[i].Id, 2) > tick && CropAt(_m.Memory[i].Id, 1) <= tick && _g.Distance(_p.Node, _m.Memory[i].Node) <= 1, out _);
             if (t >= 0) _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 3, Score = go - opportunity / 2 });
@@ -91,6 +94,11 @@ namespace God.Sim.Unified
                     var seed = d.Crop.Inputs[0].Ware;
                     step = UseOf(k, d.WorkInputRow, seed, _g.Distance(_p.Node, _m.Memory[k].Node) * 7 + d.WorkInputRow.Ticks, 1, "lay out " + seed + " to plant");
                     return true;
+                case 4:
+                    k = CropField((i, dd) => CropAt(_m.Memory[i].Id, 3) <= tick, out d);
+                    if (k < 0 || !SeedStep(d.Crop, out step)) return false;
+                    if (step.Kind == HStep.Take) _lastCropSeed = step.Source;
+                    return true;
                 case 3:
                     k = CropField((i, dd) => dd.TendRow != null && CropAt(_m.Memory[i].Id, 2) > tick && CropAt(_m.Memory[i].Id, 1) <= tick && _g.Distance(_p.Node, _m.Memory[i].Node) <= 1, out d);
                     if (k < 0) return false;
@@ -100,10 +108,57 @@ namespace God.Sim.Unified
             return false;
         }
 
+        /// <summary>R133 (D27.5): with no seed in hand, the crop route first fetches one (off: as R132, only a carried seed is planted).</summary>
+        public bool SeedFetch = true;
+        public long SeedsFetched;
+        private Ware _lastCropSeed; // the seed its last crop step went to take (judged on the next decision)
+
+        /// <summary>
+        /// R133: a step that brings the crop's first input (the seed) into the hand: a TAKE from the nearest remembered store it may use
+        /// (unaffiliated or its own faction's, as seen) where it saw the seed lately or that collects it, not missed lately; else wild
+        /// seed collected at a raw node beside its collecting building (the ordinary CollectRaw means). Never a build or a search.
+        /// </summary>
+        private bool SeedStep(RecipeDef crop, out HPlanStep step)
+        {
+            step = default;
+            if (crop == null || crop.Inputs.Count == 0) return false;
+            var w = crop.Inputs[0].Ware;
+            int have = Carried(w), need = crop.Inputs[0].Count - have, room = Room(w);
+            if (need <= 0 || room <= 0) return false;
+            long tick = _p.Tick; int best = int.MaxValue, own = OwnFac; bool found = false;
+            var mem = _m.Memory;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                var x = mem[i];
+                if (x.Kind != TargetKind.Building || x.Empty || x.AvoidUntil > tick || x.Fac != 0 && x.Fac != own) continue;
+                int seen = SeenSlot(in x, w, tick);
+                var d = Means.Design((ushort)x.Class);
+                if (seen == 0 && (d == null || d.Collects != w || d.Storage <= 0)) continue;
+                if (seen == 0 && x.ShowSeen > 0 && tick - x.ShowSeen <= StoreBeliefTicks) continue; // seen lately without it
+                if (_m.TakeMiss.TryGetValue(HeuristicMind.StoreKey(x.Id, w), out long miss) && miss > tick) continue;
+                int c = _g.Distance(_p.Node, x.Node) * 7 + 10 - (seen > 0 ? 5 : 0);
+                if (c < best)
+                {
+                    best = c; found = true;
+                    step = new HPlanStep { Kind = HStep.Take, TargetKind = TargetKind.Building, TargetId = x.Id, Node = x.Node, Mem = i, Source = w,
+                        Count = Min(need, room), Cost = c, Why = "take " + w + " from a store to plant" };
+                }
+            }
+            if (PlanWare(w, 1, out var s) && s.Kind == HStep.UseEntity && s.Effect == EffectKind.CollectRaw && s.Cost < best) { step = s; step.Why = "collect " + w + " to plant"; found = true; }
+            return found;
+        }
+
         /// <summary>R132: the field's answer to its last crop use updates its own crop beliefs.</summary>
         private void JudgeCrops(MotorStatus st, long tick)
         {
             var m = _m;
+            if (SeedFetch && m.LastControl == Prim.Take && m.LastTargetKind == TargetKind.Building && m.StackGoal != HGoal.Make && _lastCropSeed != Ware.None)
+            {
+                // R133: a seed take that brought nothing is not retried at that store for a while (as an obtain frame's miss)
+                if (st == MotorStatus.Accepted && Carried(_lastCropSeed) > m.LastSourceCount) SeedsFetched++;
+                else if (st != MotorStatus.Busy) m.TakeMiss[HeuristicMind.StoreKey(m.LastTargetId, _lastCropSeed)] = tick + 1500;
+            }
+            _lastCropSeed = Ware.None;
             if (!CropRoute || m.LastControl != Prim.Use || m.LastTargetKind != TargetKind.Building || m.LastRow == null || m.LastRow.Effects.Count == 0) return;
             var eff = m.LastRow.Effects[0].Kind;
             if (eff != EffectKind.WorkInput && eff != EffectKind.Plant && eff != EffectKind.Tend && eff != EffectKind.Harvest) return;
