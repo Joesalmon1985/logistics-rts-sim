@@ -375,14 +375,36 @@ draw();
 <!-- local only (7 MB, not committed): regenerate with god-train trace --seed 900003 --tribes 6 --persons 100 --days 25 --brain kind:3 --mask 0x437 --designs --every 240 --js -->
 <script src="samples/trace_heuristic600_900003.json.js" onerror="void 0"></script>
 <script src="samples/trace_heuristic600_combat_900003.json.js" onerror="void 0"></script>
+<!-- D27 recordings, 3 Dec 2026 (local only, gitignored LocalData; regenerate with the commands in LocalData/demo_2026-12-03/cmds.txt) -->
+<script src="../../LocalData/demo_2026-12-03/a_developed6.json.js" onerror="void 0"></script>
+<script src="../../LocalData/demo_2026-12-03/b_developed3.json.js" onerror="void 0"></script>
+<script src="../../LocalData/demo_2026-12-03/c_scarcity.json.js" onerror="void 0"></script>
+<script src="../../LocalData/demo_2026-12-03/d_wilderness.json.js" onerror="void 0"></script>
 <script>
 // the sample scripts load after the main script, so (re)build the sample buttons and open the first one
 (function(){
   var list = window.REPLAY_TRACES||[], box = document.getElementById("samples"); box.innerHTML = ""; box.style.color = "";
   if(!list.length){ box.textContent = "(no sample scripts found next to the page: use the file picker)"; box.style.color="var(--dim)"; return; }
-  box.appendChild(document.createTextNode("Samples: "));
+  // D27 (3 Dec 2026) recordings first, labelled by trace hash; everything else under "Historical"
+  var D27 = {
+    "21e126890354b4f9": "D27 3 Dec: six developed factions (6x5x15 = 450 adults, stock:2, mixed personalities), seed 900001, 30 d",
+    "758c6465e17bb659": "D27 3 Dec: three developed factions (3x5x15 = 225 adults, stock:2, mixed personalities), seed 900001, 30 d",
+    "c8c560f6d227367b": "D27 3 Dec: scarcity, three developed factions (225 adults, finite forage, mixed personalities), seed 900001, 30 d",
+    "28aace0c80005946": "D27 3 Dec: wilderness control (6 tribes x 75 = 450, mixed personalities), seed 900001, 30 d" };
+  var d27 = list.filter(function(t){ return D27[t.meta.hash]; }), hist = list.filter(function(t){ return !D27[t.meta.hash]; }), six = null;
+  if(d27.length){
+    var h = document.createElement("b"); h.textContent = "Latest (D27, 3 Dec 2026): "; box.appendChild(h);
+    Object.keys(D27).forEach(function(k){ d27.forEach(function(t){ if(t.meta.hash!==k) return;
+      var b = document.createElement("button"); b.textContent = D27[k]; b.style.fontWeight = "bold";
+      b.onclick = function(){ loadTrace(t, b.textContent); }; box.appendChild(b); box.appendChild(document.createTextNode(" "));
+      if(k==="21e126890354b4f9") six = t; }); });
+    box.appendChild(document.createElement("br"));
+  }
+  box.appendChild(document.createTextNode(d27.length ? "Historical: " : "Samples: "));
+  list = hist;
   list.forEach(function(t){ var b = document.createElement("button"), m = t.meta; b.textContent = (m.compact!==undefined?"S7: ":({"16a12097ebd516f7":"S6: ","906d7eaea35dc43b":"S6: ","f67ec19277578cf2":"S5: ","284d63f43f740e37":"S5: ","7be4baaa048501e2":"S4: ","f378c76c3545177d":"S3: ","ec36b22478cb217c":"S2b: ","47ee175765c47094":"S2: ","10ae005060801cb4":"S1: ","2943b948ad951bbe":"DEMO A: ","fe993c13a4428ae0":"DEMO B: ","fcda9004be23530e":"DEMO C: "}[m.hash]||(m.settlements?"S6: ":"")))+(m.brain=="kind:3"?"heuristic":m.brain)+" "+m.persons+"p seed "+m.seed+" ("+m.days+"d)"+((t.events||[]).some(function(e){return e[1]==="strike";})?" combat":""); b.onclick = function(){ loadTrace(t,b.textContent); }; box.appendChild(b); box.appendChild(document.createTextNode(" ")); });
-  loadTrace(list[list.length-1], "sample");
+  if(six) loadTrace(six, "D27 3 Dec: six developed factions, seed 900001, 30 d");
+  else if(list.length) loadTrace(list[list.length-1], "sample");
 })();
 </script>
 </body>
