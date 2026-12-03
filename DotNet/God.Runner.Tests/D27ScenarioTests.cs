@@ -18,7 +18,7 @@ namespace God.Runner.Tests
     public class D27ScenarioTests
     {
         /// <summary>The pinned 2-day run hash of dev:3,full:1,stock:2 on seed 900001 (D27 WP3).</summary>
-        public const ulong PinnedDev3FullStock2d = 4353801032223339810UL;
+        public const ulong PinnedDev3FullStock2d = 10595590888189749343UL; // re-pinned at the D27 merge (f82ab2e): catalogue batches A-C add designs PlaceRemaining places (was 4353801032223339810 on d27-scen)
 
         static ScenarioReport Build(long seed, string scenario, out GodState s) => ScenarioCheck.Build(seed, ScenarioSpec.Parse(scenario), 12, out s);
 
