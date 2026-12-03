@@ -264,12 +264,12 @@ WORKING RULES
 Self-contained: read this before the block's older FACTS and WORK. Detail: DEV_LOG "3 Dec 2026", PHASE2_REPORT.md (sections P2-0 to D27 batch C), LEAD_RULINGS R118-R131, docs/unification/experiments/D27_BEHAVIOUR.md and D19_SCENARIO.md ("D27 developed world").
 
 **Where things stand**
-- **Last pushed verified commit:** 3bb65c6 (code head 96d5ed9; later commits are docs and ROW_STATUS only). Final full suite alone on 96d5ed9 (out/suite_final.txt): God.Sim 684/684, God.Runner 934 passed, 1 skipped, 1 failed (H1_H2_H3, "Expected >= 2, was 1", unchanged). Earlier full suites on 3 Dec, each clean apart from H1_H2_H3: 33bcbeb, 543a89a, c87163c. 4005546 (P2-2) failed E1b as well, fixed in 459421d. Machine-timing tests passed in the final run. Still start the next run with a full suite alone (out/suite_start.txt).
+- **Last pushed verified commit:** 97e6101 (R133; see the late addition below). Earlier in the evening: 3bb65c6 (code head 96d5ed9). Final full suite alone on 96d5ed9 (out/suite_final.txt): God.Sim 684/684, God.Runner 934 passed, 1 skipped, 1 failed (H1_H2_H3, "Expected >= 2, was 1", unchanged). Earlier full suites on 3 Dec, each clean apart from H1_H2_H3: 33bcbeb, 543a89a, c87163c. 4005546 (P2-2) failed E1b as well, fixed in 459421d. Machine-timing tests passed in the final run. Still start the next run with a full suite alone (out/suite_start.txt).
 - **D18 pins now in DotNet/God.Runner.Tests/D18Tests.cs:**
   - default 2d: 453a14c7106517c2;
   - OldDefault: 188b2c4c66ba0317;
   - `--hq 0`: 06e584cac7e20814;
-  - D27 scenario pin (`dev:3,full:1,stock:2`, seed 900001, 2 days): 10595590888189749343.
+  - D27 scenario pin (`dev:3,full:1,stock:2`, seed 900001, 2 days): 14975895960816317890 (after R133).
   History of the default pin on 3 Dec: 03e10ab1 -> eb7880a9 (D26) -> ba83b923 (P2-1) -> cb0c75c4 -> 2d33677a (P2-4 A, B) -> be0470e9 (P2-2) -> 50cdd5ee (P2-3) -> 9d103871 (batch A) -> 505a73a2 (batch B) -> 453a14c7 (batch C). Re-pin once per batch, recording old -> new.
 - **Known failing gate:** `HeuristicBrainTests.H1_H2_H3` ("Expected >= 2, was 1"; R115, radius 6). Never weaken it.
 - **Machine-timing tests (load-sensitive):** `World_Scale_NoAllPairs` (about 0.31 ms/tick against a 0.5 threshold when alone) and `Motor_Scale_NoAllPairs` (failed once under load, passed alone). Do not run them with other work going.
@@ -284,6 +284,27 @@ Self-contained: read this before the block's older FACTS and WORK. Detail: DEV_L
   - ranged combat: there is no arrow row (bow and sling arm a melee reach);
   - sun marker, gamekeeper's hut and ranger's hut: proposed for retirement, awaiting the owner.
 - **Key gap (Phase 3):** the heuristic does not plan Plant, Tend or Harvest, level upgrades or MinLevel recipes, nor use cover, training or breeding (R128 (5)). Many new mechanics are mechanical (tested by scripted fixtures) but not autonomous: nobody smelts in the 30-day recordings, no crop is planted (crop rot 0), and 14-17 building types are never used in the developed runs.
+
+**Late addition, 3 Dec, 22:00-23:30 (after the hand-over above; supersedes it where they differ)**
+- **R132** (0d6dbda, pushed; full suite clean apart from H1_H2_H3: God.Sim 684/684, God.Runner 936/938). Narrow heuristic fixes under D27.5, each with an on/off switch on `HeuristicPolicy`:
+  - a nested make keeps a smelting chain feasible once its ore is in the bin;
+  - better tools earn use credit and value, only for a tool whose station the person remembers;
+  - a crop route plants a carried seed at a remembered farm when Hunger is standing, and harvests its own ripe crop.
+
+  Fixtures are in `D27PlanningTests`. The wilderness D18 pins are unchanged.
+- **R133** (merged at 97e6101, pushed; full suite alone clean apart from H1_H2_H3: God.Sim 684/684, God.Runner 937/939). The crop route now fetches seed first: an ordinary take from a usable store, or wild seed at a seed plot.
+  - In the developed run (`developed3,stock:2`, seed 900001, 10 days), Plant/Harvest went from 0/0 to 69/61 submitted, with 15 wheat harvested; kinds of made goods rose from 14 to 18.
+  - The D27 scenario pin is now 14975895960816317890: 10595590888189749343 -> 11005710631659727258 (R132) -> 14975895960816317890 (R133).
+- **Still 0: smelting. Cause diagnosed, mechanics decision needed.**
+  - A store shows only its first 3 wares (`Percept.StoreShows = 3`), and a take reaches only those. So the 30 endowed iron ore in a hall are invisible, nobody remembers an iron mine, and `InputsKnown` is false for smelting and every iron tool.
+  - The same limit hides hall seed.
+  - The kiln and charcoal side works when a chain asks for it.
+  - **Owner question 7:** may a store show or allow taking more than 3 wares (percept change, or take by ware)? It is a mechanics and percept change, so it also affects the Phase 4 Obs schema.
+- The D27 experiments and the four recordings predate R132/R133 and catalogue batches A-C.
+- Analysis exports for outside review (not in the repo):
+  - C:/Users/joesa/Documents/Cursor/RhytmDrama/D27_exports/D27_Analysis.zip
+  - C:/Users/joesa/Documents/Cursor/RhytmDrama/D27_exports/D27_Recordings.zip
+- The viewer lists the D27 recordings first (83ef1b7).
 
 **Done 3 Dec, for orientation:** D26.1-D26.4 (city sites expire, `--endow-missing 2`, site perception behind `--site-needs`), D26.5 fixtures and `hq-geometry --d23`, R122 clay on water points, R123 primitive relief, P2-0 widening to 1024 (era blocks: prehistoric 72-255, historical 256-511; next free ids from `God.Catalogue next-ware`), P2-1, P2-4 with metals, P2-2 physical water and pottery, P2-3 crops over days, D27 batches A-C, R126 `PatchPlace`, the E1b fixture, the developed-world scenario (`full:1`, `stock:N`, presets `developed`, `developed3`, `developed2`), the behaviour slice and four recordings.
 
@@ -311,7 +332,8 @@ Self-contained: read this before the block's older FACTS and WORK. Detail: DEV_L
 2. Should developed scenarios keep `stock:N` endowments (they substitute physically for missing raws, and the D26.2 rule says not to keep raising endowments to compensate for weak heuristics)?
 3. Lifescale: founders die by about day 64 at the default, so survival comparisons beyond about 60 days mix old age with violence and hunger. Keep, or change for experiments?
 4. Finite-forage collapse of the developed world (survival 0.31): is that the intended pressure, or are the scarcity flags to be recalibrated for 225-450 people?
-5. Should the heuristic be given crop and upgrade planning next (Plant, Tend, Harvest, level upgrades, MinLevel recipes)? This is Phase 3 work and lifts the biggest autonomy gap.
+5. Should the heuristic be given more planning next (level upgrades, MinLevel recipes, cover, training, breeding)? Crops were started under D27.5 (R132/R133). This is Phase 3 work and lifts the biggest autonomy gap.
+7. Store visibility: allow a store to show or yield more than 3 wares (see the late addition above)? It blocks the iron chain and hall seed.
 6. Provisional values to confirm: cattle, cover, vantage, practice and Energy values, workbook-TBD costs (tavern L3, citadel), the water-container and farm numbers.
 
 **Recommended next steps (keep the D21 phase order; neural training stays paused)**

@@ -2209,3 +2209,20 @@ Paste the block in `docs/unification/NEXT_RUN_PROMPT.md` and start at WP0.
 - **WP6 recordings (`LocalData/demo_2026-12-03/`, not committed):** seed 900001, 30 days, heuristic, archetypes: a_developed6 (30 HQs, 784 persons, 590 alive), b_developed3, c_scarcity (81 of 283 alive), d_wilderness. `check-trace` exit 0 on all; hashes equal the heuristic run's. No ware id >= 256 appears (no smelted goods were made). Not checked: the viewer in a browser (no launch.json in this worktree).
 - **Not done:** the exact remaining rows are in NEXT_RUN_PROMPT "State at hand-over (3 Dec, evening)". The heuristic plans no crops, level upgrades, cover, training or breeding. Natural founding stays a Phase 3 benchmark (D26.5).
 - **Resume here:** read the "State at hand-over (3 Dec, evening)" in `docs/unification/NEXT_RUN_PROMPT.md`; answer its owner questions; run the full suite alone.
+
+### 3 Dec 2026, late (22:00-23:30): R132/R133 planning fixes
+- **R132** (0d6dbda): narrow heuristic fixes under D27.5:
+  - nested make keeps a smelting chain feasible;
+  - better-tool credit and value, gated on a remembered station;
+  - crop plant and harvest route.
+
+  Fixtures are in `D27PlanningTests`. The wilderness D18 pins are unchanged. Full suite: God.Sim 684/684, God.Runner 936/938 (H1_H2_H3 only).
+- **R133** (97e6101): the crop route fetches seed (an ordinary store take, or wild seed at a seed plot). Developed run, seed 900001, 10 days:
+  - Plant/Harvest went from 0/0 to 69/61 submitted;
+  - 15 wheat harvested;
+  - kinds of made goods rose from 14 to 18.
+
+  The D27 scenario pin is now 14975895960816317890. Full suite alone: God.Sim 684/684, God.Runner 937/939 (H1_H2_H3 only, "Expected >= 2, was 1").
+- **Smelting is still 0.** `Percept.StoreShows = 3` hides a store's 4th and later wares, so the endowed ore and hall seed are invisible. This needs an owner decision (NEXT_RUN_PROMPT question 7).
+- The replay viewer lists the D27 recordings first (83ef1b7).
+- Analysis exports are in RhytmDrama/D27_exports (D27_Analysis.zip, D27_Recordings.zip), outside the repo.
