@@ -6,19 +6,19 @@ namespace God.Catalogue
 {
     public enum ArgType { Unused, Int, Ware, WareOrZero, Cat, Channel, Permille, Flag }
 
-    /// <summary>The schema facts the tool checks against (UN0 enums, contracts 23.7): kinds 1-22 (P2-2: Fill), target kinds, source requirements, argument types.</summary>
+    /// <summary>The schema facts the tool checks against (UN0 enums, contracts 23.7): kinds 1-25 (P2-2: Fill; P2-3: Plant, Tend, Harvest), target kinds, source requirements, argument types.</summary>
     public static class Spec
     {
         public static readonly string[] EffectKinds =
         {
             null, "Forage", "DrinkWash", "Eat", "NeedRelief", "CollectRaw", "Deposit", "Install", "Occupy", "WorkInput", "RecipeWork", "Fuel", "PlaceSite",
-            "Contribute", "Labour", "HoldOut", "Strike", "Equip", "Treat", "Relieve", "Play", "Herd", "Fill",
+            "Contribute", "Labour", "HoldOut", "Strike", "Equip", "Treat", "Relieve", "Play", "Herd", "Fill", "Plant", "Tend", "Harvest",
         };
 
         public static readonly string[] TargetKinds = { "None", "Self", "Npc", "Lot", "Node", "Facing", "Building", "Site", "Fixture", "ForagePlace", "RawNode", "WaterPoint", "Placement" };
         public static readonly string[] SourceReqs = { "EmptyHand", "Ware", "Class", "Tool", "Any" };
         public static readonly string[] PlacementRules = { "Any", "Land", "Coast", "Terrain", "InSettlement", "Settlement", "Road" };
-        public static readonly string[] Capabilities = { "Storage", "Sleep", "Fixtures", "Workstation", "Collect", "Hearth", "Water", "Sanitation", "Shelter" };
+        public static readonly string[] Capabilities = { "Storage", "Sleep", "Fixtures", "Workstation", "Collect", "Hearth", "Water", "Sanitation", "Shelter", "Field" };
 
         static readonly Dictionary<string, ArgType[]> Args = new Dictionary<string, ArgType[]>
         {
@@ -44,6 +44,9 @@ namespace God.Catalogue
             ["Play"] = new[] { ArgType.Permille, ArgType.Permille, ArgType.Unused },
             ["Herd"] = new[] { ArgType.Ware, ArgType.Int, ArgType.Cat },
             ["Fill"] = new[] { ArgType.Ware, ArgType.Int, ArgType.Unused }, // P2-2: A Water, B units one vessel holds
+            ["Plant"] = new[] { ArgType.Int, ArgType.Unused, ArgType.Unused },   // P2-3: A the crop recipe id (0 = by design or the bench)
+            ["Tend"] = new[] { ArgType.Int, ArgType.Unused, ArgType.Unused },    // P2-3: A the tends a full yield takes
+            ["Harvest"] = new[] { ArgType.Int, ArgType.Unused, ArgType.Unused }, // P2-3: A the tends a full yield takes (0 = always full)
         };
 
         public static ArgType[] ArgTypes(string kind) => Args.TryGetValue(kind, out var a) ? a : null;

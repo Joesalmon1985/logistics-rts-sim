@@ -167,11 +167,16 @@ namespace God.Sim.Unified
                                 d.Occupy.Add(new NeedMeans { Channel = (NeedChannel)e.A, Amount = e.B, Periodic = true, Kind = TargetKind.Building, Cat = b.CatId, Row = r });
                 }
                 foreach (var rc in b.Recipes)
+                {
+                    // P2-3: a crop is planted, tended and harvested over days, not worked at a bench; P2-3c: an upgrade's recipe needs a
+                    // level the planner does not build for. Neither is a one-visit RecipeWork means (no minimal step yet: recorded gap)
+                    if (rc.Crop || rc.MinLevel > 1) continue;
                     foreach (var w in rc.Outputs)
                     {
                         Add(new WareMeans { Ware = w.Ware, Units = w.Count, Effect = EffectKind.RecipeWork, Kind = TargetKind.Building, Cat = b.CatId, Recipe = rc });
                         if (!Made.Contains(w.Ware)) Made.Add(w.Ware);
                     }
+                }
                 d.Levels = b.Levels;
                 d.Fixtures = (b.Capabilities & Capabilities.Fixtures) != 0;
                 foreach (var r in b.Interactions)

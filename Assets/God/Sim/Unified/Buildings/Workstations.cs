@@ -51,6 +51,7 @@ namespace God.Sim.Unified
             if (total == 0) return null;
             foreach (var r in def.Recipes)
             {
+                if (r.MinLevel > b.Level) continue; // P2-3c: an upgrade's recipe needs its level
                 int need = 0; bool ok = true;
                 foreach (var q in r.Inputs) { need += q.Count; if (CountIn(s, bin, q.Ware) != q.Count) { ok = false; break; } }
                 if (ok && need == total) return r;
@@ -81,6 +82,7 @@ namespace God.Sim.Unified
         /// <summary>The physical checks of a recipe: operational (<c>Blocked</c>), inputs present (<c>NotEnough</c>), output room (<c>Full</c>).</summary>
         public static MotorStatus CanRun(GodState s, Building b, RecipeDef r)
         {
+            if (r.MinLevel > b.Level) return MotorStatus.NoInteraction; // P2-3c: a recipe of a higher level (an upgrade) is not offered here
             if (!Buildings.Operational(s, b)) return MotorStatus.Blocked;
             int bin = InputBin(b);
             foreach (var q in r.Inputs) if (CountIn(s, bin, q.Ware) < q.Count) return MotorStatus.NotEnough;
@@ -112,7 +114,17 @@ namespace God.Sim.Unified
         /// <summary>Runs a recipe now (the caller checked it): inputs consumed exactly, outputs produced; returns the output units.</summary>
         public static int Run(GodState s, EventBuffer ev, Building b, RecipeDef r, int actor)
         {
-            int inBin = InputBin(b), outBin = OutputBin(b);
+            ConsumeInputs(s, ev, b, r, actor);
+            int outs = 0;
+            foreach (var q in r.Outputs) outs += Produce(s, ev, b, q.Ware, OutCount(s, q), actor); // D18: portions of a processed food (catalogue count by default)
+            UnifiedLife.RecipeDone(s, ev, actor, r); // S3 (D9.11): watchers nearby may learn the recipe
+            return outs;
+        }
+
+        /// <summary>Consumes a recipe's inputs exactly from the input bin (<c>ProcessInput</c>; the caller checked they are there).</summary>
+        public static void ConsumeInputs(GodState s, EventBuffer ev, Building b, RecipeDef r, int actor)
+        {
+            int inBin = InputBin(b);
             foreach (var q in r.Inputs)
             {
                 int left = q.Count;
@@ -127,32 +139,37 @@ namespace God.Sim.Unified
                     left -= take;
                 }
             }
-            int outs = 0;
-            foreach (var q in r.Outputs)
-            {
-                int n = OutCount(s, q); // D18: portions of a processed food (catalogue count by default)
-                int lot = Goods.Produce(s, ev, Holder.Bin(outBin), q.Ware, n, PhysFx.SpoilDayOf(s, q.Ware), UsesOf(s, q.Ware), Owner.None, ProduceReason.Crafted, actor, b.Id);
-                if (lot != 0) { UnifiedGoods.SetSource(s, lot, OriginSource.Building, b.Id); outs += n; }
-            }
-            UnifiedLife.RecipeDone(s, ev, actor, r); // S3 (D9.11): watchers nearby may learn the recipe
-            return outs;
         }
 
-        /// <summary>The duration of a RecipeWork row whose Ticks are 0: the selected recipe's <c>LabourTicks</c> (else <paramref name="ticks"/>).</summary>
+        /// <summary>Produces <paramref name="n"/> units of an output into the output bin (<c>Crafted</c>, origin the building); returns the units made.</summary>
+        public static int Produce(GodState s, EventBuffer ev, Building b, Ware w, int n, int actor)
+        {
+            if (n <= 0) return 0;
+            int lot = Goods.Produce(s, ev, Holder.Bin(OutputBin(b)), w, n, PhysFx.SpoilDayOf(s, w), UsesOf(s, w), Owner.None, ProduceReason.Crafted, actor, b.Id);
+            if (lot == 0) return 0;
+            UnifiedGoods.SetSource(s, lot, OriginSource.Building, b.Id);
+            return n;
+        }
+
+        /// <summary>The duration of a RecipeWork (P2-3: or Plant) row whose Ticks are 0: the selected recipe's <c>LabourTicks</c> (else <paramref name="ticks"/>).</summary>
         public static int Duration(GodState s, InteractionDef row, in PrimitiveControl c, int ticks)
         {
-            if (row == null || row.Ticks != 0 || row.Effects.Count == 0 || row.Effects[0].Kind != EffectKind.RecipeWork) return ticks;
+            if (row == null || row.Ticks != 0 || row.Effects.Count == 0 || (row.Effects[0].Kind != EffectKind.RecipeWork && row.Effects[0].Kind != EffectKind.Plant)) return ticks;
             var r = SelectedRecipe(s, row, in c);
             return r != null && r.LabourTicks > 0 ? r.LabourTicks : ticks;
         }
 
-        /// <summary>P2-4: the recipe a RecipeWork row (first effect) on a building selects for this control now, or null (the tool target filter reads it).</summary>
+        /// <summary>P2-4: the recipe a RecipeWork row (first effect) on a building selects for this control now, or null (the tool target filter reads it).
+        /// P2-3: a Plant row selects its crop (<see cref="Crops.RecipeOf"/>).</summary>
         public static RecipeDef SelectedRecipe(GodState s, InteractionDef row, in PrimitiveControl c)
         {
-            if (row == null || row.Effects.Count == 0 || row.Effects[0].Kind != EffectKind.RecipeWork) return null;
+            if (row == null || row.Effects.Count == 0) return null;
+            var k = row.Effects[0].Kind;
+            if (k != EffectKind.RecipeWork && k != EffectKind.Plant) return null;
             if (c.Target.Kind != TargetKind.Building) return null;
             var b = Buildings.ById(s.Unification, c.Target.Id);
-            return b != null ? RecipeOf(s, b, row.Effects[0].A, c.Design) : null;
+            if (b == null) return null;
+            return k == EffectKind.Plant ? Crops.RecipeOf(s, b, row.Effects[0].A, c.Design) : RecipeOf(s, b, row.Effects[0].A, c.Design);
         }
 
         // ---------------- workers in progress (Busy) ----------------

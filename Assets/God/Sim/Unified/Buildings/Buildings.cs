@@ -109,7 +109,7 @@ namespace God.Sim.Unified
             var lv = LevelOf(s, b);
             if (b.Storage == 0 && lv != null && (lv.Storage > 0 || (def.Capabilities & Capabilities.Storage) != 0)) b.Storage = Goods.NewBin(s, BinKind.Storage, Owner.None, b.Node, 0);
             if (b.Fixtures == 0 && (def.Capabilities & Capabilities.Fixtures) != 0) b.Fixtures = Goods.NewBin(s, BinKind.Fixtures, Owner.None, b.Node, 0);
-            if ((def.Capabilities & Capabilities.Workstation) != 0)
+            if ((def.Capabilities & (Capabilities.Workstation | Capabilities.Field)) != 0) // P2-3: a field takes seed in and gives the harvest out like a bench
             {
                 if (b.WorkIn == 0) b.WorkIn = Goods.NewBin(s, BinKind.WorkInput, Owner.None, b.Node, 0);
                 if (b.WorkOut == 0) b.WorkOut = Goods.NewBin(s, BinKind.WorkOutput, Owner.None, b.Node, 0);
@@ -156,6 +156,7 @@ namespace God.Sim.Unified
             for (int i = u.Containers.Count - 1; i >= 0; i--) if (u.Containers[i].Building == b.Id) { Goods.RemoveBin(s, u.Containers[i].Bin); u.Containers.RemoveAt(i); }
             for (int i = u.Hearths.Count - 1; i >= 0; i--) if (u.Hearths[i].Building == b.Id) u.Hearths.RemoveAt(i);
             for (int i = u.WorkRuns.Count - 1; i >= 0; i--) if (u.WorkRuns[i].Building == b.Id) u.WorkRuns.RemoveAt(i);
+            if (u.Crops.Count > 0) Crops.Lose(s, ev, b.Id); // P2-3: the crops of a removed field are lost (CropRotted)
             var w = u.WaterPoints;
             for (int i = w.Count - 1; i >= 0; i--) if (w[i].Building == b.Id) w.RemoveAt(i);
             if (b.Storage != 0 && Goods.BinById(p, b.Storage) != null) Goods.RemoveBin(s, b.Storage);

@@ -1,7 +1,7 @@
 namespace God.Sim.Unified
 {
     /// <summary>
-    /// UN3b's rows of the event catalogue (contracts 23.12, block 1250-1251 and 1260-1279; 1270-1279 spare). OWNER: UN3b. No event
+    /// UN3b's rows of the event catalogue (contracts 23.12, block 1250-1251 and 1260-1279; 1270-1272 P2-3 crops, 1273-1279 spare). OWNER: UN3b. No event
     /// carries an owner or permission field; every action event carries its <see cref="ControlOrigin"/>. Table "generic" until UN11a
     /// lands the intended tables in migration 0044 (columns in the DEV_LOG UN3b record).
     /// </summary>
@@ -20,7 +20,10 @@ namespace God.Sim.Unified
             new EventInfo(typeof(RecipeCompleted), 1266, 1, TelemetryDomain.Interaction, EventCatalog.Generic, false, "intended table fact_recipe"),
             new EventInfo(typeof(OccupancyChanged), 1267, 1, TelemetryDomain.Interaction, EventCatalog.Generic, false, "intended table fact_occupancy"),
             new EventInfo(typeof(NeedRelieved), 1268, 1, TelemetryDomain.Interaction, EventCatalog.Generic, true, "Full recording; intended table fact_need_relief"),
-            new EventInfo(typeof(WasteProduced), 1269, 1, TelemetryDomain.Interaction, EventCatalog.Generic, false, "intended table fact_need_relief (waste rows)"));
+            new EventInfo(typeof(WasteProduced), 1269, 1, TelemetryDomain.Interaction, EventCatalog.Generic, false, "intended table fact_need_relief (waste rows)"),
+            new EventInfo(typeof(CropPlanted), 1270, 1, TelemetryDomain.Interaction, EventCatalog.Generic, false, "P2-3; intended table fact_crop"),
+            new EventInfo(typeof(CropHarvested), 1271, 1, TelemetryDomain.Interaction, EventCatalog.Generic, false, "P2-3; intended table fact_crop"),
+            new EventInfo(typeof(CropRotted), 1272, 1, TelemetryDomain.Interaction, EventCatalog.Generic, false, "P2-3; intended table fact_crop (waste, D24)"));
     }
 
     /// <summary>1250: a furnishing lot moved into a building's Fixtures bin (<c>MoveReason.Install</c>). Anyone may install.</summary>
@@ -136,5 +139,35 @@ namespace God.Sim.Unified
     public sealed class WasteProduced : DomainEvent
     {
         public int Building, Actor, Units;
+    }
+
+    /// <summary>1270 (P2-3): a crop of <see cref="Recipe"/> was planted on <see cref="Plot"/> of a Field building (its inputs spent, <c>ProcessInput</c>); ripe at <see cref="Ripe"/>.</summary>
+    public sealed class CropPlanted : DomainEvent
+    {
+        public int Building, Actor;
+        public byte Plot;
+        public ushort Recipe;
+        public long Ripe;
+        public ControlOrigin Origin;
+    }
+
+    /// <summary>1271 (P2-3): a ripe crop was harvested: <see cref="Outputs"/> units produced (<c>Crafted</c>) after <see cref="Tends"/> days of tending.</summary>
+    public sealed class CropHarvested : DomainEvent
+    {
+        public int Building, Actor;
+        public byte Plot;
+        public ushort Recipe;
+        public byte Tends;
+        public int Outputs;
+        public ControlOrigin Origin;
+    }
+
+    /// <summary>1272 (P2-3): a crop was lost unharvested (left ripe past <c>P23.CropRotTicks</c>, or its field was removed): <see cref="Units"/> it would have yielded at most.</summary>
+    public sealed class CropRotted : DomainEvent
+    {
+        public int Building;
+        public byte Plot;
+        public ushort Recipe;
+        public int Units;
     }
 }

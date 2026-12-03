@@ -86,8 +86,8 @@ namespace God.Catalogue
                 if (i.Reach < 0 || i.Reach > 255) e.Add(at + ": reach " + i.Reach);
                 if (i.Ticks < 0) e.Add(at + ": ticks " + i.Ticks);
                 if (i.Effects.Count == 0) e.Add(at + ": no effect");
-                bool recipe = i.Effects.Any(x => x.Kind == "RecipeWork");
-                if (i.Ticks == 0 && !recipe) e.Add(at + ": zero ticks outside RecipeWork");
+                bool recipe = i.Effects.Any(x => x.Kind == "RecipeWork" || x.Kind == "Plant"); // P2-3: planting runs the crop recipe's labour
+                if (i.Ticks == 0 && !recipe) e.Add(at + ": zero ticks outside RecipeWork or Plant");
                 if (i.TargetCat != null && Spec.CatOf(d, i.TargetCat) == 0) e.Add(at + ": target cat " + i.TargetCat);
                 if (i.Source == "Ware")
                 {
@@ -164,10 +164,41 @@ namespace God.Catalogue
                     foreach (var q in r.Inputs.Concat(r.Outputs)) if (!wares.Has(q.Ware) || q.Count <= 0) e.Add(b.Id + ": recipe " + r.Name + " ware " + q.Ware);
                     if (r.LabourTicks <= 0) e.Add(b.Id + ": recipe " + r.Name + " labour");
                     if (r.Outputs.Count == 0) e.Add(b.Id + ": recipe " + r.Name + " has no output");
+                    if (r.GrowTicks.HasValue && (r.GrowTicks.Value < 1 || !df.Capabilities.Contains("Field"))) e.Add(b.Id + ": recipe " + r.Name + ": growTicks " + r.GrowTicks + " (a crop: 1 or more, at a Field building)"); // P2-3
+                    if (r.MinLevel.HasValue && (r.MinLevel.Value < 1 || r.MinLevel.Value > df.Levels.Count)) e.Add(b.Id + ": recipe " + r.Name + ": minLevel " + r.MinLevel + " outside 1-" + df.Levels.Count); // P2-3c
                 }
+                e.AddRange(Field(b)); // P2-3
             }
             var recipeIds = d.Buildings.Where(b => b.Def != null).SelectMany(b => b.Def.Recipes.Select(r => r.Id)).ToList();
             foreach (var g in recipeIds.GroupBy(x => x).Where(g => g.Count() > 1)) e.Add("recipe id " + g.Key + " is used twice");
+            return e;
+        }
+
+        // ---------- P2-3: crops at a Field building ----------
+        /// <summary>
+        /// A Field building: level 1 offers plots (1-255; plots only on a Field building), at least one crop recipe (growTicks) and only
+        /// crops, an input row (WorkInput), a Plant row (Ticks 0 runs the crop's labour) and a Harvest row on itself, both empty hand;
+        /// a Tend row and the Harvest row agree on A (the tends a full yield takes); no RecipeWork row.
+        /// </summary>
+        public static List<string> Field(BuildingRow b)
+        {
+            var e = new List<string>();
+            var df = b.Def; string at = b.Id + " field";
+            bool field = df.Capabilities.Contains("Field");
+            foreach (var l in df.Levels)
+                if (l.Plots.HasValue && (!field || l.Plots.Value < 0 || l.Plots.Value > 255)) e.Add(at + ": level " + l.Level + " plots " + l.Plots + " (0-255, Field buildings only)");
+            if (!field) return e;
+            if (df.Levels.Count == 0 || (df.Levels[0].Plots ?? 0) < 1) e.Add(at + ": level 1 offers no plot");
+            if (!df.Recipes.Any(r => r.GrowTicks.HasValue)) e.Add(at + ": no crop recipe (growTicks)");
+            foreach (var r in df.Recipes.Where(r => !r.GrowTicks.HasValue)) e.Add(at + ": recipe " + r.Name + " is no crop (a field only grows)");
+            InteractionData Row(string kind) => df.Interactions.FirstOrDefault(i => i.Target == "Building" && i.TargetCat == b.Id && i.Source == "EmptyHand" && i.Effects.Count > 0 && i.Effects[0].Kind == kind);
+            if (!df.Interactions.Any(i => i.Target == "Building" && i.TargetCat == b.Id && i.Effects.Any(x => x.Kind == "WorkInput"))) e.Add(at + ": no input row (WorkInput) for the seed");
+            if (Row("Plant") == null) e.Add(at + ": no empty-hand Plant row on itself");
+            var harvest = Row("Harvest");
+            if (harvest == null) e.Add(at + ": no empty-hand Harvest row on itself");
+            var tend = Row("Tend");
+            if (tend != null && harvest != null && ArgInt(tend.Effects[0].A) != ArgInt(harvest.Effects[0].A)) e.Add(at + ": Tend A and Harvest A differ (the tends a full yield takes)");
+            if (df.Interactions.Any(i => i.Effects.Any(x => x.Kind == "RecipeWork"))) e.Add(at + ": a RecipeWork row (crops are planted, not worked)");
             return e;
         }
 
@@ -271,15 +302,17 @@ namespace God.Catalogue
             var all = new Dictionary<int, string>();
             foreach (var b in Rows.ActiveBuildings(d))
             {
-                var work = b.Def.Interactions.Where(i => i.Effects.Count > 0 && i.Effects[0].Kind == "RecipeWork").ToList();
+                var bench = b.Def.Interactions.Where(i => i.Effects.Count > 0 && i.Effects[0].Kind == "RecipeWork").ToList();
+                var plant = b.Def.Interactions.Where(i => i.Effects.Count > 0 && i.Effects[0].Kind == "Plant").ToList(); // P2-3: a crop is selected by its Plant row
                 foreach (var r in b.Def.Recipes)
                 {
+                    var work = r.GrowTicks.HasValue ? plant : bench;
                     string at = b.Id + ": recipe " + r.Name + " (" + r.Id + ")";
                     if (r.Id <= 0 || r.Id > ushort.MaxValue) { e.Add(at + ": its id does not fit the design control (1-65535)"); continue; }
                     if (all.TryGetValue(r.Id, out var first)) { e.Add(at + ": the same recipe id as " + first + ": a design cannot select it"); continue; }
                     all[r.Id] = b.Id + " " + r.Name;
                     if (!work.Any(i => ArgInt(i.Effects[0].A) == 0 || ArgInt(i.Effects[0].A) == r.Id))
-                        e.Add(at + ": no RecipeWork row of the station can name it (every row's A names another recipe)");
+                        e.Add(at + ": no " + (r.GrowTicks.HasValue ? "Plant" : "RecipeWork") + " row of the station can name it (every row's A names another recipe)");
                 }
             }
             return e;

@@ -166,6 +166,9 @@ namespace God.Catalogue
             N(c, "Herd", "P1 / R90.1: A live ware, B units, C the collection building as CollectRaw; the animal follows the person on a lead (held, not carried: its weight does not count against the carry strength); hands must be empty");
             N(c, "Deposit", "A ware (0 any), B capacity override of the target container (0 = the building's storage bin)");
             N(c, "Fill", "P2-2: A Water, B units one vessel holds; declared on the vessel object (Target WaterPoint, targetCat OBJ-039, Source Tool = the vessel); draws as many units as the carried vessels, weight and hands hold at a fresh point (Drawn); water exists only in vessels, workstation input bins and water containers (a Deposit row naming Water), and is poured away anywhere else");
+            N(c, "Plant", "P2-3: A the crop recipe id (0 = by the control's design, else the first crop whose inputs lie on the field's input bench); Ticks 0 = the recipe's labour; spends the inputs (ProcessInput) and puts the crop on the lowest free plot of a Field building (the level's plots), ripe the recipe's growTicks later with no work while it grows");
+            N(c, "Tend", "P2-3: A the tends a full yield takes; one tend a day to the growing crop of the field with the fewest tends");
+            N(c, "Harvest", "P2-3: A the tends a full yield takes (0 = always full); the ripe crop with the lowest ripeness tick yields its outputs into the output bin (Crafted): an output that is also an input (the seed) in full, every other output count x (1 + min(tends, A)) / (1 + A), at least 1; a ripe crop left past P23.CropRotTicks rots");
             N(c, "Install", "A 0 install into the Fixtures bin, 1 uninstall");
             N(c, "Occupy", "A sleeping or seating places offered (0 = the building's SleepSpots)");
             N(c, "WorkInput", "A ware (0 any); moves the lot into the WorkIn bin");

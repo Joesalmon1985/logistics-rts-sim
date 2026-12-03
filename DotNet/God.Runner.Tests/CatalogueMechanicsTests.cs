@@ -80,7 +80,11 @@ namespace God.Runner.Tests
         // ---------------------------------------------------------------- case sources
 
         public static IEnumerable<TestCaseData> RecipeCases() =>
-            Cat.Buildings.SelectMany(b => b.Recipes.Select(r => new TestCaseData(b.CatId, r.Id).SetName("Recipe_" + CatId.Code(b.CatId) + "_" + r.Id)));
+            Cat.Buildings.SelectMany(b => b.Recipes.Where(r => !r.Crop).Select(r => new TestCaseData(b.CatId, r.Id).SetName("Recipe_" + CatId.Code(b.CatId) + "_" + r.Id)));
+
+        /// <summary>P2-3: one case per crop recipe (GrowTicks &gt; 0 at a Field building): planted, grown, harvested.</summary>
+        public static IEnumerable<TestCaseData> CropCases() =>
+            Cat.Buildings.SelectMany(b => b.Recipes.Where(r => r.Crop).Select(r => new TestCaseData(b.CatId, r.Id).SetName("Crop_" + CatId.Code(b.CatId) + "_" + r.Id)));
 
         public static IEnumerable<TestCaseData> RowCases()
         {
@@ -107,12 +111,19 @@ namespace God.Runner.Tests
             var r = def.Recipes.First(x => x.Id == recipe);
             var f = World();
             int v = Interior0(f);
-            var b = Build(f, station, v);
+            var b = Build(f, station, v, (byte)System.Math.Max(1, (int)r.MinLevel)); // P2-3c: an upgrade's recipe runs at its level
             var a = f.Person(0);
             SendAway(f, v, a);
             f.Place(a, f.Grid.Neighbour(v, 0));
             int inBin = Workstations.InputBin(b), outBin = Workstations.OutputBin(b);
             foreach (var q in r.Inputs) GiveBin(f, inBin, q.Ware, q.Count);
+            if (r.MinLevel > 1)
+            {
+                // P2-3c: one level lower the station does not offer it (the inputs stay where they are)
+                b.Level = (byte)(r.MinLevel - 1);
+                Assert.AreEqual(MotorStatus.NoInteraction, Use(f, a, T(TargetKind.Building, b.Id), 0, SlotOf(def, EffectKind.RecipeWork), recipe), "recipe " + recipe + " below level " + r.MinLevel);
+                b.Level = r.MinLevel;
+            }
             var wares = r.Inputs.Select(q => q.Ware).Concat(r.Outputs.Select(q => q.Ware)).Distinct().ToList();
             int Total(Ware w) => BinCount(f, inBin, w) + (outBin != inBin ? BinCount(f, outBin, w) : 0);
             var before = wares.ToDictionary(w => w, Total);
@@ -125,6 +136,41 @@ namespace God.Runner.Tests
                 Assert.AreEqual(before[w] - spent + made, Total(w), w + ": inputs spent, outputs made");
             }
             foreach (var q in r.Outputs) Assert.GreaterOrEqual(BinCount(f, outBin, q.Ware), Workstations.OutCount(f.S, q), q.Ware + " lies in the output bin");
+            Assert.IsEmpty(Bad(f));
+        }
+
+        // ---------------------------------------------------------------- crops (P2-3)
+
+        /// <summary>
+        /// P2-3: a crop recipe: its inputs on the field's bench, Plant (design = the recipe id) spends them and puts the crop on a plot;
+        /// harvesting before it is ripe is <c>NotEnough</c>; after GrowTicks of elapsed time (nobody working) the harvest yields the
+        /// untended amounts (<see cref="Crops.Yield"/> with 0 tends: the seed handed back in full) into the output bin and frees the plot.
+        /// </summary>
+        [TestCaseSource(nameof(CropCases))]
+        public void Crop_Planted_Grows_Harvested(ushort station, ushort recipe)
+        {
+            var def = Cat.Building(station);
+            var r = def.Recipes.First(x => x.Id == recipe);
+            Assert.IsTrue((def.Capabilities & Capabilities.Field) != 0, CatId.Code(station) + " is a field");
+            var harvest = def.Interactions.First(x => x.Source == SourceReq.EmptyHand && x.Effects.Count > 0 && x.Effects[0].Kind == EffectKind.Harvest);
+            var f = World();
+            int v = Interior0(f);
+            var b = Build(f, station, v, (byte)System.Math.Max(1, (int)r.MinLevel));
+            var a = f.Person(0);
+            SendAway(f, v, a);
+            f.Place(a, f.Grid.Neighbour(v, 0));
+            int inBin = Workstations.InputBin(b), outBin = Workstations.OutputBin(b);
+            foreach (var q in r.Inputs) GiveBin(f, inBin, q.Ware, q.Count);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Building, b.Id), 0, SlotOf(def, EffectKind.Plant), recipe), "plant " + recipe + " at " + CatId.Code(station));
+            foreach (var q in r.Inputs) Assert.AreEqual(0, BinCount(f, inBin, q.Ware), q.Ware + " planted");
+            Assert.AreEqual(1, Crops.CountAt(f.U, b.Id), "one crop on the field");
+            Assert.AreEqual(1, f.Of<CropPlanted>().Count(e => e.Recipe == recipe && e.Building == b.Id));
+            Assert.AreEqual(MotorStatus.NotEnough, Use(f, a, T(TargetKind.Building, b.Id), 0, harvest.Slot), "not ripe yet");
+            P23CropTests.Pass(f, r.GrowTicks);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Building, b.Id), 0, harvest.Slot), "harvest " + recipe);
+            foreach (var q in r.Outputs)
+                Assert.AreEqual(Crops.Yield(f.S, r, q, 0, harvest.Effects[0].A), BinCount(f, outBin, q.Ware), q.Ware + ": the untended yield");
+            Assert.AreEqual(0, Crops.CountAt(f.U, b.Id), "the plot is free again");
             Assert.IsEmpty(Bad(f));
         }
 
@@ -339,8 +385,9 @@ namespace God.Runner.Tests
             Assert.IsNotEmpty(rows, CatId.Code(cat) + ": a tool row uses its " + m.Effect + " multiplier (target " + m.Target + ")");
             foreach (var r in rows)
             {
-                bool recipeRow = r.Ticks == 0 && r.Effects[0].Kind == EffectKind.RecipeWork;
-                var recipes = recipeRow ? Cat.Building(r.TargetCat).Recipes.Where(x => m.Target == 0 || m.Target == r.TargetCat || x.Id == m.Target).ToList() : new List<RecipeDef> { null };
+                bool plant = r.Effects[0].Kind == EffectKind.Plant; // P2-3: a Plant row with Ticks 0 runs its crop's labour like a RecipeWork row
+                bool recipeRow = r.Ticks == 0 && (r.Effects[0].Kind == EffectKind.RecipeWork || plant);
+                var recipes = recipeRow ? Cat.Building(r.TargetCat).Recipes.Where(x => x.Crop == plant && (m.Target == 0 || m.Target == r.TargetCat || x.Id == m.Target)).ToList() : new List<RecipeDef> { null };
                 Assert.IsNotEmpty(recipes, "a recipe the entry applies to");
                 foreach (var rec in recipes)
                 {
@@ -365,9 +412,17 @@ namespace God.Runner.Tests
         [Test]
         public void Coverage_EveryActiveRowHasAMechanicalCase()
         {
-            int recipes = RecipeCases().Count(), rows = RowCases().Count(), tools = ToolCases().Count();
-            TestContext.WriteLine("mechanical cases: " + recipes + " recipes, " + rows + " object rows, " + tools + " tool multipliers");
-            Assert.AreEqual(Cat.Recipes.Count, recipes, "every recipe");
+            int recipes = RecipeCases().Count(), crops = CropCases().Count(), rows = RowCases().Count(), tools = ToolCases().Count();
+            TestContext.WriteLine("mechanical cases: " + recipes + " recipes, " + crops + " crops, " + rows + " object rows, " + tools + " tool multipliers");
+            Assert.AreEqual(Cat.Recipes.Count, recipes + crops, "every recipe (P2-3: a crop is a crop case)");
+            // P2-3: every field offers plots, a plant and a harvest row, and grows only crops
+            foreach (var b in Cat.Buildings.Where(x => (x.Capabilities & Capabilities.Field) != 0))
+            {
+                Assert.Greater(b.Levels[0].Plots, 0, CatId.Code(b.CatId) + " plots");
+                Assert.IsTrue(b.Recipes.Count > 0 && b.Recipes.All(x => x.Crop), CatId.Code(b.CatId) + " grows crops only");
+                Assert.IsTrue(b.Interactions.Any(r => r.Effects.Count > 0 && r.Effects[0].Kind == EffectKind.Plant), CatId.Code(b.CatId) + " plant row");
+                Assert.IsTrue(b.Interactions.Any(r => r.Effects.Count > 0 && r.Effects[0].Kind == EffectKind.Harvest), CatId.Code(b.CatId) + " harvest row");
+            }
             int elsewhere = Cat.Objects.Sum(o => o.Interactions.Count(Elsewhere));
             Assert.AreEqual(Cat.Objects.Sum(o => o.Interactions.Count), rows + elsewhere, "every object row is a case or a collection/forage/drink row");
             // every workstation offers a work row and at least one recipe

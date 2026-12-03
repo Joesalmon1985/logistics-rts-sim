@@ -54,6 +54,8 @@ namespace God.Train.Scenario
         public List<(int faction, ushort cat, int node, int id)> MetalBuildings = new List<(int, ushort, int, int)>();
         /// <summary>P2-2 (D22.6, <c>pottery:1</c>): the pottery buildings placed (faction, design, node, building id).</summary>
         public List<(int faction, ushort cat, int node, int id)> PotteryBuildings = new List<(int, ushort, int, int)>();
+        /// <summary>P2-3 (D22.6, <c>farm:1</c>): the farms placed (faction, design, node, building id).</summary>
+        public List<(int faction, ushort cat, int node, int id)> FarmBuildings = new List<(int, ushort, int, int)>();
         public int Placed => Settlements.Count;
         public bool Fits => Placed == Needed && Settlements.All(x => x.Founders.Count == ScenarioSpec.FoundersPerSettlement);
 
@@ -327,6 +329,7 @@ namespace God.Train.Scenario
             if (sc.Deposits != 0) PlaceDeposits(s, rep);
             if (sc.Metal != 0) PlaceMetal(s, rep); // P2-4/QW-B/C (D22.6)
             if (sc.Pottery != 0) PlacePottery(s, rep); // P2-2 (D22.6)
+            if (sc.Farm != 0) PlaceFarm(s, rep); // P2-3 (D22.6)
             // 3. processors: a hearth in each; the five others one per settlement by local inputs (exact best permutation); a duplicate if room
             for (int f = 0; f < sc.Dev; f++)
             {
@@ -430,6 +433,12 @@ namespace God.Train.Scenario
 
         /// <summary>P2-2 (D22.6): per developed faction, one completed pottery inside one of its settlements (as <see cref="PlaceMetal"/>).</summary>
         public static void PlacePottery(GodState s, ScenarioReport rep) => PlaceEach(s, rep, PotteryDesigns, rep.PotteryBuildings);
+
+        /// <summary>P2-3: the designs <c>farm:1</c> places (the farm, a Field on fields hexes; the seed plot is a deposit design: <c>deposits:1</c>).</summary>
+        public static readonly ushort[] FarmDesigns = { CatId.Building(33) };
+
+        /// <summary>P2-3 (D22.6): per developed faction, one completed farm inside one of its settlements where the site rule (Terrain Fields) allows (as <see cref="PlaceMetal"/>).</summary>
+        public static void PlaceFarm(GodState s, ScenarioReport rep) => PlaceEach(s, rep, FarmDesigns, rep.FarmBuildings);
 
         private static void PlaceEach(GodState s, ScenarioReport rep, ushort[] designs, List<(int faction, ushort cat, int node, int id)> placed)
         {

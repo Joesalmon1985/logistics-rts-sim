@@ -45,6 +45,8 @@ namespace God.Sim.Unified
         public D26Tuning D26 = new D26Tuning();
         /// <summary>P2-1 secondary deposits (D25.14): on by default; omitted from the JSON when unchanged.</summary>
         public P21Tuning P21 = new P21Tuning();
+        /// <summary>P2-3 crops over days: omitted from the JSON when unchanged.</summary>
+        public P23Tuning P23 = new P23Tuning();
     }
 
     /// <summary><c>Unification.Needs</c>: bit i = need channel i in the order of <see cref="NeedChannel"/> (default all 12).</summary>

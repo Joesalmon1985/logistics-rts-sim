@@ -320,8 +320,8 @@ namespace God.Runner.Tests
                 Assert.Greater(row.Effects.Count, 0, who);
                 foreach (var e in row.Effects)
                 {
-                    Assert.IsTrue(Enum.IsDefined(typeof(EffectKind), e.Kind) && e.Kind >= EffectKind.Forage && e.Kind <= EffectKind.Fill, who + " " + e.Kind);
-                    Assert.That((int)e.Kind, Is.InRange(1, 22)); // P2-2: + Fill
+                    Assert.IsTrue(Enum.IsDefined(typeof(EffectKind), e.Kind) && e.Kind >= EffectKind.Forage && e.Kind <= EffectKind.Harvest, who + " " + e.Kind);
+                    Assert.That((int)e.Kind, Is.InRange(1, 25)); // P2-2: + Fill; P2-3: + Plant, Tend, Harvest
                 }
                 if (row.Source == SourceReq.Ware) Assert.IsTrue(Enum.IsDefined(typeof(Ware), (Ware)row.SourceArg), who);
                 if (row.Source == SourceReq.Tool) { var tool = Cat.Object((ushort)row.SourceArg); Assert.IsNotNull(tool, who); Assert.IsTrue(tool.ToolMultiplier.Count > 0 || tool.StrikeAttack > 0 || Vessels.CapOf(InteractionBook.Default, tool.Ware) > 0, who); } // P2-2: or a vessel (its own Fill row)

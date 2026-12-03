@@ -112,6 +112,8 @@ namespace God.Catalogue
         public int FixtureSlots { get; set; }
         public string CollectWare { get; set; }
         public int CollectRadius { get; set; }
+        /// <summary>P2-3: the crops a Field building of this level grows at once (null: none; omitted from the JSON and the hash).</summary>
+        public int? Plots { get; set; }
     }
 
     public sealed class RecipeData
@@ -122,6 +124,10 @@ namespace God.Catalogue
         public List<WareQtyData> Outputs { get; set; } = new List<WareQtyData>();
         public int LabourTicks { get; set; }
         public int ToolBonus { get; set; }
+        /// <summary>P2-3: ticks from planting to ripeness: a crop of a Field building (null: a workstation recipe; omitted when null).</summary>
+        public int? GrowTicks { get; set; }
+        /// <summary>P2-3c: the lowest building level that runs the recipe (null: every level; omitted when null).</summary>
+        public int? MinLevel { get; set; }
     }
 
     public sealed class BuildingDefData

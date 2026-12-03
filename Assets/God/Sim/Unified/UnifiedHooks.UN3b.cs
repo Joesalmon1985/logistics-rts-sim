@@ -22,6 +22,7 @@ namespace God.Sim.Unified
             Workstations.TickHearths(s, ev);
             Workstations.Prune(u);
             if (u.Containers.Count > 0) Fixtures.Tick(s, ev);
+            if (u.Crops.Count > 0) Crops.Tick(s, ev); // P2-3: a ripe crop left too long rots (growth itself is elapsed time, no work)
             long since = s.Tick - s.Tuning.Unification.UN3.PlayWindowTicks;
             int drop = 0;
             while (drop < u.Plays.Count && u.Plays[drop].Tick < since) drop++;

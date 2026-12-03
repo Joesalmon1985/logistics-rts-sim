@@ -24,6 +24,9 @@ namespace God.Sim.Unified
             r.Register(EffectKind.Fuel, new FuelHandler());
             r.Register(EffectKind.Relieve, new RelieveHandler());
             r.Register(EffectKind.Play, new PlayHandler());
+            r.Register(EffectKind.Plant, new PlantHandler());     // P2-3: crops over days (EffectHandlers.P23.cs)
+            r.Register(EffectKind.Tend, new TendHandler());
+            r.Register(EffectKind.Harvest, new HarvestHandler());
         }
     }
 
@@ -450,7 +453,7 @@ namespace God.Sim.Unified
             b = Buildings.ById(s.Unification, c.Target.Id);
             if (b == null) return MotorStatus.Invalid;
             r = Workstations.RecipeOf(s, b, c.Effect.A, c.Control.Design);
-            if (r == null) return MotorStatus.NoInteraction;
+            if (r == null || r.Crop) return MotorStatus.NoInteraction; // P2-3: a crop is planted (Plant), not worked
             if (busy && Workstations.BusyFor(s, b.Id, c.Actor)) return MotorStatus.Busy;
             return Workstations.CanRun(s, b, r);
         }

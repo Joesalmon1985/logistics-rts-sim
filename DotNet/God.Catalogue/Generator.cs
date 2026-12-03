@@ -120,7 +120,8 @@ namespace God.Catalogue
                 sb.Append("                new BuildingDef(").Append(N(b.CatId)).Append(",\n                    new BuildingLevelDef[]\n                    {\n");
                 foreach (var l in d.Levels)
                     sb.Append("                        new BuildingLevelDef(").Append(N(l.Labour)).Append(", ").Append(Quantities(l.Materials)).Append(", ").Append(N(l.Storage)).Append(", ")
-                      .Append(N(l.SleepSpots)).Append(", ").Append(N(l.FixtureSlots)).Append(", ").Append(l.CollectWare == null ? "Ware.None" : "Ware." + l.CollectWare).Append(", ").Append(N(l.CollectRadius)).Append("),\n");
+                      .Append(N(l.SleepSpots)).Append(", ").Append(N(l.FixtureSlots)).Append(", ").Append(l.CollectWare == null ? "Ware.None" : "Ware." + l.CollectWare).Append(", ").Append(N(l.CollectRadius))
+                      .Append(l.Plots.HasValue && l.Plots.Value > 0 ? ", " + N(l.Plots.Value) : "").Append("),\n"); // P2-3: plots only when set
                 string arg = d.PlacementArg == null ? "0" : N(wares.Terrains[d.PlacementArg]) + " /* Terrain." + d.PlacementArg + " */";
                 sb.Append("                    },\n                    PlacementRule.").Append(d.Placement).Append(", ").Append(arg).Append(",\n");
                 sb.Append("                    ").Append(d.Capabilities.Count == 0 ? "Capabilities.None" : string.Join(" | ", d.Capabilities.Select(c => "Capabilities." + c))).Append(",\n");
@@ -130,7 +131,7 @@ namespace God.Catalogue
                 sb.Append("                    },\n                    new RecipeDef[]\n                    {\n");
                 foreach (var r in d.Recipes)
                     sb.Append("                        new RecipeDef(").Append(N(r.Id)).Append(", ").Append(N(b.CatId)).Append(", ").Append(Quantities(r.Inputs)).Append(", ").Append(Quantities(r.Outputs))
-                      .Append(", ").Append(N(r.LabourTicks)).Append(", ").Append(N(r.ToolBonus)).Append("), // ").Append(r.Name).Append('\n');
+                      .Append(", ").Append(N(r.LabourTicks)).Append(", ").Append(N(r.ToolBonus)).Append(CropArgs(r)).Append("), // ").Append(r.Name).Append('\n');
                 if (d.Deposit == null) sb.Append("                    }),\n");
                 else
                 {
@@ -143,6 +144,14 @@ namespace God.Catalogue
             }
             sb.Append("            };\n        }\n    }\n}\n");
             return sb.ToString();
+        }
+
+        /// <summary>P2-3 / P2-3c: the optional RecipeDef arguments (grow ticks, minimum level), only when set (every other recipe's text is unchanged).</summary>
+        static string CropArgs(RecipeData r)
+        {
+            int g = r.GrowTicks ?? 0, m = r.MinLevel ?? 0;
+            if (m > 0) return ", " + N(g) + ", " + N(m);
+            return g > 0 ? ", " + N(g) : "";
         }
 
         static string Index(CatalogueDoc doc, WareTable wares, string hash)

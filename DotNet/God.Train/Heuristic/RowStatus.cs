@@ -184,6 +184,7 @@ namespace God.Train.Heuristic
                     if (bd.Levels.Count > 0 && bd.Levels[0].CollectWare != Ware.None) { why.Add("collects " + bd.Levels[0].CollectWare); active = true; }
                     if (bd.Interactions.Any(x => x.Effects.Count > 0 && x.Effects[0].Kind == EffectKind.Fuel)) { why.Add("fuel warmth"); active = true; }
                     if ((bd.Capabilities & Capabilities.Water) != 0) { why.Add("fresh water point (Thirst)"); active = true; }
+                    if ((bd.Capabilities & Capabilities.Field) != 0 && bd.Levels.Count > 0) why.Add("grows crops on " + bd.Levels[0].Plots + " plots over days"); // P2-3
                     var outs = bd.Recipes.SelectMany(rc => rc.Outputs).Where(q => useful.ContainsKey((int)q.Ware)).Select(q => q.Ware.ToString()).Distinct().ToList();
                     if (outs.Count > 0) { why.Add("makes " + string.Join(", ", outs)); if (bd.Recipes.SelectMany(rc => rc.Outputs).Any(q => activeUseful.Contains((int)q.Ware))) active = true; }
                     if (why.Count > 0) { usefulBuilding[bd.CatId] = string.Join("; ", why); }
@@ -307,7 +308,7 @@ namespace God.Train.Heuristic
                 j["usefulness"] = !defined ? "n/a" : use ? usefulBuilding[id] : "none";
                 var dm = means.Design(id);
                 bool plan = defined && dm != null && (dm.PlaceRow != null && dm.LabourRow != null || reach.Building.TryGetValue(id, out int b0) && b0 == 0);
-                j["planner"] = !defined ? "n/a" : plan && reach.Building.TryGetValue(id, out int fz) && fz == 0 ? "founder building (occupied, stores, its recipes planned)" : plan ? (dm.Collects != Ware.None ? "Build (collection investment)" : b.Recipes.Count > 0 ? "Make frame builds the station" : dm.Occupy.Count > 0 ? "House/Build (occupancy)" : "Build") : "no place or labour row";
+                j["planner"] = !defined ? "n/a" : plan && reach.Building.TryGetValue(id, out int fz) && fz == 0 ? "founder building (occupied, stores, its recipes planned)" : plan ? (dm.Collects != Ware.None ? "Build (collection investment)" : (b.Capabilities & Capabilities.Field) != 0 ? "Build only: Plant, Tend and Harvest are not planned (P2-3 gap)" : b.Recipes.Count > 0 ? "Make frame builds the station" : dm.Occupy.Count > 0 ? "House/Build (occupancy)" : "Build") : "no place or labour row";
                 string code = row["id"].ToString();
                 int sd = seeds == 0 ? 0 : reach.Building.TryGetValue(id, out int f0) && f0 == 0 ? seeds : SeedsWhere(r => r["CompletedByDesign"] is JObject d && d[code] != null && d[code].Value<long>() > 0);
                 j["autonomous_seeds"] = seeds == 0 ? null : (JToken)sd;

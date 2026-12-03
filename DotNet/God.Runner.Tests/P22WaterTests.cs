@@ -142,6 +142,32 @@ namespace God.Runner.Tests
         // ---------------------------------------------------------------- carried water
 
         [Test]
+        public void Jug_Reusable_EmptiedThenRefilled_SameVessel()
+        {
+            // WP1 (D27): a container is reusable: the same jug lot is filled, emptied by use, and filled again; the ledger balances
+            var f = World();
+            var a = f.Person(0);
+            SendAway(f, 0, a);
+            var w = AtPoint(f, a);
+            int jug = Jug(f, a);
+            for (int round = 0; round < 2; round++)
+            {
+                Assert.AreEqual(MotorStatus.Accepted, Fill(f, a, w, jug), "fill " + round);
+                Assert.AreEqual(JugHolds, CarryCount(a, Ware.Water));
+                for (int i = 0; i < JugHolds; i++)
+                {
+                    Needs.Apply(f.S, a, NeedChannel.Thirst, 800);
+                    Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Self, 0), CarryLot(a, Ware.Water), DrinkSlot), "drink " + round + "/" + i);
+                }
+                Assert.AreEqual(0, CarryCount(a, Ware.Water), "emptied");
+                Assert.AreEqual(1, CarryCount(a, JugWare), "the jug itself stays");
+            }
+            Assert.AreEqual(2 * JugHolds, Ledger(f, ProduceReason.Drawn));
+            Assert.AreEqual(2 * JugHolds, Spent(f, ConsumeReason.Drunk));
+            Balanced(f);
+        }
+
+        [Test]
         public void CarriedWater_OneUnitPerUse_AJugIsNotAWell()
         {
             var f = World();

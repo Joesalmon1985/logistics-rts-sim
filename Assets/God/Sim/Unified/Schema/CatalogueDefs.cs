@@ -19,7 +19,7 @@ namespace God.Sim.Unified
     }
 
     /// <summary>
-    /// UN0 (contracts 23.7): the physics effect kinds a catalogue interaction row may name. Append-only; 21-63 reserved.
+    /// UN0 (contracts 23.7): the physics effect kinds a catalogue interaction row may name. Append-only; 26-63 reserved.
     /// Owners: UN1 (1, 2), UN3b (3-11, 19, 20), UN4 (12-14), UN7 (15), UN8a (16-18). Dispatch: <see cref="EffectRegistry"/>.
     /// </summary>
     public enum EffectKind : byte
@@ -31,6 +31,12 @@ namespace God.Sim.Unified
         Herd = 21,
         /// <summary>P2-2: draw water into a carried vessel at a fresh water point (A the Water ware, B units one vessel holds; Source Tool = the vessel).</summary>
         Fill = 22,
+        /// <summary>P2-3: plant a crop recipe at a Field building (A the recipe id, 0 = by the control's design; inputs from the WorkInput bin; the row's Ticks 0 = the recipe's labour).</summary>
+        Plant = 23,
+        /// <summary>P2-3: tend one growing crop at a Field building, at most once a day (A the tends that give the full yield).</summary>
+        Tend = 24,
+        /// <summary>P2-3: harvest the ripe crop of a Field building into its output bin (A the tends that give the full yield, 0 = always full).</summary>
+        Harvest = 25,
     }
 
     /// <summary>UN0 (contracts 23.7): what the actor must hold to use an interaction row.</summary>
@@ -127,11 +133,13 @@ namespace God.Sim.Unified
         public readonly byte FixtureSlots;
         public readonly Ware CollectWare;
         public readonly byte CollectRadius;
+        /// <summary>P2-3: the crops a <see cref="Capabilities.Field"/> building of this level grows at once (0: none).</summary>
+        public readonly byte Plots;
 
-        public BuildingLevelDef(int labour, WareQty[] materials, int storage, byte sleepSpots, byte fixtureSlots, Ware collectWare, byte collectRadius)
+        public BuildingLevelDef(int labour, WareQty[] materials, int storage, byte sleepSpots, byte fixtureSlots, Ware collectWare, byte collectRadius, byte plots = 0)
         {
             Labour = labour; Materials = new ReadOnlyArray<WareQty>(materials ?? new WareQty[0]); Storage = storage; SleepSpots = sleepSpots;
-            FixtureSlots = fixtureSlots; CollectWare = collectWare; CollectRadius = collectRadius;
+            FixtureSlots = fixtureSlots; CollectWare = collectWare; CollectRadius = collectRadius; Plots = plots;
         }
     }
 
@@ -143,10 +151,15 @@ namespace God.Sim.Unified
     public enum Capabilities : ushort
     {
         None = 0, Storage = 1, Sleep = 2, Fixtures = 4, Workstation = 8, Collect = 16, Hearth = 32, Water = 64, Sanitation = 128, Shelter = 256,
+        /// <summary>P2-3: crops grow here over days (plots per level, a WorkInput bin for the seed and a WorkOutput bin for the harvest).</summary>
+        Field = 512,
     }
 
     /// <summary>UN0 (contracts 23.7): a recipe at a station: inputs, outputs, labour ticks. <see cref="ToolBonus"/> is unused (always 0):
-    /// since P2-4 a tool's effect on a recipe is its <see cref="ToolMul"/> with the recipe (or station) as target.</summary>
+    /// since P2-4 a tool's effect on a recipe is its <see cref="ToolMul"/> with the recipe (or station) as target.
+    /// <para>P2-3: <see cref="GrowTicks"/> &gt; 0 makes it a crop of a Field building: planted (inputs spent, <see cref="LabourTicks"/> of
+    /// work), it ripens after GrowTicks of elapsed time with no work, and is harvested. P2-3c: <see cref="MinLevel"/> &gt; 1 runs only at a
+    /// building of that level or above (an upgrade's recipes).</para></summary>
     public sealed class RecipeDef
     {
         public readonly ushort Id;
@@ -155,12 +168,19 @@ namespace God.Sim.Unified
         public readonly ReadOnlyArray<WareQty> Outputs;
         public readonly int LabourTicks;
         public readonly short ToolBonus;
+        /// <summary>P2-3: ticks from planting to ripeness (0: not a crop, a workstation recipe).</summary>
+        public readonly int GrowTicks;
+        /// <summary>P2-3c: the lowest building level that runs it (0 or 1: every level).</summary>
+        public readonly byte MinLevel;
 
-        public RecipeDef(ushort id, ushort station, WareQty[] inputs, WareQty[] outputs, int labourTicks, short toolBonus)
+        public RecipeDef(ushort id, ushort station, WareQty[] inputs, WareQty[] outputs, int labourTicks, short toolBonus, int growTicks = 0, byte minLevel = 0)
         {
             Id = id; Station = station; Inputs = new ReadOnlyArray<WareQty>(inputs ?? new WareQty[0]); Outputs = new ReadOnlyArray<WareQty>(outputs ?? new WareQty[0]);
-            LabourTicks = labourTicks; ToolBonus = toolBonus;
+            LabourTicks = labourTicks; ToolBonus = toolBonus; GrowTicks = growTicks; MinLevel = minLevel;
         }
+
+        /// <summary>P2-3: a crop (grown at a Field building), not a workstation recipe.</summary>
+        public bool Crop => GrowTicks > 0;
     }
 
     /// <summary>P2-1 (D25.14): how a secondary deposit's stock behaves. Primary raw nodes (0) are the Catan dice books.</summary>

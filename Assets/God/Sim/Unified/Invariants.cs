@@ -103,6 +103,7 @@ namespace God.Sim.Unified
                 else if (r.Expires < s.Tick) bad.Add("U-C6: reservation at building " + r.Building + " for npc " + r.Npc + " expired at " + r.Expires + " and is still open");
             }
             WaterOnlyInVessels(s, bad);
+            if (u.Crops.Count > 0) Crops.Check(s, bad); // P2-3: Crop-1
             UnifiedHooks.Check(s, bad);
         }
 
