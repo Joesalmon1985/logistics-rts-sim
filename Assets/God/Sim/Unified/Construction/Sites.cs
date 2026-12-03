@@ -83,7 +83,10 @@ namespace God.Sim.Unified
             }
             if (hq && def.Placement != PlacementRule.Settlement && faction >= 0 && !HqRules.InArea(s, faction, node)) return MotorStatus.BadSite; // D20.3
             var ix = u.Index;
-            if (ix.Any(s, node, SpatialKind.Building | SpatialKind.Site | SpatialKind.WaterPoint | SpatialKind.ForagePlace | SpatialKind.RawNode)) return MotorStatus.Occupied;
+            // R122: a raw collector (an open yard on its terrain or coast) may stand on a natural water point; the point stays usable
+            var blocking = SpatialKind.Building | SpatialKind.Site | SpatialKind.ForagePlace | SpatialKind.RawNode;
+            if (!IsRawCollector(def)) blocking |= SpatialKind.WaterPoint;
+            if (ix.Any(s, node, blocking)) return MotorStatus.Occupied;
             for (int d = 0; d < 6; d++)
             {
                 int n = g.Neighbour(node, d);
@@ -91,6 +94,11 @@ namespace God.Sim.Unified
             }
             return MotorStatus.Accepted;
         }
+
+        /// <summary>R122: a raw collector is a design whose level 1 collects a ware and is placed by terrain or coast (as
+        /// <see cref="World.CollectorOf"/>). It is an open yard: it may stand on a natural water point, which stays usable.</summary>
+        public static bool IsRawCollector(BuildingDef def) =>
+            def != null && def.Levels.Count > 0 && def.Levels[0].CollectWare != Ware.None && (def.Placement == PlacementRule.Coast || def.Placement == PlacementRule.Terrain);
 
         /// <summary>A new level-1 site (after <see cref="Legal"/>): an empty site bin, labour need from the row, the placer as provenance.</summary>
         public static ConstructionSite Place(GodState s, EventBuffer ev, int actor, ushort design, int node, byte facing, ControlOrigin origin)
