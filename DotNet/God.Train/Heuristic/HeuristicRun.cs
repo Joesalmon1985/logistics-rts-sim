@@ -317,6 +317,7 @@ namespace God.Train.Heuristic
                 if (adult[id]) res.Adults++;
                 GrantStart(spec, s, id);
             }
+            if (scen != null && (spec.Scenario.Full != 0 || spec.Scenario.Stock != 0)) God.Train.Scenario.ScenarioBuilder.KnowledgeCheck(s, scen, spec, false); // D27 WP3: read-only
             var founders = new List<int>(ids);
             var founderDays = new Dictionary<int, SortedDictionary<string, int>>(); foreach (int fid in founders) founderDays[fid] = new SortedDictionary<string, int>(StringComparer.Ordinal); // D18: conception conditions per founder
             var per = ids.ToDictionary(i => i, i => new PersonStats());
