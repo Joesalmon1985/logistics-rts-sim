@@ -180,7 +180,9 @@ namespace God.Sim.Unified
         /// <summary>S5: build a new place to sleep (housing pressure); defend a person attacked near; settle a dispute over a contested good.</summary>
         House = 20, Defend = 21, Dispute = 22,
         /// <summary>S6: move away from crowding and build a roof at a new place.</summary>
-        Found = 23 }
+        Found = 23,
+        /// <summary>R132 (D27.5): plant (lay out a seed, then plant), tend or harvest at a known field (arg: 0 plant, 1 lay out, 2 harvest, 3 tend).</summary>
+        Crop = 24 }
 
     /// <summary>The step kinds the backward planner ends in (each executed through the 12 primitive controls only).</summary>
     public enum HStep : byte { None = 0, UseEntity = 1, UseSelf = 2, Place = 3, Sleep = 4, Explore = 5, Wait = 6, Drop = 7, Take = 8, Retreat = 9, Follow = 10, Gesture = 11 }
@@ -290,7 +292,7 @@ namespace God.Sim.Unified
         public readonly HashSet<int> BadPlacement = new HashSet<int>();
         /// <summary>The raw wares this person ever collected (novelty for curiosity) and counts by intention (activity variation).</summary>
         public readonly int[] CollectedOf = new int[64];
-        public readonly int[] GoalDecisions = new int[24];
+        public readonly int[] GoalDecisions = new int[25];
         // ---- S2 (D16.5): persistent subgoals: a goal stack that survives decisions and interruptions ----
         public readonly List<HFrame> Stack = new List<HFrame>();
         /// <summary>The goal (kind, arg) the stack serves; it is kept while other intentions interrupt it.</summary>
@@ -305,6 +307,8 @@ namespace God.Sim.Unified
         public readonly Dictionary<int, long> NoFixtureRoom = new Dictionary<int, long>();
         /// <summary>Per ware: until when making it is given up (a plan failed); per <see cref="StoreKey"/> (store id, ware): until when a take there did not give the ware.</summary>
         public readonly Dictionary<int, long> MakeGaveUp = new Dictionary<int, long>();
+        /// <summary>R132 (D27.5): its own crop beliefs per field building id * 4 + k: 0 seed laid out (tick), 1 next tend try, 2 believed ripe at, 3 next plant try.</summary>
+        public readonly Dictionary<int, long> Crop = new Dictionary<int, long>();
         public readonly Dictionary<long, long> TakeMiss = new Dictionary<long, long>();
         /// <summary>S2b: per station id, when it last found someone else's inputs on the bench and went elsewhere.</summary>
         public readonly Dictionary<int, long> BenchAvoided = new Dictionary<int, long>();
@@ -437,7 +441,7 @@ namespace God.Sim.Unified
             h.Add((int)LastControl); h.Add((int)LastTargetKind); h.Add(LastTargetId); h.Add(LastMem); h.Add(LastNodeTried); h.Add(LastDesign); h.Add((int)LastEffect); h.Add(LastStepNode);
             AddSet(ref h, BadPlacement);
             foreach (int v in CollectedOf) h.Add(v);
-            foreach (int v in GoalDecisions) h.Add(v);
+            for (int g = 0; g < 24; g++) h.Add(GoalDecisions[g]); if (GoalDecisions[24] != 0) h.Add(GoalDecisions[24]); // R132: Crop hashed only once used
             h.Add(Stack.Count);
             foreach (var f in Stack)
             {
@@ -447,6 +451,7 @@ namespace God.Sim.Unified
             }
             h.Add((int)StackGoal); h.Add(StackArg); h.Add(LastFrame); h.Add((int)LastSource); h.Add(LastSourceCount); h.Add(CatalogueRefConverter.IndexOf(LastRow));
             AddMap(ref h, ToolableUses); AddMap(ref h, LevelBelief); AddMap(ref h, NoFixtureRoom); AddMap(ref h, MakeGaveUp); AddMap(ref h, TakeMiss);
+            if (Crop.Count > 0) AddMap(ref h, Crop); // R132: hashed only when it holds a belief (no field, no change)
             AddMap(ref h, BenchAvoided); AddMap(ref h, Grudge); h.Add(OutsiderHostility); AddSet(ref h, MyStores); h.Add(Refusals);
             AddMap(ref h, SiteSearch); AddMap(ref h, GaveUpUntil);
             AddMap(ref h, Familiar); h.Add(Bond); h.Add(BondNode); h.Add(BondSeen);

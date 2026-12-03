@@ -245,7 +245,9 @@ namespace God.Sim.Unified
             {
                 if (tr.Tool != w) continue;
                 int uses = m.ToolableUses.TryGetValue((int)w, out int u) ? u : 0;
-                if (uses >= 3) v = Max(v, (1000 - tr.Permille) * (uses >= 20 ? 2 : 1) / 2);
+                // R132: what it saves over the best tool already carried for the row (a stone axe in hand halves an iron axe's gain)
+                int over = BetterTools ? CarriedToolPermille(tr) : 1000;
+                if (uses >= 3 && over > tr.Permille) v = Max(v, (over - tr.Permille) * (uses >= 20 ? 2 : 1) / 2);
             }
             if (install && Means.Furnishing.TryGetValue((int)w, out var reliefs))
             {
@@ -290,12 +292,16 @@ namespace God.Sim.Unified
         /// <summary>E1: the person's own sense of what it wears (the percept's equipped field).</summary>
         private bool Wearing(Ware w) => _obs[OEquipped] != 0 && _obs[OEquipped] == CatalogueMeans.ClassOfWare(w);
 
+        /// <summary>R132 (D27.5): a Make goal stays feasible while any make of its chain is partly laid out (false: only the goal's own frame).</summary>
+        public bool NestedMakes = true;
+
         /// <summary>S2b: its own stack holds this ware made and waiting at the station, or it saw one lying in a store lately.</summary>
         private bool WaitingOrSeen(Ware w, long tick)
         {
             var m = _m;
             // (E1b: or with its inputs partly laid out there: the rest of the work is feasible though the inputs are no longer seen)
-            if (m.StackGoal == HGoal.Make && m.StackArg == (int)w) foreach (var f in m.Stack) if (f.Kind == HFrameKind.Make && f.Ware == w && (f.Worked || f.Fed0 + f.Fed1 + f.Fed2 + f.Fed3 > 0)) return true;
+            // (R132: or an intermediate of its chain partly laid out: the iron bar under the axe, once the ore is in the smelter's bin)
+            if (m.StackGoal == HGoal.Make && m.StackArg == (int)w) foreach (var f in m.Stack) if (f.Kind == HFrameKind.Make && (f.Ware == w || NestedMakes) && (f.Worked || f.Fed0 + f.Fed1 + f.Fed2 + f.Fed3 > 0)) return true;
             foreach (var x in m.Memory)
                 if (x.Kind == TargetKind.Building && SeenSlot(in x, w, tick) > 0 && !(m.TakeMiss.TryGetValue(HeuristicMind.StoreKey(x.Id, w), out long mi) && mi > tick)) return true;
             return false;
@@ -941,6 +947,32 @@ namespace God.Sim.Unified
 
         // ================================================================ judging the stack's last step (its own proprioception)
 
+        /// <summary>R132 (D27.5): tools are valued against the best one carried for the row, and a use counts for every better tool.</summary>
+        public bool BetterTools = true;
+
+        private void CreditTools(HeuristicMind m, TargetKind kind, ushort cat, EffectKind effect, int usedPermille, Ware counted)
+        {
+            foreach (var t in Means.ToolRows)
+                if (t.Kind == kind && t.Cat == cat && t.Effect == effect && t.Tool != counted && t.Permille < usedPermille && StationKnownFor(t.Tool))
+                    m.ToolableUses[(int)t.Tool] = (m.ToolableUses.TryGetValue((int)t.Tool, out int u) ? u : 0) + 1;
+        }
+
+        /// <summary>R132: a station that makes the tool is remembered (no use is counted for a tool nobody around can make).</summary>
+        private bool StationKnownFor(Ware tool)
+        {
+            foreach (var pr in Means.Producers(tool)) if (pr.Effect == EffectKind.RecipeWork && Known(TargetKind.Building, pr.Cat) >= 0) return true;
+            return false;
+        }
+
+        /// <summary>R132: the least permille of a carried tool that shortens the same row as <paramref name="tr"/> (1000: none carried).</summary>
+        private int CarriedToolPermille(ToolRow tr)
+        {
+            int best = 1000;
+            foreach (var t in Means.ToolRows)
+                if (t.Kind == tr.Kind && t.Cat == tr.Cat && t.Effect == tr.Effect && t.Tool != tr.Tool && t.Permille < best && Carried(t.Tool) > 0) best = t.Permille;
+            return best;
+        }
+
         private void JudgeFrames(MotorStatus st, long tick)
         {
             var m = _m;
@@ -949,6 +981,14 @@ namespace God.Sim.Unified
             {
                 var tr = Means.ToolFor(m.LastRow.TargetKind, m.LastRow.TargetCat, m.LastRow.Effects[0].Kind);
                 if (tr != null) m.ToolableUses[(int)tr.Tool] = (m.ToolableUses.TryGetValue((int)tr.Tool, out int u) ? u : 0) + 1;
+                // R132 (D27.5): every other tool that shortens the row counts the use too (the felling axe after the stone axe)
+                if (tr != null && BetterTools) CreditTools(m, m.LastRow.TargetKind, m.LastRow.TargetCat, m.LastRow.Effects[0].Kind, 1000, tr.Tool);
+            }
+            // R132 (D27.5): an accepted use with a tool counts for each tool that shortens the same row more (an iron tool over a stone one)
+            else if (BetterTools && st == MotorStatus.Accepted && m.LastControl == Prim.Use && m.LastRow != null && m.LastRow.Effects.Count > 0 && m.LastRow.Source == SourceReq.Tool)
+            {
+                foreach (var t in Means.ToolRows)
+                    if (t.Row == m.LastRow) { CreditTools(m, t.Kind, t.Cat, t.Effect, t.Permille, t.Tool); break; }
             }
             int fi = m.LastFrame;
             m.LastFrame = -1;

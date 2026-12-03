@@ -216,6 +216,7 @@ namespace God.Sim.Unified
             }
             JudgeCombat(st);
             JudgeFrames(st, tick);
+            JudgeCrops(st, tick); // R132
             JudgeSocial(st, tick); // S4
             JudgeHousing(st, tick); // S5
             m.LastControl = Prim.None;
@@ -527,6 +528,8 @@ namespace God.Sim.Unified
             AddCombat(opportunity);
             // ---- S2: make goods worth making, upgrade buildings (generic over the catalogue's recipes and levels) ----
             AddMake(opportunity, tick);
+            // ---- R132: plant, tend and harvest at a known field (crops over days) ----
+            AddCrops(opportunity);
             // ---- S5: housing pressure makes new sleeping places worth building ----
             AddHousing(opportunity, tick);
             // ---- S6: crowding makes a new place worth moving to ----
@@ -820,6 +823,7 @@ namespace God.Sim.Unified
                 case HGoal.Strike: case HGoal.TakeStore: case HGoal.TakeCarry: case HGoal.Retreat: return PlanCombat(goal, arg, out step);
                 case HGoal.Make: case HGoal.Upgrade: case HGoal.House: return PlanStack(goal, arg, out step);
                 case HGoal.Found: return PlanFound(arg, out step);
+                case HGoal.Crop: return PlanCrop(arg, out step);
                 case HGoal.Accompany: case HGoal.Care: return PlanFamily(goal, arg, out step);
                 case HGoal.Tell: case HGoal.Visit: case HGoal.Trade: case HGoal.Fulfil: case HGoal.Share: return PlanSocial(goal, arg, out step);
                 case HGoal.Dispute: case HGoal.Defend: return PlanConflict(goal, arg, out step);
