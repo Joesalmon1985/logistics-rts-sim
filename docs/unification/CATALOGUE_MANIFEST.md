@@ -86,17 +86,17 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-023 | 27 | Kitchen tools | Tool | Metal Workshop: 1 iron + 1 wood -> 1 | tool | Preparing food | Later | E | implemented |
 | OBJ-024 | 28 | Wood | Raw | Woodcutter's shelter: Forest dice stock -> 1 | input | Dice stock; collection requires matching operational shelter. Physical input, transfer or transformation | UA-initial |  | implemented |
 | OBJ-025 | 29 | Helmet mask | Armour | Helm Smithy: 2 iron + 1 leather + 1 charcoal -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | H | implemented |
-| OBJ-026 | 30 | Meal | Food | Big Inn: 1 bread + 1 strong beer + 1 cooked fish -> 1 / Big Inn: 1 bread + 1 strong beer + 1 meat -> 1 | eat/offer | Eat; offer to another person (may refuse) [Hunger] | Later | C | deferred |
+| OBJ-026 | 30 | Meal | Food | Big Inn: 1 bread + 1 strong beer + 1 cooked fish -> 1 / Big Inn: 1 bread + 1 strong beer + 1 meat -> 1 | eat/offer | Eat; offer to another person (may refuse) [Hunger] | Later | C | implemented |
 | OBJ-027 | 31 | Meat | Food | Primitive hearth: 1 raw meat + 1 wood -> 1 | eat/offer | Eat; offer to another person (may refuse) [Hunger] | UB | C | implemented |
 | OBJ-028 | 32 | Pick | Tool | Metal Workshop: 1 iron + 1 wood -> 1 | tool | Mineral extraction | Later | E | implemented |
 | OBJ-029 | 33 | Bread | Food | Bakery: 2 wheat + 1 water + 1 charcoal -> 2 | eat/offer | Eat; offer to another person (may refuse) [Hunger] | Later | C | implemented |
 | OBJ-030 | 34 | Ration | Food | Tavern: 1 bread -> 1 / Tavern: 1 cooked fish -> 1 / Tavern: 1 meat -> 1 | eat/offer | Eat; offer to another person (may refuse) [Hunger] | Later | C | implemented |
 | OBJ-031 | 35 | Reed | Material | Reed Yard: Wetland cultivation -> 2 | input |  | UB |  | implemented |
-| OBJ-032 | 36 | Scythe | Tool | Metal Workshop: 1 iron + 1 wood -> 1 | tool | Harvest crops | Later | E | deferred |
+| OBJ-032 | 36 | Scythe | Tool | Metal Workshop: 1 iron + 1 wood -> 1 | tool | Harvest crops | Later | E | implemented |
 | OBJ-033 | 37 | Sharp axe | Weapon | Ax Workshop: 2 iron + 1 wood + 1 charcoal -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | H | deferred |
-| OBJ-034 | 38 | Shovel | Tool | Metal Workshop: 1 iron + 1 wood -> 1 | tool | Prepare ground / plant crops | Later | E | deferred |
-| OBJ-035 | 39 | Snack | Food | Inn: 1 bread + 1 beer + 1 cooked fish -> 1 / Inn: 1 bread + 1 beer + 1 meat -> 1 | eat/offer | Eat; offer to another person (may refuse) [Hunger] | Later | C | deferred |
-| OBJ-036 | 40 | Strong beer | Drink | Brewery: 3 wheat + 2 water -> 2 | USE on self / recipe input | Drink or supply a food recipe [Thirst] | Later |  | deferred |
+| OBJ-034 | 38 | Shovel | Tool | Metal Workshop: 1 iron + 1 wood -> 1 | tool | Prepare ground / plant crops | Later | E | implemented |
+| OBJ-035 | 39 | Snack | Food | Inn: 1 bread + 1 beer + 1 cooked fish -> 1 / Inn: 1 bread + 1 beer + 1 meat -> 1 | eat/offer | Eat; offer to another person (may refuse) [Hunger] | Later | C | implemented |
+| OBJ-036 | 40 | Strong beer | Drink | Brewery: 3 wheat + 2 water -> 2 | USE on self / recipe input | Drink or supply a food recipe [Thirst] | Later |  | implemented |
 | OBJ-037 | 41 | Warhelm | Armour | Helm Smithy: 2 steel + 1 gold + 1 charcoal -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | H | implemented |
 | OBJ-038 | 42 | Warriors axe | Weapon | War Mill: 2 steel + 1 gold + 1 wood + 1 charcoal -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | H | deferred |
 | OBJ-039 | 43 | Water | Drink / input | Well: Fresh water location -> 1 | USE on self (drink / wash slot) or recipe input | Relieves thirst or dirtiness; consumed or transferred as appropriate [Thirst] | UA-initial | E | implemented |
@@ -232,9 +232,9 @@ Columns: ID; WB row; name; build/upgrade cost; upgrade from; produces / enables;
 | BLD-024 | 28 | Warehouse | 2 blackwood + 2 stone + 3 mortar + 3 wood + 1 reed | - | Shelter and storage | Chests; record racks; waste baskets | Later | A | deferred |
 | BLD-025 | 29 | Wood Hardener | 1 stone + 3 wood | - | 1 blackwood | As required / space allows | UB |  | implemented |
 | BLD-026 | 30 | Ax Workshop | TBD | Metal Workshop | 1 battle axe; 1 sharp axe; 1 broad axe | As required / space allows | Later | F | deferred |
-| BLD-027 | 31 | Big Inn | TBD | Inn | 1 meal | Beds; benches; counter; hearth; wash basin; latrine | Later | BF | deferred |
-| BLD-028 | 32 | Brewery | TBD | Micro Brewery | 2 strong beer | Brewing vessels; counter | Later | F | deferred |
-| BLD-029 | 33 | Inn | TBD | Tavern | 1 snack | Beds; benches; counter; hearth; wash basin; latrine | Later | BF | deferred |
+| BLD-027 | 31 | Big Inn | TBD | Inn | 1 meal | Beds; benches; counter; hearth; wash basin; latrine | Later | BF | rejected |
+| BLD-028 | 32 | Brewery | TBD | Micro Brewery | 2 strong beer | Brewing vessels; counter | Later | F | rejected |
+| BLD-029 | 33 | Inn | TBD | Tavern | 1 snack | Beds; benches; counter; hearth; wash basin; latrine | Later | BF | rejected |
 | BLD-030 | 34 | War Mill | TBD | Ax Workshop | 1 bronze axe; 1 heavy battle axe; 1 warriors axe | As required / space allows | Later | F | deferred |
 | BLD-031 | 35 | Battle Arena | 4 gold + 4 stone + 6 mortar + 6 wood + 3 reed | - | Train evasion | Training stones; seating | Later | EH | deferred |
 | BLD-032 | 36 | Cattle Farm | 1 blackwood + 2 stone + 2 wood | - | 1 cattle; Train ox | Animal enclosure; water basin | Later | E | deferred |

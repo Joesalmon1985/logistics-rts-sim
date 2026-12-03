@@ -184,6 +184,16 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.HelmetMask, 0, 20,
                             new EffectDef(EffectKind.Equip, (short)3, (short)0, (short)0))
                     }),
+                // OBJ-026 Meal
+                new ObjectDef(1026, Ware.Meal, false, 1, 1000, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.Meal, 0, 20,
+                            new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Npc, 0, 1, SourceReq.Ware, (int)Ware.Meal, 1, 20,
+                            new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0))
+                    }),
                 // OBJ-027 Meat
                 new ObjectDef(1027, Ware.Meat, false, 1, 450, 0, 0,
                     new ToolMul[] {  },
@@ -229,6 +239,41 @@ namespace God.Sim.Unified
                     {
                         new InteractionDef(TargetKind.RawNode, 1031, 1, SourceReq.EmptyHand, 0, 1, 60,
                             new EffectDef(EffectKind.CollectRaw, (short)Ware.Reed, (short)1, (short)2019))
+                    }),
+                // OBJ-032 Scythe
+                new ObjectDef(1032, Ware.Scythe, true, 3, 0, 3, 0,
+                    new ToolMul[] { new ToolMul(EffectKind.Harvest, 500, 2033) },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Npc, 0, 3, SourceReq.Ware, (int)Ware.Scythe, 1, 12,
+                            new EffectDef(EffectKind.Strike, (short)3, (short)100, (short)0))
+                    }, 300),
+                // OBJ-034 Shovel
+                new ObjectDef(1034, Ware.Shovel, true, 3, 0, 3, 0,
+                    new ToolMul[] { new ToolMul(EffectKind.Plant, 600, 2033) },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Npc, 0, 3, SourceReq.Ware, (int)Ware.Shovel, 1, 12,
+                            new EffectDef(EffectKind.Strike, (short)3, (short)100, (short)0))
+                    }, 300),
+                // OBJ-035 Snack
+                new ObjectDef(1035, Ware.Snack, false, 1, 700, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.Snack, 0, 20,
+                            new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Npc, 0, 1, SourceReq.Ware, (int)Ware.Snack, 1, 20,
+                            new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0))
+                    }),
+                // OBJ-036 Strong beer
+                new ObjectDef(1036, Ware.StrongBeer, false, 1, 200, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.StrongBeer, 0, 20,
+                            new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)5, (short)500, (short)0))
                     }),
                 // OBJ-037 Warhelm
                 new ObjectDef(1037, Ware.Warhelm, false, 3, 0, 0, 5,
@@ -377,6 +422,8 @@ namespace God.Sim.Unified
                     new ToolMul[] {  },
                     new InteractionDef[]
                     {
+                        new InteractionDef(TargetKind.RawNode, 1052, 1, SourceReq.EmptyHand, 0, 1, 60,
+                            new EffectDef(EffectKind.CollectRaw, (short)Ware.WheatSeed, (short)1, (short)2064))
                     }),
                 // OBJ-053 Raw meat
                 new ObjectDef(1053, Ware.RawMeat, false, 2, 0, 0, 0,

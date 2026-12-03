@@ -1889,10 +1889,56 @@
       "fix": [
         "C"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs bread, strong beer (outside the UA closure); corrections C to apply before activation",
+      "fixApplied": [
+        "C"
+      ],
+      "corrections": [
+        "C: P2-3c: made at a station level from its workbook ingredients; offered by a feed row (the receiver may refuse)"
+      ],
+      "status": "implemented",
+      "reason": "P2-3c: tavern level 3 (big inn), 1 bread + 1 strong beer + 1 cooked fish or meat -> 1 (workbook); eaten for Hunger 1000 (provisional); offered to others",
+      "def": {
+        "ware": "Meal",
+        "weight": 1,
+        "nutrition": 1000,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "food",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "eat",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Meal",
+            "reach": 0,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Hunger"
+              }
+            ]
+          },
+          {
+            "name": "feed",
+            "target": "Npc",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Meal",
+            "reach": 1,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Hunger"
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Food",
         "source": "Big Inn: 1 bread + 1 strong beer + 1 cooked fish → 1\nBig Inn: 1 bread + 1 strong beer + 1 meat → 1",
@@ -2236,10 +2282,51 @@
       "fix": [
         "E"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged until P2-3 crops (Plant/Harvest): its tool multiplier has no row to apply to before then; the metal workshop and iron exist (QW-C)",
+      "fixApplied": [
+        "E"
+      ],
+      "corrections": [
+        "E: P2-3: a tool multiplier on the farm rows (generated tool rows), no separate tool mechanic"
+      ],
+      "status": "implemented",
+      "reason": "P2-3: metal workshop 1 iron + 1 wood -> 1 (workbook; the iron tools share this input set, selected by recipe id); farm harvest x0.5; wears out after 300 uses; strike attack 3",
+      "def": {
+        "ware": "Scythe",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 3,
+        "defence": 0,
+        "role": "tool",
+        "endowmentOnly": false,
+        "toolMultipliers": [
+          {
+            "effect": "Harvest",
+            "permille": 500,
+            "targets": [
+              "BLD-033"
+            ]
+          }
+        ],
+        "interactions": [
+          {
+            "name": "strike",
+            "target": "Npc",
+            "slot": 3,
+            "source": "Ware",
+            "sourceArg": "Scythe",
+            "reach": 1,
+            "ticks": 12,
+            "effects": [
+              {
+                "kind": "Strike",
+                "a": 3,
+                "b": 100
+              }
+            ]
+          }
+        ],
+        "uses": 300
+      },
       "workbook": {
         "type": "Tool",
         "source": "Metal Workshop: 1 iron + 1 wood → 1",
@@ -2282,10 +2369,51 @@
       "fix": [
         "E"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged until P2-3 crops (Plant/Harvest): its tool multiplier has no row to apply to before then; the metal workshop and iron exist (QW-C)",
+      "fixApplied": [
+        "E"
+      ],
+      "corrections": [
+        "E: P2-3: a tool multiplier on the farm rows (generated tool rows), no separate tool mechanic"
+      ],
+      "status": "implemented",
+      "reason": "P2-3: metal workshop 1 iron + 1 wood -> 1 (workbook; the iron tools share this input set, selected by recipe id); farm planting x0.6; wears out after 300 uses; strike attack 3",
+      "def": {
+        "ware": "Shovel",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 3,
+        "defence": 0,
+        "role": "tool",
+        "endowmentOnly": false,
+        "toolMultipliers": [
+          {
+            "effect": "Plant",
+            "permille": 600,
+            "targets": [
+              "BLD-033"
+            ]
+          }
+        ],
+        "interactions": [
+          {
+            "name": "strike",
+            "target": "Npc",
+            "slot": 3,
+            "source": "Ware",
+            "sourceArg": "Shovel",
+            "reach": 1,
+            "ticks": 12,
+            "effects": [
+              {
+                "kind": "Strike",
+                "a": 3,
+                "b": 100
+              }
+            ]
+          }
+        ],
+        "uses": 300
+      },
       "workbook": {
         "type": "Tool",
         "source": "Metal Workshop: 1 iron + 1 wood → 1",
@@ -2305,10 +2433,56 @@
       "fix": [
         "C"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs bread, beer (outside the UA closure); corrections C to apply before activation",
+      "fixApplied": [
+        "C"
+      ],
+      "corrections": [
+        "C: P2-3c: made at a station level from its workbook ingredients; offered by a feed row (the receiver may refuse)"
+      ],
+      "status": "implemented",
+      "reason": "P2-3c: tavern level 2 (inn), 1 bread + 1 beer + 1 cooked fish or meat -> 1 (workbook); eaten for Hunger 700 (provisional); offered to others",
+      "def": {
+        "ware": "Snack",
+        "weight": 1,
+        "nutrition": 700,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "food",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "eat",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Snack",
+            "reach": 0,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Hunger"
+              }
+            ]
+          },
+          {
+            "name": "feed",
+            "target": "Npc",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Snack",
+            "reach": 1,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Hunger"
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Food",
         "source": "Inn: 1 bread + 1 beer + 1 cooked fish → 1\nInn: 1 bread + 1 beer + 1 meat → 1",
@@ -2328,8 +2502,40 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs wheat (outside the UA closure)",
+      "status": "implemented",
+      "reason": "P2-3c: micro brewery level 2, 3 wheat + 2 water -> 2 (workbook); drunk, it eases Hunger 200 and Thirst 500 (provisional, as beer); input of the meal",
+      "def": {
+        "ware": "StrongBeer",
+        "weight": 1,
+        "nutrition": 200,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "food",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "drink",
+            "target": "Self",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "StrongBeer",
+            "reach": 0,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Eat",
+                "a": "Hunger"
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Thirst",
+                "b": 500
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Drink",
         "source": "Brewery: 3 wheat + 2 water → 2",
@@ -3352,7 +3558,7 @@
         "Phase 2 T5: foods differ only by edibility; a hand-over is a separate physical transfer"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T5: seed plot 2 hay -> 1 (provisional); the farm plants it: 1 seed -> 3 wheat. Catalogue wares do not spoil",
+      "reason": "P2-3: collected at the seed plot from wild field seed plants; planted on a farm plot (1 seed -> 3 wheat + 1 seed after 3 days); catalogue wares do not spoil",
       "def": {
         "ware": "WheatSeed",
         "weight": 1,
@@ -3362,7 +3568,25 @@
         "role": "input",
         "endowmentOnly": false,
         "toolMultipliers": [],
-        "interactions": []
+        "interactions": [
+          {
+            "name": "collect",
+            "target": "RawNode",
+            "targetCat": "OBJ-052",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 60,
+            "effects": [
+              {
+                "kind": "CollectRaw",
+                "a": "WheatSeed",
+                "b": 1,
+                "c": "BLD-064"
+              }
+            ]
+          }
+        ]
       },
       "workbook": {
         "type": "Seed",
@@ -10835,6 +11059,28 @@
         ],
         "recipes": [
           {
+            "id": 11005,
+            "name": "Bread paddle (iron)",
+            "inputs": [
+              {
+                "ware": "IronBar",
+                "count": 1
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "BreadPaddle",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
             "id": 1010,
             "name": "Felling axe",
             "inputs": [
@@ -10989,8 +11235,8 @@
             "toolBonus": 0
           },
           {
-            "id": 11005,
-            "name": "Bread paddle (iron)",
+            "id": 1032,
+            "name": "Scythe",
             "inputs": [
               {
                 "ware": "IronBar",
@@ -11003,7 +11249,29 @@
             ],
             "outputs": [
               {
-                "ware": "BreadPaddle",
+                "ware": "Scythe",
+                "count": 1
+              }
+            ],
+            "labourTicks": 120,
+            "toolBonus": 0
+          },
+          {
+            "id": 1034,
+            "name": "Shovel",
+            "inputs": [
+              {
+                "ware": "IronBar",
+                "count": 1
+              },
+              {
+                "ware": "Log",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Shovel",
                 "count": 1
               }
             ],
@@ -11121,7 +11389,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "Phase 2 T5: micro brewery 2 blackwood + 3 stone + 3 log + 2 reed + 300 labour (provisional labour); 2 wheat -> 2 beer in 180 ticks (water dropped: it cannot be carried); P2-2 (D25.13): water restored to its recipes (physical, from a vessel into the input)",
+      "reason": "Phase 2 T5: micro brewery 2 blackwood + 3 stone + 3 log + 2 reed + 300 labour (provisional labour); 2 wheat -> 2 beer in 180 ticks (water dropped: it cannot be carried); P2-2 (D25.13): water restored to its recipes (physical, from a vessel into the input); P2-3c (OQ-3 default): level 2 (the workbook brewery, BLD-028) 4 log + 4 plank + 2 stone + 300 labour (provisional, workbook TBD) brews strong beer 3 wheat + 2 water -> 2",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -11147,6 +11415,28 @@
               },
               {
                 "ware": "Reed",
+                "count": 2
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          },
+          {
+            "level": 2,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Log",
+                "count": 4
+              },
+              {
+                "ware": "Plank",
+                "count": 4
+              },
+              {
+                "ware": "Stone",
                 "count": 2
               }
             ],
@@ -11242,6 +11532,23 @@
             ]
           },
           {
+            "name": "contribute-plank",
+            "target": "Site",
+            "targetCat": "BLD-018",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Plank",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Plank",
+                "b": 0
+              }
+            ]
+          },
+          {
             "name": "labour",
             "target": "Site",
             "targetCat": "BLD-018",
@@ -11301,6 +11608,22 @@
                 "a": 0
               }
             ]
+          },
+          {
+            "name": "upgrade-l2",
+            "target": "Building",
+            "targetCat": "BLD-018",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-018",
+                "b": 2
+              }
+            ]
           }
         ],
         "recipes": [
@@ -11325,6 +11648,29 @@
             ],
             "labourTicks": 180,
             "toolBonus": 0
+          },
+          {
+            "id": 1036,
+            "name": "Strong beer",
+            "inputs": [
+              {
+                "ware": "Wheat",
+                "count": 3
+              },
+              {
+                "ware": "Water",
+                "count": 2
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "StrongBeer",
+                "count": 2
+              }
+            ],
+            "labourTicks": 180,
+            "toolBonus": 0,
+            "minLevel": 2
           }
         ],
         "endowment": []
@@ -11835,7 +12181,7 @@
         "F: Phase 2 T5: growth and brewing are labour, no water, crop or season mechanic"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T5: tavern 2 blackwood + 1 stone + 3 log + 1 reed + 300 labour (provisional labour); a ration from 1 bread, 1 cooked fish or 1 meat (the workbook recipes; the counter, benches and hearth furnishings are not modelled)",
+      "reason": "Phase 2 T5: tavern 2 blackwood + 1 stone + 3 log + 1 reed + 300 labour (provisional labour); a ration from 1 bread, 1 cooked fish or 1 meat (the workbook recipes; the counter, benches and hearth furnishings are not modelled); P2-3c (OQ-3 default): level 2 (the workbook inn, BLD-029) 4 log + 4 plank + 2 stone + 300 labour makes the snack, level 3 (the workbook big inn, BLD-027) 4 plank + 4 building block + 4 stone + 600 labour makes the meal (costs provisional, workbook TBD)",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -11862,6 +12208,50 @@
               {
                 "ware": "Reed",
                 "count": 1
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          },
+          {
+            "level": 2,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Log",
+                "count": 4
+              },
+              {
+                "ware": "Plank",
+                "count": 4
+              },
+              {
+                "ware": "Stone",
+                "count": 2
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 0,
+            "collectRadius": 0
+          },
+          {
+            "level": 3,
+            "labour": 600,
+            "materials": [
+              {
+                "ware": "Plank",
+                "count": 4
+              },
+              {
+                "ware": "BuildingBlock",
+                "count": 4
+              },
+              {
+                "ware": "Stone",
+                "count": 4
               }
             ],
             "storage": 0,
@@ -11956,6 +12346,40 @@
             ]
           },
           {
+            "name": "contribute-plank",
+            "target": "Site",
+            "targetCat": "BLD-022",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Plank",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Plank",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-buildingblock",
+            "target": "Site",
+            "targetCat": "BLD-022",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "BuildingBlock",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "BuildingBlock",
+                "b": 0
+              }
+            ]
+          },
+          {
             "name": "labour",
             "target": "Site",
             "targetCat": "BLD-022",
@@ -12015,6 +12439,38 @@
                 "a": 0
               }
             ]
+          },
+          {
+            "name": "upgrade-l2",
+            "target": "Building",
+            "targetCat": "BLD-022",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-022",
+                "b": 2
+              }
+            ]
+          },
+          {
+            "name": "upgrade-l3",
+            "target": "Building",
+            "targetCat": "BLD-022",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-022",
+                "b": 3
+              }
+            ]
           }
         ],
         "recipes": [
@@ -12071,6 +12527,114 @@
             ],
             "labourTicks": 60,
             "toolBonus": 0
+          },
+          {
+            "id": 1035,
+            "name": "Snack (fish)",
+            "inputs": [
+              {
+                "ware": "Bread",
+                "count": 1
+              },
+              {
+                "ware": "Beer",
+                "count": 1
+              },
+              {
+                "ware": "CookedFish",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Snack",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0,
+            "minLevel": 2
+          },
+          {
+            "id": 11035,
+            "name": "Snack (meat)",
+            "inputs": [
+              {
+                "ware": "Bread",
+                "count": 1
+              },
+              {
+                "ware": "Beer",
+                "count": 1
+              },
+              {
+                "ware": "Meat",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Snack",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0,
+            "minLevel": 2
+          },
+          {
+            "id": 1026,
+            "name": "Meal (fish)",
+            "inputs": [
+              {
+                "ware": "Bread",
+                "count": 1
+              },
+              {
+                "ware": "StrongBeer",
+                "count": 1
+              },
+              {
+                "ware": "CookedFish",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Meal",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0,
+            "minLevel": 3
+          },
+          {
+            "id": 11026,
+            "name": "Meal (meat)",
+            "inputs": [
+              {
+                "ware": "Bread",
+                "count": 1
+              },
+              {
+                "ware": "StrongBeer",
+                "count": 1
+              },
+              {
+                "ware": "Meat",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Meal",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0,
+            "minLevel": 3
           }
         ],
         "endowment": []
@@ -12352,8 +12916,8 @@
       ],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: cost TBD stays inactive until set (F); corrections BF to apply before activation",
+      "status": "rejected",
+      "reason": "P2-3c (OQ-3 default): retired as a separate design; it is level 3 of BLD-022 (Tavern), upgraded in place",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Inn",
@@ -12375,8 +12939,8 @@
       ],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: cost TBD stays inactive until set (F); corrections F to apply before activation",
+      "status": "rejected",
+      "reason": "P2-3c (OQ-3 default): retired as a separate design; it is level 2 of BLD-018 (Micro Brewery), upgraded in place",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Micro Brewery",
@@ -12399,8 +12963,8 @@
       ],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: cost TBD stays inactive until set (F); corrections BF to apply before activation",
+      "status": "rejected",
+      "reason": "P2-3c (OQ-3 default): retired as a separate design; it is level 2 of BLD-022 (Tavern), upgraded in place",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Tavern",
@@ -12494,15 +13058,16 @@
         "G"
       ],
       "corrections": [
-        "Phase 2 T5: growth and brewing are labour at a station; no water, crop or season mechanic"
+        "G: P2-3: wheat grows on plots over days (planted, tended once a day, harvested ripe); no season mechanic"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T5: farm 1 blackwood + 3 stone + 4 log + 300 labour (provisional labour); 1 wheat seed -> 3 wheat in 600 ticks (provisional: growth modelled as labour, no season or field mechanic; the workbook second output, 1 seed back, is omitted so seed comes only from the seed plot)",
+      "reason": "P2-3 (design 5.2): farm on fields, 1 blackwood + 3 stone + 4 log + 300 labour (provisional labour), 4 plots; 1 wheat seed -> 3 wheat + 1 wheat seed (workbook) planted in 60 ticks, ripe 3600 ticks (3 days) later with nobody near; tended at most once a day, 2 tends for the full yield (fewer tends scale the wheat, never the seed); harvest 120 ticks; a ripe crop rots 2400 ticks after ripening; no storage (provisional, design said +Storage 12: an Any deposit row would overlap the input row)",
       "def": {
         "founder": false,
-        "placement": "InSettlement",
+        "placement": "Terrain",
+        "placementArg": "Fields",
         "capabilities": [
-          "Workstation"
+          "Field"
         ],
         "levels": [
           {
@@ -12525,7 +13090,8 @@
             "storage": 0,
             "sleepSpots": 0,
             "fixtureSlots": 0,
-            "collectRadius": 0
+            "collectRadius": 0,
+            "plots": 4
           }
         ],
         "interactions": [
@@ -12631,7 +13197,7 @@
             "name": "input",
             "target": "Building",
             "targetCat": "BLD-033",
-            "slot": 1,
+            "slot": 2,
             "source": "Any",
             "reach": 1,
             "ticks": 10,
@@ -12643,17 +13209,47 @@
             ]
           },
           {
-            "name": "work",
+            "name": "plant",
             "target": "Building",
             "targetCat": "BLD-033",
-            "slot": 3,
+            "slot": 1,
             "source": "EmptyHand",
             "reach": 1,
             "ticks": 0,
             "effects": [
               {
-                "kind": "RecipeWork",
+                "kind": "Plant",
                 "a": 0
+              }
+            ]
+          },
+          {
+            "name": "tend",
+            "target": "Building",
+            "targetCat": "BLD-033",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 60,
+            "effects": [
+              {
+                "kind": "Tend",
+                "a": 2
+              }
+            ]
+          },
+          {
+            "name": "harvest",
+            "target": "Building",
+            "targetCat": "BLD-033",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 120,
+            "effects": [
+              {
+                "kind": "Harvest",
+                "a": 2
               }
             ]
           }
@@ -12672,10 +13268,15 @@
               {
                 "ware": "Wheat",
                 "count": 3
+              },
+              {
+                "ware": "WheatSeed",
+                "count": 1
               }
             ],
-            "labourTicks": 600,
-            "toolBonus": 0
+            "labourTicks": 60,
+            "toolBonus": 0,
+            "growTicks": 3600
           }
         ],
         "endowment": []
@@ -17777,15 +18378,17 @@
         "E"
       ],
       "corrections": [
-        "Phase 2 T5: growth and brewing are labour at a station; no water, crop or season mechanic"
+        "P2-3: wild field seed plants are a regenerating fields deposit; the interim hay recipe is removed"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T5: seed plot 2 log + 120 labour (provisional); 2 hay -> 1 wheat seed in 120 ticks (provisional: the workbook gathers wild field seed plants, no such source exists, so seed is modelled as labour from hay)",
+      "reason": "P2-3 (design 5.2): seed plot on fields, 2 log + 120 labour, storage 6; collects wheat seed from a regenerating deposit of wild field seed plants (2 nodes per fields hex, start 3, cap 6, 2 a day; provisional), one food unit from its store per 4 seed (eaten by the collector); the interim recipe 2 hay -> 1 seed (1052) is removed",
       "def": {
         "founder": false,
-        "placement": "InSettlement",
+        "placement": "Terrain",
+        "placementArg": "Fields",
         "capabilities": [
-          "Workstation"
+          "Storage",
+          "Collect"
         ],
         "levels": [
           {
@@ -17797,10 +18400,11 @@
                 "count": 2
               }
             ],
-            "storage": 0,
+            "storage": 6,
             "sleepSpots": 0,
             "fixtureSlots": 0,
-            "collectRadius": 0
+            "collectWare": "WheatSeed",
+            "collectRadius": 2
           }
         ],
         "interactions": [
@@ -17869,7 +18473,7 @@
             ]
           },
           {
-            "name": "input",
+            "name": "deposit",
             "target": "Building",
             "targetCat": "BLD-064",
             "slot": 1,
@@ -17878,48 +18482,26 @@
             "ticks": 10,
             "effects": [
               {
-                "kind": "WorkInput",
-                "a": 0
-              }
-            ]
-          },
-          {
-            "name": "work",
-            "target": "Building",
-            "targetCat": "BLD-064",
-            "slot": 3,
-            "source": "EmptyHand",
-            "reach": 1,
-            "ticks": 0,
-            "effects": [
-              {
-                "kind": "RecipeWork",
-                "a": 0
+                "kind": "Deposit",
+                "a": 0,
+                "b": 0
               }
             ]
           }
         ],
-        "recipes": [
-          {
-            "id": 1052,
-            "name": "Wheat seed",
-            "inputs": [
-              {
-                "ware": "Hay",
-                "count": 2
-              }
-            ],
-            "outputs": [
-              {
-                "ware": "WheatSeed",
-                "count": 1
-              }
-            ],
-            "labourTicks": 120,
-            "toolBonus": 0
-          }
-        ],
-        "endowment": []
+        "recipes": [],
+        "endowment": [],
+        "deposit": {
+          "ware": "WheatSeed",
+          "kind": "Regenerating",
+          "terrain": "Fields",
+          "nodesPerHex": 2,
+          "hexPermille": 1000,
+          "cap": 6,
+          "start": 3,
+          "regenPerDay": 2,
+          "foodPerUnits": 4
+        }
       },
       "workbook": {
         "cost": "2 wood",
@@ -18284,6 +18866,36 @@
       "objectId": "OBJ-138",
       "name": "Cleaning cloth",
       "proposedId": 137,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-032",
+      "name": "Scythe",
+      "proposedId": 273,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-034",
+      "name": "Shovel",
+      "proposedId": 274,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-036",
+      "name": "Strong beer",
+      "proposedId": 150,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-035",
+      "name": "Snack",
+      "proposedId": 151,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-026",
+      "name": "Meal",
+      "proposedId": 152,
       "reuse": false
     }
   ]

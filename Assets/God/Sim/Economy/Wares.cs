@@ -169,6 +169,12 @@ namespace God.Sim
         InfusionPot = 112,    // OBJ-100 (u; R88 id)
         WashBasin = 115,      // OBJ-104 (u; R88 id)
         WaterJug = 136,       // OBJ-137 (u; R88 id)
+        // ---- P2-3 (R120 era allocator: God.Catalogue next-ware; OQ-4 iron goods historical) ----
+        Scythe = 273,         // OBJ-032 (historical) (u)
+        Shovel = 274,         // OBJ-034 (historical) (u)
+        StrongBeer = 150,     // OBJ-036 (prehistoric)
+        Snack = 151,          // OBJ-035 (prehistoric)
+        Meal = 152,           // OBJ-026 (prehistoric)
     }
 
     /// <summary>How urgently a consumer wants one input ware. Stop means it asks for none.</summary>
@@ -240,6 +246,7 @@ namespace God.Sim
                 case Ware.WoodTongs: case Ware.BreadPaddle: case Ware.GrindingStone:
                 case Ware.FellingAxe: case Ware.FireTongs: case Ware.FishingRod: case Ware.Hammer: case Ware.HuntingSpear: case Ware.KitchenTools: case Ware.Pick: case Ware.CookingGrate:
                 case Ware.FiredPottery: case Ware.InfusionPot: case Ware.WashBasin: case Ware.WaterJug:
+                case Ware.Scythe: case Ware.Shovel:
                     return true;
                 default: return false;
             }
@@ -389,6 +396,11 @@ namespace God.Sim
                 case Ware.InfusionPot: return "infusion pot";
                 case Ware.WashBasin: return "wash basin";
                 case Ware.WaterJug: return "water jug";
+                case Ware.Scythe: return "scythe";
+                case Ware.Shovel: return "shovel";
+                case Ware.StrongBeer: return "strong beer";
+                case Ware.Snack: return "snack";
+                case Ware.Meal: return "meal";
                 default: return "none";
             }
         }

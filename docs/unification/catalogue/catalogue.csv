@@ -24,17 +24,17 @@ OBJ-022,1022,Iron ore,object,Later,implemented,F
 OBJ-023,1023,Kitchen tools,object,Later,implemented,E
 OBJ-024,1024,Wood,object,UA-initial,implemented,
 OBJ-025,1025,Helmet mask,object,Later,implemented,H
-OBJ-026,1026,Meal,object,Later,deferred,C
+OBJ-026,1026,Meal,object,Later,implemented,C
 OBJ-027,1027,Meat,object,UB,implemented,C
 OBJ-028,1028,Pick,object,Later,implemented,E
 OBJ-029,1029,Bread,object,Later,implemented,C
 OBJ-030,1030,Ration,object,Later,implemented,C
 OBJ-031,1031,Reed,object,UB,implemented,
-OBJ-032,1032,Scythe,object,Later,deferred,E
+OBJ-032,1032,Scythe,object,Later,implemented,E
 OBJ-033,1033,Sharp axe,object,Later,deferred,H
-OBJ-034,1034,Shovel,object,Later,deferred,E
-OBJ-035,1035,Snack,object,Later,deferred,C
-OBJ-036,1036,Strong beer,object,Later,deferred,
+OBJ-034,1034,Shovel,object,Later,implemented,E
+OBJ-035,1035,Snack,object,Later,implemented,C
+OBJ-036,1036,Strong beer,object,Later,implemented,
 OBJ-037,1037,Warhelm,object,Later,implemented,H
 OBJ-038,1038,Warriors axe,object,Later,deferred,H
 OBJ-039,1039,Water,object,UA-initial,implemented,E
@@ -163,9 +163,9 @@ BLD-023,2023,Tower,building,Later,deferred,H
 BLD-024,2024,Warehouse,building,Later,deferred,A
 BLD-025,2025,Wood Hardener,building,UB,implemented,
 BLD-026,2026,Ax Workshop,building,Later,deferred,F
-BLD-027,2027,Big Inn,building,Later,deferred,BF
-BLD-028,2028,Brewery,building,Later,deferred,F
-BLD-029,2029,Inn,building,Later,deferred,BF
+BLD-027,2027,Big Inn,building,Later,rejected,BF
+BLD-028,2028,Brewery,building,Later,rejected,F
+BLD-029,2029,Inn,building,Later,rejected,BF
 BLD-030,2030,War Mill,building,Later,deferred,F
 BLD-031,2031,Battle Arena,building,Later,deferred,EH
 BLD-032,2032,Cattle Farm,building,Later,deferred,E
