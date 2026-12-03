@@ -180,7 +180,7 @@ namespace God.Catalogue
             var sb = new StringBuilder(Header());
             sb.Append("\nnamespace God.Sim.Unified\n{\n    public static partial class UnifiedWares\n    {\n");
             sb.Append("        static partial void WeightUN3a(Ware w, ref int weight)\n        {\n            switch (w)\n            {\n");
-            foreach (var o in Rows.ActiveObjects(doc).Where(o => wares.Id(o.Def.Ware) >= 72 && wares.Id(o.Def.Ware) <= 159).OrderBy(o => wares.Id(o.Def.Ware)))
+            foreach (var o in Rows.ActiveObjects(doc).Where(o => wares.Id(o.Def.Ware) >= wares.UnifiedFirst && wares.Id(o.Def.Ware) <= wares.UnifiedLast).OrderBy(o => wares.Id(o.Def.Ware)))
                 sb.Append("                case Ware.").Append(o.Def.Ware).Append(": weight = ").Append(N(o.Def.Weight)).Append("; break;\n");
             sb.Append("            }\n        }\n    }\n}\n");
             return sb.ToString();

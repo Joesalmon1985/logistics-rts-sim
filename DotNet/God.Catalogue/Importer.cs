@@ -142,11 +142,11 @@ namespace God.Catalogue
                     doc.WareRequests.Add(new WareRequest { ObjectId = r.Id, Name = r.Name, ProposedId = next++, Reuse = false });
                 }
             }
-            if (next - 1 > Wares159) throw new InvalidOperationException("ware block 94-159 exhausted: " + (next - 94) + " requested");
+            // P2-0: the UB requests are the R88 record (94 upward, manifest order); they must stay inside the prehistoric block.
+            // New rows take WareTable.NextFree(era) (the lowest free id of their era block) when they are activated.
+            if (next - 1 > wares.Const("PrehistoricLast")) throw new InvalidOperationException("ware block 94-" + wares.Const("PrehistoricLast") + " exhausted: " + (next - 94) + " requested");
             return doc;
         }
-
-        const int Wares159 = 159;
 
         static void AddNotes(CatalogueDoc doc)
         {

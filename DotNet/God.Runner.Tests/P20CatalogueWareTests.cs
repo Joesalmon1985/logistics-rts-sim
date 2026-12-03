@@ -1,0 +1,69 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using God.Catalogue;
+using NUnit.Framework;
+
+namespace God.Runner.Tests
+{
+    /// <summary>
+    /// P2-0 (P20_WIDEN_DESIGN_V2 section 6): the catalogue tool reads the ware width and the era blocks from Wares.cs, allocates new ids
+    /// as the lowest free id of an era block, and audits the ware ids of the active objects.
+    /// </summary>
+    [TestFixture]
+    public class P20CatalogueWareTests
+    {
+        static Paths P => Paths.Find(TestContext.CurrentContext.TestDirectory);
+
+        [Test]
+        public void WareTable_ReadsWidthAndEraBlocks()
+        {
+            var w = P.Wares();
+            Assert.AreEqual(God.Sim.Wares.PersonalCount, w.PersonalCount);
+            Assert.AreEqual(God.Sim.Wares.UnifiedFirst, w.UnifiedFirst); Assert.AreEqual(God.Sim.Wares.UnifiedLast, w.UnifiedLast);
+            Assert.AreEqual(God.Sim.Wares.IdBits, w.Const("IdBits"));
+            Assert.AreEqual((God.Sim.Wares.PrehistoricFirst, God.Sim.Wares.PrehistoricLast), w.EraBlock("Prehistoric"));
+            Assert.AreEqual((God.Sim.Wares.HistoricalFirst, God.Sim.Wares.HistoricalLast), w.EraBlock("historical"));
+            Assert.AreEqual((God.Sim.Wares.ModernFirst, God.Sim.Wares.ModernLast), w.EraBlock("Modern"));
+            Assert.AreEqual((God.Sim.Wares.FuturisticFirst, God.Sim.Wares.FuturisticLast), w.EraBlock("Futuristic"));
+            Assert.Throws<InvalidOperationException>(() => w.EraBlock("Reserved"), "the reserved block is never an era");
+            Assert.AreEqual("Prehistoric", w.EraOf(142)); Assert.AreEqual("Historical", w.EraOf(256)); Assert.IsNull(w.EraOf(32)); Assert.IsNull(w.EraOf(1000));
+            // the enum as the tool reads it equals the compiled enum
+            var compiled = Enum.GetValues(typeof(God.Sim.Ware)).Cast<God.Sim.Ware>().ToDictionary(x => x.ToString(), x => (int)x);
+            CollectionAssert.AreEquivalent(compiled, w.Ids);
+        }
+
+        [Test]
+        public void WareAllocator_LowestFreeInEraBlock()
+        {
+            var w = P.Wares(); var doc = P.Load();
+            var requested = new HashSet<int>(doc.WareRequests.Select(r => r.ProposedId));
+            Assert.AreEqual(143, w.NextFree("Prehistoric", requested), "the R88 ids of staged rows stay taken; 143 is the first free");
+            Assert.AreEqual(God.Sim.Wares.HistoricalFirst, w.NextFree("Historical"));
+            Assert.AreEqual(God.Sim.Wares.ModernFirst, w.NextFree("Modern"));
+            Assert.AreEqual(God.Sim.Wares.FuturisticFirst, w.NextFree("Futuristic"));
+            var taken = new HashSet<int>(Enumerable.Range(God.Sim.Wares.FuturisticFirst, God.Sim.Wares.FuturisticLast - God.Sim.Wares.FuturisticFirst + 1));
+            Assert.Throws<InvalidOperationException>(() => w.NextFree("Futuristic", taken), "a full block throws");
+        }
+
+        [Test]
+        public void WareIds_CommittedCataloguePasses_SeededViolationsFail()
+        {
+            var w = P.Wares();
+            Assert.IsEmpty(Audits.WareIds(P.Load(), w), "the committed catalogue");
+            var doc = P.Load();
+            var act = Rows.ActiveObjects(doc).ToList();
+            Assert.Greater(act.Count, 2);
+            act[1].Def.Ware = act[0].Def.Ware;
+            Assert.IsTrue(Audits.WareIds(doc, w).Any(x => x.Contains("is also the ware of")), "two active objects with one ware");
+            doc = P.Load();
+            w.Ids["SeededReserved"] = God.Sim.Wares.ReservedFirst;
+            Rows.ActiveObjects(doc).First().Def.Ware = "SeededReserved";
+            Assert.IsTrue(Audits.WareIds(doc, w).Any(x => x.Contains("reserved block")), "a ware in the reserved block");
+            w = P.Wares(); doc = P.Load();
+            w.Ids["SeededIndustry"] = 50;
+            Rows.ActiveObjects(doc).First().Def.Ware = "SeededIndustry";
+            Assert.IsTrue(Audits.WareIds(doc, w).Any(x => x.Contains("window")), "a ware in 33-71");
+        }
+    }
+}

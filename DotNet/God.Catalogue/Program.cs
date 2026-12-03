@@ -121,6 +121,7 @@ namespace God.Catalogue
             r.Errors.AddRange(Audits.ManifestJoin(doc, p.Manifest));
             r.Errors.AddRange(Audits.Ids(doc));
             r.Errors.AddRange(Audits.Effects(doc, wares));
+            r.Errors.AddRange(Audits.WareIds(doc, wares)); // P2-0
             r.Errors.AddRange(Audits.Wording(doc));
             r.Errors.AddRange(Audits.Closure(doc));
             r.Errors.AddRange(Audits.RecipesSelectableById(doc)); // D25.16 (replaces the E1b distinct-inputs audit)

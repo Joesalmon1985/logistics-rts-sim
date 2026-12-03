@@ -49,7 +49,7 @@ namespace God.Catalogue
     {
         public string ObjectId { get; set; }
         public string Name { get; set; }
-        /// <summary>The proposed ware id in the 94-159 block, or the existing id when "reuse" is true.</summary>
+        /// <summary>The proposed ware id (R88: 94 upward in the prehistoric block 72-255, P2-0), or the existing id when "reuse" is true.</summary>
         public int ProposedId { get; set; }
         public bool Reuse { get; set; }
         public string ExistingWare { get; set; }

@@ -169,6 +169,33 @@ namespace God.Catalogue
             return e;
         }
 
+        // ---------- P2-0: ware ids (P20_WIDEN_DESIGN_V2 section 6) ----------
+        /// <summary>
+        /// Every active object's ware is a ware of Wares.cs whose id lies below <c>Wares.PersonalCount</c>, in an era block (72-991) or a
+        /// legacy twin (0-32); none lies in 33-71 (F1 spare and industry, reserved) or in the reserved block (992-1023); no two active
+        /// objects share a ware (the generated tables take the first silently). Every Wares.cs value lies below PersonalCount.
+        /// </summary>
+        public static List<string> WareIds(CatalogueDoc d, WareTable wares)
+        {
+            var e = new List<string>();
+            int count = wares.PersonalCount, first = wares.UnifiedFirst, last = wares.UnifiedLast;
+            int resFirst = wares.Const("ReservedFirst"), resLast = wares.Const("ReservedLast"), legacyLast = wares.Id("Herbs"); // the last legacy ware (32, F1.17)
+            foreach (var kv in wares.Ids.OrderBy(k => k.Value))
+                if (kv.Value < 0 || kv.Value >= count) e.Add("Wares." + kv.Key + " = " + kv.Value + " is outside 0-" + (count - 1));
+            var owner = new Dictionary<string, string>();
+            foreach (var o in Rows.ActiveObjects(d))
+            {
+                if (!wares.Has(o.Def.Ware)) continue; // Effects reports an unknown ware
+                int id = wares.Id(o.Def.Ware);
+                if (owner.TryGetValue(o.Def.Ware, out var other)) e.Add(o.Id + ": ware " + o.Def.Ware + " is also the ware of " + other);
+                else owner[o.Def.Ware] = o.Id;
+                if (id >= resFirst && id <= resLast) e.Add(o.Id + ": ware " + o.Def.Ware + " (" + id + ") lies in the reserved block " + resFirst + "-" + resLast);
+                else if (id > legacyLast && id < first) e.Add(o.Id + ": ware " + o.Def.Ware + " (" + id + ") lies in the reserved 33-" + (first - 1) + " window");
+                else if (id > last) e.Add(o.Id + ": ware " + o.Def.Ware + " (" + id + ") lies outside the era blocks " + first + "-" + last);
+            }
+            return e;
+        }
+
         // ---------- the UA closure ----------
         static Dictionary<string, RowBase> WareOwners(CatalogueDoc d)
         {
