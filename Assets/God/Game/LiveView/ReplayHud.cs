@@ -65,8 +65,13 @@ namespace God.Game
             GUILayout.Label("Living island", _title, GUILayout.Width(120));
             string name = System.IO.Path.GetFileName(Replay.FilePath ?? "");
             var live = Replay.Live;
-            if (live != null) GUILayout.Label("LIVE: " + live.Run.World + ", seed " + rec.Meta.Seed + ", brain: the hand-written heuristic (Brain.Kind Heuristic, as god-train), " + rec.Meta.Persons + " persons at the start", _row);
+            if (live != null && rec != null) GUILayout.Label("LIVE: " + live.World + ", seed " + live.Seed + ", brain: the hand-written heuristic (Brain.Kind Heuristic, as god-train), " + rec.Meta.Persons + " persons at the start", _row);
             else if (rec != null) GUILayout.Label(name + "   seed " + rec.Meta.Seed + ", brain " + rec.Meta.Brain + ", " + rec.Meta.Persons + " persons, " + rec.Meta.Days + " days" + (rec.Meta.StartTick > 0 ? " from day " + rec.DayOf(rec.Meta.StartTick) : ""), _row);
+            else if (Replay.LoadError == null && Replay.Loading)
+            {
+                float pr = Replay.LoadProgress;
+                GUILayout.Label(live != null ? "Starting the live world " + live.World + " (seed " + live.Seed + ") on the sim thread..." : "Loading " + name + (pr >= 0 ? " ... " + (pr * 100f).ToString("0") + "%" : " ..."), _row);
+            }
             else GUILayout.Label("Could not load " + name + ": " + Replay.LoadError, _row);
             GUILayout.FlexibleSpace();
             if (GUILayout.Button("Recordings...", ShowFiles ? st.BtnSel : st.Btn, GUILayout.Width(110), GUILayout.Height(28))) { ShowFiles = !ShowFiles; _pathField = _pathField ?? Replay.FilePath; }
@@ -74,7 +79,7 @@ namespace God.Game
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
 
-            if (ShowFiles || rec == null) Files(st, vw, vh);
+            if (ShowFiles || (rec == null && !Replay.Loading)) Files(st, vw, vh);
             if (rec == null) return;
 
             BottomBar(st, rec, vw, vh);
@@ -98,7 +103,7 @@ namespace God.Game
             double h = rec.HourOf(tick);
             int hh = (int)h, mm = (int)((h - hh) * 60);
             int lastDay = rec.DayOf(System.Math.Max(rec.FirstTick, rec.LastTick - 1)); // the last frame sits on the next day's first tick
-            if (Replay.Live != null) GUILayout.Label("Day " + rec.DayOf(tick) + "   " + hh.ToString("00") + ":" + mm.ToString("00") + "   tick " + tick + (Replay.AtEnd || Replay.Playing ? "" : "  (behind: sim at tick " + Replay.Live.Run.Tick + ")"), _bold, GUILayout.Width(250), GUILayout.Height(32));
+            if (Replay.Live != null) GUILayout.Label("Day " + rec.DayOf(tick) + "   " + hh.ToString("00") + ":" + mm.ToString("00") + "   tick " + tick + (Replay.AtEnd || Replay.Playing ? "" : "  (behind: sim at tick " + Replay.Live.SimTick + ")"), _bold, GUILayout.Width(250), GUILayout.Height(32));
             else GUILayout.Label("Day " + rec.DayOf(tick) + " of " + lastDay + "   " + hh.ToString("00") + ":" + mm.ToString("00") + "   tick " + tick, _bold, GUILayout.Width(250), GUILayout.Height(32));
             GUILayout.BeginVertical();
             GUILayout.Space(10);
@@ -120,10 +125,11 @@ namespace God.Game
             {
                 var lv = Replay.Live;
                 GUILayout.Label("Live simulation", _bold);
-                Kv("sim day", lv.Run.State.Tick / lv.Run.TicksPerDay + 1 + ", tick " + lv.Run.Tick);
+                Kv("sim day", lv.SimTick / rec.Meta.TicksPerDay + 1 + ", tick " + lv.SimTick);
                 Kv("ticks / s", lv.TicksPerSecond.ToString("0") + (Replay.Speed >= LivingIslandReplay.MaxSpeed ? " (max)" : " (target " + (Replay.Speed * LivingIslandReplay.TicksPerSecondAt1x).ToString("0") + ")"));
                 Kv("living", lv.LivingNow.ToString());
-                GUILayout.Label("The real unified sim (god-train's setup and step); its brain is the hand-written heuristic.", _small);
+                GUILayout.Label("The real unified sim (god-train's setup and step) on its own thread; its brain is the hand-written heuristic.", _small);
+                foreach (var t in Replay.Toasts) GUILayout.Label(t, _small);
                 GUILayout.Space(6);
             }
             GUILayout.Label("Counts", _bold);

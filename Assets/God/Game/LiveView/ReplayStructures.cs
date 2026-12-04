@@ -16,7 +16,7 @@ namespace God.Game
     {
         public const float BuildingScale = 0.55f, HallScale = 0.75f;
 
-        private sealed class Item { public GameObject Go; public bool Active; public TraceBuilding Row; public GameObject Block; }
+        private sealed class Item { public GameObject Go; public bool Active; public TraceBuilding Row; public GameObject Block; public float Base = 1f; }
 
         private readonly TraceRecording _rec;
         private readonly Transform _root;
@@ -108,7 +108,16 @@ namespace God.Game
         {
             bool on = cameraDistance < WaterDetailDistance;
             if (_water != null && _water.activeSelf != on) _water.SetActive(on);
+            // Buildings grow with distance like people do, so the settlements stay readable at whole-island zoom.
+            float k = Mathf.Clamp(cameraDistance / 150f, 1f, 3.5f);
+            if (Mathf.Abs(k - _far) < 0.05f * _far) return;
+            _far = k;
+            foreach (var it in _buildings.Values) if (it.Go != null) it.Go.transform.localScale = Vector3.one * it.Base * _far;
+            foreach (var it in _sites.Values) if (it.Go != null) it.Go.transform.localScale = Vector3.one * it.Base * _far;
         }
+
+        /// <summary>The distance scale applied to buildings and sites (1 close up).</summary>
+        private float _far = 1f;
 
         /// <summary>Water points (small pools, shown only close up) and forage places (bushes) never move: one mesh each.</summary>
         private void BuildStatic()
@@ -173,7 +182,8 @@ namespace God.Game
             body.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             float s = kind == TerritoryTuning.HqKind || kind == BuildingModels.CitadelKind ? HallScale : BuildingScale;
             go.transform.SetPositionAndRotation(new Vector3(row.X, Ground(row.X, row.Z), row.Z), Quaternion.Euler(0f, YawOf(row.Id), 0f));
-            go.transform.localScale = Vector3.one * s;
+            _buildings[row.Id].Base = s;
+            go.transform.localScale = Vector3.one * s * _far;
             if (f >= 0)
             {
                 var flag = ModelKit.Part("Flag", go.transform, ModelKit.Cached("replay/flag", mb =>
@@ -201,7 +211,8 @@ namespace God.Game
             block = ModelKit.Part("Progress", go.transform, ModelKit.Cached("replay/siteblock", mb => mb.Box(new Vector3(0, 0.5f, 0), new Vector3(3.4f, 1f, 3.4f), Color.white)),
                 MaterialFactory.SharedUnlit(Color.Lerp(col, Color.white, 0.35f)));
             go.transform.SetPositionAndRotation(new Vector3(row.X, Ground(row.X, row.Z), row.Z), Quaternion.Euler(0f, YawOf(row.Id), 0f));
-            go.transform.localScale = Vector3.one * BuildingScale * 1.2f;
+            _sites[row.Id].Base = BuildingScale * 1.2f;
+            go.transform.localScale = Vector3.one * BuildingScale * 1.2f * _far;
             return go;
         }
 

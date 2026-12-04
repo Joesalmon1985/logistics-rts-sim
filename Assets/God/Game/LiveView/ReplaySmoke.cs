@@ -21,10 +21,9 @@ namespace God.Game
             if (!string.IsNullOrEmpty(a) && int.TryParse(a, out int n) && n > 1) _frames = n;
             Application.logMessageReceived += OnLog;
             _t0 = Time.realtimeSinceStartup;
-            if (Replay == null || Replay.Rec == null) { Debug.LogError("LIVEVIEW SMOKE FAIL: no recording (" + (Replay != null ? Replay.LoadError : "no replay") + ")"); Finish(); return; }
-            Replay.Playing = false;
-            Debug.Log("LIVEVIEW SMOKE start: " + Replay.FilePath + ", " + _frames + " frames over " + Replay.Rec.FrameCount + " recorded frames");
         }
+
+        private bool _started;
 
         private void OnDestroy() { Application.logMessageReceived -= OnLog; }
 
@@ -35,8 +34,14 @@ namespace God.Game
 
         private void LateUpdate()
         {
-            if (Replay == null || Replay.Rec == null) return;
+            if (Replay == null) return;
+            if (Replay.Rec == null)
+            {
+                if (Replay.LoadError != null || !Replay.Loading) { Debug.LogError("LIVEVIEW SMOKE FAIL: no recording (" + Replay.LoadError + ")"); Finish(); }
+                return; // loading on a worker thread
+            }
             var rec = Replay.Rec;
+            if (!_started) { _started = true; Replay.Playing = false; Debug.Log("LIVEVIEW SMOKE start: " + Replay.FilePath + ", " + _frames + " frames over " + rec.FrameCount + " recorded frames, loaded in " + Replay.LoadSeconds.ToString("0.00") + " s"); }
             Replay.Seek((rec.FrameCount - 1) * (double)_done / (_frames - 1));
             Replay.Refresh();
             _sumMs += Replay.UpdateMs; _maxMs = Mathf.Max(_maxMs, Replay.UpdateMs);

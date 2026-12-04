@@ -18,10 +18,8 @@ namespace God.Game
 
         /// <summary>Playback speeds, in sim ticks per second of real time at 1x (a 1200-tick day lasts 20 s at 1x).</summary>
         public static readonly int[] Speeds = { 1, 2, 4, 8, 16, 32, 64, 128, MaxSpeed };
-        /// <summary>The last speed: as fast as the live sim's per-frame budget allows (a replay jumps).</summary>
+        /// <summary>The last speed: the live sim thread runs flat out (a replay jumps).</summary>
         public const int MaxSpeed = 100000;
-        /// <summary>Real time per rendered frame the live sim may step for (ms); a frame is never blocked much longer.</summary>
-        public const float LiveBudgetMs = 14f;
 
         /// <summary>D28 E5 stage 3: the live simulation feeding <see cref="Rec"/> (null: a recording is replayed).</summary>
         public LiveSim Live { get; private set; }
@@ -81,69 +79,114 @@ namespace God.Game
         private void StartLive(string world, long seed)
         {
             FilePath = "live:" + world;
-            var t0 = System.Diagnostics.Stopwatch.StartNew();
-            try
-            {
-                TraceStatic names = null;
-                try { if (File.Exists(LivingIslandLaunch.DefaultSample)) names = TraceRecording.Load(LivingIslandLaunch.DefaultSample).Static; } catch (System.Exception) { } // catalogue names only
-                Live = new LiveSim(world, seed, names);
-                Rec = Live.Rec;
-            }
+            _loadClock = System.Diagnostics.Stopwatch.StartNew();
+            try { Live = new LiveSim(world, seed, CatalogueNames.Load(), LivingIslandLaunch.Arg("-liveprobe") != null ? new LiveProbe() : null); } // the world is built on the live sim's own thread
             catch (System.Exception e) { LoadError = e.GetType().Name + ": " + e.Message; Debug.LogError("LIVEVIEW LIVE could not start " + world + ": " + e); }
-            LoadSeconds = (float)t0.Elapsed.TotalSeconds;
             SetUpCamera();
-            if (Rec != null)
-            {
-                Debug.Log("LIVEVIEW LIVE started " + world + " seed " + seed + " in " + LoadSeconds.ToString("0.00") + " s: " + Rec.Meta.Persons + " persons, " + Rec.Static.Buildings.Length + " buildings, tick " + Live.Run.Tick + ", hash " + Live.Run.StateHash().ToString("x16"));
-                foreach (var p in Rec.Frames[0].People) _tribe[p.Id] = p.Tribe;
-                BuildWorld();
-                SpeedIndex = 3; // 8x: 480 ticks a second, a sim day in 2.5 minutes
-            }
             Hud = gameObject.AddComponent<ReplayHud>();
             Hud.Replay = this;
             if (LivingIslandLaunch.Arg("-livesmoke") != null) gameObject.AddComponent<LiveSmoke>().Replay = this;
         }
 
-        /// <summary>Steps the live sim for this frame (when playing) and keeps the playhead one recorded frame behind the sim.</summary>
+        /// <summary>Main thread, each frame until the live world exists: takes the first snapshot, then builds the view.</summary>
+        private void WaitForLive()
+        {
+            if (Live.Error != null) { LoadError = Live.Error; return; }
+            Live.Drain();
+            if (!Live.Ready) return;
+            Rec = Live.Rec;
+            LoadSeconds = (float)_loadClock.Elapsed.TotalSeconds;
+            Debug.Log("LIVEVIEW LIVE started " + Live.World + " seed " + Live.Seed + " in " + LoadSeconds.ToString("0.00") + " s (world built on the sim thread in " + Live.StartSeconds.ToString("0.00") + " s): "
+                + Rec.Meta.Persons + " persons, " + Rec.Static.Buildings.Length + " buildings, hash " + (Live.StateHash() ?? 0).ToString("x16"));
+            foreach (var p in Rec.Frames[0].People) _tribe[p.Id] = p.Tribe;
+            BuildWorld();
+            SpeedIndex = 3; // 8x: 480 ticks a second, a sim day in 2.5 minutes
+            _viewTick = 0;
+        }
+
+        /// <summary>
+        /// Live mode, main thread: tells the sim thread how far it may run (the speed as ticks per second; max: no limit), consumes
+        /// its finished snapshots and moves the playhead smoothly behind the newest one. Never touches sim state.
+        /// </summary>
         private void PumpLive(float dt)
         {
-            int before = Rec.FrameCount, dropped = Live.Dropped;
+            int dropped = Live.Dropped;
             if (Playing)
             {
-                double want = Speed >= MaxSpeed ? double.MaxValue : dt * TicksPerSecondAt1x * Speed;
-                _owed = System.Math.Min(_owed + want, Speed >= MaxSpeed ? double.MaxValue : TicksPerSecondAt1x * Speed); // never more than a second behind
-                int done = Live.Pump(_owed, LiveBudgetMs);
-                _owed = Speed >= MaxSpeed ? 0 : System.Math.Max(0, _owed - done);
+                long sim = Live.SimTick;
+                if (Speed >= MaxSpeed) Live.SetTarget(long.MaxValue);
+                else
+                {
+                    _wantTick = System.Math.Max(_wantTick, sim) + dt * TicksPerSecondAt1x * Speed;
+                    _wantTick = System.Math.Min(_wantTick, sim + TicksPerSecondAt1x * Speed + LiveSim.Every); // never more than a second ahead
+                    Live.SetTarget((long)_wantTick);
+                }
             }
+            else if (_wasPlaying) { Live.SetTarget(Live.SimTick); _wantTick = Live.SimTick; } // pausing stops the sim thread at its current tick
+            _wasPlaying = Playing;
+            int added = Live.Drain();
             if (Live.Dropped != dropped) Pos = System.Math.Max(0, Pos - (Live.Dropped - dropped));
             if (Live.TakeRowsChanged()) Structures.Sync();
-            foreach (var p in Rec.Frames[Rec.FrameCount - 1].People) if (!_tribe.ContainsKey(p.Id)) _tribe[p.Id] = p.Tribe;
-            if (Playing) Pos = System.Math.Max(0, Rec.PosOfTick(Live.Run.Tick - LiveSim.Every));
+            if (added > 0) foreach (var p in Rec.Frames[Rec.FrameCount - 1].People) if (!_tribe.ContainsKey(p.Id)) _tribe[p.Id] = p.Tribe;
+            foreach (var n in Live.News) { _toasts.Add((n, Time.unscaledTime)); Debug.Log("LIVEVIEW LIVE " + n); }
+            while (_toasts.Count > 6) _toasts.RemoveAt(0);
+            if (Playing)
+            {
+                double rate = Speed >= MaxSpeed ? System.Math.Max(Live.TicksPerSecond, 60) : TicksPerSecondAt1x * Speed;
+                _viewTick = System.Math.Min(_viewTick + dt * rate, Rec.LastTick);
+                if (_viewTick < Rec.LastTick - 30 * LiveSim.Every) _viewTick = Rec.LastTick - LiveSim.Every; // fell far behind: catch up
+                Pos = System.Math.Max(0, Rec.PosOfTick((long)_viewTick));
+            }
+            else _viewTick = Tick;
         }
-        private double _owed;
+        private double _wantTick, _viewTick;
+        private bool _wasPlaying;
+        private System.Diagnostics.Stopwatch _loadClock;
+        private readonly List<(string text, float at)> _toasts = new List<(string, float)>();
+        /// <summary>Births and deaths of the last few seconds (live mode), newest last.</summary>
+        public IEnumerable<string> Toasts { get { foreach (var t in _toasts) if (Time.unscaledTime - t.at < 8f) yield return t.text; } }
 
-        private void OnDestroy() { if (Instance == this) Instance = null; }
+        private void OnDestroy() { if (Instance == this) Instance = null; Live?.Dispose(); }
+
+        // ------------------------------------------------------------------ asynchronous recording load
+
+        private System.Threading.Tasks.Task<TraceRecording> _loading;
+        private FileStream _loadStream;
+        /// <summary>0..1 while a recording loads (bytes read), else -1.</summary>
+        public float LoadProgress { get { try { return _loading != null && _loadStream != null && _loadStream.Length > 0 ? (float)_loadStream.Position / _loadStream.Length : -1f; } catch (System.Exception) { return -1f; } } }
+        public bool Loading => _loading != null || (Live != null && Rec == null && LoadError == null);
 
         private void Load(string path)
         {
             FilePath = path;
-            var t0 = System.Diagnostics.Stopwatch.StartNew();
-            try { Rec = TraceRecording.Load(path); }
-            catch (System.Exception e) { LoadError = e.GetType().Name + ": " + e.Message; Debug.LogError("LIVEVIEW could not load " + path + ": " + LoadError); }
-            LoadSeconds = (float)t0.Elapsed.TotalSeconds;
-            SetUpCamera();
-            if (Rec != null)
+            _loadClock = System.Diagnostics.Stopwatch.StartNew();
+            try
             {
-                Debug.Log("LIVEVIEW loaded " + path + " in " + LoadSeconds.ToString("0.00") + " s: " + Rec.FrameCount + " frames, " + Rec.Meta.Persons + " persons, " + Rec.Events.Count + " events, "
-                    + Rec.Static.Buildings.Length + " buildings, days " + Rec.Meta.Days + ", hash " + Rec.Meta.Hash);
-                foreach (var p in Rec.Frames[0].People) _tribe[p.Id] = p.Tribe;
-                foreach (var kv in Rec.Late) _tribe[kv.Key] = kv.Value[0];
-                foreach (var f in Rec.Frames) foreach (var p in f.People) if (!_tribe.ContainsKey(p.Id)) _tribe[p.Id] = p.Tribe;
-                BuildWorld();
+                _loadStream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16);
+                var fs = _loadStream;
+                _loading = System.Threading.Tasks.Task.Run(() => { using (var sr = new StreamReader(fs, System.Text.Encoding.UTF8, true, 1 << 16)) return TraceRecording.Parse(sr); });
             }
+            catch (System.Exception e) { LoadError = e.GetType().Name + ": " + e.Message; Debug.LogError("LIVEVIEW could not load " + path + ": " + LoadError); }
+            SetUpCamera();
             Hud = gameObject.AddComponent<ReplayHud>();
             Hud.Replay = this;
             if (LivingIslandLaunch.Arg("-replaysmoke") != null) gameObject.AddComponent<ReplaySmoke>().Replay = this;
+        }
+
+        /// <summary>Main thread, each frame while the recording loads on a worker: builds the view once it is parsed.</summary>
+        private void WaitForLoad()
+        {
+            if (!_loading.IsCompleted) return;
+            var task = _loading; _loading = null;
+            if (task.IsFaulted) { var e = task.Exception.GetBaseException(); LoadError = e.GetType().Name + ": " + e.Message; Debug.LogError("LIVEVIEW could not load " + FilePath + ": " + LoadError); return; }
+            Rec = task.Result;
+            LoadSeconds = (float)_loadClock.Elapsed.TotalSeconds;
+            Debug.Log("LIVEVIEW loaded " + FilePath + " in " + LoadSeconds.ToString("0.00") + " s: " + Rec.FrameCount + " frames, " + Rec.Meta.Persons + " persons, " + Rec.Events.Count + " events, "
+                + Rec.Static.Buildings.Length + " buildings, days " + Rec.Meta.Days + ", hash " + Rec.Meta.Hash);
+            foreach (var p in Rec.Frames[0].People) _tribe[p.Id] = p.Tribe;
+            foreach (var kv in Rec.Late) _tribe[kv.Key] = kv.Value[0];
+            foreach (var f in Rec.Frames) foreach (var p in f.People) if (!_tribe.ContainsKey(p.Id)) _tribe[p.Id] = p.Tribe;
+            BuildWorld();
         }
 
         public int TribeOf(int person) => _tribe.TryGetValue(person, out int t) ? t : -1;
@@ -258,6 +301,8 @@ namespace God.Game
         {
             float dt = Time.unscaledDeltaTime;
             FrameMsAvg = Mathf.Lerp(FrameMsAvg <= 0f ? dt * 1000f : FrameMsAvg, dt * 1000f, 0.05f);
+            if (_loading != null) WaitForLoad();
+            if (Live != null && Rec == null && LoadError == null) WaitForLive();
             if (Rec == null) return;
             if (!Application.isBatchMode) HandleInput(dt);
             if (Live != null) PumpLive(dt);
