@@ -19,8 +19,37 @@ Every run is labelled with its build. Runs from different builds are never poole
 | build | commit | code hash (God.Sim.dll + god-train.dll) | contains | published to |
 |---|---|---|---|---|
 | **B1** | 8942737 (unity/poc) | `a7c9692626326c65a2269374e994082d` | Planner memos (perf batch 1); Phase 3 slices behind `--p3` (default off); research runner batch 2. The dead are retained (about 0.5 MB each). The overlay learner is active. | `out/d28/frozen-8942737` (`dotnet publish -c Release`) |
+| **B2** | bfe88de (d28-longrun = unity/poc a0e48ba + WP5 runner additions) | `435ef2b63ec7456f7f1339f629a79c74` | Everything in B1, plus perf batch 2 (sparse mind maps, run-folding mind hash, living roster, binary-search lookups, path stamps, indexed tell topics, gesture attention); planner batch 2 (`--p3` bits 8-14, default off); chain-bound; the Phase 3 and time-budget observers in the research runner (`--phase3-obs`, `--time-budget`); `research-compare`. Release of the dead is **not** included: the dead are retained (about 0.08 MB each with sparse mind maps). The overlay learner is active. | `out/d28/frozen-bfe88de` (`dotnet publish -c Release`) |
 
 The `git_commit` field in `run.json` is the HEAD of the working tree at process start, not the build. The `code_hash` field identifies the build.
+
+### B1 and B2 simulate the same world
+
+**Check.** C1 seed 900001 was run on both builds with the same options, and hashes were written every day.
+
+**Day hashes over days 1-20.**
+- Equal on every day except day 3 (B1 `08e31a1e4be09a2a`, B2 `8773849aa5394f65`).
+- Equal again from day 4 on.
+- Days 10 and 20 also equal the batch 300 run on B1.
+
+**Other outputs over 4 days.** `lineage.jsonl`, `stats.csv`, `stats_long.csv`, `events_daily.csv` and `population_daily.csv` are byte-equal between the builds.
+
+**What this means.**
+- The state is the same on every day.
+- A real divergence on day 3 would almost certainly not hash equal again on day 4 and after.
+- The day-3 difference is therefore in the B2 hash function. It is an edge case in perf batch 2's state hash (run-folding mind hash or sparse maps), not a different simulation.
+- It is reported to the lead and is not fixed here.
+
+**Pooling.** The simulated results of the two builds are treated as the same. Only wall time and memory differ. The tables still label every run with its build and never pool the cost columns.
+
+### `--p3 0xF` is the default
+
+`--p3 0xF` gives the same day hashes as no `--p3`. This is expected:
+- Bits 0-3 are CropRoute, SeedFetch, NestedMakes and BetterTools.
+- All four default to on (HeuristicPolicy.Crops.cs and Make.cs).
+- So 0xF only restates the default.
+
+`--p3 0xFF` changes the hash, which shows the option is passed through.
 
 ## 1. Batch 300 (build B1)
 
