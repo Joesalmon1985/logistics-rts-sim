@@ -1,6 +1,6 @@
-# Next run prompt (after 3 Dec: remaining Phase 2 rows, then Phase 3 heuristic planning)
+# Next run prompt (after 4 Dec: owner answers on food physics and take legality, then finish the Phase 3 food chain and the long runs)
 
-To start the next run, open a new Claude Code session in `C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs` and paste the block below. It is self-contained. The plan in force is the checklist: its D21 Roadmap section at the top, then the D19/D20 block and the "3 Dec run plan". **The section "State at hand-over (3 Dec, evening)" below this block is the current truth; where the block's older FACTS (pins, coverage, open items) and WORK items (A0 to P2-8) disagree with it, the State section wins.** The D19 12-hour plan that this prompt replaced is in git history (24fa245).
+To start the next run, open a new Claude Code session in `C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs` and paste the block below. The plan in force is the checklist: its D21 Roadmap section at the top, then the "3 Dec run plan" and the "4 Dec run" blocks. **The section "State at hand-over (4 Dec)" below this block is the current truth. Where the older "State at hand-over (3 Dec, evening)" or the block's FACTS (pins, coverage, open items) and WORK items (A0 to P2-8) disagree with it, the 4 Dec section wins.** The D19 12-hour plan that this prompt replaced is in git history (24fa245).
 
 ```
 You are the lead of the "God of the Island" headless artificial-life run
@@ -24,9 +24,11 @@ GOAL AND PHASE ORDER (owner D21 and D25.1; it controls everything)
 Neural training stays paused until Phase 4.
 
 READ FIRST, and nothing else up front:
-0. This file's "State at hand-over (3 Dec, evening)" (below the block), then
-   docs/civdiv/OWNER_DECISION_REGISTER.md D26 and D27, and LEAD_RULINGS
-   R118-R131.
+0. This file's "State at hand-over (4 Dec)" (below the block; it wins over
+   everything older), then docs/unification/experiments/D28_SUMMARY.md,
+   docs/civdiv/OWNER_DECISION_REGISTER.md D28 (and D26, D27), and
+   LEAD_RULINGS R132-R150. The "State at hand-over (3 Dec, evening)"
+   section is background only.
 1. CLAUDE.md.
 2. docs/civdiv/OWNER_DECISION_REGISTER.md D23-D25 (D25 = owner answers of
    2 Dec; they override earlier lead defaults).
@@ -259,9 +261,165 @@ WORKING RULES
 - Owner questions go in LEAD_RULINGS with a default; keep working.
 ```
 
+## State at hand-over (4 Dec)
+
+Self-contained: read this first; it wins over the 3 Dec section below and over the block's older FACTS and WORK. Authority: owner D28 (WP1-WP6) and its addendum (A1-A7), register D28.1-D28.16, verbatim in `docs/unification/OWNER_DIRECTION_2026-12-04_D28.md` and `..._D28_ADDENDUM.md`. Lead rulings R134-R150. Owner summary: `docs/unification/experiments/D28_SUMMARY.md`. Detail: DEV_LOG "4 Dec 2026", `D28_PERF_BASELINE.md`, `D28_PERF_OPTIMISATION.md` (+ `d28/b3_release_evidence.md`, `d28/b3_estimate_30k.md`), `D28_LONGRUN_AUDIT.md`, `D28_LONGRUN_RUNBOOK.md`, `D28_PHASE3_DESIGN.md`, `D28_PHASE3_RESULTS.md`, `D28_EVOLUTION_AUDIT.md`, `catalogue/ROW_STATUS.md` (all under `docs/unification/` unless noted).
+
+Three items were still running at hand-over. Each is marked **PENDING:** below and is filled by a short follow-up edit: the final full suite, the idle-machine benchmark (A6), and the WP5 long experiments.
+
+### Where things stand
+
+- **Last pushed verified commit:** f396e3c (`unity/poc`; Phase 3 batch 3 results, ROW_STATUS regenerated). Pushed checkpoints of the day: e033f2f, b66a819, 32aa276, 7f7887c, 8942737, 98c5069, add3b8a, a0e48ba, 2963c6b, f396e3c. Commit trail: `git log --oneline b1d98b9..unity/poc` (64 commits, 54 without merges).
+- **Suite status:** the last full suite alone is 97e6101 (3 Dec: God.Sim 684/684, God.Runner 937/939, only `H1_H2_H3`). No suite at the start of 4 Dec (R141: b1d98b9 differed by docs only). Each merged batch had compile 0 errors and targeted tests: perf batch 3 84/85 (+ God.Sim StaticAudit/Save/StateHash 28/28), Phase 3 batch 3 462/463; the failure each time is `H1_H2_H3`.
+  - **PENDING: final full suite** alone on the hand-over head (commit ___): God.Sim ___/___, God.Runner ___ passed, ___ skipped, ___ failed (expected: only `H1_H2_H3`); output file ___.
+- **Pins (unchanged this run; verified in the test sources):** `DotNet/God.Runner.Tests/D18Tests.cs` default 2d `453a14c7106517c2`, OldDefault `188b2c4c66ba0317`, `--hq 0` `06e584cac7e20814`; `DotNet/God.Runner.Tests/D27ScenarioTests.cs` D27 scenario pin (`dev:3,full:1,stock:2`, seed 900001, 2 days) `14975895960816317890`. No pin moved: every new behaviour is opt-in or default off. The six WP1 bench hashes (minimal mode, seed 900001) also stand as exactness checks: p12 `e030785f76c2849c`, p72 `00d3017102bc24ee`, p225 `2202decc9684adee`, p450 `f7d69ec2dc97295d`, p600 `3381efbf7f9373bd`, p1200 `df91015064cd95d5`.
+- **Known failing gate:** `HeuristicBrainTests.H1_H2_H3_TwelvePersons_ThreeDays_Survive_Build_Collect_Deposit` ("Expected >= 2, was 1"; R115). Never weaken it. Load-sensitive timing tests as before (`World_Scale_NoAllPairs`, `Motor_Scale_NoAllPairs`, `LabAll_UnderSixtySecondsOnOneCore`).
+- **Working method:** the block's rule R91 (one implementation agent at a time, no worktrees) is the written default. On 3 and 4 Dec the lead departed from it deliberately and recorded why (R142: parallel streams in worktrees, merged per verified batch, formal benchmarks only on an idle machine). Do the same only with a recorded ruling.
+- **Neural training:** paused; no neural work was done (R150). The Creatures overlay is preserved; off only in heuristic-only research mode (R145).
+
+### New commands and options (one line each)
+
+| command or option | usage |
+|---|---|
+| `god-train bench` | one population, one mode, one seed per process: `bench --mode minimal\|probe\|observers\|full\|record\|record-bare --scenario developed,stock:2 --days 4 --seed 900001 --json out/x.json`; `--pad-tombs K` adds K dead to measure history cost. Sets: `AgentScripts/d28-bench.ps1 -Set baseline\|variance\|memory\|final`. |
+| `god-train research` | long research run: `research --preset C3 --seed 900001 --days 300 --out DIR --checkpoint-every 10 --keep 3 --stats-every 10 --hash-every 10 --live-every 50 [--live-hash-every N] [--stop-extinct 1]`; `--resume CKPT [--days N]` continues; defaults `--release-dead 1 --overlay 0`. |
+| `god-train research-batch` | presets x arms x seeds as parallel processes, resumable: `research-batch --out DIR --presets C1,C3 --seeds 900001-900003 --days 300 --workers 3 [--arms normal,hdr] [--matrix FILE] [--dry-run 1] [--list-presets]`. |
+| `god-train research-replay` | detailed recording from a day-boundary checkpoint, day-end hashes compared: `research-replay --from CKPT --days 2 --out rec.json [--every 20] [--compact 1] [--max-mb 400]`. |
+| `god-train research-summary` | cohort, generation, lineage, personality, production, territory, stability and learning tables: `research-summary --run DIR [--cohort-days 50] [--out DIR]`. |
+| `god-train longrun-probe` | id rates, state sizes, mind-map sizes, save sizes: `longrun-probe --scenario developed3,stock:2 --days 30`; `--checkpoint FILE` probes a checkpoint; `--pad-minds N` tests the save limit. |
+| `god-train chain-bound` | the physical food-chain upper bound from the catalogue: `chain-bound --forage-measured 2.241 --forage-finite 0.963 [--parts 1] [--seeds 900001-900003] [--horizon 30] [--work 600] [--scenario ...]`. |
+| `--memo-check 1` | any heuristic run: recompute every memo hit, index answer, roster, mind hash and lookup by the original code; throws on a difference (R143). |
+| `--release-dead N` | release a dead person's working state N >= 1 days after death (0 = off). Off in ordinary runs, tests and pins; 1 in research (R144). |
+| `--overlay 0\|1` | 0 drops the UN6 overlay stores; heuristic policy only (refused otherwise). 1 in ordinary runs; 0 in research (R145). |
+| `--p3 MASK` | Phase 3 switch mask (hex). Bits 0-3 R132/R133 (CropRoute, SeedFetch, NestedMakes, BetterTools; default `0xf`); 4 CropDemand, 5 GrowFrame, 6 CropChains, 7 FoodAhead, 8 WaterCarry, 9 StoreVisible, 10 ToolSelect, 11 RipeCleared, 12 PlotOccupied, 13 TendWorth, 14 FieldReach, 15 ChainOdds, 16 FieldBinTake, 17 ToldStations, 18 PartialTake, 19 ToolLife, 20 LevelPlans, 21 DepositTold, 22 DepositFood. **P3Kept `0x3bfccf`** = bits 0-3, 6, 7, 10-17, 19-21 (the six retired bits 4, 5, 8, 9, 18, 22 off). Everything above `0xf` is default off. |
+| `--food-mode forage\|produce` | `forage` is arm F: food from foraging only (R137). |
+| `--phase3-obs 1` | the Phase 3 observer (food-work ticks, nutrition produced/eaten/spoiled, water, tools, crops, building use). |
+| `farms:N` (scenario) | N more farms per developed faction, e.g. `--scenario developed3,stock:2,farms:4`; absent = unchanged (R140). Label results `farms:4`. |
+| `founders:N` (scenario) | N founders per developed settlement instead of 15 (buildings not scaled), e.g. `developed,stock:2,founders:40` for 1,200. |
+
+### Worktrees and branches left behind
+
+| worktree | branch | state |
+|---|---|---|
+| `wt-lrs-d28-perf` | `d28-perf` (2963c6b) | merged into `unity/poc` |
+| `wt-lrs-d28-phase3` | `d28-phase3` (f396e3c) | merged (same commit as `unity/poc`) |
+| `wt-lrs-d28-longrun` | `d28-longrun` (566f91c at hand-over) | **not fully merged**: it holds the WP5 additions (research runner with the Phase 3 and time-budget observers, `research-compare`, resource statistics) and `D28_LONG_EXPERIMENTS.md`. The lead merges it with the WP5 report (PENDING). |
+| `wt-lrs-d28-docs` | `d28-docs` | this hand-over (docs only), with `unity/poc` merged in |
+
+Remove the worktrees once their branches are merged (`git worktree remove`); keep the branches.
+
+### Acceptance and handover (owner D28.8)
+
+**1. Before/after performance** (minimal mode, seed 900001, steady s/day). WP1 is the baseline (lightly loaded machine); batch 1 and batch 2 were measured back to back on a shared machine (indicative); the batch 3 column is the loaded final pass `d28/b3_final_summary.csv` (a five-worker long-run batch was running), so it is slower than batch 2 at 450 and above and is not an idle figure. Sources: `D28_PERF_BASELINE.md` section 3, `D28_PERF_OPTIMISATION.md`.
+
+| size | WP1 baseline | batch 1 (cd1653c) | batch 2 (31e3305) | batch 3 final binary, loaded: ordinary / research config | idle, final |
+|---|---|---|---|---|---|
+| 12 | 0.425 | 0.353 | - | 0.387 / - | PENDING |
+| 72 | 2.143 | 1.267 | 1.105 | 1.569 / 1.519 | PENDING |
+| 225 | 7.295 | 3.786 | - | 4.678 / - | PENDING |
+| 450 | 15.28 | 7.623 | 6.837 | 10.061 / 8.732 | PENDING |
+| 600 | 19.12 | 9.785 | - | 12.207 / 8.656 | PENDING |
+| 1,200 | 36.35 | 21.765 | 13.009 | 24.033 / 21.481 | PENDING |
+
+- **PENDING: idle-machine benchmark (A6):** fill the last column from `AgentScripts/d28-bench.ps1 -Set final` (summary.csv; commit ___).
+- Other measured gains: state hash at 1,200 people 2,765 -> 201 ms; allocation at 1,200 people 365.6 -> 114.1 MB/day (batch 2); `SocialSim.Contacts` 4.1% -> 1.4% and the percept struct copy 6.6% -> 0 of the p1200 profile (batch 3); overlay off -3.3% at 450 (7.32 -> 7.08 s/day, loaded).
+
+**2. Memory scaling over population and duration**
+
+| measure | before (WP1) | after | source |
+|---|---|---|---|
+| live heap per ever-lived person (fixed-size runs) | 0.49 MB (+ about 10 MB fixed) | 0.082 MB (batch 2, p1200 98 MB against 604 MB) | PERF_BASELINE 6, PERF_OPTIMISATION batch 2 |
+| 72-person wilderness, day 120 (343 alive, 619 ever) | 309.3 MB, +2.3 MB/day at a flat living count | 54.1 MB, +0.34 MB/day | PERF_OPTIMISATION batch 2 |
+| 450-person developed, day 30 (955 alive) | 493.5 MB | 80.8 MB | same |
+| developed3 research run, day 300 (442 alive, 2,557 ever) | 190.0 MB heap, 31.54 MB gz checkpoint, state hash 308 ms (dead retained, overlay on) | 54.7 MB, 7.03 MB gz, 76 ms (released, overlay off) | `d28/b3_release_evidence.md` |
+| per released dead person (tombstone) | - | 1.73 KB heap, 3,398 save characters, 8.0 us of state hash, no tick cost (300,000 tombstones +1.5% s/day) | PERF_OPTIMISATION batch 3 |
+| save limit | the JSON string save threw at about 3,400 minds | streaming checkpoint (1.25 G characters written and read back, hash equal) | LONGRUN_AUDIT 7 (T3) |
+
+Ground lots still grow slowly in developed3 (645 at day 20, 1,307 at day 100; +6/day over days 80-100); bins, buildings and sites level off (LONGRUN_AUDIT 9, T5).
+
+**3. Determinism and save/load equivalence**
+- Instrumentation is hash-neutral: minimal, probe, observers and full give the same final hash at all six sizes; 40 of 40 saves reloaded with an equal hash (PERF_BASELINE 2).
+- Every optimisation is exact: the six bench hashes are unchanged after batches 1, 2 and 3 and after the last merge; `--memo-check 1` runs are hash-equal to unchecked runs (`D28MemoTests`, with every Phase 3 switch on).
+- Resume: a 100-day developed3 run interrupted at tick 60,000 and resumed in a fresh process equals the uninterrupted run at all 100 day-end hashes and in every deterministic file (LONGRUN_AUDIT 8); a run inside a batch equals the run alone; replay day-end hashes equal the run's (LONGRUN_AUDIT 9).
+- Release of the dead (A1): 15 lockstep test cases (equal event streams every tick, equal live hashes every day end, save/load round trip, negative control); 300 days x 3 presets with the live hash equal on 300/300 day ends and five output files byte-identical; resumes from a day-boundary and a mid-grace checkpoint equal the continuous run (PERF_OPTIMISATION batch 3 A1).
+
+**4. Longest completed simulation:** 300 days (the A1/A2 evidence runs: developed3, wilderness and C3, seed 900001, each in two configurations; `d28/b3_release_evidence.md`). **PENDING: WP5 long experiments:** longest completed run ___ days (preset ___, build ___), 3,000-day attempt result ___.
+
+**5. Long-term population, economy and lineage results.** **PENDING: WP5 long experiments:** headline table from `docs/unification/experiments/D28_LONG_EXPERIMENTS.md` (branch `d28-longrun`; frozen builds labelled per R147, never pooled silently). Interim, from the A1 evidence (one seed, build 73b1dd4, 300 days): developed3 442 alive / 2,557 ever lived / 2,332 births / 2,115 deaths; wilderness 283 / 1,710 / 1,260 / 1,427; C3 79 / 616 / 391 / 537. All arms are the hand-written heuristic; personality is assigned or genetic+draw, never "evolved".
+
+**6. Autonomous catalogue coverage** (ROW_STATUS regenerated from the default arm B, `developed3,stock:2`, 10 seeds x 30 days): objects autonomous on some seed 39 (D27 C5 run: 29), buildings 15 (13); P' gives 37 and 13. Definitions unchanged at 130 objects and 46 buildings (no catalogue rows added). By the new building-use observer, 36 building types are used in B and in P' (plain, infinite forage); never used in any final run (7 of 46): Well BLD-010, Charcoal Kiln BLD-014, Lime Kiln BLD-016, Micro Brewery BLD-018, Helm Smithy BLD-035, Stone workshop BLD-057, Road BLD-063 (`D28_PHASE3_RESULTS.md` section 6). The 3 Dec blocked rows are unchanged.
+
+**7. Remaining physical mechanics and heuristic blockers**
+- Physical (owner): food-chain numbers (R139: at 1 portion no chain beats infinite forage); made food never spoils (R134); land turnover in long runs (R148); building level not in the percept (R135); store shows 3 wares (R138, owner "Not yet"); the 3 Dec blocked rows (sea and vehicles, fish capture, draught, alarm and information, arrows).
+- Gate (ruling needed): the legality mask tests a TAKE against the whole lot, so a partial take of a merged lot heavier than a carry is masked; harvests stay in field bins.
+- Heuristic (`D28_PHASE3_RESULTS.md` section 9): the P' bundle loses survival in finite forage (bisect, ChainOdds first); the bread chain never completes in P'; mine collection needs operating food in the mine's store (DepositFood retired; its no-overfeeding fix not re-measured); iron tools are wanted by people who do not know the deposit; scythe, shovel and iron paddle need iron bars; only strong beer pays among level recipes and nobody upgrades a brewery for it; no tool wears out within 30 days; the trait-scale mismatch (R146).
+- Performance: planner residue (`AddMake`, `GoodValueCore`, `InputCostCore`, about 18% at p1200), perception, path reuse; `Path.RemoveAt(0)` and tombstone slimming need a save-format change.
+
+**8. Estimated runtime for a 30,000-day simulation** (research configuration `--release-dead 1 --overlay 0`, fixed living population L, lifespan about 60 days, one core)
+
+| living L | WP1 baseline (minimal, dead retained) | loaded final pass, **provisional** (`d28/b3_estimate_30k.md`) | idle projection in PERF_OPTIMISATION (not measured) | idle-machine measurement |
+|---|---|---|---|---|
+| 72 | 17.9 h (memory-bound: infeasible) | 13 h; heap 0.1 GB, checkpoint 7 MB gz at day 30,000 | - | PENDING |
+| 450 | 127 h (infeasible) | 73 h; 0.4 GB, 40 MB gz | about 50 h | PENDING |
+| 600 | 159 h (infeasible) | 72 h; 0.6 GB, 52 MB gz (inverted against 450 by load) | - | PENDING |
+| 1,200 | 303 h (infeasible) | 179 h; 1.1 GB, 105 MB gz; full state hash about 5 s | about 95 h | PENDING |
+
+- **PENDING: idle-machine benchmark (A6):** wall time and day-30,000 heap, hash and checkpoint at 72, 450, 600 and 1,200 living from `estimate_30k.md` of the idle `-Set final` run.
+- History now adds under 1% of wall time at any L; wall time is the living s/day x 30,000 (plus about 25 minutes of checkpoints at 1,200 with one every 100 days). Real runs do not hold L fixed; read the WP5 results for growth.
+
+**9. Event-driven processing and exact batching (A7):** not recommended as the next architectural step. Per-tick work outside decisions is about 3.4% of a day at 450 (needs 0.9%, body 0.8%); crops and resources are already event-like; with release on there is no dead-person work left. The gain is bounded at about 3-4% for weeks of work and high pin risk. The scaling cost is inside decisions: planner, perception (about 12-17% at p1200) and path search (about 6%), which can be cut exactly with memos, indexes and stamps under `--memo-check` (`D28_PERF_OPTIMISATION.md` items 4-5).
+
+**10. WP6 readiness checklist for neural work** (`D28_EVOLUTION_AUDIT.md` section 7, updated with D28 results)
+
+| gate | status at 4 Dec | evidence |
+|---|---|---|
+| Heuristic reference accepted (D21.3, D14.4) | not met | `H1_H2_H3` failing; the productive economy does not out-feed foraging; 7 building types never used |
+| Obs v2 / Act v2 covering the gap list | not met | design head 32 options (R126; the audit says 33); 64 of 122 recipes visible in Obs; no recipe or site referent |
+| Trait scale consistent | not met | R146, owner question |
+| 1,000-day runs complete | **PENDING: WP5 long experiments** | 300 days completed so far |
+| Resumable checkpoints and deterministic continuation | met | research runner, resume and batch equality (item 3) |
+| Throughput: 1,000 days in hours | met provisionally | loaded research s/day 1.5-21.5 at 72-1,200 living, i.e. about 0.4-6 h per 1,000 days; idle figures PENDING |
+| Dead-state retention bounded | met in research mode | release of the dead (R144); ordinary runs still retain |
+| Compact lineage records once per person | met | lineage B (birth: parents, genome, generation, traits) and D (death: cause, phenotype, personality, archetype, behaviour, knowledge) records |
+| Heritable per-person policy parameters | not met | audit section 5; E1 proposed |
+| Genetics deterministic, seeded, hashed | met | audit |
+| Honest brain labelling | met | audit; all D28 reports |
+| Knowledge capacity | at risk | 128 recipe bits for 122 recipes |
+
+### Owner questions to raise (defaults in force until answered)
+
+1. **Food-chain physics (R139).** Apply candidate set A (made bread and meat nutrition x1.5), B (A + crop and bakery tool savings doubled), C (bread 800, tended wheat 6 a plot, recipe labour halved) or D (C + carry x2 + tools doubled), or keep set 0? Each set probably moves the D18/D27 pins. *Default: set 0, nothing applied; the 6-portion runner default stays (R149).* Side questions: (a) should portions compound (bread -> ration turns 1 portion into 6; snack and meal already lose nutrition at 6 portions)? *Default: unchanged.* (b) developed3 has 8 field plots for about 225 founders, enough bread for about 40-57 people at 6 portions: intended? *Default: unchanged; `farms:N` exists as a labelled scenario option (R140).*
+2. **Take legality.** May the motor's legality mask test a carry-sized TAKE instead of the whole lot? Not physics, but it changes a gate every brain sees, and it blocks wheat leaving field bins. *Default: unchanged; the brain-side PartialTake switch stays retired.*
+3. **Release of the dead everywhere.** Turn `--release-dead` on for ordinary runs, tests and pins, in one recorded re-pin batch? *Default: research mode only (R144).*
+4. **Trait scale.** Map the -100..100 traits to 0..1000 for the heuristic personality, need multipliers and neural temperature? Moves every pin and changes who people are. *Default: not fixed (R146); no claim of inherited personality.*
+5. **Heritable personality and the first evolution experiment.** Run E1 "heritable heuristic temperament" (personality from the genotype, no keyed draw, a null-control arm, 10 seeds x 1,000 days) once 1,000-day runs work and question 4 is answered? Keep Darwinian inheritance (nothing learned written back; Lamarckian only as a labelled arm) as the default? *Default: E1 not run; Darwinian.* The audit's other questions (body phenotypes unused, neural parameter shape, mutation rate 40 per 10k, a cost of thinking) are in `D28_EVOLUTION_AUDIT.md` section 9 with defaults.
+6. **Land turnover** in long runs: expiry of ordinary sites, decay of buildings, decay of durable ground goods? *Default: none; nothing proposed (R148).*
+7. **Overlay outside research mode.** Turn the inert overlay off for all heuristic-only runs? *Default: on outside research mode; always on for mixed and trained brains (R145).*
+8. **Made food never spoils** (bread, meat, cooked fish, beer, wheat, flour keep for ever; forage spoils in 1-10 days). Intended? *Default: unchanged (R134).*
+9. **Building levels not in the percept.** *Default: unchanged; the LevelPlans switch learns a level from the station's answer (R135).*
+10. **Never-used building types** (seven in the final runs: Well, Charcoal Kiln, Lime Kiln, Micro Brewery, Helm Smithy, Stone workshop, Road): accept as mechanical-only for now, or prioritise their use? *Default: no change; they stay mechanical rows awaiting Phase 3.*
+11. **Carried over from 3 Dec:**
+    - (a) retirements of the sun marker, gamekeeper's hut and ranger's hut. *Default: not retired.*
+    - (b) `stock:N` endowments in developed scenarios. *Default: kept; smelting is still from endowed ore.*
+    - (c) lifescale (founders die by about day 64). *Default: unchanged.*
+    - (d) finite-forage collapse of developed worlds (C3: about 90-100 alive of 225 founders after 30 days). *Default: flags unchanged.*
+    - (e) provisional values (cattle, cover, vantage, practice, Energy, workbook-TBD costs, water container and farm numbers). *Default: in force.*
+    - (f) store visibility: owner answered "Not yet" on 3 Dec; `Percept.StoreShows = 3` stays (R138). Not reopened.
+    - The 3 Dec question 5 (more planning for the heuristic) was answered by D28 WP4.
+
+### Recommended next steps (keep the D21 phase order; finish existing work before new scope; neural training stays paused)
+
+1. **Close 4 Dec:** fill the three PENDING items (final suite, idle benchmark, WP5 report), merge `d28-longrun` and `d28-docs`, push. If the final suite has a failure other than `H1_H2_H3`, fix it first.
+2. **Owner answers** on questions 1 and 2 (food physics; take legality). Both decide whether the Phase 3 food chain can run; do not tune the heuristic around them.
+3. **Phase 3, finish the food chain** (`D28_PHASE3_RESULTS.md` section 10): (a) with a take-legality ruling, re-run FieldBinTake and re-measure bread on `farms:4`; (b) bisect the P' finite-forage survival loss, ChainOdds first (10 seeds x 30 days, finite forage), keep only switches that hold survival, re-test the default bar; (c) re-measure DepositFood with the no-overfeeding fix on the 5 iron-mine seeds and 10 general seeds. Any switch turned on by default moves the pins: one recorded re-pin batch.
+4. **Exact performance on the decision path** (with the Phase 3 stream, under `--memo-check 1`): planner residue, perception encoding, path reuse. Not event-driven processing or batching (A7).
+5. **Long runs:** standard research runs use release + overlay off on a frozen build (R147); continue 1,000-day runs and the 3,000-day attempt from their checkpoints if WP5 did not finish them; add a run per new default after step 3.
+6. **Phase 2 close-out** only on the owner's answers (retirements, blocked rows); then Phase 3 continues (levels, tools, smelting from mined ore, natural founding benchmark).
+7. **Evolution groundwork** only after questions 4-5 are answered and 1,000-day runs work: experiment E1 on the heuristic, reported as evolution of the parameters of a hand-written policy, nothing more. Phase 4 neural work waits for the readiness gates above.
+
 ## State at hand-over (3 Dec, evening)
 
-Self-contained: read this before the block's older FACTS and WORK. Detail: DEV_LOG "3 Dec 2026", PHASE2_REPORT.md (sections P2-0 to D27 batch C), LEAD_RULINGS R118-R131, docs/unification/experiments/D27_BEHAVIOUR.md and D19_SCENARIO.md ("D27 developed world").
+Background only since 4 Dec: the section above wins where they differ. Self-contained: read this before the block's older FACTS and WORK. Detail: DEV_LOG "3 Dec 2026", PHASE2_REPORT.md (sections P2-0 to D27 batch C), LEAD_RULINGS R118-R131, docs/unification/experiments/D27_BEHAVIOUR.md and D19_SCENARIO.md ("D27 developed world").
 
 **Where things stand**
 - **Last pushed verified commit:** 97e6101 (R133; see the late addition below). Earlier in the evening: 3bb65c6 (code head 96d5ed9). Final full suite alone on 96d5ed9 (out/suite_final.txt): God.Sim 684/684, God.Runner 934 passed, 1 skipped, 1 failed (H1_H2_H3, "Expected >= 2, was 1", unchanged). Earlier full suites on 3 Dec, each clean apart from H1_H2_H3: 33bcbeb, 543a89a, c87163c. 4005546 (P2-2) failed E1b as well, fixed in 459421d. Machine-timing tests passed in the final run. Still start the next run with a full suite alone (out/suite_start.txt).
