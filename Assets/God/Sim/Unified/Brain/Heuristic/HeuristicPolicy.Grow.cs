@@ -18,7 +18,7 @@ namespace God.Sim.Unified
     public sealed partial class HeuristicPolicy
     {
         /// <summary>D28 counters (not state): Grow frames begun, crop obtains that harvested, waited, grew.</summary>
-        public long GrowFrames, CropObtainHarvest, CropObtainTend, CropObtainWait, CropObtainGrow, FoodAheadValued;
+        public long GrowFrames, CropObtainHarvest, CropObtainTend, CropObtainWait, CropObtainGrow; // (none is incremented inside a memoised function)
 
         // ---------------------------------------------------------------- slice 1: crop demand
 
@@ -254,7 +254,6 @@ namespace God.Sim.Unified
                 }
                 _faShort = day > 0 && have < day;
             }
-            if (_faShort) FoodAheadValued++;
             return _faShort;
         }
     }
