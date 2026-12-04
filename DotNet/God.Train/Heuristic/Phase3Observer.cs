@@ -132,7 +132,34 @@ namespace God.Train.Heuristic
             if (heur != null) // D28 batch 3 switch counters
             {
                 d["told_station_walks"] = heur.ToldStationWalks; d["field_bin_takes"] = heur.FieldBinTakes;
-                d["level_makes"] = heur.LevelMakes; d["level_refusals"] = heur.LevelRefusals;
+                d["level_makes"] = heur.LevelMakes; d["level_refusals"] = heur.LevelRefusals; d["deposit_walks"] = heur.DepositWalks;
+                // smelting diagnosis (slice 9): at the end, how many living adults remember a deposit of each collected raw ware that needs
+                // a building, know that building's design, and have one near a remembered deposit; and how many such buildings stand
+                foreach (var w in new[] { Ware.IronOre })
+                    foreach (var pr in heur.Means.Producers(w))
+                    {
+                        if (pr.Effect != EffectKind.CollectRaw || pr.NeedsBuilding == 0) continue;
+                        int alive = 0, remember = 0, know = 0, near = 0, built = 0;
+                        foreach (var b in _s.Unification.Buildings) if (b.Cat == pr.NeedsBuilding) built++;
+                        foreach (var n in _s.Population.Npcs)
+                        {
+                            if (!Bodies.IsLivingPerson(n) || n.Stage != LifeStage.Adult) continue;
+                            alive++;
+                            var m = heur.MindOf(n.Id); var rec = _s.Unification.PersonOf(n.Id);
+                            if (rec != null && Knowledge.KnowsDesign(rec.Brain, pr.NeedsBuilding)) know++;
+                            if (m == null) continue;
+                            bool r = false, nb = false;
+                            foreach (var x in m.Memory)
+                            {
+                                if (x.Kind != God.Sim.Unified.TargetKind.RawNode || x.Class != pr.Cat) continue;
+                                r = true;
+                                foreach (var y in m.Memory) if (y.Kind == God.Sim.Unified.TargetKind.Building && y.Class == pr.NeedsBuilding && _s.Territory.Grid.Distance(x.Node, y.Node) <= pr.Radius) { nb = true; break; }
+                            }
+                            if (r) remember++; if (nb) near++;
+                        }
+                        d["deposit " + w + " adults"] = alive; d["deposit " + w + " remembered"] = remember; d["deposit " + w + " design known"] = know;
+                        d["deposit " + w + " building near remembered"] = near; d["deposit " + w + " buildings standing"] = built;
+                    }
             }
             return d;
         }

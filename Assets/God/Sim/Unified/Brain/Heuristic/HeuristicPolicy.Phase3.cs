@@ -11,14 +11,14 @@ namespace God.Sim.Unified
     {
         /// <summary>D28 bits of the <c>--p3</c> mask, in this order (bit 0 first).</summary>
         public static readonly ReadOnlyArray<string> P3Names = new ReadOnlyArray<string>("CropRoute", "SeedFetch", "NestedMakes", "BetterTools", "CropDemand", "GrowFrame", "CropChains", "FoodAhead",
-            "WaterCarry", "StoreVisible", "ToolSelect", "RipeCleared", "PlotOccupied", "TendWorth", "FieldReach", "ChainOdds", "FieldBinTake", "ToldStations", "PartialTake", "ToolLife", "LevelPlans");
+            "WaterCarry", "StoreVisible", "ToolSelect", "RipeCleared", "PlotOccupied", "TendWorth", "FieldReach", "ChainOdds", "FieldBinTake", "ToldStations", "PartialTake", "ToolLife", "LevelPlans", "DepositTold", "DepositFood");
 
         /// <summary>The switches as a mask (bit i = <see cref="P3Names"/>[i]).</summary>
         public int P3Mask
         {
             get
             {
-                bool[] v = { CropRoute, SeedFetch, NestedMakes, BetterTools, CropDemand, GrowFrame, CropChains, FoodAhead, WaterCarry, StoreVisible, ToolSelect, RipeCleared, PlotOccupied, TendWorth, FieldReach, ChainOdds, FieldBinTake, ToldStations, PartialTake, ToolLife, LevelPlans };
+                bool[] v = { CropRoute, SeedFetch, NestedMakes, BetterTools, CropDemand, GrowFrame, CropChains, FoodAhead, WaterCarry, StoreVisible, ToolSelect, RipeCleared, PlotOccupied, TendWorth, FieldReach, ChainOdds, FieldBinTake, ToldStations, PartialTake, ToolLife, LevelPlans, DepositTold, DepositFood };
                 int m = 0;
                 for (int i = 0; i < v.Length; i++) if (v[i]) m |= 1 << i;
                 return m;
@@ -28,7 +28,7 @@ namespace God.Sim.Unified
                 CropRoute = (value & 1) != 0; SeedFetch = (value & 2) != 0; NestedMakes = (value & 4) != 0; BetterTools = (value & 8) != 0;
                 CropDemand = (value & 16) != 0; GrowFrame = (value & 32) != 0; CropChains = (value & 64) != 0; FoodAhead = (value & 128) != 0;
                 WaterCarry = (value & 256) != 0; StoreVisible = (value & 512) != 0; ToolSelect = (value & 1024) != 0; RipeCleared = (value & 2048) != 0;
-                PlotOccupied = (value & 4096) != 0; TendWorth = (value & 8192) != 0; FieldReach = (value & 16384) != 0; ChainOdds = (value & 32768) != 0; FieldBinTake = (value & 65536) != 0; ToldStations = (value & 131072) != 0; PartialTake = (value & 262144) != 0; ToolLife = (value & 524288) != 0; LevelPlans = (value & 1048576) != 0;
+                PlotOccupied = (value & 4096) != 0; TendWorth = (value & 8192) != 0; FieldReach = (value & 16384) != 0; ChainOdds = (value & 32768) != 0; FieldBinTake = (value & 65536) != 0; ToldStations = (value & 131072) != 0; PartialTake = (value & 262144) != 0; ToolLife = (value & 524288) != 0; LevelPlans = (value & 1048576) != 0; DepositTold = (value & 2097152) != 0; DepositFood = (value & 4194304) != 0;
             }
         }
 
@@ -80,6 +80,30 @@ namespace God.Sim.Unified
         /// level; refused NoInteraction: below it); a building's next level is also worth the best value of what it unlocks.</summary>
         public bool LevelPlans;
         public long LevelMakes, LevelRefusals;
+        /// <summary>D28 batch 3, slice 9: a raw ware collected only near a building (iron ore by a mine) whose deposit the person does not
+        /// remember next to such a building is sought at a told place of that building kind (it then sees the deposit and the building
+        /// and remembers them); the told place is the person's own knowledge, shared by Tell, as for <see cref="ToldStations"/>.</summary>
+        public bool DepositTold;
+        public long DepositWalks;
+        /// <summary>D28 batch 3, slice 9: a deposit whose catalogue row says it needs food to be worked (iron ore: one food lot in the mine's
+        /// store feeds 3 units) and that refused the person's collection NotEnough is fed first: a carried food lot is put in the store of
+        /// the collection building beside it, then the ore is collected (the deposit is not avoided for that refusal).</summary>
+        public bool DepositFood;
+        public long DepositFeeds;
+
+        /// <summary>D28 batch 3 (<see cref="DepositFood"/>): the catalogue's food per units for the deposit a collection building works (0 none).</summary>
+        private static int DepositFoodPer(ushort design) { var bd = Catalogue.Building(design); return bd != null && bd.Deposit != null ? bd.Deposit.FoodPerUnits : 0; }
+
+        /// <summary>D28 batch 3 (<see cref="DepositFood"/>): the step feeds a deposit (a food put in a collection building's store while a deposit waits).</summary>
+        private bool FeedStep(in HPlanStep s) => DepositFood && _m.DepositHungry.Count > 0 && s.Source != Ware.None && Means.Foods.Contains(s.Source);
+
+        /// <summary>D28 batch 3 (<see cref="DepositFood"/>): a carried food (the least nutritious) to feed a deposit with (None: none carried).</summary>
+        private Ware FoodToFeed()
+        {
+            Ware best = Ware.None; int bn = int.MaxValue;
+            foreach (var w in Means.Foods) { if (Carried(w) <= 0) continue; var o = InteractionBook.Default.OfWare(w); int n = o != null ? o.Nutrition : 0; if (n < bn) { bn = n; best = w; } }
+            return best;
+        }
 
         /// <summary>D28 batch 3 (<see cref="LevelPlans"/>): the nearest remembered building of the design not believed below the level (-1 none).</summary>
         private int LevelStation(ushort design, int level)

@@ -194,6 +194,9 @@ namespace God.Sim.Unified
                             int rest = st == MotorStatus.Full ? 900 : st == MotorStatus.NotEnough ? 400 : st == MotorStatus.Blocked ? 900 : st == MotorStatus.Occupied ? 200
                                 : st == MotorStatus.NoRoom ? 300 : st == MotorStatus.OutOfReach ? 0 : 600;
                             if (FieldBinTake && st == MotorStatus.Full && m.LastEffect == EffectKind.Harvest) rest = 0; // D28 batch 3: the remedy is at the field itself (take out of its bin)
+                            if (DepositFood && st == MotorStatus.NotEnough && m.LastEffect == EffectKind.CollectRaw && m.LastRow != null && m.LastRow.Effects.Count > 0
+                                && DepositFoodPer((ushort)m.LastRow.Effects[0].C) > 0 && !m.DepositHungry.ContainsKey(m.LastTargetId))
+                            { m.DepositHungry[m.LastTargetId] = tick; rest = 0; } // D28 batch 3 (slice 9): fed first, then collected
                             if (m.LastTargetKind == TargetKind.ForagePlace && st == MotorStatus.NotEnough) { e.Empty = true; rest = BareRestTicks; } // D18.2: picked bare
                             e.AvoidUntil = tick + rest; e.LastRefusal = (byte)st;
                             if (st == MotorStatus.Invalid) m.Memory.RemoveAt(i); else m.Memory[i] = e;
@@ -212,8 +215,11 @@ namespace God.Sim.Unified
                     m.Passable[m.LastStepNode] = 2; m.Path.Clear();
                 }
             }
+            else if (DepositFood && m.LastControl == Prim.Use && m.LastEffect == EffectKind.Deposit && m.DepositHungry.Count > 0 && Means.Foods.Contains(m.LastSource))
+            { m.DepositHungry.Clear(); DepositFeeds++; } // D28 batch 3: a food put in a store while a deposit waited to be fed (collected next)
             else if (m.LastControl == Prim.Use && (m.LastEffect == EffectKind.CollectRaw || m.LastEffect == EffectKind.Herd))
             {
+                if (DepositFood && m.DepositHungry.Count > 0) m.DepositHungry.Remove(m.LastTargetId); // D28 batch 3: collected (fed)
                 int i = m.FindMem(m.LastTargetKind, m.LastTargetId);
                 if (i >= 0) { var w = (int)CatalogueMeans.WareOfClass(m.Memory[i].Class); if (w >= 0 && w < m.CollectedOf.Length) m.CollectedOf[w]++; }
             }
@@ -1090,6 +1096,18 @@ namespace God.Sim.Unified
                         if (BuildingNear(pr.NeedsBuilding, x.Node, pr.Radius) >= 0) { if (d < rawCost) { rawCost = d; rawBest = i; } }
                         else if (d < anchorCost) { anchorCost = d; anchor = i; }
                     }
+                    if (rawBest >= 0 && DepositFood && _m.DepositHungry.ContainsKey(mem[rawBest].Id)) // D28 batch 3 (slice 9): feed the deposit first
+                    {
+                        int bi = BuildingNear(pr.NeedsBuilding, mem[rawBest].Node, pr.Radius);
+                        var bdm = bi >= 0 ? Means.Design((ushort)mem[bi].Class) : null;
+                        var food = FoodToFeed();
+                        if (bdm != null && bdm.DepositRow != null && food != Ware.None)
+                        {
+                            int c = _g.Distance(_p.Node, mem[bi].Node) * 7 + bdm.DepositRow.Ticks;
+                            if (c < bestCost) { step = UseOf(bi, bdm.DepositRow, food, c, depth, "feed the " + w + " deposit with " + food); bestCost = c; found = true; }
+                            continue;
+                        }
+                    }
                     if (rawBest >= 0)
                     {
                         int c = rawCost * 7 + pr.Row.Ticks;
@@ -1107,6 +1125,15 @@ namespace God.Sim.Unified
                     else if (anchor >= 0 && depth < MaxDepth && Knowledge.KnowsDesign(_b, pr.NeedsBuilding))
                     {
                         if (PlanBuild(pr.NeedsBuilding, mem[anchor].Node, depth + 1, out var bs) && bs.Cost < bestCost) { step = bs; bestCost = bs.Cost; found = true; }
+                    }
+                    if (rawBest < 0 && DepositTold && pr.NeedsBuilding != 0) // D28 batch 3 (slice 9): go and see a told building that works a deposit
+                    {
+                        int tb = ToldOf(pr.NeedsBuilding);
+                        if (tb >= 0)
+                        {
+                            int c = _g.Distance(_p.Node, _m.Told[tb].Node) * 7 + 120;
+                            if (c < bestCost) { step = new HPlanStep { Kind = HStep.Explore, Node = _m.Told[tb].Node, Cost = c, Depth = depth, Why = "go to a told " + CatId.Code(pr.NeedsBuilding) + " for " + w }; bestCost = c; found = true; DepositWalks++; }
+                        }
                     }
                 }
             }

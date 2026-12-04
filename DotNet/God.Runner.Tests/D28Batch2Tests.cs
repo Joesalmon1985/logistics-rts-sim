@@ -424,11 +424,11 @@ namespace God.Runner.Tests
         [Test]
         public void D28_MemoCrossCheck_Batch2SwitchesOn_EqualsUnchecked()
         {
-            // D28 WP2 rule for Phase 3 code: with every D28 switch on (--p3 0x1fffff, batch 3 included) the planner memos stay exact and the checked run has
+            // D28 WP2 rule for Phase 3 code: with every D28 switch on (--p3 0x7fffff, batch 3 included) the planner memos stay exact and the checked run has
             // the unchecked run's hash
             (HRunResult r, HeuristicPolicy pol) Run(bool check)
             {
-                var a = new Dictionary<string, string> { ["scenario"] = "developed3,stock:2", ["days"] = "2", ["p3"] = "0x1fffff" };
+                var a = new Dictionary<string, string> { ["scenario"] = "developed3,stock:2", ["days"] = "2", ["p3"] = "0x7fffff" };
                 if (check) a["memo-check"] = "1";
                 var spec = HeuristicRun.FromArgs(a, 900001, "heuristic");
                 GodSim sim = null;
@@ -518,6 +518,112 @@ namespace God.Runner.Tests
             TestContext.WriteLine($"on {on}: strong beer {brewed}, level makes {pol.LevelMakes}, refusals {pol.LevelRefusals}");
             Assert.IsEmpty(Bad(f));
             return (brewed, pol.LevelMakes);
+        }
+
+        [Test]
+        public void D28_DepositTold_GoesToSeeAToldMineForOre()
+        {
+            // D28 batch 3 slice 9: beside a smelting works and a metal workshop, carrying charcoal and a log, a person who has felled by hand
+            // often (a felling axe pays back) needs iron ore it has no remembered deposit of; a mine it was told of stands 24 nodes away:
+            // with DepositTold it goes straight to see the told mine (where the deposit is worked); off it only looks around (and finds it later)
+            var on = DepositRun(true);
+            Assert.Greater(on.walks, 0, "on: walks to the told mine for ore");
+            Assert.IsTrue(on.seen, "on: the mine seen (now a memory)");
+            var off = DepositRun(false);
+            Assert.AreEqual(0, off.walks);
+            Assert.Less(on.at, off.at, "on: the mine found sooner than by looking around");
+        }
+
+        static (long walks, bool seen, long at) DepositRun(bool on)
+        {
+            var (f, a, pol, v) = World();
+            Build(f, 2021, At(f, v, 2)); Build(f, 2017, At(f, v, 2));
+            var mine = Build(f, 2043, At(f, v, 24));
+            pol.DepositTold = on;
+            for (int k = 0; k < 120; k++) { Calm(f, a); f.Step(); }
+            f.Place(a, v);
+            var m = pol.MindOf(a.Id);
+            for (int i = m.Memory.Count - 1; i >= 0; i--) if (m.Memory[i].Kind == God.Sim.Unified.TargetKind.Building && m.Memory[i].Id == mine.Id) m.Memory.RemoveAt(i); // setup: never seen
+            m.Told.Add(new HTold { Node = mine.Node, Class = 2043, From = f.Person(1).Id, Tick = f.S.Tick });
+            m.ToolableUses[(int)Ware.FellingAxe] = 20; // its past felling by hand (fixture memory)
+            EmptyHands(f, a);
+            Give(f, a, Ware.Charcoal, 1); Give(f, a, Ware.Log, 1);
+            bool seen = false;
+            for (int k = 0; k < 2000 && !seen; k++)
+            {
+                Calm(f, a);
+                m.ToolableUses[(int)Ware.FellingAxe] = 20;
+                f.Step();
+                seen = m.FindMem(God.Sim.Unified.TargetKind.Building, mine.Id) >= 0;
+            }
+            Assert.IsEmpty(Bad(f));
+            TestContext.WriteLine((on ? "on" : "off") + ": deposit walks " + pol.DepositWalks + ", mine seen " + seen + " at t" + f.S.Tick);
+            return (pol.DepositWalks, seen, f.S.Tick);
+        }
+
+        [Test]
+        public void D28_DepositFood_IronMineFedThenOreCollected()
+        {
+            // D28 batch 3 slice 9: a person beside an iron deposit worked by an iron mine whose store holds no food (the catalogue deposit
+            // needs one food lot per 3 units), carrying 2 mushrooms, charcoal and a log, a smelting works and a metal workshop near, and a
+            // felling axe that pays back: with DepositFood the refused collection teaches it to put a mushroom in the mine's store, and the
+            // ore is collected; off, it is refused NotEnough and the deposit avoided
+            var on = DepositFoodRun(true);
+            Assert.Greater(on.feeds, 0, "on: the mine fed");
+            Assert.Greater(on.ore, 0, "on: iron ore collected");
+            Assert.AreEqual(0, DepositFoodRun(false).ore, "off: no ore collected");
+        }
+
+        static (long feeds, int ore) DepositFoodRun(bool on)
+        {
+            for (ulong seed = 61; seed < 90; seed++)
+            {
+                var f = PrimitiveFixture.Create(seed, 2, t => { t.Unification.Brain.Kind = BrainKind.Heuristic; t.Population.CarryWeight = 40; t.Unification.UN5.CarryStrength = 40; });
+                var def = God.Sim.Unified.Catalogue.Building(2043);
+                RawNode raw = null; int site = -1, stand = -1;
+                foreach (var r in f.U.RawNodes.Where(r => r.Kind != 0 && r.Design == 2043).OrderBy(r => r.Id))
+                {
+                    for (int n = 0; n < f.Grid.Count && site < 0; n++)
+                    {
+                        if (f.Grid.Distance(n, r.Node) > def.Levels[0].CollectRadius || n == r.Node) continue;
+                        if (!God.Sim.Unified.World.RuleFits(f.S, def, n) || Sites.SiteStatus(f.S, 2043, n) != MotorStatus.Accepted) continue;
+                        for (int d = 0; d < 6 && stand < 0; d++) { int w = f.Grid.Neighbour(r.Node, d); if (w >= 0 && w != n && f.Grid.IsLand(w) && Motor.Passable(f.S, w)) stand = w; }
+                        if (stand >= 0) site = n;
+                    }
+                    if (site >= 0) { raw = r; break; }
+                }
+                if (raw == null) continue;
+                Rest(f);
+                var a = f.Person(0);
+                SendAway(f, stand, a);
+                f.Place(a, stand);
+                UnifiedLife.KnowAllRecipes(f.Rec(a).Brain);
+                f.S.Tuning.Unification.UN6.Decide = 1;
+                var pol = (HeuristicPolicy)f.S.Unification.BrainRuntime.Policy;
+                pol.DepositFood = on;
+                var tr = System.Environment.GetEnvironmentVariable("D28TRACE");
+                if (tr == "2") { int n = 0; pol.Trace = (id, line) => { if (id == a.Id && n++ < 3000 && !line.Contains("CHOOSE Explore")) TestContext.WriteLine(line.Length > 300 ? line.Substring(0, 300) : line); }; }
+                Build(f, 2043, site);
+                Build(f, 2021, At(f, stand, 2, site)); Build(f, 2017, At(f, stand, 3, site));
+                for (int k = 0; k < 60; k++) { Calm(f, a); f.Step(); }
+                f.Place(a, stand);
+                EmptyHands(f, a);
+                Give(f, a, Ware.Mushroom, 2); Give(f, a, Ware.Charcoal, 1); Give(f, a, Ware.Log, 1);
+                var m = pol.MindOf(a.Id);
+                int ore = 0;
+                for (int k = 0; k < 3000 && ore == 0; k++)
+                {
+                    Calm(f, a);
+                    m.ToolableUses[(int)Ware.FellingAxe] = 20; // its past felling by hand (fixture memory)
+                    f.Step();
+                    ore = f.Of<Produced>().Count(e => e.Ware == Ware.IronOre && e.Reason == ProduceReason.Collected);
+                }
+                Assert.IsEmpty(Bad(f));
+                TestContext.WriteLine($"seed {seed} {(on ? "on" : "off")}: feeds {pol.DepositFeeds}, ore {ore} at t{f.S.Tick}");
+                return (pol.DepositFeeds, ore);
+            }
+            Assert.Fail("no seed with an iron deposit and a mine site");
+            return (0, 0);
         }
     }
 }
