@@ -326,6 +326,18 @@ namespace God.Sim.Tests
             Assert.IsEmpty(SimInvariants.Check(s));
             var rv = s.Unification.Reservations[0]; rv.Expires = s.Tick - 1; s.Unification.Reservations[0] = rv;
             Assert.IsTrue(SimInvariants.Check(s).Any(x => x.StartsWith("U-C6")), "an expired reservation");
+            rv.Expires = long.MaxValue; s.Unification.Reservations[0] = rv;
+            // (g) a site's contents against its own level's row (levels count from 1, as Sites.LevelOf reads them): an upgrade
+            // site to level 2 of BLD-005 may hold exactly row 1's materials; one unit more, or a ware the row does not ask for, breaks U-C6
+            var lv2 = Catalogue.Building(2005).Levels[1];
+            int upBin = Goods.NewBin(s, BinKind.Site, Owner.None, a.Node, 4);
+            Goods.BinById(s.Population, upBin).WeightCap = 0;
+            s.Unification.Sites.Add(new ConstructionSite { Id = s.Unification.NextSiteId++, Node = a.Node, Bin = upBin, Design = 2005, Level = 2 });
+            foreach (var m in lv2.Materials) Goods.Produce(s, ev, Holder.Bin(upBin), m.Ware, m.Count, -1, 0, Owner.None, ProduceReason.Placed, 0, 0);
+            Assert.Greater(lv2.Materials.Count, 0);
+            Assert.IsFalse(SimInvariants.Check(s).Any(x => x.StartsWith("U-C6")), "a level-2 site holding exactly its row: " + string.Join(" | ", SimInvariants.Check(s)));
+            Goods.Produce(s, ev, Holder.Bin(upBin), lv2.Materials[0].Ware, 1, -1, 0, Owner.None, ProduceReason.Placed, 0, 0);
+            Assert.IsTrue(SimInvariants.Check(s).Any(x => x.StartsWith("U-C6") && x.Contains("holds")), "one unit over its row");
         }
 
         // ---------------------------------------------------------------- ids and hash layouts (23.4, 23.14)

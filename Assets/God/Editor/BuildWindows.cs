@@ -37,7 +37,11 @@ namespace God.Editor
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None,
             };
-            var report = BuildPipeline.BuildPlayer(opts);
+            // D28 E5 stage 4: the live view's building names from the catalogue ride along in StreamingAssets for this build only
+            bool names = God.Game.CatalogueNames.WriteShipped();
+            BuildReport report;
+            try { report = BuildPipeline.BuildPlayer(opts); }
+            finally { if (names) { File.Delete(God.Game.CatalogueNames.ShippedFile); if (File.Exists(God.Game.CatalogueNames.ShippedFile + ".meta")) File.Delete(God.Game.CatalogueNames.ShippedFile + ".meta"); AssetDatabase.Refresh(); } }
             var r = report.summary;
             // The Burst debug folder is not shipped.
             string burst = Path.Combine(Path.GetDirectoryName(Output), Path.GetFileNameWithoutExtension(Output) + "_BurstDebugInformation_DoNotShip");

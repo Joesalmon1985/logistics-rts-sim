@@ -166,6 +166,7 @@ namespace God.Game
 
         private void Awake()
         {
+            if (LivingIslandLaunch.TryTakeOver(this)) return; // D28 E5: "Watch the living island" (a recording replay) uses this scene instead
             Instance = this;
             GodOnly = ForceGodOnly || HasArg("-godonly");
             if (!StartRunning) Running = false;

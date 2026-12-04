@@ -378,50 +378,7 @@ namespace God.Train.Trace
             void Frame()
             {
                 SyncBuildings(); SyncPersonality();
-                var fr = frameSb; fr.Clear();
-                fr.Append("{\"t\":").Append(w.Tick).Append(",\"p\":[");
-                for (int i = 0; i < ids.Count; i++)
-                {
-                    if (i > 0) fr.Append(',');
-                    int id = ids[i];
-                    var n = s.Population.Find(id); var u = s.Unification.PersonOf(id);
-                    if (o.Compact > 0 && !n.Alive) { fr.Append('[').Append(id).Append(',').Append(((int)n.Faction).ToString(Inv)).Append(',').Append(F(g.X(n.Node))).Append(',').Append(F(g.Z(n.Node))).Append(',').Append(u.Facing).Append(",0]"); continue; }
-                    UnifiedWorld.ReadBody(s, id, body);
-                    int held = 0;
-                    var carry = new StringBuilder("[");
-                    if (n.Carry != null)
-                    {
-                        bool first = true;
-                        foreach (var lot in n.Carry)
-                        {
-                            if (lot.Id == 0 || lot.Count <= 0) continue;
-                            if (!first) carry.Append(','); first = false;
-                            carry.Append((int)lot.Ware).Append(',').Append(lot.Count);
-                            if (held == 0 || lot.Id == u.Equipped) held = (int)lot.Ware;
-                        }
-                    }
-                    carry.Append(']');
-                    var nd = body.Needs;
-                    fr.Append('[').Append(id).Append(',').Append(((int)n.Faction).ToString(Inv)).Append(',').Append(F(g.X(n.Node))).Append(',').Append(F(g.Z(n.Node))).Append(',')
-                      .Append(u.Facing).Append(',').Append(n.Alive ? 1 : 0).Append(',').Append(held).Append(',')
-                      .Append((int)u.ActionKind).Append(',').Append((int)u.ActionTarget.Kind).Append(',').Append(u.ActionTarget.Id).Append(',')
-                      .Append(nd[(int)NeedChannel.Hunger]).Append(',').Append(nd[(int)NeedChannel.Thirst]).Append(',').Append(nd[(int)NeedChannel.Energy]).Append(',')
-                      .Append(nd[(int)NeedChannel.Warmth]).Append(',').Append(nd[(int)NeedChannel.Comfort]).Append(',').Append(nd[(int)NeedChannel.Pain]).Append(',')
-                      .Append(body.Health).Append(',').Append(carry).Append(']');
-                }
-                fr.Append("],\"s\":[");
-                bool f1 = true;
-                foreach (var x in s.Unification.Sites) { if (!f1) fr.Append(','); f1 = false; fr.Append('[').Append(x.Id).Append(',').Append(x.LabourDone).Append(',').Append(x.LabourNeed).Append(']'); }
-                fr.Append("],\"b\":[");
-                f1 = true;
-                foreach (var b in s.Unification.Buildings)
-                {
-                    if (!f1) fr.Append(','); f1 = false;
-                    fr.Append('[').Append(b.Id).Append(',').Append(b.Condition);
-                    foreach (int oc in b.Occupants) fr.Append(',').Append(oc);
-                    fr.Append(']');
-                }
-                fr.Append("]}");
+                var fr = frameSb; TraceFrames.Write(fr, s, w.Tick, ids, o.Compact > 0, body); // D28 E5: moved to God.World (the Unity live view builds its frames with it)
                 frames.Add(fr.ToString());
                 frameBytes += fr.Length + 1;
                 if (o.MaxMb > 0) Thin();
@@ -606,7 +563,7 @@ namespace God.Train.Trace
 
         private sealed class StructRec { public int Id, Design, Level, Building, Founder, Site, Faction = -1; public double X, Z; public long Placed, Done = -1; }
 
-        private static string F(double v) => Math.Round(v, 1).ToString("0.#", Inv);
+        private static string F(double v) => TraceFrames.F(v);
         private static string Esc(string s) => (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"");
     }
 }

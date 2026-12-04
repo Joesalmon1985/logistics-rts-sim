@@ -60,11 +60,13 @@ namespace God.Train
                     case "time-budget": return God.Train.Heuristic.TimeBudgetCommand.Command(a, o, e);
                     case "bios": return God.Train.Heuristic.Bios.Command(a, o, e);
                     case "row-status": return God.Train.Heuristic.RowStatus.Command(a, o, e);
+                    case "health": return God.Train.Health.HealthCommand.Command(a, o, e); // one-screen PASS/FAIL: determinism, save/load, cross-checks, release, invariants, vital signs
                     case "bench": return God.Train.Bench.BenchCommand.Command(a, o, e); // D28 WP1: performance baseline (one run per process)
                     case "research": return God.Train.Research.ResearchRunner.Command(a, o, e); // D28 WP3 W3-4: long-run research runner (checkpoints, lineage, statistics)
                     case "research-summary": return God.Train.Research.Summariser.Command(a, o, e); // D28 WP3 W3-4: cohort, generation and lineage tables from a research run
                     case "research-replay": return God.Train.Research.ResearchReplay.Command(a, o, e); // D28 WP3 W3-7: detailed replay recording from a research checkpoint
                     case "research-compare": return God.Train.Research.Comparison.Command(a, o, e); // D28 WP5: batch comparison tables
+                    case "research-export": return God.Train.Research.ResearchExport.Command(a, o, e); // D28 viewer: one compact history JSON per research run for the replay viewer's History page
                     case "research-batch": return God.Train.Research.ResearchBatch.Command(a, o, e); // D28 WP3 W3-8: a matrix of research runs as parallel processes, resumable, with a summary table and report
                     case "longrun-probe": return God.Train.Research.LongrunProbe.Command(a, o, e); // D28 WP3 W3-0: id rates, state growth, save sizes
                     default: e.WriteLine(Help); return Usage;

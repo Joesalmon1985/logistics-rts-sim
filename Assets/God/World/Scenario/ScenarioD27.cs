@@ -276,7 +276,7 @@ namespace God.Train.Scenario
                 foreach (var x in rep.Settlements.Where(q => q.Faction == f))
                     foreach (int id in x.Founders)
                     {
-                        if (grant) HeuristicRun.GrantStart(spec, s, id);
+                        if (grant) RunSetup.GrantStart(spec, s, id);
                         var p = s.Population.Find(id); var pu = s.Unification.PersonOf(id);
                         if (p == null || pu == null || p.Stage != LifeStage.Adult) continue;
                         n++;

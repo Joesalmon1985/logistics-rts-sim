@@ -3,7 +3,8 @@
     "rootNamespace": "God.Game",
     "references": [
         "God.Sim",
-        "God.Recording"
+        "God.Recording",
+        "God.World"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

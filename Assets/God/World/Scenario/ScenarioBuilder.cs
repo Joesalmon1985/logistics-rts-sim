@@ -284,7 +284,7 @@ namespace God.Train.Scenario
             foreach (var x in rep.Settlements)
             {
                 if (hqm) continue;
-                int node = CornerSearch.Within(g, x.Cand.Node, 3).FirstOrDefault(n => CornerSearch.Free(s, n), -1);
+                int node = CornerSearch.Within(g, x.Cand.Node, 3).Where(n => CornerSearch.Free(s, n)).DefaultIfEmpty(-1).First(); // netstandard2.1 (Unity): the same as FirstOrDefault(pred, -1)
                 if (node < 0) { rep.Problems.Add("no hall node at corner " + x.Corner); rep.AllLegal = false; continue; }
                 var b = Buildings.Create(s, null, Hall, 1, node, 0, 0, null, s.Tick);
                 x.Hall = node; x.HallId = b.Id; x.Buildings.Add((Hall, node, b.Id, 0));

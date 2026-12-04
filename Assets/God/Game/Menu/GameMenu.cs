@@ -130,6 +130,11 @@ namespace God.Game
         /// <summary>U2a: the start card's Mythic mode for the god-only game (Normal, Unlimited, Disabled).</summary>
         public God.Sim.Divinity.DivinityMode MythicChoice = God.Sim.Divinity.DivinityMode.Standard;
 
+        /// <summary>D28 E5, start card: replays the shipped recording of the unified simulation (another one can be picked in the replay).</summary>
+        public void WatchLivingIsland() { Close(); LivingIslandLaunch.Launch(null); }
+        /// <summary>D28 E5 stage 3: the unified simulation running live (world: developed3, wilderness or small).</summary>
+        public void RunLivingIslandLive(string world) { Close(); LivingIslandLaunch.LaunchLive(world, God.Train.Live.LiveRun.DefaultSeed); }
+
         /// <summary>Start card, Watch: six AIs on the seed in the field.</summary>
         public void StartWatch() => Begin(true);
 
@@ -246,6 +251,12 @@ namespace God.Game
                 for (int i = 0; i < 3; i++) if (GUILayout.Button(names[i], MythicChoice == modes[i] ? st.BtnSel : st.Btn)) MythicChoice = modes[i];
                 GUILayout.EndHorizontal();
             }
+            if (GUILayout.Button(new GUIContent("Watch the living island", "Replay a recording of the unified simulation: people, buildings and settlements, day by day."), st.Btn, GUILayout.Height(30f))) WatchLivingIsland();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(new GUIContent("Run the living island live", "Run the unified simulation itself (god-train's setup and step, the hand-written heuristic brain): 3 developed factions, 225 people."), st.Btn, GUILayout.Height(30f))) RunLivingIslandLive("developed3");
+            if (GUILayout.Button(new GUIContent("wilderness", "Live: no scenario, 6 tribes x 75 (450 people)."), st.Btn, GUILayout.Width(90f), GUILayout.Height(30f))) RunLivingIslandLive("wilderness");
+            if (GUILayout.Button(new GUIContent("small", "Live: 2 tribes x 12 (24 people)."), st.Btn, GUILayout.Width(60f), GUILayout.Height(30f))) RunLivingIslandLive("small");
+            GUILayout.EndHorizontal();
             if (GUILayout.Button("Load a game", st.Btn, GUILayout.Height(30f))) ShowLoadFromStart();
         }
 
