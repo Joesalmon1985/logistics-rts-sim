@@ -482,14 +482,19 @@ $("tabReplay").onclick = function(){ showTab("replay"); };
 $("tabHist").onclick = function(){ showTab("history"); };
 
 // ---- History page ----
-var H = null, histCache = {}, histStarted = false;
+var H = null, H2 = null, histCache = {}, histStarted = false;
+function histGet(h, done){ var x = window.RESEARCH_HISTORY && window.RESEARCH_HISTORY[h.key]; if(x){ x._m = h; done(x); return; }
+  loadScript(D28BASE+h.file+".js", function(err){ var y = window.RESEARCH_HISTORY && window.RESEARCH_HISTORY[h.key]; if(!err && y){ y._m = h; done(y); } }); }
 function histInit(){
   if(histStarted) return; histStarted = true;
   var el = $("hist");
   if(!D28.histories.length){ el.innerHTML = "<p>No run histories found. Export one with <code>god-train research-export --run DIR --out LocalData/demo_2026-12-04/history/NAME.json --js 1</code> and list it in LocalData/demo_2026-12-04/manifest.js.</p>"; return; }
-  var sel = "<select id='hrun'>"+D28.histories.map(function(h,i){ return "<option value='"+i+"'>"+esc(h.label)+" | "+esc(h.buildShort||h.build)+"</option>"; }).join("")+"</select>";
+  var sel = "<select id='hrun'>"+D28.histories.map(function(h,i){ return "<option value='"+i+"'>"+esc(h.label)+" | "+esc(h.buildShort||h.build)+"</option>"; }).join("")+"</select>"
+    + " compare with <select id='hcmp'><option value=''>none</option>"+D28.histories.map(function(h,i){ return "<option value='"+i+"'>"+esc(h.label)+" | "+esc(h.buildShort||h.build)+"</option>"; }).join("")+"</select>";
   el.innerHTML = "<div><b>Run history</b> "+sel+" <span class='cap' style='display:inline'>Every value comes from the research run's own files (stats every 10 days). The brain is a hand-written heuristic: nothing here is learned or evolved intelligence.</span></div><div id='hbody'></div>";
-  $("hrun").onchange = function(){ histLoad(D28.histories[+this.value]); };
+  // a manifest entry may name its like-for-like "before" run (before: KEY); choosing it preselects that run in "compare with"
+  $("hrun").onchange = function(){ var h = D28.histories[+this.value]; if(h.before){ var j = D28.histories.map(function(x){ return x.key; }).indexOf(h.before); if(j>=0 && $("hcmp").value===""){ $("hcmp").value = String(j); $("hcmp").onchange(); } } histLoad(h); };
+  $("hcmp").onchange = function(){ if(this.value===""){ H2 = null; if(H) histDraw(); return; } histGet(D28.histories[+this.value], function(x){ H2 = x; if(H) histDraw(); }); };
   el.addEventListener("click", function(e){ var t = e.target; while(t && t!==el && !(t.getAttribute && t.getAttribute("data-rec"))) t = t.parentNode; if(t && t!==el){ var r = D28.recordings[+t.getAttribute("data-rec")]; if(r) openRecording(r); } });
   histLoad(D28.histories[0]);
 }
@@ -517,7 +522,7 @@ function chart(xs, series, o){
       xs.forEach(function(d,i){ pts.push(X(d).toFixed(1)+","+Y(top[i]).toFixed(1)); }); for(var i=xs.length-1;i>=0;i--) pts.push(X(xs[i]).toFixed(1)+","+Y(base[i]).toFixed(1));
       svg += "<polygon points='"+pts.join(" ")+"' fill='"+s.color+"' opacity='.85'/>"; base = top; });
   } else series.forEach(function(s){ var seg = [], out = "";
-    xs.forEach(function(d,i){ var v = s.ys[i]; if(v==null || !isFinite(v)){ if(seg.length>1) out += "<polyline fill='none' stroke='"+s.color+"' stroke-width='"+(s.width||1.5)+"'"+(s.dash?" stroke-dasharray='"+s.dash+"'":"")+" points='"+seg.join(" ")+"'/>"; seg = []; return; } seg.push(X(d).toFixed(1)+","+Y(Math.max(ymin,Math.min(ymax,v))).toFixed(1)); });
+    (s.xs||xs).forEach(function(d,i){ var v = s.ys[i]; if(v==null || !isFinite(v)){ if(seg.length>1) out += "<polyline fill='none' stroke='"+s.color+"' stroke-width='"+(s.width||1.5)+"'"+(s.dash?" stroke-dasharray='"+s.dash+"'":"")+" points='"+seg.join(" ")+"'/>"; seg = []; return; } seg.push(X(d).toFixed(1)+","+Y(Math.max(ymin,Math.min(ymax,v))).toFixed(1)); });
     if(seg.length>1) out += "<polyline fill='none' stroke='"+s.color+"' stroke-width='"+(s.width||1.5)+"'"+(s.dash?" stroke-dasharray='"+s.dash+"'":"")+" points='"+seg.join(" ")+"'/>";
     else if(seg.length===1){ var q = seg[0].split(","); out += "<circle cx='"+q[0]+"' cy='"+q[1]+"' r='2' fill='"+s.color+"'/>"; }
     svg += out; });
@@ -529,6 +534,9 @@ function niceStep(v){ var e = Math.pow(10, Math.floor(Math.log10(Math.max(1,v)))
 function fmtN(v){ var a = Math.abs(v); return a>=1e6?(v/1e6).toFixed(a>=1e7?0:1)+"M":a>=1e4?(v/1e3).toFixed(0)+"k":a>=100?v.toFixed(0):a>=10?v.toFixed(0):v.toFixed(a>=1?1:2); }
 function pct(v){ return (v*100).toFixed(0)+"%"; }
 function panel(title, kind, cap, body){ return "<div class='pan'><h4>"+esc(title)+(kind?"<span class='kind'>"+esc(kind)+"</span>":"")+"</h4><div class='cap'>"+cap+"</div>"+body+"</div>"; }
+function madeShare(x){ var W = x.windows, nf = col(W,"nutrition_produced_forage"), nm = col(W,"nutrition_produced_made"); return nf.map(function(_,i){ if(nf[i]==null||nm[i]==null) return null; var f = nf[i]-(i?nf[i-1]:0), m = nm[i]-(i?nm[i-1]:0); return f+m>0 ? m/(f+m) : null; }); }
+function totPerCap(x){ var W = x.windows, d = col(W,"day"), a = col(W,"alive"), cs = ["made_food","made_tools_weapons","made_wearables","made_materials_goods"].map(function(c){ return col(W,c); });
+  return d.map(function(_,i){ var w = i ? d[i]-d[i-1] : d[i], u = cs.reduce(function(s,c){ return s+(c[i]||0); },0); return a[i]>0 && w>0 ? u*10/(a[i]*w) : null; }); }
 function histDraw(){
   var h = H, m = h._m, W = h.windows, days = col(W,"day"), alive = col(W,"alive");
   var dd = h.daily.rows.map(function(r){return r[0];}), dAlive = h.daily.rows.map(function(r){return r[1];});
@@ -541,7 +549,11 @@ function histDraw(){
     + h.days_completed+" of "+h.days_requested+" days simulated; "+(h.extinct_day!=null && h.extinct_day>=0 ? "<b>extinct on day "+h.extinct_day+"</b>" : "no extinction")+"; "+lifeFinal+" living at the end; generation "+genMax+" reached; "+linesA+" of "+linesT+" founder lines still have a living descendant."
     + (eras.length ? "<br>Era replays of this run: "+eras.map(function(e){ return "<a class=p data-rec='"+e.i+"'>"+esc(e.label)+"</a>"; }).join(", ") : "")+"</div><div class='grid'>";
   // 1. population, births and deaths by cause
-  html += panel("Living population", "observed", "People alive at the end of each day (the whole run).", chart(dd, [{name:"living", color:"#5fb0ff", ys:dAlive}], o()));
+  var C2 = H2 && H2!==h ? H2 : null, cmpName = C2 ? (C2._m.buildShort||C2.build)+": "+C2.label : "";
+  if(C2) x1 = Math.max(x1, C2.days_completed);
+  var popS = [{name:"living (this run)", color:"#5fb0ff", ys:dAlive}];
+  if(C2) popS.push({name:"living, compared: "+cmpName, color:"#ffb52e", dash:"5 3", xs:C2.daily.rows.map(function(r){return r[0];}), ys:C2.daily.rows.map(function(r){return r[1];})});
+  html += panel("Living population", "observed", "People alive at the end of each day (the whole run)."+(C2?" Dashed: the compared run.":""), chart(dd, popS, o()));
   var causes = [["d_old_age","old age","#8394a8"],["d_starvation","starvation","#e0a040"],["d_wound","wound (violence)","#ff5c5c"],["d_childbirth","childbirth","#c58cff"],["d_disease","disease","#4fd18b"],["d_exposure","exposure","#4aa8e8"]];
   html += panel("Births and deaths per 10 days", "observed", "Births (line) and deaths by cause (stacked) in each 10-day window.",
     chart(days, causes.map(function(c){ return {name:c[1], color:c[2], ys:g(c[0])}; }), o({area:true}))
@@ -556,13 +568,14 @@ function histDraw(){
   var perCap = function(name){ var u = g(name); return u.map(function(v,i){ var a = alive[i]; return a>0 && win[i]>0 ? v*10/(a*win[i]) : null; }); };
   html += panel("Crafted goods per living person per 10 days", "observed", "<b>The collapse:</b> units crafted (cooking and butchering included) in each window, per person alive at the window's end. The founders' early output is not rebuilt by later generations.",
     chart(days, classes.map(function(c){ return {name:c[1], color:c[2], ys:perCap(c[0])}; }), o({area:true}))
-    + chart(days, [{name:"kinds of goods made in the window", color:"#efe6cf", ys:g("made_kinds")}], o()));
+    + chart(days, [{name:"kinds of goods made in the window", color:"#efe6cf", ys:g("made_kinds")}], o())
+    + (C2 ? chart(days, [{name:"all crafted goods per person per 10 days (this run)", color:"#4fd18b", ys:totPerCap(h)},{name:"compared: "+cmpName, color:"#ffb52e", dash:"5 3", xs:col(C2.windows,"day"), ys:totPerCap(C2)}], o()) : ""));
   // 4. food by source
   var nf = g("nutrition_produced_forage"), nm = g("nutrition_produced_made"), hasFood = nf.some(function(v){return v!=null;});
   if(hasFood){
     var share = days.map(function(_,i){ var f = nf[i]-(i?nf[i-1]:0), mm = nm[i]-(i?nm[i-1]:0); return f+mm>0 ? mm/(f+mm) : null; });
     html += panel("Food by source", "observed", "Share of the nutrition produced in each window that came from made food (cooked, butchered, baked) rather than foraging; crops planted since the start.",
-      chart(days, [{name:"made-food share of nutrition", color:"#e0a040", ys:share}], o({ymax:Math.max(0.05, nice(Math.max.apply(null, share.filter(function(v){return v!=null;}).concat([0.01])))), fmt:pct}))
+      chart(days, [{name:"made-food share of nutrition (this run)", color:"#e0a040", ys:share}].concat(C2 ? [{name:"compared: "+cmpName, color:"#5fb0ff", dash:"5 3", xs:col(C2.windows,"day"), ys:madeShare(C2)}] : []), o({ymax:Math.max(0.05, nice(Math.max.apply(null, share.concat(C2?madeShare(C2):[]).filter(function(v){return v!=null;}).concat([0.01])))), fmt:pct}))
       + chart(days, [{name:"crops planted (cumulative)", color:"#4fd18b", ys:g("crop_planted")},{name:"tool uses (cumulative)", color:"#5fb0ff", ys:g("tool_use")}], o()));
   } else html += panel("Food by source", "observed", "Not recorded for this run (the Phase 3 observer was off).", "");
   // 5. territory
