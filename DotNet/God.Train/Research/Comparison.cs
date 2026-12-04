@@ -23,7 +23,7 @@ namespace God.Train.Research
     {
         private static readonly CultureInfo Ci = CultureInfo.InvariantCulture;
         private static string F(double v, string fmt = "0.0") => double.IsNaN(v) || double.IsInfinity(v) ? "-" : v.ToString(fmt, Ci);
-        private static readonly int[] PopDays = { 30, 60, 120, 200, 300 };
+        private static readonly int[] PopDays = { 30, 60, 120, 200, 300, 1000, 2000, 3000 };
         public static readonly string[] WareClasses = { "food", "tools_weapons", "wearables", "materials_goods" };
 
         public static int Command(Dictionary<string, string> a, TextWriter o, TextWriter e)
@@ -50,9 +50,10 @@ namespace God.Train.Research
 
         private sealed class Run
         {
-            public string Name, Preset, Dir; public long Seed; public bool Hdr; public int DaysDone, ExtinctDay = -1;
+            public string Name, Preset, Dir, Code = "?"; public double Wall, HashS, CkS, Peak; public long Seed; public bool Hdr; public int DaysDone, ExtinctDay = -1;
             public List<string[]> Pop = new List<string[]>(); public Dictionary<string, int> PopIx;
-            public List<string[]> Stats = new List<string[]>(); public Dictionary<string, int> SIx;
+            public List<string[]> Stats = new List<string[]>(); public Dictionary<string, int> SIx; public List<string[]> Mem = new List<string[]>(); public Dictionary<string, int> MemIx;
+            public SortedDictionary<int, SortedDictionary<string, long>> Long = new SortedDictionary<int, SortedDictionary<string, long>>();
             public Dictionary<int, P> People = new Dictionary<int, P>();
             public SortedDictionary<int, SortedDictionary<string, long>> Made = new SortedDictionary<int, SortedDictionary<string, long>>();
             public string S(string[] r, string c) => SIx != null && SIx.TryGetValue(c, out int i) && i < r.Length ? r[i] : "";
@@ -68,9 +69,12 @@ namespace God.Train.Research
                 var j = JObject.Parse(File.ReadAllText(rj));
                 r.Preset = r.Preset ?? (string)j["preset"]; r.Seed = (long?)j["seed"] ?? seed; r.DaysDone = (int?)j["days_completed"] ?? 0; r.ExtinctDay = (int?)j["extinct_day"] ?? -1;
                 r.Hdr = j["spec_args"] is JObject sa && (string)sa["archetypes"] == "1";
+                r.Code = ((string)j["code_hash"] ?? "?").Substring(0, Math.Min(8, ((string)j["code_hash"] ?? "?").Length));
+                r.Wall = (double?)j["wall_seconds"] ?? double.NaN; r.HashS = (double?)j["hash_seconds"] ?? double.NaN; r.CkS = (double?)j["checkpoint_seconds"] ?? double.NaN; r.Peak = (double?)j["peak_working_set_mb"] ?? double.NaN;
             }
             (r.PopIx, r.Pop) = Summariser.ReadCsv(Path.Combine(dir, "population_daily.csv"));
             (r.SIx, r.Stats) = Summariser.ReadCsv(Path.Combine(dir, "stats.csv"));
+            (r.MemIx, r.Mem) = Summariser.ReadCsv(Path.Combine(dir, "memory.csv"));
             if (r.Pop.Count > 0) r.DaysDone = Math.Max(r.DaysDone, int.Parse(r.Pop[r.Pop.Count - 1][0], Ci));
             var lf = Path.Combine(dir, "lineage.jsonl");
             if (File.Exists(lf))
@@ -92,7 +96,13 @@ namespace God.Train.Research
             if (File.Exists(sl))
                 foreach (var line in File.ReadLines(sl).Skip(1))
                 {
-                    var p = line.Split(','); if (p.Length != 3 || !p[1].StartsWith("made.", StringComparison.Ordinal)) continue;
+                    var p = line.Split(','); if (p.Length != 3) continue;
+                    if (p[1].StartsWith("res.", StringComparison.Ordinal) || p[1].StartsWith("obs.p3.", StringComparison.Ordinal))
+                    {
+                        int ld = int.Parse(p[0], Ci); if (!r.Long.TryGetValue(ld, out var lm)) r.Long[ld] = lm = new SortedDictionary<string, long>(StringComparer.Ordinal);
+                        lm[p[1]] = long.Parse(p[2], Ci); continue;
+                    }
+                    if (!p[1].StartsWith("made.", StringComparison.Ordinal)) continue;
                     int d = int.Parse(p[0], Ci); if (!r.Made.TryGetValue(d, out var m)) r.Made[d] = m = new SortedDictionary<string, long>(StringComparer.Ordinal);
                     m[p[1].Substring(5)] = long.Parse(p[2], Ci);
                 }
@@ -132,12 +142,12 @@ namespace God.Train.Research
 
             // 1. population over time
             Table("Population (living persons)", "Alive at the day end; `-` = not reached; min / max / CV over the whole run (daily); extinction day if any.", "population",
-                new[] { "run", "preset", "seed", "days" }.Concat(PopDays.Select(d => "day " + d)).Concat(new[] { "min", "max", "CV", "extinct" }).ToArray(),
+                new[] { "run", "build (code hash)", "preset", "seed", "days" }.Concat(PopDays.Select(d => "day " + d)).Concat(new[] { "min", "max", "CV", "extinct" }).ToArray(),
                 runs.Select(r =>
                 {
                     var al = r.Pop.Select(x => double.Parse(x[r.PopIx["alive"]], Ci)).ToList();
                     double mu = al.Count > 0 ? al.Average() : double.NaN, sd = al.Count > 1 ? Math.Sqrt(al.Sum(x => (x - mu) * (x - mu)) / (al.Count - 1)) : double.NaN;
-                    var row = new List<string> { r.Name, r.Preset, r.Seed.ToString(Ci), r.DaysDone.ToString(Ci) };
+                    var row = new List<string> { r.Name, r.Code, r.Preset, r.Seed.ToString(Ci), r.DaysDone.ToString(Ci) };
                     foreach (int d in PopDays) { var x = r.Pop.FirstOrDefault(q => q[0] == d.ToString(Ci)); row.Add(x != null ? x[r.PopIx["alive"]] : r.ExtinctDay >= 0 && d > r.ExtinctDay ? "0" : "-"); }
                     row.Add(al.Count > 0 ? al.Min().ToString(Ci) : "-"); row.Add(al.Count > 0 ? al.Max().ToString(Ci) : "-"); row.Add(F(sd / mu, "0.00")); row.Add(r.ExtinctDay >= 0 ? "day " + r.ExtinctDay : "no");
                     return row.ToArray();
@@ -242,7 +252,7 @@ namespace God.Train.Research
             // 9. territory
             Table("Territory", "HQs (completed), roads and buildings at the statistics row of each day.", "territory",
                 new[] { "run", "day", "HQs", "HQ sites", "roads", "buildings", "sites" },
-                runs.SelectMany(r => r.Stats.Where(x => new[] { 30, 120, 300 }.Contains((int)r.D(x, "day")) || (int)r.D(x, "day") == (r.DaysDone / 10 * 10)).Select(x => (int)r.D(x, "day")).Distinct().Select(d => r.Stats.First(x => (int)r.D(x, "day") == d))
+                runs.SelectMany(r => r.Stats.Where(x => new[] { 30, 120, 300, 1000, 2000, 3000 }.Contains((int)r.D(x, "day")) || (int)r.D(x, "day") == (r.DaysDone / 10 * 10)).Select(x => (int)r.D(x, "day")).Distinct().Select(d => r.Stats.First(x => (int)r.D(x, "day") == d))
                     .Select(x => new[] { r.Name, r.S(x, "day"), r.S(x, "hqs"), r.S(x, "hq_sites"), r.S(x, "roads"), r.S(x, "buildings"), r.S(x, "sites") })));
 
             // 10. learned by source
@@ -254,6 +264,53 @@ namespace God.Train.Research
                     double own = G("learned_own"), ob = G("learned_observed"), ta = G("learned_taught"), to = G("learned_told"), t = own + ob + ta + to;
                     string S(double v, double of) => of > 0 ? F(v * 100 / of, "0") + "%" : "-";
                     return new[] { r.Name, t.ToString(Ci), S(own, t), S(ob, t), S(ta, t), S(to, t), S(G("learned_taught_kin"), ta), S(G("learned_told_kin"), to) };
+                }));
+
+            // 11. resources
+            Table("Resources", "Finite forage (scarcity arm only: stock / cap summed over finite places), raw nodes (stock / cap, taken ever), ground lots and stored units (bins), at chosen days. Spoilage is in the Phase 3 table when the observer was on.", "resources",
+                new[] { "run", "day", "finite forage stock/cap", "raw node stock/cap", "raw taken ever", "ground lots", "ground units", "bins", "bin units" },
+                runs.SelectMany(r => r.Stats.Where(x => new[] { 30, 120, 300, 1000, 2000, 3000 }.Contains((int)r.D(x, "day")) || (int)r.D(x, "day") == (r.DaysDone / 10 * 10)).Select(x => (int)r.D(x, "day")).Distinct().Select(d =>
+                {
+                    var x = r.Stats.First(q => (int)r.D(q, "day") == d);
+                    r.Long.TryGetValue(d, out var l); long G(string k) => l != null && l.TryGetValue(k, out var v) ? v : 0;
+                    bool has = l != null && l.Keys.Any(k => k.StartsWith("res.", StringComparison.Ordinal));
+                    return new[] { r.Name, d.ToString(Ci), !has ? "n/a" : G("res.forage.finite_places") > 0 ? G("res.forage.finite_stock") + "/" + G("res.forage.finite_cap") : "infinite",
+                        has ? G("res.raw.stock") + "/" + G("res.raw.cap") : "n/a", has ? G("res.raw.taken_ever").ToString(Ci) : "n/a", r.S(x, "ground_lots"), r.S(x, "ground_units"), r.S(x, "bins"), r.S(x, "bin_units") };
+                })));
+
+            // 12. kinds of goods made
+            Table("Kinds of goods made", "Distinct wares crafted at least once in each 100 days, and the total units.", "kinds",
+                new[] { "run", "days", "kinds", "units", "top wares" },
+                runs.SelectMany(r => r.Made.GroupBy(kv => (kv.Key - 1) / 100).OrderBy(g => g.Key).Select(g =>
+                {
+                    var t = new SortedDictionary<string, long>(StringComparer.Ordinal); foreach (var kv in g) foreach (var x in kv.Value) t[x.Key] = (t.TryGetValue(x.Key, out var q) ? q : 0) + x.Value;
+                    return new[] { r.Name, (g.Key * 100 + 1) + "-" + (g.Key * 100 + 100), t.Count.ToString(Ci), t.Values.Sum().ToString(Ci), string.Join(" ", t.OrderByDescending(x => x.Value).Take(5).Select(x => x.Key + ":" + x.Value)) };
+                })));
+
+            // 13. Phase 3 observer (when on)
+            if (runs.Any(r => r.Long.Values.Any(l => l.Keys.Any(k => k.StartsWith("obs.p3.", StringComparison.Ordinal)))))
+                Table("Food, tools and crops (Phase 3 observer)", "Cumulative to the day: nutrition produced by foraging vs crafted (made) food and the made share; nutrition per food-work tick; tool uses and units worn out; crops planted and harvested; spoiled units.", "phase3",
+                    new[] { "run", "day", "nutrition forage", "nutrition made", "made share", "nutrition per food-work tick (permille)", "tool uses", "tools worn out", "crops planted", "crops harvested", "spoiled units" },
+                    runs.SelectMany(r => r.Long.Where(kv => kv.Value.Keys.Any(k => k.StartsWith("obs.p3.", StringComparison.Ordinal)) && (new[] { 30, 120, 300, 1000, 2000, 3000 }.Contains(kv.Key) || kv.Key == r.DaysDone / 10 * 10)).Select(kv =>
+                    {
+                        var l = kv.Value; long G(string k) => l.TryGetValue(k, out var v) ? v : 0; long S(string pre) => l.Where(x => x.Key.StartsWith(pre, StringComparison.Ordinal)).Sum(x => x.Value);
+                        long nf = G("obs.p3.nutrition_produced_forage"), nm = G("obs.p3.nutrition_produced_made"), ft = G("obs.p3.food_work_forage_ticks") + G("obs.p3.food_work_chain_ticks");
+                        return new[] { r.Name, kv.Key.ToString(Ci), nf.ToString(Ci), nm.ToString(Ci), F(nf + nm > 0 ? nm * 100.0 / (nf + nm) : double.NaN, "0") + "%", (ft > 0 ? (nf + nm) * 1000 / ft : 0).ToString(Ci),
+                            S("obs.p3.tool_use.").ToString(Ci), S("obs.p3.tool_worn_out.").ToString(Ci), S("obs.p3.crop_planted.").ToString(Ci), S("obs.p3.crop_harvested.").ToString(Ci), S("obs.p3.units_spoiled.").ToString(Ci) };
+                    })));
+
+            // 14. cost: memory and time
+            Table("Cost: memory and time", "Wall time is indicative (shared machine). s/day = mean wall seconds per sim day over the first, middle and last third of the run (memory.csv). Live heap after a full GC on the days sampled (--live-every); heap per person ever = live heap / persons ever at the last sample. Hash and checkpoint seconds are totals.", "cost",
+                new[] { "run", "build (code hash)", "days", "wall h", "s/day early", "s/day middle", "s/day late", "live heap MB d100", "d300", "d1000", "d3000", "last live heap MB / persons ever", "MB per person ever", "peak WS MB", "hash s", "checkpoint s" },
+                runs.Select(r =>
+                {
+                    var m = r.Mem; int n = m.Count;
+                    double Avg(int a, int b) { var xs = m.Skip(a).Take(b - a).Select(x => double.Parse(x[r.MemIx["day_s"]], Ci)).ToList(); return xs.Count > 0 ? xs.Average() : double.NaN; }
+                    string Live(int d) { var x = m.FirstOrDefault(q => q[0] == d.ToString(Ci)); return x != null && x[r.MemIx["live_heap_mb"]].Length > 0 ? x[r.MemIx["live_heap_mb"]] : "-"; }
+                    var lastLive = m.LastOrDefault(q => q[r.MemIx["live_heap_mb"]].Length > 0);
+                    double lh = lastLive != null ? double.Parse(lastLive[r.MemIx["live_heap_mb"]], Ci) : double.NaN, pe = lastLive != null ? double.Parse(lastLive[r.MemIx["npcs"]], Ci) : double.NaN;
+                    return new[] { r.Name, r.Code, r.DaysDone.ToString(Ci), F(r.Wall / 3600, "0.00"), F(Avg(0, n / 3), "0.0"), F(Avg(n / 3, 2 * n / 3), "0.0"), F(Avg(2 * n / 3, n), "0.0"), Live(100), Live(300), Live(1000), Live(3000),
+                        lastLive != null ? F(lh, "0") + " / " + F(pe, "0") + " (day " + lastLive[0] + ")" : "-", F(lh / pe, "0.000"), F(r.Peak, "0"), F(r.HashS, "0"), F(r.CkS, "0") };
                 }));
 
             File.WriteAllText(outFile, md.ToString());

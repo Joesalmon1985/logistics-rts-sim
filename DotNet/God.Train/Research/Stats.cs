@@ -121,6 +121,9 @@ namespace God.Train.Research
             long bu = 0; foreach (var b in s.Population.Bins) foreach (var l in b.Lots) if (!l.Empty) bu += l.Count;
             long cu = 0; foreach (var n in living) if (n.Carry != null) foreach (var l in n.Carry) if (!l.Empty) cu += l.Count;
             V(s.Population.Lots.Count); V(gu); V(s.Population.Bins.Count); V(bu); V(cu); V(u0.HqSitesPlaced); V(u0.HqsCompleted);
+            // resources: forage places (finite ones have a cap) and raw nodes; ground lots, bins and carried units are in the wide row
+            { long fp = 0, ffin = 0, fs = 0, fc = 0; foreach (var x in u0.ForagePlaces) { fp++; if (x.Cap != 0) { ffin++; fs += x.Stock; fc += x.Cap; } } L("res.forage.places", fp); L("res.forage.finite_places", ffin); L("res.forage.finite_stock", fs); L("res.forage.finite_cap", fc); }
+            { long rn = 0, rs = 0, rc = 0, rt = 0, rsup = 0; foreach (var x in u0.RawNodes) { rn++; rs += x.Stock; rc += x.Cap; rt += x.TakenEver; rsup += x.SuppliedEver; } L("res.raw.nodes", rn); L("res.raw.stock", rs); L("res.raw.cap", rc); L("res.raw.taken_ever", rt); L("res.raw.supplied_ever", rsup); }
             for (int f = 0; f < s.FactionCount; f++) { L("faction." + f + ".hqs", t.Hqs.Count(h => !h.Site && (int)h.Faction == f)); L("faction." + f + ".roads", t.Roads.Count(rd => (int)rd.Faction == f)); }
             wide.Write(string.Join(",", row) + "\n");
             string ds = day.ToString(ci);
