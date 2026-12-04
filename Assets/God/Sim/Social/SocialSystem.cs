@@ -52,6 +52,7 @@ namespace God.Sim.Social
                 npc.StepTicks = 0;
                 npc.Node = next;
                 npc.PathIdx++;
+                s.Population.BodyMoved(); // D28 batch 3 (the body buckets' key)
             }
             return g.Distance(npc.Node, goal) <= reach;
         }

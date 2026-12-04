@@ -109,7 +109,7 @@ namespace God.Sim.Unified
             h.Add(Layout);
             h.Add(NextSiteId); h.Add(NextBuildingId); h.Add(NextRawNodeId); h.Add(NextForageId); h.Add(NextWaterId); h.Add(NextCorr);
             h.Add(Origins.Count); foreach (var o in Origins) o.AddTo(ref h);
-            h.Add(People.Count); foreach (var p in People) p.AddTo(ref h);
+            AddPeople(ref h); // D28 W3-5: every row (or the live hash's rows)
             h.Add(Sites.Count); foreach (var x in Sites) x.AddTo(ref h);
             h.Add(Buildings.Count); foreach (var x in Buildings) x.AddTo(ref h);
             h.Add(Reservations.Count); foreach (var x in Reservations) x.AddTo(ref h);

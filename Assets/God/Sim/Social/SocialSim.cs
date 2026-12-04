@@ -212,10 +212,20 @@ namespace God.Sim.Social
             var m = MindOf(npc);
             if (npc.Action.Asleep) return;
             var p = s.Population;
-            var g = s.Territory.Grid;
-            var tu = s.Tuning.Social;
             int sight = Night(s) ? s.Tuning.Population.SightNight : s.Tuning.Population.SightDay;
             var near = s.Social.Near;
+            // D28 batch 3: the living by node, nearest rings first (the same first MaxPeople by distance then id as the scan below,
+            // which stays as the definition and runs under the cross-check)
+            int n = p.Buckets.Near(s, npc.Node, sight, npc.Id, ThinkScratch.MaxPeople, near);
+            if (p.LivingCheck) { var fast = new int[2 * n]; System.Array.Copy(near, fast, 2 * n); int slow = ScanNear(s, npc, sight, near); if (slow != n) throw new System.InvalidOperationException("D28 contacts: " + n + " near by buckets, " + slow + " by the scan for " + npc.Id); for (int k = 0; k < 2 * n; k++) if (fast[k] != near[k]) throw new System.InvalidOperationException("D28 contacts differ for " + npc.Id + " at " + k); }
+            ContactsOf(s, ev, npc, m, near, n);
+        }
+
+        /// <summary>The definition of the nearest people: every living person by grid distance, the first MaxPeople by (distance, id).</summary>
+        private static int ScanNear(GodState s, Npc npc, int sight, int[] near)
+        {
+            var p = s.Population;
+            var g = s.Territory.Grid;
             int n = 0;
             foreach (var o in p.Living) // D28 WP2 (W3-1)
             {
@@ -230,6 +240,14 @@ namespace God.Sim.Social
                 near[2 * at] = d; near[2 * at + 1] = o.Id;
                 if (n < ThinkScratch.MaxPeople) n++;
             }
+            return n;
+        }
+
+        /// <summary>Contacts with the people seen (<paramref name="near"/>: the first <paramref name="n"/> (distance, id) pairs).</summary>
+        private static void ContactsOf(GodState s, EventBuffer ev, Npc npc, SocialMind m, int[] near, int n)
+        {
+            var p = s.Population;
+            var tu = s.Tuning.Social;
             int tick = (int)s.Tick, day = Day(s), tpd = Tpd(s);
             for (int k = 0; k < n; k++)
             {

@@ -103,6 +103,13 @@ namespace God.Train.Heuristic
         /// <summary>D28 WP2: <c>--memo-check 1</c> recomputes every planner memo and index answer uncached and throws on a difference
         /// (<c>HeuristicPolicy.MemoCrossCheck</c>). Diagnostics only: the run and its hash are unchanged; not in SpecMeta.</summary>
         public bool MemoCheck;
+        /// <summary>D28 WP2 batch 3 (W3-5): <c>--release-dead N</c> releases a dead person's working state N days after its death (0 =
+        /// off, the default; N &gt;= 1). An option of the run spec (recorded in run.json and checkpoints), applied to the world by
+        /// <see cref="HeuristicRun.ApplyRelease"/>. It changes the state hash (tombstones) but not the live hash (<c>GodSim.LiveHash</c>).</summary>
+        public int ReleaseDead;
+        /// <summary>D28 A2: <c>--overlay 0</c> makes no UN6 overlay store (heuristic-only brain only; refused for the trained and mixed
+        /// brains). 1 (the default outside research) keeps today's behaviour. Run configuration, applied by <see cref="HeuristicRun.ApplyRunConfig"/>.</summary>
+        public int Overlay = 1;
         /// <summary>Whether founder <paramref name="id"/> is treated by the gear or knowledge option.</summary>
         public bool GearOf(int id) => GearEvery > 0 && id % GearEvery == 0;
         public bool KnowsAtStart(int id) => KnowEvery <= 1 || id % KnowEvery == 0;
@@ -272,6 +279,16 @@ namespace God.Train.Heuristic
             if (heur != null) heur.MemoCrossCheck = spec.MemoCheck; // D28 WP2 cross-check (diagnostics; off by default)
         }
 
+        /// <summary>D28 W3-5 / A2: the run's configuration that is not tuning: release of the dead (<see cref="HRunSpec.ReleaseDead"/> days
+        /// after death; 0 off) and the overlay (<see cref="HRunSpec.Overlay"/>). Like <see cref="ApplyBrain"/>: applied at the start and
+        /// again after a load.</summary>
+        public static void ApplyRunConfig(HRunSpec spec, GodState s)
+        {
+            if (s?.Population == null) return;
+            s.Population.ReleaseDeadAfterTicks = spec.ReleaseDead > 0 ? (long)spec.ReleaseDead * s.Setup.TicksPerDay : 0;
+            if (spec.Overlay == 0) UnifiedState.DropOverlays(s.Unification); // D28 A2 (refuses any brain but the heuristic one)
+        }
+
         /// <summary>Shared: founder knowledge and gear of one founder (designs, recipes, gear), as at tick 0.</summary>
         public static void GrantStart(HRunSpec spec, GodState s, int id)
         {
@@ -322,6 +339,7 @@ namespace God.Train.Heuristic
             }
             else heur = rt.Policy as HeuristicPolicy;
             ApplyBrain(spec, heur);
+            ApplyRunConfig(spec, s); // D28 W3-5 (0: off)
             var res = new HRunResult { Seed = spec.Seed, Arm = spec.Arm, Persons = ids.Count };
             var dbg = Environment.GetEnvironmentVariable("S2DEBUG");
             if (heur != null && !string.IsNullOrEmpty(dbg)) { int who = int.Parse(dbg); heur.Trace = (id, line) => { if (who < 0 || id == who) Console.Error.WriteLine(id + " " + line); }; }
@@ -657,6 +675,7 @@ namespace God.Train.Heuristic
                 {
                     saved = SimBuilder.FromSave(SaveFile.FromJson(SaveFile.From(sim).ToJson())).Sim; // S7: the save (minds included), loaded as a second sim
                     if (saved.State.Unification?.BrainRuntime?.Policy is HeuristicPolicy hpl) ApplyBrain(spec, hpl); // D19 WP3: the brain's runner options are configuration, not state
+                    ApplyRunConfig(spec, saved.State); // D28 W3-5: configuration too
                 }
                 if (saved != null && t > saveTick && ((t + 1) % (30L * tpd) == 0 || t == end - 1)) savedAt.Add((s.Tick, sim.StateHash()));
                 if (t == 60L * tpd - 1 && heur != null) res.CommunitiesDay60 = Communities(s, heur, ids);
@@ -1174,6 +1193,10 @@ namespace God.Train.Heuristic
             o.NeedMask = a.TryGetValue("needmask", out var mv) ? Convert.ToInt32(mv, 16) : a.TryGetValue("mask", out var mv2) ? Convert.ToInt32(mv2, 16) : defMask;
             o.CarryWeight = I("carry", 0); o.LifeScale = I("lifescale", 0);
             o.MemoCheck = I("memo-check", 0) != 0; // D28 WP2: cross-check every planner memo (diagnostics; the run is unchanged)
+            o.ReleaseDead = I("release-dead", 0); // D28 W3-5: days after death (0 off)
+            o.Overlay = I("overlay", 1); // D28 A2: 0 = no overlay stores (heuristic-only brain)
+            if (o.Overlay != 0 && o.Overlay != 1) throw new ArgumentException("--overlay 0|1");
+            if (o.ReleaseDead < 0) throw new ArgumentException("--release-dead N: days after death, 0 (off) or more");
             o.DesignsBar = a.TryGetValue("designs-bar", out var bv) ? double.Parse(bv, ci) : 0.14;
             o.WoundShareBar = a.TryGetValue("wound-bar", out var wbv) ? double.Parse(wbv, ci) : 0.15;
             o.Conflict = I("conflict", 1); o.Housing = I("housing", 1); o.Found = I("found", 1); o.TakeCost = I("takecost", 1);

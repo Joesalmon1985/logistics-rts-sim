@@ -89,13 +89,15 @@ namespace God.Train.Research
             var newborn = W.Newborn.Select(id => s.Population.Find(id)).Where(n => n != null).ToList();
             foreach (var group in new[] { living, newborn })
             {
-                var minds = group.Select(n => s.Unification.MindOf(n.Id)).Where(m => m != null).ToList();
+                // D28 W3-5: the personality of a mind, or of a released mind (a newborn of the window who died a day or more ago)
+                var minds = new List<HeuristicPersonality>();
+                foreach (var n in group) if (s.Unification.PersonalityOf(n.Id, out var mp)) minds.Add(mp);
                 V(group.Count);
-                var pers = minds.Select(m => ResearchRunner.Personality(m.P)).ToList();
+                var pers = minds.Select(m => ResearchRunner.Personality(m)).ToList();
                 for (int k = 0; k < 9; k++) { MeanSd(pers.Select(p => (double)p[k]), out double mu, out double sd); D(mu); D(sd); }
                 var ph = group.Where(n => n.Life != null).Select(n => new double[] { n.Life.Pheno.Fertility, n.Life.Pheno.Health, n.Life.Pheno.Lifespan, n.Life.Pheno.Curiosity, n.Life.Pheno.LearnRate }).ToList();
                 for (int k = 0; k < 5; k++) { MeanSd(ph.Select(p => p[k]), out double mu, out double sd); D(mu); D(sd); }
-                foreach (var a in new[] { "hawk", "dove", "retaliator" }) V(minds.Count(m => r.Archetype(m.P) == a));
+                foreach (var a in new[] { "hawk", "dove", "retaliator" }) V(minds.Count(m => r.Archetype(m) == a));
             }
             // knowledge among living adults: means here, each recipe and design's count in the long file
             long rec = 0, des = 0; int anyDesign = 0;

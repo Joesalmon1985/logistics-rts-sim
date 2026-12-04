@@ -73,6 +73,7 @@ namespace God.Sim.Unified
             if (npc.Node != c.Node)
             {
                 npc.Node = c.Node; // one edge at most per tick: it is carried along the holder's step
+                s.Population.BodyMoved(); // D28 batch 3 (the body buckets' key)
                 s.Population.IndexDirty = true;
                 s.Unification.Index.MarkDirty();
             }
@@ -304,8 +305,14 @@ namespace God.Sim.Unified
         /// <summary>True while the woman holds a living infant (biology: nursing suppresses conception).</summary>
         public static bool Nursing(GodState s, Npc mother)
         {
-            foreach (var p in s.Unification.People)
-                if (p.CarriedBy == mother.Id) { var n = s.Population.Find(p.Npc); if (n != null && n.Alive && Helpless(s, n)) return true; }
+            // D28 batch 3: over the living roster (every living body, ascending id) rather than every record ever made: the same
+            // answer, since only a living infant counts
+            foreach (var n in s.Population.Living)
+            {
+                if (!n.Alive) continue;
+                var p = s.Unification.PersonOf(n.Id);
+                if (p != null && p.CarriedBy == mother.Id && Helpless(s, n)) return true;
+            }
             return false;
         }
 

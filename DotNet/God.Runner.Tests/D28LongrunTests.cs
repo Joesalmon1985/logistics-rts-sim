@@ -87,7 +87,7 @@ namespace God.Runner.Tests
         [Test]
         public void Research_GivesTheHeuristicRunsStateHashes()
         {
-            var spec = HeuristicRun.FromArgs(new Dictionary<string, string> { ["tribes"] = "1", ["days"] = Days.ToString() }, 900001, "heuristic", Days);
+            var spec = HeuristicRun.FromArgs(new Dictionary<string, string> { ["tribes"] = "1", ["days"] = Days.ToString(), ["release-dead"] = "1", ["overlay"] = "0" }, 900001, "heuristic", Days); // D28 A1/A2: the research defaults
             var dayHashes = new List<string>();
             spec.AfterTick = (sim, t) => { if ((t + 1) % sim.State.Setup.TicksPerDay == 0) dayHashes.Add(((t + 1) / sim.State.Setup.TicksPerDay) + "," + (t + 1) + "," + sim.StateHash().ToString("x16")); };
             var res = HeuristicRun.Run(spec);
@@ -163,7 +163,10 @@ namespace God.Runner.Tests
         {
             var r = ResearchRunner.FromArgs(new Dictionary<string, string> { ["tribes"] = "1", ["memo-check"] = "1", ["provision"] = "0", ["stats-every"] = "5", ["out"] = "x" });
             Assert.IsTrue(r.Spec.MemoCheck); Assert.AreEqual(0, r.Spec.Provision);
-            CollectionAssert.AreEquivalent(new[] { "memo-check", "provision", "tribes" }, r.SpecArgs.Keys);
+            CollectionAssert.AreEquivalent(new[] { "memo-check", "provision", "tribes", "release-dead", "overlay" }, r.SpecArgs.Keys); // D28 A1/A2: research defaults, recorded
+            Assert.AreEqual(1, r.Spec.ReleaseDead); Assert.AreEqual(0, r.Spec.Overlay);
+            var old = ResearchRunner.FromArgs(new Dictionary<string, string> { ["tribes"] = "1", ["release-dead"] = "0", ["overlay"] = "1", ["out"] = "x" });
+            Assert.AreEqual(0, old.Spec.ReleaseDead); Assert.AreEqual(1, old.Spec.Overlay); Assert.AreEqual("0", old.SpecArgs["release-dead"]);
             Assert.AreEqual("5", r.RunnerArgs["stats-every"]);
         }
 
