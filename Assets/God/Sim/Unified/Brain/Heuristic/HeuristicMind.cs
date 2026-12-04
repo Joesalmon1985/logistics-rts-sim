@@ -213,7 +213,9 @@ namespace God.Sim.Unified
     }
 
     /// <summary>S2: the subgoal kinds of the goal stack.</summary>
-    public enum HFrameKind : byte { None = 0, Make = 1, Obtain = 2, Build = 3, Upgrade = 4, Install = 5 }
+    public enum HFrameKind : byte { None = 0, Make = 1, Obtain = 2, Build = 3, Upgrade = 4, Install = 5,
+        /// <summary>D28 slice 1 (GrowFrame): lay out each input of a crop at a field (fetched as any input), then plant.</summary>
+        Grow = 6 }
 
     /// <summary>
     /// S2 (D16.5): one persistent subgoal: make a ware by a recipe at a station, obtain a ware, build a design, upgrade a building to

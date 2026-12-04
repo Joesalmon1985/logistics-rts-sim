@@ -140,6 +140,21 @@ namespace God.Train.Env
             }
         }
 
+        /// <summary>
+        /// D28 WP3 W3-7: wraps a sim that already exists (a research checkpoint, loaded and with its brain options applied) without
+        /// changing it: the people are the persons living now; nothing is dealt, killed or granted. Used by <c>god-train research-replay</c>.
+        /// </summary>
+        public UnifiedWorld(GodSim sim, UnifiedConfig cfg, long seed)
+        {
+            Config = cfg; Seed = seed; Layout = Layout.Train; Sim = sim;
+            var s = sim.State;
+            foreach (var n in s.Population.Npcs)
+                if (Bodies.IsLivingPerson(n) && s.Unification.PersonOf(n.Id) != null) { _ids.Add(n.Id); _adult[n.Id] = n.Stage == LifeStage.Adult; _visited[n.Id] = new HashSet<int> { n.Node }; }
+            _ids.Sort();
+            if (_ids.Count > 0) StartNode = s.Population.Find(_ids[0]).Node;
+            _facts.CanBuild = _facts.CanCollect = cfg.Designs;
+        }
+
         // ---------------- IWorld / ISiteWorld ----------------
 
         public string Kind => "unified";

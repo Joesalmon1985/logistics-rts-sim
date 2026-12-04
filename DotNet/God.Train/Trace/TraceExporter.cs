@@ -29,6 +29,8 @@ namespace God.Train.Trace
         public EvalAccess Access;
         /// <summary>D19 WP1: the shared run spec (same parser as <c>god-train heuristic</c>); null = the plain trace world. Recorded in meta.spec.</summary>
         public HRunSpec Spec;
+        /// <summary>D28 WP3 W3-7: called after every step (read-only observers, for example day-end state hashes); null = nothing.</summary>
+        public Action<UnifiedWorld> AfterStep;
     }
 
     /// <summary>
@@ -96,9 +98,15 @@ namespace God.Train.Trace
         }
 
         /// <summary>Runs the episode and returns the trace JSON; <paramref name="finalHash"/> is the world's state hash at the end.</summary>
-        public static string Run(TraceOptions o, out ulong finalHash)
+        public static string Run(TraceOptions o, out ulong finalHash) => Run(o, out finalHash, null);
+
+        /// <summary>D28 WP3 W3-7: the same trace of a world that already exists (<paramref name="world"/>, for example a research checkpoint
+        /// wrapped by <see cref="UnifiedWorld(GodSim, UnifiedConfig, long)"/>); null builds the world from <paramref name="o"/> as before.
+        /// A world that does not start at tick 0 adds meta.start_tick; frame and event ticks stay absolute.</summary>
+        public static string Run(TraceOptions o, out ulong finalHash, UnifiedWorld world)
         {
-            var w = NewWorld(o);
+            var w = world ?? NewWorld(o);
+            long startTick = w.Tick;
             var s = w.State;
             var g = s.Territory.Grid;
             int every = Math.Max(1, o.Every);
@@ -424,6 +432,7 @@ namespace God.Train.Trace
             for (long t = 0; t < ticks; t++)
             {
                 w.Step();
+                o.AfterStep?.Invoke(w);
                 curTick = w.Tick;
                 SyncTerritory();
                 while (wasAlive.Count < ids.Count) wasAlive.Add(true); // people born this step were appended to w.People
@@ -441,7 +450,7 @@ namespace God.Train.Trace
 
             var sb = new StringBuilder(frJ.Length + ev.Length + 8192);
             sb.Append("{\"v\":1,\"meta\":{\"seed\":").Append(o.Seed).Append(",\"persons\":").Append(w.Scenario != null ? w.People.Count : o.Persons * o.Tribes).Append(",\"tribes\":").Append(o.Tribes).Append(",\"days\":").Append(o.Days)
-              .Append(",\"every\":").Append(every).Append(",\"tpd\":").Append(w.TicksPerDay).Append(",\"ticks\":").Append(ticks)
+              .Append(",\"every\":").Append(every).Append(",\"tpd\":").Append(w.TicksPerDay).Append(",\"ticks\":").Append(ticks).Append(startTick != 0 ? ",\"start_tick\":" + startTick.ToString(Inv) : "")
               .Append(",\"brain\":\"").Append(Esc(o.BrainLabel)).Append("\",\"brainKind\":").Append(o.BrainKind).Append(",\"artifact\":").Append(o.Artifact)
               .Append(",\"combat\":").Append(CombatMeta(s)).Append(",\"tribe_alive\":[").Append(tribeAlive).Append(']').Append(SettlementsMeta(settleObs, settleNodes, g, SettleTribe, SettleRoot)).Append(",\"tribe_settlements\":[").Append(tribeSettle).Append(']')
               .Append(o.Spec != null ? ",\"spec\":" + SpecMeta(o.Spec) : "").Append(w.Scenario != null ? ",\"scenario\":" + Newtonsoft.Json.JsonConvert.SerializeObject(w.Scenario.ToJson(s), Newtonsoft.Json.Formatting.None) : "").Append(",\"designs\":").Append(o.Designs ? 1 : 0).Append(",\"layout\":\"").Append(Layouts.Name(w.Layout)).Append("\",\"hash\":\"").Append(finalHash.ToString("x16"))

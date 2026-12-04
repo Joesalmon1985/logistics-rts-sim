@@ -41,7 +41,7 @@ namespace God.Train.Heuristic
         {
             switch (g)
             {
-                case HGoal.Collect: return Extraction;
+                case HGoal.Collect: case HGoal.Crop: return Extraction; // D28 slice 0: crop work is extraction (was travel)
                 case HGoal.Make: return Manufacturing;
                 case HGoal.Build: case HGoal.Found: case HGoal.Upgrade: case HGoal.House: return Construction;
                 case HGoal.StockFood: return FoodWater;
@@ -77,7 +77,7 @@ namespace God.Train.Heuristic
                         case EffectKind.NeedRelief: case EffectKind.Relieve: case EffectKind.Occupy: case EffectKind.Equip: return OtherNeeds;
                         case EffectKind.Play: return person ? ChildSocial : OtherNeeds;
                         case EffectKind.Treat: return ChildSocial;
-                        case EffectKind.CollectRaw: case EffectKind.Herd: return Extraction;
+                        case EffectKind.CollectRaw: case EffectKind.Herd: case EffectKind.Plant: case EffectKind.Tend: case EffectKind.Harvest: return Extraction; // D28 slice 0: crops (were waiting)
                         case EffectKind.RecipeWork: case EffectKind.WorkInput: case EffectKind.Fuel: case EffectKind.Install: return Manufacturing;
                         case EffectKind.PlaceSite: case EffectKind.Contribute: case EffectKind.Labour: return Construction;
                         case EffectKind.HoldOut: return Exchange;
