@@ -278,3 +278,51 @@ The run: `god-train research --scenario developed3,stock:2 --needmask FFF --seed
 ToldTo grows slowly with acquaintances (11.9 at day 30). Other day-60 counts: ground lots 1,114, bins 611, Buildings 351, Sites 48. NextLotId was 120,131 (about 4.3 lots per living person-day over the run).
 
 **Summariser.** `god-train research-summary --run <A>` read the 1,151 persons and 225 founder lines. At day 100, 194 lines had living descendants. Generation 0 had a mean of 3.4 children; generation 1 had 1.96 (its members are still alive and reproducing).
+
+## 9. WP3 batch 2: to-verify items, the evidence batch and the replay (4 Dec)
+
+### T-items
+
+Sources:
+
+- the probe on the smoke A checkpoints of §8 (days 20, 40, 60, 80, 100);
+- a 30-day `longrun-probe --scenario developed3,stock:2 --needmask FFF --seed 900001`. The new probe counters are below. It reached state hash `4b03b98…` at day 30.
+
+| # | Result | Verdict |
+|---|---|---|
+| T5 growth to day 100 (smoke A) | Days 20/40/60/80/100:<br>- ground lots 645 / 950 / 1,114 / 1,188 / 1,307;<br>- bins 541 / 586 / 611 / 618 / 619;<br>- Buildings 313 / 337 / 351 / 354 / 355;<br>- Sites 42 / 46 / 48 / 50 / 50;<br>- `Origins` 1,396 / 1,948 / 2,199 / 2,186 / 2,346. | Ground lots still grow in developed3 but are slowing: +16/day at day 30, +6/day over days 80-100. Bins, Buildings and Sites level off. The 300-day slope is still the lead's W3-5 run. |
+| T7 carry of the dead | Non-empty lots in a dead person's `Carry`: **0** on every measured day. That is 3/15/17 dead at days 10/20/30 of the probe and 15/19/78/295/500 dead at days 20-100 of smoke A. | The invariant holds in every sample. It is a candidate for a `UnifiedInvariants` check before `Take.cs:263` is removed. That removal is a W3-1 change with its own test, not made here. |
+| T8 minds targeting the dead | The 30-day probe counts every `ControlApplied` with an NPC target, by whether the target was alive:<br>- living targets: Gesture 16,800, Use 2,112, Take 57;<br>- dead targets: **0**.<br>`ControlFailed` carries no target. The refusals that could be a dead target are at most `Use:Invalid` 46 in 30 days; the other refusal statuses (Occupied, NotEnough, Full and so on) do not depend on the target. | Minds do not act on dead persons. A tombstone needs only what `Resolver.cs:43` reads (`Kind` and `Node`) to keep the motor status the same. |
+| T9 households to day 100 (smoke A) | Partnerships, Unions, Care, Economic and Estates are **0** at every measured day. Households: 218 / 218 / 233 / 183 / 183. | Bounded and small. Households can also grow (+15 by day 60), so "only shrink" in §7 is corrected. Nothing to release. |
+| T11 learner in heuristic runs | The legacy `Npc.Mind.Store` stays **empty and unchanged**: 0 entries and the same content hash every day. The **UN6 overlay store does run in heuristic runs** (`BrainDecider.cs:113-116`: `Learner.Step`/`OpenTrace` whenever `Brain.Overlay != 0`). Overlay entries grow, for example 591 → 767 → 768 over days 1-3 for 12 persons, and the founders' overlay hash changes every day. In smoke A there are 72,369 entries at day 100. There is one overlay per person ever, and **the dead keep theirs** (overlays = Npcs: 1,151 at day 100). | The assumption behind T11 is false: the overlay learner is active with the heuristic brain. Its `ushort` days (`AssociationStore.cs:24,38,44`) wrap at day 65,536, which is still beyond the 30k horizon, so there is no ceiling to fix. The dead's overlays are retained state for W3-5. Whether the heuristic should run the overlay at all is an owner/lead question; I propose nothing. |
+
+### Evidence batch (W3-8)
+
+The command (binaries copied to `out/d28lr/binb2`, built from 2361330 plus the probe change):
+
+```
+god-train research-batch --out out/d28lr/ev25 --presets C1,C3 --seeds 900001 --days 25 --workers 2 --checkpoint-every 5 --keep 10 --hash-every 1 --stats-every 5 --live-every 5 --quiet
+```
+
+| run | spec | days | alive at end | births | deaths (starvation / wound / childbirth / other) | max gen | founder lines surviving | wall | peak WS | final hash |
+|---|---|---|---|---|---|---|---|---|---|---|
+| C1-s900001 | `--needmask FFF --scenario developed3,stock:2` | 25 | 435 | 227 | 17 (11 / 1 / 5 / 0) | 2 | 221/225 | 163 s | 333 MB | `babd7f89af252f91` |
+| C3-s900001 | C1 + `--archetypes 1 --forage-stock 10 --forage-regen 6 --lean-days 3 --lean-regen 250` | 25 | 95 | 60 | 190 (142 / 41 / 0 / 7) | 2 | 82/225 | 114 s | 258 MB | `9e4384e3f06adac3` |
+
+- **The same run alone.** C1's `hashes.csv` (all 25 days) is identical to days 1-25 of the standalone smoke run A of §8. Run A was a single `god-train research` process at commit fcd3560, before performance batch 1.
+- The unit test `D28LongrunTests.Batch_ARunInsideABatchIsTheSameRunAsAlone_AndTheBatchResumesAndSkips` covers three invocations of one batch:
+  - the first is interrupted by `--stop-at-tick`;
+  - the second resumes in other processes;
+  - the third skips.
+  The batch run's deterministic files are byte-equal to the run alone.
+- Wall time: C1 averaged 6.5 s per day, against 25 s per day in the smoke run before performance batch 1. Live heap was 239 MB at day 25 with 452 persons ever (0.53 MB per person ever, as in §8).
+
+### Replay (W3-7)
+
+```
+god-train research-replay --from out/d28lr/ev25/runs/C1-s900001/checkpoints/ckpt-t0000024000.json.gz --days 2 --out out/d28lr/ev25/replay-c1-d20.json
+```
+
+- Replay of days 20-22 of C1: 396 persons, 3.8 MB, 24 s including the load.
+- Both day-end hashes equal the run's `hashes.csv`.
+- `node tools/replay-viewer/check-trace.js` reports "all checks passed".
