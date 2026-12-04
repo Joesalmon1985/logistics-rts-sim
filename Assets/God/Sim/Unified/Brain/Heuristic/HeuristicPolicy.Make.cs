@@ -373,6 +373,7 @@ namespace God.Sim.Unified
             foreach (var w in Means.Made)
             {
                 if (m.MakeGaveUp.TryGetValue((int)w, out long gu) && gu > tick) continue;
+                if (ForageOnlyFood && MadeFood(w)) continue; // D28 arm F: food from foraging only
                 int v = GoodValue(w);
                 if (v <= 0) continue;
                 // D19 WP3 (c): an output already in stock beyond a day's known demand is worth less

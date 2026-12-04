@@ -49,7 +49,7 @@ namespace God.Sim.Unified
 
         private void AddCrops(int opportunity)
         {
-            if (!CropRoute || Means.Designs.Count == 0) return;
+            if (!CropRoute || ForageOnlyFood || Means.Designs.Count == 0) return; // D28 arm F: no crops
             long tick = _p.Tick;
             int hunger = Need(NeedChannel.Hunger);
             // on the Make scale (a food worth making): the crop's worth follows Hunger (capped), the work begun keeps a bonus
@@ -167,6 +167,7 @@ namespace God.Sim.Unified
             var d = Means.Design((ushort)m.Memory[i].Class);
             if (d == null || d.Crop == null) return;
             int b = m.LastTargetId * 4;
+            if (st != MotorStatus.Accepted) NoteCropRefused(eff, st); // D28 diagnostics (not state)
             long day = DayTicksI;
             switch (eff)
             {
