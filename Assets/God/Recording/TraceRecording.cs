@@ -26,8 +26,8 @@ namespace God.Recording
         public readonly Dictionary<int, int[]> Personality = new Dictionary<int, int[]>();
         public readonly Dictionary<int, string> Archetype = new Dictionary<int, string>();
 
-        private long[] _evTicks = new long[0];
-        private int[] _bornCum = new int[0], _deathCum = new int[0];
+        private readonly List<long> _evTicks = new List<long>();
+        private readonly List<int> _bornCum = new List<int> { 0 }, _deathCum = new List<int> { 0 };
         private Dictionary<int, TraceBuilding> _buildingRow, _siteRow;
 
         // ------------------------------------------------------------------ loading
@@ -171,19 +171,44 @@ namespace God.Recording
         private void Index()
         {
             Events = Events.OrderBy(e => e.Tick).ToList(); // stable
-            int n = Events.Count;
-            _evTicks = new long[n]; _bornCum = new int[n + 1]; _deathCum = new int[n + 1];
-            for (int i = 0; i < n; i++)
-            {
-                var e = Events[i]; _evTicks[i] = e.Tick;
-                _bornCum[i + 1] = _bornCum[i] + (e.Kind == "born" ? 1 : 0);
-                _deathCum[i + 1] = _deathCum[i] + (e.Kind == "death" ? 1 : 0);
-            }
+            _evTicks.Clear(); _bornCum.Clear(); _deathCum.Clear(); _bornCum.Add(0); _deathCum.Add(0);
+            foreach (var e in Events) IndexEvent(e);
+            IndexRows();
+        }
+
+        private void IndexEvent(TraceEvent e)
+        {
+            _evTicks.Add(e.Tick);
+            _bornCum.Add(_bornCum[_bornCum.Count - 1] + (e.Kind == "born" ? 1 : 0));
+            _deathCum.Add(_deathCum[_deathCum.Count - 1] + (e.Kind == "death" ? 1 : 0));
+        }
+
+        /// <summary>Rebuilds the building and site lookups after <see cref="Static"/> rows changed (the live view adds rows as the sim builds).</summary>
+        public void IndexRows()
+        {
             _buildingRow = new Dictionary<int, TraceBuilding>();
             foreach (var b in Static.Buildings) _buildingRow[b.Id] = b;
             _siteRow = new Dictionary<int, TraceBuilding>();
             foreach (var s in Static.Sites) _siteRow[s.Id] = s;
         }
+
+        // ------------------------------------------------------------------ growing (the live view)
+
+        /// <summary>An empty recording the live view fills as the simulation runs (frames and events are appended in tick order).</summary>
+        public static TraceRecording Empty() { var t = new TraceRecording(); t.IndexRows(); return t; }
+
+        /// <summary>Parses one frame object as the trace writes it (<c>{"t":..,"p":[..],"s":[..],"b":[..]}</c>).</summary>
+        public static TraceFrame ParseFrame(string json) => ReadFrame(JObject.Parse(json));
+
+        /// <summary>Appends an event (its tick must not be before the last event's).</summary>
+        public void AppendEvent(long tick, string kind, params long[] n)
+        {
+            var e = new TraceEvent { Tick = tick, Kind = kind, N = n ?? new long[0] };
+            Events.Add(e); IndexEvent(e);
+        }
+
+        /// <summary>Drops the oldest <paramref name="k"/> frames (the live view keeps a bounded history); events stay.</summary>
+        public void DropFrames(int k) { if (k > 0) Frames.RemoveRange(0, Math.Min(k, Frames.Count - 1)); }
 
         // ------------------------------------------------------------------ queries
 
@@ -214,15 +239,15 @@ namespace God.Recording
         /// <summary>Number of events with tick &lt;= <paramref name="tick"/>.</summary>
         public int EventsUpTo(long tick)
         {
-            int lo = 0, hi = _evTicks.Length;
+            int lo = 0, hi = _evTicks.Count;
             while (lo < hi) { int m = (lo + hi) >> 1; if (_evTicks[m] <= tick) lo = m + 1; else hi = m; }
             return lo;
         }
 
         public int BirthsUpTo(long tick) => _bornCum[EventsUpTo(tick)];
         public int DeathsUpTo(long tick) => _deathCum[EventsUpTo(tick)];
-        public int TotalBirths => _bornCum[_bornCum.Length - 1];
-        public int TotalDeaths => _deathCum[_deathCum.Length - 1];
+        public int TotalBirths => _bornCum[_bornCum.Count - 1];
+        public int TotalDeaths => _deathCum[_deathCum.Count - 1];
 
         /// <summary>Living persons in a frame.</summary>
         public int AliveIn(int frame) { int n = 0; foreach (var p in Frames[frame].People) if (p.Alive) n++; return n; }

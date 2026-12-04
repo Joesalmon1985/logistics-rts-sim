@@ -6,7 +6,8 @@
         "God.Game",
         "God.Recording",
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "UnityEditor.TestRunner",
+        "God.World"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

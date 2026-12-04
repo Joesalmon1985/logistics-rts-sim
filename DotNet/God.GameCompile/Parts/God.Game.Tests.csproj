@@ -13,5 +13,6 @@
     <ProjectReference Include="God.Game.csproj" />
     <ProjectReference Include="../../God.Sim/God.Sim.csproj" />
     <ProjectReference Include="../../God.Recording/God.Recording.csproj" />
+    <ProjectReference Include="../../God.World/God.World.csproj" />
   </ItemGroup>
 </Project>

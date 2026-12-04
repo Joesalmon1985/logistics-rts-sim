@@ -18,6 +18,9 @@ namespace God.Game
 
         /// <summary>The recording the next scene load plays (null: the normal game).</summary>
         public static string PendingPath;
+        /// <summary>D28 E5 stage 3: the world the next scene load runs live (null: none); see <see cref="LiveSim"/>.</summary>
+        public static string PendingLive;
+        public static long PendingSeed = God.Train.Live.LiveRun.DefaultSeed;
         private static bool _argsRead;
 
         public static string SamplesFolder => Path.Combine(Application.streamingAssetsPath, SamplesFolderName);
@@ -34,17 +37,23 @@ namespace God.Game
         /// <summary>Called first thing by <see cref="GodBootstrap"/>'s Awake: true when this scene load is a replay (the bootstrap then stops).</summary>
         public static bool TryTakeOver(GodBootstrap boot)
         {
-            string path = PendingPath;
-            PendingPath = null;
-            if (path == null && !_argsRead)
+            string path = PendingPath, live = PendingLive;
+            long seed = PendingSeed;
+            PendingPath = null; PendingLive = null;
+            if (path == null && live == null && !_argsRead)
             {
                 _argsRead = true;
                 string a = Arg("-replay");
                 if (a != null) path = a.Length > 0 ? a : DefaultSample;
+                string l = Arg("-live");
+                if (l != null) live = l.Length > 0 ? l : "developed3";
+                string sd = Arg("-seed");
+                if (!string.IsNullOrEmpty(sd) && long.TryParse(sd, out long sv)) seed = sv;
             }
-            if (path == null) return false;
+            if (path == null && live == null) return false;
             boot.enabled = false;
-            LivingIslandReplay.Create(path, boot.transform.parent);
+            if (live != null) LivingIslandReplay.CreateLive(live, seed, boot.transform.parent);
+            else LivingIslandReplay.Create(path, boot.transform.parent);
             return true;
         }
 
@@ -55,10 +64,17 @@ namespace God.Game
             UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().path);
         }
 
+        /// <summary>Reloads the Main scene into the live simulation of a world (see <see cref="God.Train.Live.LiveRun.Worlds"/>).</summary>
+        public static void LaunchLive(string world, long seed)
+        {
+            PendingLive = string.IsNullOrEmpty(world) ? "developed3" : world; PendingSeed = seed; PendingPath = null;
+            UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().path);
+        }
+
         /// <summary>Leaves the replay for the normal start card.</summary>
         public static void BackToGame()
         {
-            PendingPath = null; _argsRead = true;
+            PendingPath = null; PendingLive = null; _argsRead = true;
             UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().path);
         }
 

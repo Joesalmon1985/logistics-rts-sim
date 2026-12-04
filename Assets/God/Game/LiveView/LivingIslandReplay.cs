@@ -1,3 +1,4 @@
+using System.IO;
 using System.Collections.Generic;
 using God.Recording;
 using UnityEngine;
@@ -16,7 +17,14 @@ namespace God.Game
         public static LivingIslandReplay Instance { get; private set; }
 
         /// <summary>Playback speeds, in sim ticks per second of real time at 1x (a 1200-tick day lasts 20 s at 1x).</summary>
-        public static readonly int[] Speeds = { 1, 2, 4, 8, 16, 32, 64, 128 };
+        public static readonly int[] Speeds = { 1, 2, 4, 8, 16, 32, 64, 128, MaxSpeed };
+        /// <summary>The last speed: as fast as the live sim's per-frame budget allows (a replay jumps).</summary>
+        public const int MaxSpeed = 100000;
+        /// <summary>Real time per rendered frame the live sim may step for (ms); a frame is never blocked much longer.</summary>
+        public const float LiveBudgetMs = 14f;
+
+        /// <summary>D28 E5 stage 3: the live simulation feeding <see cref="Rec"/> (null: a recording is replayed).</summary>
+        public LiveSim Live { get; private set; }
         public const float TicksPerSecondAt1x = 60f;
 
         public TraceRecording Rec { get; private set; }
@@ -58,6 +66,61 @@ namespace God.Game
             r.Load(path);
             return r;
         }
+
+        /// <summary>D28 E5 stage 3: the live view: builds the world through <see cref="God.Train.Live.LiveRun"/> and shows it as it runs.</summary>
+        public static LivingIslandReplay CreateLive(string world, long seed, Transform parent)
+        {
+            var go = new GameObject("Living island live");
+            if (parent != null) go.transform.SetParent(parent, false);
+            var r = go.AddComponent<LivingIslandReplay>();
+            Instance = r;
+            r.StartLive(world, seed);
+            return r;
+        }
+
+        private void StartLive(string world, long seed)
+        {
+            FilePath = "live:" + world;
+            var t0 = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                TraceStatic names = null;
+                try { if (File.Exists(LivingIslandLaunch.DefaultSample)) names = TraceRecording.Load(LivingIslandLaunch.DefaultSample).Static; } catch (System.Exception) { } // catalogue names only
+                Live = new LiveSim(world, seed, names);
+                Rec = Live.Rec;
+            }
+            catch (System.Exception e) { LoadError = e.GetType().Name + ": " + e.Message; Debug.LogError("LIVEVIEW LIVE could not start " + world + ": " + e); }
+            LoadSeconds = (float)t0.Elapsed.TotalSeconds;
+            SetUpCamera();
+            if (Rec != null)
+            {
+                Debug.Log("LIVEVIEW LIVE started " + world + " seed " + seed + " in " + LoadSeconds.ToString("0.00") + " s: " + Rec.Meta.Persons + " persons, " + Rec.Static.Buildings.Length + " buildings, tick " + Live.Run.Tick + ", hash " + Live.Run.StateHash().ToString("x16"));
+                foreach (var p in Rec.Frames[0].People) _tribe[p.Id] = p.Tribe;
+                BuildWorld();
+                SpeedIndex = 3; // 8x: 480 ticks a second, a sim day in 2.5 minutes
+            }
+            Hud = gameObject.AddComponent<ReplayHud>();
+            Hud.Replay = this;
+            if (LivingIslandLaunch.Arg("-livesmoke") != null) gameObject.AddComponent<LiveSmoke>().Replay = this;
+        }
+
+        /// <summary>Steps the live sim for this frame (when playing) and keeps the playhead one recorded frame behind the sim.</summary>
+        private void PumpLive(float dt)
+        {
+            int before = Rec.FrameCount, dropped = Live.Dropped;
+            if (Playing)
+            {
+                double want = Speed >= MaxSpeed ? double.MaxValue : dt * TicksPerSecondAt1x * Speed;
+                _owed = System.Math.Min(_owed + want, Speed >= MaxSpeed ? double.MaxValue : TicksPerSecondAt1x * Speed); // never more than a second behind
+                int done = Live.Pump(_owed, LiveBudgetMs);
+                _owed = Speed >= MaxSpeed ? 0 : System.Math.Max(0, _owed - done);
+            }
+            if (Live.Dropped != dropped) Pos = System.Math.Max(0, Pos - (Live.Dropped - dropped));
+            if (Live.TakeRowsChanged()) Structures.Sync();
+            foreach (var p in Rec.Frames[Rec.FrameCount - 1].People) if (!_tribe.ContainsKey(p.Id)) _tribe[p.Id] = p.Tribe;
+            if (Playing) Pos = System.Math.Max(0, Rec.PosOfTick(Live.Run.Tick - LiveSim.Every));
+        }
+        private double _owed;
 
         private void OnDestroy() { if (Instance == this) Instance = null; }
 
@@ -139,8 +202,8 @@ namespace God.Game
         public int Frame => Rec == null ? 0 : Rec.FrameAt(Pos);
         public bool AtEnd => Rec != null && Pos >= Rec.FrameCount - 1;
 
-        public void TogglePlay() { if (Rec == null) return; if (!Playing && AtEnd) Pos = 0; Playing = !Playing; }
-        public void Seek(double pos) { if (Rec == null) return; Pos = Mathf.Clamp((float)pos, 0f, Rec.FrameCount - 1); }
+        public void TogglePlay() { if (Rec == null) return; if (Live == null && !Playing && AtEnd) Pos = 0; Playing = !Playing; }
+        public void Seek(double pos) { if (Rec == null) return; if (Live != null) Playing = false; /* live: scrubbing pauses the sim */ Pos = Mathf.Clamp((float)pos, 0f, Rec.FrameCount - 1); }
         public void Faster() => SpeedIndex = Mathf.Min(Speeds.Length - 1, SpeedIndex + 1);
         public void Slower() => SpeedIndex = Mathf.Max(0, SpeedIndex - 1);
 
@@ -197,7 +260,8 @@ namespace God.Game
             FrameMsAvg = Mathf.Lerp(FrameMsAvg <= 0f ? dt * 1000f : FrameMsAvg, dt * 1000f, 0.05f);
             if (Rec == null) return;
             if (!Application.isBatchMode) HandleInput(dt);
-            if (Playing) Advance(dt);
+            if (Live != null) PumpLive(dt);
+            else if (Playing) Advance(dt);
             Refresh();
         }
 

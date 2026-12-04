@@ -38,10 +38,22 @@ namespace God.Game
             _root = new GameObject("Replay structures").transform;
             _root.SetParent(parent, false);
             BuildStatic();
-            foreach (var b in rec.Static.Buildings) _buildings[b.Id] = new Item { Row = b };
-            foreach (var s in rec.Static.Sites) _sites[s.Id] = new Item { Row = s };
+            Sync();
+        }
+
+        private readonly HashSet<int> _hqIds = new HashSet<int>(), _roadIds = new HashSet<int>();
+
+        /// <summary>Takes in the recording's static rows not seen yet (the live view adds buildings, sites, HQs and roads as the sim
+        /// makes them) and forces the next <see cref="Update"/> to redraw.</summary>
+        public void Sync()
+        {
+            var rec = _rec;
+            _frame = -1;
+            foreach (var b in rec.Static.Buildings) if (!_buildings.ContainsKey(b.Id)) _buildings[b.Id] = new Item { Row = b };
+            foreach (var s in rec.Static.Sites) if (!_sites.ContainsKey(s.Id)) _sites[s.Id] = new Item { Row = s };
             foreach (var h in rec.Static.Hqs)
             {
+                if (!_hqIds.Add(h.Id)) continue;
                 var col = FactionLook.Colour((Faction)Mathf.Clamp(h.Faction, 0, FactionInfo.Max - 1));
                 var area = GroundRing("HQ area " + h.Id, h.X, h.Z, h.Radius, 0.9f, col);
                 var city = GroundRing("City area " + h.Id, h.X, h.Z, h.CityRadius > 0 ? h.CityRadius : h.Radius * 1.6f, 2.2f, col);
@@ -50,6 +62,7 @@ namespace God.Game
             }
             foreach (var r in rec.Static.Roads)
             {
+                if (!_roadIds.Add(r.Id)) continue;
                 var mb = new MeshBuilder();
                 var a = new Vector3(r.X1, 0, r.Z1); var b = new Vector3(r.X2, 0, r.Z2);
                 int n = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(a, b) / 3f));
