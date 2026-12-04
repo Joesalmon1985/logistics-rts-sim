@@ -441,5 +441,33 @@ namespace God.Runner.Tests
             Assert.Greater(on.pol.MemoChecks, 100000, "the cross-check ran");
             Assert.AreEqual(off.r.Hash, on.r.Hash, "the check does not change the run");
         }
+
+        [Test]
+        public void D28_ToolLife_ToolValuedByWorkSavedOverItsLife()
+        {
+            // D28 batch 3 slice 7: a tool used often enough is worth the labour it saves over its expected life at the person's own rate;
+            // off: the fixed R132 saving value. Every catalogue tool, at 5 and 60 counted uses, nothing carried.
+            var (f, a, pol, v) = World();
+            for (int k = 0; k < 300; k++) { Calm(f, a); f.Step(); }
+            var m = pol.MindOf(a.Id);
+            Assert.IsNotNull(m);
+            EmptyHands(f, a);
+            var fm = typeof(HeuristicPolicy).GetField("_m", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var gv = typeof(HeuristicPolicy).GetMethod("GoodValueCore", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            fm.SetValue(pol, m);
+            int Val(Ware w, int uses, bool on) { pol.ToolLife = on; m.ToolableUses[(int)w] = uses; return (int)gv.Invoke(pol, new object[] { w }); }
+            int higher = 0, lower = 0;
+            foreach (var w in pol.Means.ToolRows.Select(t => t.Tool).Distinct().OrderBy(w => (int)w))
+            {
+                int off5 = Val(w, 5, false), on5 = Val(w, 5, true), off60 = Val(w, 60, false), on60 = Val(w, 60, true);
+                TestContext.WriteLine($"{w}: 5 uses {off5} -> {on5}; 60 uses {off60} -> {on60}");
+                Assert.GreaterOrEqual(on5, off5); Assert.GreaterOrEqual(on60, off60);
+                Assert.GreaterOrEqual(on60, on5, w + ": more own use, more worth");
+                if (on60 > off60) higher++;
+                m.ToolableUses.Remove((int)w);
+            }
+            pol.ToolLife = false; fm.SetValue(pol, null);
+            Assert.Greater(higher, 0, "some tool is worth more over its life than its fixed saving");
+        }
     }
 }
