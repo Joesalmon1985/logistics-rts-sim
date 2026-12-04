@@ -213,7 +213,7 @@ namespace God.Train.Bench
             var s = sim.State; var rt = s.Unification.BrainRuntime;
             var d = new Dictionary<string, object>
             {
-                ["npcs_total"] = s.Population.Npcs.Count, ["alive"] = s.Population.AliveCount, ["ground_lots"] = s.Population.Lots.Count, ["bins"] = s.Population.Bins.Count,
+                ["grid_nodes"] = s.Territory.Grid.Count, ["npcs_total"] = s.Population.Npcs.Count, ["alive"] = s.Population.AliveCount, ["ground_lots"] = s.Population.Lots.Count, ["bins"] = s.Population.Bins.Count,
                 ["buildings"] = s.Unification.Buildings.Count, ["sites"] = s.Unification.Sites.Count, ["unified_people"] = s.Unification.People.Count, ["overlays"] = s.Unification.Overlays.Count,
                 ["decisions"] = rt.Decisions, ["submitted"] = rt.Submitted, ["accepted"] = rt.Accepted, ["skipped"] = rt.Skipped,
             };
