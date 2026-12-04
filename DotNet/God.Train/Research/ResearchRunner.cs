@@ -58,6 +58,10 @@ namespace God.Train.Research
         public long Seed;
         public string ResumeFrom;
         public TextWriter Log = TextWriter.Null;
+        /// <summary>Observer hooks for <c>god-train health</c> (read-only; null = none): every event after the runner's own handling, and
+        /// every day end after its rows are written.</summary>
+        public Action<SimEvent> EventHook;
+        public Action<GodState, int> DayEndHook;
 
         // ---------------- run ----------------
         public GodSim Sim;
@@ -194,13 +198,14 @@ namespace God.Train.Research
                 Sim.Step(1);
                 Obs?.Tick();
                 events.Clear(); Sim.DrainInto(events);
-                foreach (var ev in events) { OnEvent(s, ev); Obs?.OnEvent(ev); }
+                foreach (var ev in events) { OnEvent(s, ev); Obs?.OnEvent(ev); EventHook?.Invoke(ev); }
                 long tick = s.Tick;
                 if (tick % _tpd == 0)
                 {
                     int day = (int)(tick / _tpd);
                     DayEnd(s, day);
                     Memory(s, day, ckDay); ckDay = 0; // the checkpoint's own time goes on the next day's row
+                    DayEndHook?.Invoke(s, day);
                     if (St.ExtinctDay >= 0 && StopExtinct) { Log.WriteLine($"research: no living person at day {day}; the run ends (--stop-extinct 0 runs on)"); break; }
                     if (CheckpointEvery > 0 && day % CheckpointEvery == 0 || CheckpointTicks.Contains(tick)) ckDay += WriteCheckpoint();
                 }
