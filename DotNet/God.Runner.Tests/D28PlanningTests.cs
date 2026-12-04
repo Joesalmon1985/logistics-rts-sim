@@ -213,8 +213,11 @@ namespace God.Runner.Tests
             // D28 batch 2 step 2: why Make:Bread is (not) a candidate in developed3 (the first gate that drops it, per Choose); env D28P3 = mask
             string mask = System.Environment.GetEnvironmentVariable("D28P3") ?? "0xff";
             string days = System.Environment.GetEnvironmentVariable("D28DAYS") ?? "1";
-            var a = new Dictionary<string, string> { ["scenario"] = "developed3,stock:2", ["days"] = days, ["p3"] = mask };
-            var spec = HeuristicRun.FromArgs(a, 900001, "heuristic");
+            // D28 set C diagnosis: env D28SCEN (scenario) and D28SEED (seed) choose the world; defaults as before
+            string scen = System.Environment.GetEnvironmentVariable("D28SCEN") ?? "developed3,stock:2";
+            long seed = long.TryParse(System.Environment.GetEnvironmentVariable("D28SEED"), out long sd) ? sd : 900001;
+            var a = new Dictionary<string, string> { ["scenario"] = scen, ["days"] = days, ["p3"] = mask };
+            var spec = HeuristicRun.FromArgs(a, seed, "heuristic");
             HeuristicPolicy pol = null;
             var lines = new List<string>();
             spec.OnStart = x =>
@@ -227,6 +230,105 @@ namespace God.Runner.Tests
             foreach (var kv in pol.MakeProbe) TestContext.WriteLine(kv.Key + " " + kv.Value);
             foreach (var l in lines) TestContext.WriteLine("T " + l);
             Assert.Greater(pol.MakeProbe.Count, 0);
+        }
+
+        [Test]
+        public void D28_Diagnostics_WheatTrace()
+        {
+            // D28 set C diagnosis (counts only; the trace reads state, so the run equals an untraced one): wheat in the field output
+            // bins at each day end (units, lots, largest lot by weight against the carry strength), and, from the planner trace, how
+            // Make:Bread and Make:Flour fare: chosen, a top-6 candidate that lost (to what, by how much), unplannable, and the frames
+            // of the bread chain with their results. Env D28P3, D28DAYS, D28SCEN, D28SEED as in BreadCandidacy (the diagnosis ran 15 days;
+            // the default of 2 days keeps the suite fast).
+            string mask = System.Environment.GetEnvironmentVariable("D28P3") ?? "0xf";
+            string days = System.Environment.GetEnvironmentVariable("D28DAYS") ?? "2";
+            string scen = System.Environment.GetEnvironmentVariable("D28SCEN") ?? "developed3,stock:2,farms:4";
+            long seed = long.TryParse(System.Environment.GetEnvironmentVariable("D28SEED"), out long sd) ? sd : 900001;
+            var spec = HeuristicRun.FromArgs(new Dictionary<string, string> { ["scenario"] = scen, ["days"] = days, ["p3"] = mask }, seed, "heuristic");
+            var count = new SortedDictionary<string, long>(System.StringComparer.Ordinal);
+            void N(string k, long by = 1) => count[k] = count.TryGetValue(k, out long n) ? n + by : by;
+            var daily = new List<string>();
+            var pendingTake = new HashSet<int>(); var whys = new List<string>();
+            string kb = "Make:" + (int)Ware.Bread, kf = "Make:" + (int)Ware.Flour;
+            spec.OnStart = x =>
+            {
+                var pol = x.State.Unification.BrainRuntime.Policy as HeuristicPolicy;
+                pol.Trace = (id, line) =>
+                {
+                    foreach (var (key, name) in new[] { (kb, "bread"), (kf, "flour") })
+                    {
+                        if (line.Contains(" CHOOSE " + key + " ")) { N(name + " chosen"); continue; }
+                        if (line.Contains(" NOPLAN " + key + " ")) { N(name + " noplan"); continue; }
+                        if (line.Contains(" CHOOSE ") && line.Contains(" " + key + "="))
+                        {
+                            int i = line.IndexOf(" CHOOSE ") + 8; string win = line.Substring(i, line.IndexOf(' ', i) - i);
+                            int si = line.IndexOf(" score ") + 7; long ws = long.Parse(line.Substring(si, line.IndexOf(' ', si) - si));
+                            int ci = line.IndexOf(" " + key + "=") + key.Length + 2; int ce = ci; while (ce < line.Length && (char.IsDigit(line[ce]) || line[ce] == '-')) ce++;
+                            long cs = long.Parse(line.Substring(ci, ce - ci));
+                            string g = win.Split(':')[0]; N(name + " lost to " + g); N(name + " lost gap sum", ws - cs); N(name + " lost n");
+                        }
+                        if (line.Contains(" " + key + " depth "))
+                        {
+                            // "t.. Make:11 depth k Kind Ware design bN fedA/B [worked] [clear] -> R [stepkind why...]"
+                            int d = line.IndexOf(" depth "); var parts = line.Substring(d + 7).Split(' ');
+                            int ar = System.Array.IndexOf(parts, "->");
+                            string res = ar >= 0 && ar + 1 < parts.Length ? parts[ar + 1] : "?";
+                            string stepk = ar >= 0 && ar + 2 < parts.Length ? parts[ar + 2] : "";
+                            N(name + " frame " + parts[1] + " " + parts[2] + " -> " + res + (stepk != "" ? " " + stepk : ""));
+                        }
+                    }
+                    // what happens to a planned TAKE of wheat for the bread chain: the next judged outcome of the same person
+                    if (line.Contains(" " + kb + " depth ") && line.Contains(" Obtain " + Ware.Wheat + " ") && line.Contains("-> Step Take"))
+                    {
+                        if (pendingTake.Contains(id)) N("wheat take: planned again before any judged outcome");
+                        pendingTake.Add(id);
+                        if (whys.Count < 6) whys.Add(line.Substring(line.IndexOf("-> Step Take")));
+                    }
+                    else if (line.Contains(" " + kb + " depth ") && line.Contains(" Obtain " + Ware.Wheat + " ") && line.Contains("-> Step Explore") && whys.Count < 12) whys.Add(line.Substring(line.IndexOf("-> Step Explore")));
+                    else if (line.Contains(" JUDGE ") && line.Contains(" Take ") && pendingTake.Remove(id))
+                    {
+                        var jp = line.Substring(line.IndexOf(" JUDGE ") + 7).Split(' ');
+                        N("wheat take judged: " + jp[3] + " " + jp[5]); // control, motor status
+                    }
+                    if (line.StartsWith("OBTAIN FAIL Wheat")) N("obtain fail wheat");
+                    if (line.StartsWith("ROOM FAIL Wheat")) N("room fail wheat");
+                };
+            };
+            spec.AfterTick = (sim, t) =>
+            {
+                // a person with a planned wheat TAKE who stands in store reach of a field bin holding wheat: does some wheat lot fit
+                // the carry room whole (what the legality mask probes), or is every lot too heavy whole (the mask forbids TAKE)?
+                foreach (int id in pendingTake)
+                {
+                    var p = sim.State.Population.Find(id); if (p == null || !p.Alive) continue;
+                    int free = God.Sim.Unified.Unified.CarryStrength(sim.State) - God.Sim.Population.PopulationModule.CarryWeight(p);
+                    int wt = God.Sim.Population.PopulationModule.Weight(Ware.Wheat);
+                    foreach (var b in sim.State.Unification.Buildings)
+                    {
+                        if (b.Cat != 2033 || sim.State.Territory.Grid.Distance(p.Node, b.Node) > God.Sim.Population.Reach.Store) continue;
+                        var bin = God.Sim.Population.Goods.BinById(sim.State.Population, God.Sim.Unified.Workstations.OutputBin(b));
+                        if (bin == null) continue;
+                        bool any = false, fits = false;
+                        foreach (var l in bin.Lots) if (l.Ware == Ware.Wheat && l.Count > 0) { any = true; if (l.Count * wt <= free) fits = true; }
+                        if (any) N(fits ? "wheat take: person-ticks at a field bin where a wheat lot fits whole" : "wheat take: person-ticks at a field bin where every wheat lot is too heavy whole");
+                    }
+                }
+                if ((t + 1) % sim.State.Setup.TicksPerDay != 0) return;
+                var st = sim.State; int units = 0, lots = 0, maxLot = 0, bins = 0;
+                foreach (var b in st.Unification.Buildings)
+                {
+                    if (b.Cat != 2033) continue;
+                    var bin = God.Sim.Population.Goods.BinById(st.Population, God.Sim.Unified.Workstations.OutputBin(b));
+                    if (bin == null) continue; bins++;
+                    foreach (var l in bin.Lots) if (l.Ware == Ware.Wheat && l.Count > 0) { units += l.Count; lots++; if (l.Count > maxLot) maxLot = l.Count; }
+                }
+                daily.Add($"day {(t + 1) / st.Setup.TicksPerDay}: farms {bins}, wheat in field bins {units} in {lots} lots, largest {maxLot} units = weight {maxLot * God.Sim.Population.PopulationModule.Weight(Ware.Wheat)} against carry strength {God.Sim.Unified.Unified.CarryStrength(st)}");
+            };
+            var r = HeuristicRun.Run(spec);
+            foreach (var l in daily) TestContext.WriteLine(l);
+            foreach (var kv in count) TestContext.WriteLine("C " + kv.Key + " " + kv.Value);
+            foreach (var w in whys) TestContext.WriteLine("W " + w);
+            Assert.Greater(daily.Count, 0);
         }
 
         [Test]

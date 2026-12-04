@@ -1,3 +1,274 @@
+# Set C diagnosis (4 Dec, evening): where the bread chain stops
+
+Branch `d28-phase3` at fe37b5e (set C merged). This section is brain-side only:
+- no physics, row or mask changed;
+- no switch default flipped;
+- no new switch;
+- no pin moved. The only code change is test-only: the diagnostic fixture `D28_Diagnostics_WheatTrace`, plus env `D28SCEN` / `D28SEED` for `D28_Diagnostics_BreadCandidacy`.
+
+The runs used the set C runner `exe_after` at 6 portions. At most 3 sim processes ran at once, on a shared machine.
+
+## D1. Summary
+
+- **Where it stops.**
+  - **In B (0xf), before any TAKE.** Make:Bread is almost never a candidate. It is infeasible because:
+    - the bakery is not reachable (63%);
+    - inputs are unknown (30%): water needs a vessel known one level deeper, and wheat is unknown without CropChains;
+    - the recipe is unknown (7%).
+  - **In P' (0x3bfccf) on farms:4, at the TAKE of wheat from a field bin.** The legality mask forbids it on every person-tick measured.
+  - **With WaterCarry.** Wheat is taken, then the chain stalls at the water vessel (clay search), and bread loses on score to Relieve and Crop.
+- **Recipe 1110 (flour) is never used.** Flour is worth 0 as a goal, and as the input of 11029 it is never known.
+- **Wheat left in field bins at the end.** Measured over 10 seeds × 30 days, set C, farms:4:
+  - B: 941 of 1,292 units harvested (73%);
+  - P': 802 of 1,766 units (45%). P' left another 447 units on the ground and 231 carried.
+- **Is the TAKE mask the block for wheat?** In B, no: the chain never reaches a take. In P', yes:
+  - 199 of 199 person-ticks at a field bin with a planned wheat take found every wheat lot too heavy to lift whole (14-18 units, weight 28-36, against carry 12);
+  - only 2 of 103 planned takes were submitted.
+- **No switch or combination qualifies for default-on, and none gives a working chain.** The best arm, P'+WaterCarry+PartialTake on farms:4 with infinite forage:
+  - made bread on 2 of 5 seeds and none with finite forage;
+  - fails the retire rule.
+
+  The 60-day pair (item 3) was not triggered.
+
+## D2. Link-by-link: plot to mouth
+
+All counts are totals over 10 seeds × 30 days, from the set C B and P' runs (developed3,stock:2,farms:4, infinite forage). Reasons come from the per-person planner traces on seed 900001 (15 days). The `D28_Diagnostics_WheatTrace` and `BreadCandidacy` fixtures produced the traces.
+
+**What carries a farm harvest to a bakery.** In the bread chain, two kinds of TAKE move harvested wheat out of a farm's bin:
+- a bread-chain take, under the goal Make:Obtain Wheat;
+- a field-bin-emptying take (FieldBinTake), under the goal Crop.
+
+| link | B (0xf) | P' (0x3bfccf) | where it drops, and why |
+|---|---|---|---|
+| plant (crop_planted 1040) | 429 | 367 | - |
+| tend | 207 | 607 | - |
+| harvest (harvests / wheat units) | 332 / 1,292 | 272 / 1,766 | - |
+| wheat out of the field bin: bread-chain takes | 11 (1 seed: 900005) | 10 (3 seeds: 8, 1, 1) | **B: never a candidate** (see below). **P': masked** (see below). |
+| wheat out of the field bin: field-bin-emptying takes | 0 | 167 | Goes to the ground (447) or stays carried (231), not to a bakery. |
+| wheat in the bakery input bin at the end | 5 | 8 | Only on the seeds with chain takes. |
+| flour (1110) | 0 | 0 | **Never a candidate.** Flour's goal value is 0 ("no value" on all 464,756 Make evaluations of Flour). As the input of 11029 it is "Flour unknown" (91,433 checks on farms:4, 115,377 on plain), and 11029 has the same bakery and water gates as 1029. Stone workshops stand 6-27 steps from the farms. |
+| charcoal made | 42 | 22 | - |
+| bread made (1029) | 72 (1 seed) | 36 (1 seed) | Follows only the seeds where wheat reached the bakery. |
+| bread stored at the end | 6 | 16 | - |
+| bread eaten | 66 | 20 | - |
+| **wheat in field bins at the end** | **941** | **802** | B also left 2 on the ground; P' left 447 on the ground and 231 carried. |
+
+The same counts with finite forage (farms:4):
+- B harvested 863 units; 620 were in bins at the end; 0 chain takes; 0 bread.
+- P' harvested 900 units; 568 were in bins, 157 on the ground; 0 bread.
+
+On plain developed3,stock:2 with infinite forage, 10 seeds × 30 days:
+- B: 351 harvested, 258 in bins at the end;
+- P': 410 harvested, 174 in bins, 112 on the ground;
+- neither made bread or flour.
+
+**B, seed 900001, farms:4, 15 days: never a candidate.** Make:Bread was a candidate 0 times. The infeasibility gate that dropped it:
+
+| gate | share |
+|---|---|
+| bakery not reachable (not remembered, not told) | 63% |
+| inputs unknown | 30% |
+| recipe unknown | 7% |
+
+Within "inputs unknown":
+- Water is unknown in every case. No vessel is known at the depth the water rule asks for (known at depth 0, not at depth 1: 41,415 checks).
+- Wheat is unknown in 80% of cases (CropChains off).
+- Charcoal is unknown in 54%.
+
+Nobody sought wheat. Field-bin takes were 0 across all 10 seeds.
+
+**P' (0x3bfccf), same seed: masked at the take.**
+- Make:Bread was chosen 679 times.
+- It was a top-6 candidate that lost 544 times, to:
+  - Relieve 283;
+  - Make 99;
+  - Upgrade 83;
+  - Collect 55;
+  - StockFood 18;
+  - others 6.
+
+  The mean score gap was 287.
+- Bread frames at Obtain Wheat: Explore "look for Wheat" 309, Take "take Wheat from a store" 103, Done 2, Failed 2.
+- At a field bin, the measurement is direct. People with a planned wheat take stood within store reach of a field bin holding wheat on 199 person-ticks. On all 199, every wheat lot was too heavy to carry whole.
+- The motor's legality probe takes the whole lot. It passes over lots the taker cannot hold, and accepts only if some lot fits (`Motor/Take.cs` 98-119). So TAKE is masked, and `ExecTake` repositions instead of taking.
+- Only 2 TAKE actions were submitted, and both were accepted.
+- Field-bin lots on this seed grew from 8 units (day 6) to 18 units (day 13 onwards).
+
+**P' + PartialTake (0x3ffccf), same seed: the link is not reached.**
+- Make:Bread was chosen 186 times and lost 41 times (38 to Relieve).
+- Bread frames at Obtain Wheat: Explore 186, Take 0. No one with a bread frame remembered a store holding wheat.
+- So the PartialTake bypass is never exercised. The same holds on all 5 farms:4 seeds in both regimes: 0 bread-chain wheat takes (D3).
+
+**WaterCarry (0x10f), plain, seed 900002: wheat taken, the chain stalls after it.**
+- Make:Bread was chosen 928 times. It lost 2,072 times:
+  - Relieve 1,183;
+  - Crop 846.
+
+  The mean gap was 305.
+- Obtain Wheat planned a Take 74 times. 3 were submitted, all accepted.
+- Here the mask is not the block: the one lot of up to 6 units (weight 12) fitted whole on all 18 person-ticks at the bin. The 71 re-plans happened while walking.
+- After the wheat:
+  - Obtain Water pushes Make InfusionPot: 317 station steps;
+  - Make InfusionPot needs clay: Obtain Clay -> Explore 374;
+  - Make Bread reached the bakery (UseEntity 149 steps), but that seed made no bread. The chain was **started and abandoned**, consistent with losing on score to Relieve or Crop.
+
+## D3. Per-switch paired runs (set C, 5 seeds × 15 days, batch 3 protocol)
+
+Columns are means over seeds 900001-900005.
+- "bread" is units made.
+- "made nut/chain tick" is the made nutrition per chain tick (the bound is 14.0 for flour bread at 6 portions).
+- Retire rule: births or alive more than 2% below B, and lower on at least 3 of 5 seeds.
+
+**Plain developed3,stock:2**, arms in `--p3`:
+
+| arm | `--p3` | switches |
+|---|---|---|
+| PT | 0x4000f | PartialTake |
+| FBT | 0x1000f | FieldBinTake |
+| PTFBT | 0x5000f | PartialTake + FieldBinTake |
+| CD | 0x1f | CropDemand |
+| DF | 0x40000f | DepositFood |
+| Pp | 0x3bfccf | P' |
+| WC | 0x10f | WaterCarry |
+| CC | 0x4f | CropChains |
+| CHAIN | 0x5014f | CropChains + WaterCarry + FieldBinTake + PartialTake |
+| PpWCPT | 0x3ffdcf | P' + WaterCarry + PartialTake |
+
+*Infinite forage, plain:*
+
+| arm | alive | births | alive<B seeds | births<B seeds | nutrition/food-work tick | made nut/chain tick | made share | bread | flour | wheat harvested | field-bin takes | retire rule |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| B | 345.8 | 125.4 | 0/5 | 0/5 | 1.838 | 0.572 | 0.046 | 0.0 | 0.0 | 27 | 0.0 | - |
+| PT | 345.6 | 126.0 | 3/5 | 2/5 | 1.867 | 0.650 | 0.050 | 0.0 | 0.0 | 27 | 0.0 | - |
+| FBT | 346.4 | 125.6 | 1/5 | 0/5 | 1.841 | 0.602 | 0.049 | 0.0 | 0.0 | 41 | 2.8 | - |
+| PTFBT | 345.4 | 126.0 | 3/5 | 2/5 | 1.864 | 0.644 | 0.050 | 0.0 | 0.0 | 40 | 2.4 | - |
+| CD | 348.0 | 127.8 | 1/5 | 1/5 | 1.852 | 0.566 | 0.047 | 2.4 (1/5 seeds) | 0.0 | 30 | 0.0 | - |
+| DF | 347.4 | 129.4 | 1/5 | 0/5 | 1.860 | 0.539 | 0.044 | 0.0 | 0.0 | 26 | 0.0 | - |
+| Pp | 346.2 | 125.6 | 2/5 | 2/5 | 1.941 | 0.569 | 0.028 | 0.0 | 0.0 | 24 | 0.6 | - |
+| WC | 345.0 | 125.8 | 2/5 | 2/5 | 1.831 | 0.518 | 0.044 | 2.4 (1/5) | 0.0 | 26 | 0.0 | - |
+| CC | 345.8 | 125.4 | 0/5 | 0/5 | 1.838 | 0.572 | 0.046 | 0.0 | 0.0 | 27 | 0.0 | - (identical to B) |
+| CHAIN | 343.4 | 122.6 | 4/5 | 4/5 | 1.802 | 0.470 | 0.042 | 2.4 (1/5) | 0.0 | 44 | 3.0 | **fails** |
+| PpWCPT | 345.4 | 125.4 | 3/5 | 2/5 | 1.913 | 0.565 | 0.033 | 2.4 (1/5) | 0.0 | 42 | 3.8 | - |
+
+*Finite forage, plain:*
+
+| arm | alive | births | alive<B seeds | births<B seeds | nutrition/food-work tick | made nut/chain tick | made share | bread | flour | wheat harvested | field-bin takes | retire rule |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| B | 240.8 | 70.6 | 0/5 | 0/5 | 0.829 | 0.491 | 0.038 | 0.0 | 0.0 | 11 | 0.0 | - |
+| PT | 239.2 | 70.2 | 2/5 | 2/5 | 0.823 | 0.491 | 0.037 | 0.0 | 0.0 | 13 | 0.0 | - |
+| FBT | 240.6 | 70.6 | 1/5 | 0/5 | 0.829 | 0.489 | 0.038 | 0.0 | 0.0 | 13 | 0.4 | - |
+| PTFBT | 239.2 | 70.2 | 2/5 | 2/5 | 0.823 | 0.491 | 0.037 | 0.0 | 0.0 | 13 | 0.0 | - |
+| CD | 239.4 | 71.2 | 3/5 | 2/5 | 0.844 | 0.606 | 0.046 | 0.0 | 0.0 | 10 | 0.0 | - |
+| DF | 241.6 | 76.0 | 2/5 | 1/5 | 0.828 | 0.593 | 0.044 | 0.0 | 0.0 | 26 | 0.0 | - |
+| Pp | 236.0 | 74.4 | 3/5 | 2/5 | 0.840 | 0.499 | 0.029 | 0.0 | 0.0 | 17 | 0.4 | - |
+| WC | 238.6 | 73.0 | 3/5 | 2/5 | 0.827 | 0.464 | 0.037 | 0.0 | 0.0 | 14 | 0.0 | - |
+| CC | 240.8 | 70.6 | 0/5 | 0/5 | 0.829 | 0.491 | 0.038 | 0.0 | 0.0 | 11 | 0.0 | - (identical to B) |
+| CHAIN | 240.2 | 72.4 | 4/5 | 2/5 | 0.813 | 0.458 | 0.037 | 0.0 | 0.0 | 16 | 0.2 | - |
+| PpWCPT | 234.8 | 74.2 | 3/5 | 1/5 | 0.823 | 0.442 | 0.026 | 0.0 | 0.0 | 24 | 1.2 | **fails** |
+
+Bread-chain wheat takes (Make:Obtain Wheat), per seed, plain:
+
+| arm | infinite forage | finite forage |
+|---|---|---|
+| WC | 0, 3, 0, 5, 1 | 0, 5, 0, 1, 0 |
+| CHAIN | 0, 1, 0, 7, 1 | 0, 2, 0, 1, 0 |
+| PpWCPT | 0, 0, 1, 4, 0 | - |
+| CD | 3 on one seed | - |
+| PT | - | 1 on one seed |
+| PTFBT | - | 1 on one seed |
+| all other arms | 0 | 0 |
+
+**Farms:4** (developed3,stock:2,farms:4), where wheat is plentiful:
+
+*Infinite forage, farms:4:*
+
+| arm | alive | births | alive<B seeds | births<B seeds | nutrition/food-work tick | made nut/chain tick | made share | bread | flour | wheat harvested | field-bin takes | retire rule |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| B | 346.2 | 126.2 | 0/5 | 0/5 | 1.817 | 0.522 | 0.048 | 7.2 (1/5 seeds) | 0.0 | 90 | 0.0 | - |
+| Pp | 342.2 | 123.4 | 3/5 | 3/5 | 1.875 | 0.415 | 0.028 | 2.4 (1/5) | 0.0 | 113 | 6.8 | **fails** |
+| PpPT | 346.0 | 126.8 | 1/5 | 2/5 | 1.892 | 0.461 | 0.029 | 0.0 | 0.0 | 129 | 8.4 | - |
+| PpWCPT | 338.2 | 119.0 | 3/5 | 3/5 | 1.812 | 0.414 | 0.033 | 7.2 (2/5) | 0.0 | 108 | 3.8 | **fails** |
+
+*Finite forage, farms:4:*
+
+| arm | alive | births | alive<B seeds | births<B seeds | nutrition/food-work tick | made nut/chain tick | made share | bread | flour | wheat harvested | field-bin takes | retire rule |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| B | 239.4 | 74.2 | 0/5 | 0/5 | 0.826 | 0.581 | 0.047 | 0.0 | 0.0 | 61 | 0.0 | - |
+| Pp | 241.4 | 77.2 | 3/5 | 1/5 | 0.827 | 0.417 | 0.026 | 0.0 | 0.0 | 68 | 2.2 | - |
+| PpPT | 238.4 | 72.6 | 2/5 | 1/5 | 0.828 | 0.445 | 0.028 | 0.0 | 0.0 | 76 | 3.0 | - |
+| PpWCPT | 233.2 | 70.6 | 3/5 | 4/5 | 0.800 | 0.370 | 0.027 | 0.0 | 0.0 | 76 | 2.8 | **fails** |
+
+Bread-chain wheat takes per seed on farms:4:
+
+| arm | infinite forage | finite forage |
+|---|---|---|
+| B | 0, 0, 0, 0, 5 | 0 |
+| Pp | 3, 0, 0, 0, 1 | 0 |
+| PpPT | 0 | 0 |
+| PpWCPT | 8, 6, 1, 9, 3 | 1, 4, 0, 1, 0 |
+
+Wheat left in field bins at day 15, summed over the 5 seeds:
+
+| | B | Pp | PpPT | PpWCPT |
+|---|---|---|---|---|
+| infinite forage | 320 | 350 | 390 | 323 |
+| finite forage | 222 | 236 | 245 | 244 |
+
+**Default-on bar: nothing qualifies, and nothing is flipped.**
+- No arm makes bread on more than 2 of 5 seeds, and none makes bread with finite forage.
+- No arm beats B on survival or births on a majority of seeds in both regimes.
+- Three arms fail the retire rule:
+  - CHAIN (plain, infinite);
+  - PpWCPT (plain, finite; farms:4, both regimes);
+  - P' (farms:4, infinite).
+- Every other arm is level with B within seed noise.
+- CropChains alone (CC) is byte-for-byte B on plain over 15 days.
+- WaterCarry is the only single switch that raises bread-chain wheat takes: plain from 0 to 9 (infinite) and 6 (finite) over 5 seeds. On farms:4 with P' and PartialTake, takes rise from 4 to 27 (infinite).
+
+**Item 3 (made nutrition per chain tick against 14.0; 60-day pair):** not triggered, because no combination gives a working chain. For the record, made nutrition per chain tick stays 0.37-0.65 on every arm (mostly meat), against the 14.0 bound for flour bread.
+
+## D4. Why arm F moved (alive 526.6 -> 515.8)
+
+F (ForageOnlyFood) diverges from its pre-set-C run by the first day end on all 10 seeds. The first counters to differ are the brain's: Make goals (181 -> 254 on seed 900001), then collected, known raws, memory and made.
+- F gates only food Make and crops.
+- Valuation and recipe-derived values still read the set C catalogue: bread worth 800, and halved labour on 1029, 11029, 1110 and 1051.
+- So non-food Make choices change from day 1, and the run's trajectory with them. Forage physics did not change.
+
+The exact first differing tick was not traced.
+
+## D5. The single most valuable next change
+
+**A brain change, not the owner's TAKE ruling, comes first:** make the bread chain's water link plannable for a person holding wheat, as WaterCarry begins to.
+- In the default arm B, the chain stops before any take: the bakery is unknown or unreachable, and water needs a vessel known one level deeper.
+- WaterCarry is the only switch that measurably moves wheat toward bakeries.
+- With WaterCarry on, the chain next stalls at making a vessel (the clay search), and bread loses on score to Relieve and Crop by about 300.
+
+**The TAKE ruling is the next block after that, and it is certain.** On farms:4:
+- field-bin wheat lots exceed the carry strength from about day 8 (14-18 units, weight 28-36, against 12);
+- the whole-lot mask forbade every take measured in P'.
+
+PartialTake is the existing brain-side bypass. In these runs it was never exercised, because no bread-chain take was planned with it on. So it is neither proven nor disproven.
+
+## D6. What ran
+
+- **Planner traces** (`D28_Diagnostics_WheatTrace`, 15 days):
+  - farms:4: B and P' on seed 900001, three passes (the third added the person-tick lot measurement);
+  - P'+PartialTake, seed 900001;
+  - P'+PartialTake+FieldBinTake+CropChains;
+  - plain: B on seed 900001, and WaterCarry on seed 900002, twice.
+- **BreadCandidacy** on farms:4 B, P' and plain B.
+- **Per-switch runs:**
+  - plain, both regimes: 11 arms × 5 seeds × 15 days;
+  - farms:4, both regimes: 4 arms × 5 seeds × 15 days.
+- **Link counts** were taken from the 10-seed × 30-day set C runs of the earlier batch. No new 30-day or 60-day runs.
+- **No new switch.** The optional brain-side candidate was not attempted.
+- **Tests:**
+  - God.Runner.Tests: `StaticAudit_NoMutableStatics`, `Brain_Budget`, and both diagnostic fixtures at their defaults: 6 passed;
+  - God.Sim.Tests: Static audits, 11 passed;
+  - `check-game-compile`: 0 errors.
+
+  No sim code changed, so no pins were run.
+
 # D28 WP4 Set C (owner D29, 4 Dec): the first physical change of the run
 
 Branch `d28-phase3`, 4 Dec 2026, from `unity/poc` 1a63286. The owner answered R139 with "Set C" (D29). Nothing else changed:
