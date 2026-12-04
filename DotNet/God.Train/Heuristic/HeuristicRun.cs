@@ -95,6 +95,9 @@ namespace God.Train.Heuristic
         /// <summary>D28 WP1 (bench only, null otherwise): called once with the sim after the start (before tick 1), and after every tick's
         /// observers. Read-only hosts (timers, samplers, hashing, a save); never part of the run, never in SpecMeta.</summary>
         public Action<GodSim> OnStart; public Action<GodSim, long> AfterTick;
+        /// <summary>D28 WP2: <c>--memo-check 1</c> recomputes every planner memo and index answer uncached and throws on a difference
+        /// (<c>HeuristicPolicy.MemoCrossCheck</c>). Diagnostics only: the run and its hash are unchanged; not in SpecMeta.</summary>
+        public bool MemoCheck;
         /// <summary>Whether founder <paramref name="id"/> is treated by the gear or knowledge option.</summary>
         public bool GearOf(int id) => GearEvery > 0 && id % GearEvery == 0;
         public bool KnowsAtStart(int id) => KnowEvery <= 1 || id % KnowEvery == 0;
@@ -257,6 +260,7 @@ namespace God.Train.Heuristic
             if (spec.SiteNeeds < 0 || spec.SiteNeeds > 1) throw new ArgumentException("--site-needs 0|1");
             if (heur != null) heur.SiteNeeds = spec.SiteNeeds != 0; // D26.3 (0: today)
             if (heur != null) heur.Personality = spec.Personality; // D18.6: default none (minds are seeded at their first decision, after this)
+            if (heur != null) heur.MemoCrossCheck = spec.MemoCheck; // D28 WP2 cross-check (diagnostics; off by default)
         }
 
         /// <summary>Shared: founder knowledge and gear of one founder (designs, recipes, gear), as at tick 0.</summary>
@@ -1158,6 +1162,7 @@ namespace God.Train.Heuristic
             o.Seed = seed; o.Arm = arm; o.Tribes = I("tribes", defTribes); o.PerTribe = I("persons", 12); o.Days = I("days", defDays);
             o.NeedMask = a.TryGetValue("needmask", out var mv) ? Convert.ToInt32(mv, 16) : a.TryGetValue("mask", out var mv2) ? Convert.ToInt32(mv2, 16) : defMask;
             o.CarryWeight = I("carry", 0); o.LifeScale = I("lifescale", 0);
+            o.MemoCheck = I("memo-check", 0) != 0; // D28 WP2: cross-check every planner memo (diagnostics; the run is unchanged)
             o.DesignsBar = a.TryGetValue("designs-bar", out var bv) ? double.Parse(bv, ci) : 0.14;
             o.WoundShareBar = a.TryGetValue("wound-bar", out var wbv) ? double.Parse(wbv, ci) : 0.15;
             o.Conflict = I("conflict", 1); o.Housing = I("housing", 1); o.Found = I("found", 1); o.TakeCost = I("takecost", 1);
