@@ -92,6 +92,9 @@ namespace God.Train.Heuristic
         public int BondThreshold, EncounterNightOnly = -1, BondSleep;
         /// <summary>D19 WP2: the starting scenario (<c>--scenario dev:N[,prim:M]</c>); null = today's wilderness start (byte-identical).</summary>
         public God.Train.Scenario.ScenarioSpec Scenario;
+        /// <summary>D28 WP1 (bench only, null otherwise): called once with the sim after the start (before tick 1), and after every tick's
+        /// observers. Read-only hosts (timers, samplers, hashing, a save); never part of the run, never in SpecMeta.</summary>
+        public Action<GodSim> OnStart; public Action<GodSim, long> AfterTick;
         /// <summary>Whether founder <paramref name="id"/> is treated by the gear or knowledge option.</summary>
         public bool GearOf(int id) => GearEvery > 0 && id % GearEvery == 0;
         public bool KnowsAtStart(int id) => KnowEvery <= 1 || id % KnowEvery == 0;
@@ -383,6 +386,7 @@ namespace God.Train.Heuristic
                 for (int fq = 0; fq < s.FactionCount; fq++) fr.Add(new Dictionary<string, object> { ["faction"] = fq, ["hqs"] = s.Territory.Hqs.Count(h => !h.Site && (int)h.Faction == fq), ["hq_sites"] = s.Territory.Hqs.Count(h => h.Site && (int)h.Faction == fq), ["cities"] = s.Territory.Hqs.Count(h => !h.Site && h.Citadel && (int)h.Faction == fq), ["roads"] = s.Territory.Roads.Count(rd => (int)rd.Faction == fq) });
                 res.Territory.Add(new Dictionary<string, object> { ["day"] = day, ["factions"] = fr });
             }
+            spec.OnStart?.Invoke(sim);
             for (long t = 0; t < end; t++)
             {
                 sim.Step(1);
@@ -644,6 +648,7 @@ namespace God.Train.Heuristic
                 if (t == 60L * tpd - 1 && heur != null) res.CommunitiesDay60 = Communities(s, heur, ids);
                 if (t == 100L * tpd - 1) res.DesignsDay100 = KnowDesigns(s, ids);
                 if (t == 10L * tpd - 1) res.AliveDay10 = ids.Count(i => s.Population.Find(i)?.Alive == true);
+                spec.AfterTick?.Invoke(sim, t);
             }
             if (spec.Days < 10) res.AliveDay10 = -1;
             res.AliveEnd = ids.Count(i => s.Population.Find(i)?.Alive == true);

@@ -59,6 +59,7 @@ namespace God.Train
                     case "time-budget": return God.Train.Heuristic.TimeBudgetCommand.Command(a, o, e);
                     case "bios": return God.Train.Heuristic.Bios.Command(a, o, e);
                     case "row-status": return God.Train.Heuristic.RowStatus.Command(a, o, e);
+                    case "bench": return God.Train.Bench.BenchCommand.Command(a, o, e); // D28 WP1: performance baseline (one run per process)
                     default: e.WriteLine(Help); return Usage;
                 }
             }

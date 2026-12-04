@@ -59,7 +59,7 @@ namespace God.Train.Scenario
         /// <summary>P2-3 (D22.6, <c>farm:1</c>): the farms placed (faction, design, node, building id).</summary>
         public List<(int faction, ushort cat, int node, int id)> FarmBuildings = new List<(int, ushort, int, int)>();
         public int Placed => Settlements.Count;
-        public bool Fits => Placed == Needed && Settlements.All(x => x.Founders.Count == ScenarioSpec.FoundersPerSettlement);
+        public bool Fits => Placed == Needed && Settlements.All(x => x.Founders.Count == Spec.FoundersEach);
 
         /// <summary>The developed halls as (node, faction) for the settlement observer's home settlements.</summary>
         public List<(int node, int faction)> Halls => Settlements.Select(x => (x.Hall, x.Faction)).ToList();
@@ -375,9 +375,10 @@ namespace God.Train.Scenario
                 {
                     var x = mine[k];
                     var spots = CornerSearch.Within(g, x.Hall, 3).Where(n => n != x.Hall && g.IsLand(n) && !u.Index.Any(s, n, SpatialKind.Building)).ToList();
-                    for (int i = 0; i < ScenarioSpec.FoundersPerSettlement && k * ScenarioSpec.FoundersPerSettlement + i < ids.Count; i++)
+                    int per = sc.FoundersEach; // D28 WP1: founders:N (default 15)
+                    for (int i = 0; i < per && k * per + i < ids.Count; i++)
                     {
-                        var n = s.Population.Find(ids[k * ScenarioSpec.FoundersPerSettlement + i]);
+                        var n = s.Population.Find(ids[k * per + i]);
                         n.Node = spots.Count > 0 ? spots[i % spots.Count] : x.Hall; n.Path = null; n.PathIdx = 0;
                         x.Founders.Add(n.Id);
                     }
