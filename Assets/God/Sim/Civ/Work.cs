@@ -367,7 +367,7 @@ namespace God.Sim.Civ
             }
             int next = npc.Path[npc.PathIdx];
             int cost = s.Territory.NodeRoad[next] != 0 ? tu.RoadStepTicks : tu.StepTicks;
-            if (++npc.StepTicks >= cost) { npc.StepTicks = 0; npc.Node = next; npc.PathIdx++; }
+            if (++npc.StepTicks >= cost) { npc.StepTicks = 0; npc.Node = next; npc.PathIdx++; s.Population.BodyMoved(); }
             return g.Distance(npc.Node, goal) <= reach;
         }
     }

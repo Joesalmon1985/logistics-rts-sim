@@ -13,6 +13,12 @@ namespace God.Sim.Unified
     /// policy that is not a <see cref="BrainPolicy"/> is labelled by <see cref="Origin"/> (a test fixture submits as
     /// <see cref="ControlOrigin.Fixture"/>, the teacher as <see cref="ControlOrigin.Teacher"/>).</para>
     /// </summary>
+    /// <summary>D28 batch 3: a heap home for one percept (see <see cref="BrainRuntime.Cell"/>).</summary>
+    public sealed class PerceptCell
+    {
+        public Percept P;
+    }
+
     public sealed class BrainRuntime
     {
         public IPrimitivePolicy Policy;
@@ -25,7 +31,10 @@ namespace God.Sim.Unified
         public readonly BrainArtifact Artifact;
 
         // ---- scratch (made once) ----
-        public Percept P;
+        /// <summary>D28 batch 3: the percept lives in a cell, so the heuristic policy reads it in place (<c>HeuristicPolicy.DecideIn</c>)
+        /// instead of copying the whole struct (about twenty array references, each copy a bulk move with write barriers) per decision.</summary>
+        public readonly PerceptCell Cell = new PerceptCell();
+        public ref Percept P => ref Cell.P;
         public readonly short[] Obs = new short[ObsSchema.Length];
         public ActMask Mask;
         public readonly int[] Bias = new int[ActSchema.Heads[0].Length];

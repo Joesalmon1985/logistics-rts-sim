@@ -75,6 +75,7 @@ namespace God.Sim.Unified
             var g = s.Territory.Grid;
             if (!g.IsValid(to) || g.Distance(npc.Node, to) != 1 || !Passable(s, to)) return MotorStatus.Blocked;
             npc.Node = to;
+            s.Population.BodyMoved(); // D28 batch 3 (the body buckets' key)
             s.Population.IndexDirty = true;
             s.Unification.Index.MarkDirty(); // the next entity query rebuilds (passability checks do not: buildings do not move)
             return MotorStatus.Accepted;

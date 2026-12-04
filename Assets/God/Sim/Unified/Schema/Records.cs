@@ -186,7 +186,7 @@ namespace God.Sim.Unified
             h.Add(Npc); h.Add(Facing | ((int)ActionKind << 8) | (ActionSlot << 16) | ((int)LastResult << 24));
             for (int i = 0; i < Needs.Length; i++) h.Add(Needs[i]);
             h.Add(ActionTicksLeft); ActionTarget.AddTo(ref h); h.Add(Equipped); h.Add(Occupying); h.Add(OccupyingSpot);
-            Brain.AddTo(ref h);
+            if (Brain != null) Brain.AddTo(ref h); else h.Add(0x544F4D42); // D28 W3-5: a released person's brain is null (release runs only)
             AddToUN1(ref h); AddToUN2(ref h); AddToUN6(ref h); AddToUN7(ref h); AddToUN8(ref h); AddToS3(ref h); AddToS4(ref h);
         }
 

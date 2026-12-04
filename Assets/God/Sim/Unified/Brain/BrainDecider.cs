@@ -33,7 +33,7 @@ namespace God.Sim.Unified
             int innate = s.Tuning.Unification.UN6.InnateInteractions;
             for (int k = 0; k < 32; k++) if ((innate & (1 << k)) != 0) Knowledge.Learn(b, KnowledgeKind.Interaction, k);
             b.Started = true;
-            if (s.Tuning.Unification.UN6.Overlay != 0)
+            if (s.Tuning.Unification.UN6.Overlay != 0 && !s.Unification.OverlayOff) // D28 A2: OverlayOff (heuristic-only research) makes none
             {
                 var rt = s.Unification.BrainRuntime;
                 var caps = rt != null ? rt.Caps : new LearningCaps(s.Tuning.Unification.UN6.OverlayEntries, 0, s.Tuning.Unification.UN6.OverlayTraces, 0, 0);
@@ -94,7 +94,8 @@ namespace God.Sim.Unified
             if (npc.RngPolicy == null) npc.RngPolicy = s.Rng.Fork("npc", npc.Id);
             var rng = npc.RngPolicy;
             pr?.Enter(SimPhase.Policy);
-            var ctl = rt.Policy.Decide(in rt.P, obs, ref b, in rt.Mask, ref rng);
+            var hp = rt.Policy as HeuristicPolicy; // D28 batch 3: reads the percept in place (no struct copy); the same decision
+            var ctl = hp != null ? hp.DecideIn(rt.Cell, obs, ref b, in rt.Mask, ref rng) : rt.Policy.Decide(in rt.P, obs, ref b, in rt.Mask, ref rng);
             pr?.Exit(SimPhase.Policy);
             ctl.Actor = npc.Id;
             int macs = bp != null ? bp.LastMacs : 0;

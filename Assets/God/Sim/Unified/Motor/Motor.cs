@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using God.Sim.Learning;
 using God.Sim.Policy;
 using God.Sim.Population;
@@ -94,21 +95,66 @@ namespace God.Sim.Unified
         {
             var u = s.Unification;
             if (u == null || s.Population == null) return;
-            var people = u.People;
-            for (int i = 0; i < people.Count; i++)
+            var p = s.Population;
+            // D28 batch 3 (history-independent cost): only a row with an action in progress does anything below, and only the living
+            // start actions (Precheck refuses the dead; every Start comes from Submit or the living body's tick), so after any motor
+            // tick no dead person's row holds an action. The rows that can hold one are therefore the living roster's (which still
+            // holds anyone who died since its last compaction) and those of the people who died since the last motor tick. They are
+            // visited in ascending id order, as the scan of every row did. The first tick after a create or load scans every row.
+            var died = p.TakeMotorDeaths(u.MotorDeathsSpare);
+            u.MotorDeathsSpare = died;
+            if (died == null || p.LivingCheck) { TickAll(s, ev, u, died); return; }
+            var extra = u.MotorExtra; extra.Clear();
+            foreach (int id in died) { var r = u.PersonOf(id); if (r != null && r.ActionKind != Prim.None) extra.Add(id); }
+            if (extra.Count > 1) extra.Sort();
+            var living = p.Living;
+            int e = 0, last = int.MinValue;
+            for (int i = 0; i <= living.Count; i++)
             {
-                var r = people[i];
-                if (r.ActionKind == Prim.None) continue;
+                int id = i < living.Count ? living[i].Id : int.MaxValue;
+                while (e < extra.Count && extra[e] < id) { int x = extra[e++]; if (x != last) { last = x; Visit(s, ev, u.PersonOf(x)); } }
+                if (i == living.Count) break;
+                if (id == last) continue;
+                last = id;
+                Visit(s, ev, u.PersonOf(id));
+            }
+            while (e < extra.Count) { int x = extra[e++]; if (x != last) { last = x; Visit(s, ev, u.PersonOf(x)); } }
+        }
+
+        /// <summary>The scan of every row (the definition): the first tick after a create or load, and every tick under the
+        /// cross-check, which first verifies that every row holding an action is one the roster path would visit.</summary>
+        private static void TickAll(GodState s, EventBuffer ev, UnifiedState u, List<int> died)
+        {
+            var p = s.Population;
+            if (died != null)
+            {
+                var living = p.Living;
+                foreach (var r in u.People)
+                {
+                    if (r.ActionKind == Prim.None) continue;
+                    bool inLiving = false;
+                    { int lo = 0, hi = living.Count - 1; while (lo <= hi) { int m = (lo + hi) >> 1; int v = living[m].Id; if (v == r.Npc) { inLiving = true; break; } if (v < r.Npc) lo = m + 1; else hi = m - 1; } }
+                    if (!inLiving && !died.Contains(r.Npc)) throw new System.InvalidOperationException("D28 motor: row " + r.Npc + " holds an action but is neither in the living roster nor a recent death");
+                }
+            }
+            var people = u.People;
+            for (int i = 0; i < people.Count; i++) Visit(s, ev, people[i]);
+        }
+
+        private static void Visit(GodState s, EventBuffer ev, UnifiedNpc r)
+        {
+            {
+                if (r == null || r.ActionKind == Prim.None) return;
                 var npc = s.Population.Find(r.Npc);
-                if (npc == null || !npc.Alive) { r.ClearAction(); continue; }
+                if (npc == null || !npc.Alive) { r.ClearAction(); return; }
                 if (r.ActionKind == Prim.Sleep)
                 {
                     // waking completes SLEEP here, with every other completion: the body decides at its next tick, never the tick it woke
                     if (npc.Action.Asleep && WakesNow(s, npc)) Wake(s, ev, npc, r);
-                    continue;
+                    return;
                 }
                 if (r.ActionTicksLeft > 0) r.ActionTicksLeft--;
-                if (r.ActionTicksLeft > 0) continue;
+                if (r.ActionTicksLeft > 0) return;
                 Complete(s, ev, npc, r);
             }
         }

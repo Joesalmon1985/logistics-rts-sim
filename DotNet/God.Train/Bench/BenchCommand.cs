@@ -45,7 +45,7 @@ namespace God.Train.Bench
             var total = Stopwatch.StartNew();
             switch (mode)
             {
-                case "minimal": case "probe": Minimal(spec, mode == "probe", liveEvery, res); break;
+                case "minimal": case "probe": Minimal(spec, mode == "probe", liveEvery, res, a.TryGetValue("pad-tombs", out var pt) ? int.Parse(pt, ci) : 0); break;
                 case "observers": case "full": Observed(spec, mode == "full", liveEvery, res); break;
                 case "record": Record(spec, res, false); break;
                 case "record-bare": Record(spec, res, true); break;
@@ -83,13 +83,15 @@ namespace God.Train.Bench
             }
             ids.Sort();
             HeuristicRun.ApplyBrain(spec, s.Unification.BrainRuntime.Policy as HeuristicPolicy);
+            HeuristicRun.ApplyRunConfig(spec, s); // D28 W3-5 (0: off)
             foreach (int id in ids) HeuristicRun.GrantStart(spec, s, id);
             return sim;
         }
 
-        private static void Minimal(HRunSpec spec, bool probe, int liveEvery, Dictionary<string, object> res)
+        private static void Minimal(HRunSpec spec, bool probe, int liveEvery, Dictionary<string, object> res, int padTombs = 0)
         {
             var sim = Build(spec);
+            if (padTombs > 0) res["pad_tombs"] = PadTombs(sim, padTombs);
             var timer = probe ? new PhaseTimer() : null;
             if (probe) sim.State.Probe = timer;
             var smp = new Sampler(sim, liveEvery);
@@ -106,6 +108,37 @@ namespace God.Train.Bench
             sim.State.Probe = null;
             Finish(sim, smp, res);
             if (timer != null) res["phases"] = timer.Report(sim, smp.LoopSeconds);
+        }
+
+        /// <summary>
+        /// D28 W3-5 (item 2, history independence): adds <paramref name="k"/> tombstones before tick 1, as a run with release on would
+        /// hold after many deaths: each a copy of a living founder's Npc (with its Life) and UnifiedNpc row, dead at tick 0 and
+        /// released (working arrays and brain state dropped, carry emptied, no household or home), with a mind tombstone and a
+        /// pedigree record. Ids lie above every id the run will use, so the living draw and decide as before. A diagnostic world
+        /// (its state hash is not the plain bench's); it measures what the long dead still cost per tick, per hash, per save and in heap.
+        /// </summary>
+        private static Dictionary<string, object> PadTombs(GodSim sim, int k)
+        {
+            var s = sim.State; var p = s.Population; var u = s.Unification;
+            var tmpl = p.Npcs.First(n => Bodies.IsLivingPerson(n) && n.Life != null && u.PersonOf(n.Id) != null);
+            string nj = Newtonsoft.Json.JsonConvert.SerializeObject(tmpl, SaveFile.Settings), uj = Newtonsoft.Json.JsonConvert.SerializeObject(u.PersonOf(tmpl.Id), SaveFile.Settings);
+            int baseId = Math.Max(p.NextNpcId, 1) + 10_000_000;
+            if (u.MindTombs == null) u.MindTombs = new List<MindTomb>();
+            for (int i = 0; i < k; i++)
+            {
+                var n = Newtonsoft.Json.JsonConvert.DeserializeObject<Npc>(nj, SaveFile.Settings);
+                n.Id = baseId + i; n.Alive = false; n.DiedTick = 0; n.DeathCause = DeathCause.Starvation; n.Health = 0; n.Founder = false;
+                n.Path = null; n.Drives = null; n.RewardSnap = null; n.EatenToday = null; n.DayTicks = null; n.DayDriveSum = null;
+                n.RngPolicy = null; n.RngWork = null; n.RngLearn = null; n.Mind = null; n.Released = true;
+                n.Carry = new ItemLot[tmpl.Carry.Length]; n.HomeHut = 0; n.SiteHut = 0; n.Household = 0; n.Action = default;
+                p.Npcs.Add(n);
+                var un = Newtonsoft.Json.JsonConvert.DeserializeObject<UnifiedNpc>(uj, SaveFile.Settings);
+                un.Npc = n.Id; un.Brain = null; un.CarriedBy = 0; un.Equipped = 0; un.Occupying = 0; un.OccupyingSpot = 0;
+                u.People.Add(un);
+                u.MindTombs.Add(new MindTomb { Id = n.Id, P = new HeuristicPersonality { Aggression = 500, Preference = new int[12] } });
+                p.Pedigree?.Add(new God.Sim.Population.Genetics.PedigreeRecord { Id = n.Id, BornTick = n.BornTick });
+            }
+            return new Dictionary<string, object> { ["count"] = k, ["template"] = tmpl.Id, ["first_id"] = baseId };
         }
 
         private static void Observed(HRunSpec spec, bool full, int liveEvery, Dictionary<string, object> res)

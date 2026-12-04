@@ -51,7 +51,12 @@ namespace God.Sim.Unified
         public IEnumerable<int> MindIds() { var l = new List<int>(); foreach (var x in Minds.HMinds) l.Add(x.Id); return l; }
 
         // ---- per-decision context ----
-        private Percept _p;
+        /// <summary>D28 batch 3: the percept being decided on, read in place: the runtime's cell (<see cref="DecideIn"/>) or, for a
+        /// caller with its own percept (<see cref="Decide"/>: the mixed policy, tests), a copy in <see cref="_ownCell"/>. Was a copy
+        /// per decision (a bulk move with write barriers, about 7% at p1200).</summary>
+        private ref readonly Percept _p => ref _pc.P;
+        private PerceptCell _pc = new PerceptCell(); // a default percept until the first decision (as the old field)
+        private PerceptCell _ownCell;
         private short[] _obs;
         private BrainState _b;
         private HeuristicMind _m;
@@ -65,30 +70,39 @@ namespace God.Sim.Unified
 
         public override PrimitiveControl Decide(in Percept p, short[] obs, ref BrainState b, in ActMask m, ref Rng rng)
         {
+            if (_ownCell == null) _ownCell = new PerceptCell();
+            _ownCell.P = p;
+            return DecideIn(_ownCell, obs, ref b, in m, ref rng);
+        }
+
+        /// <summary>D28 batch 3: <see cref="Decide"/> on the percept in <paramref name="cell"/>, read in place (nothing writes it during
+        /// a decision). <see cref="BrainDecider"/> passes the runtime's cell, the very percept it would pass to Decide.</summary>
+        public PrimitiveControl DecideIn(PerceptCell cell, short[] obs, ref BrainState b, in ActMask m, ref Rng rng)
+        {
             LastMacs = 0;
             CloseScope(); // D28 WP2: no memo survives into another decision (a scope left open by an exception included)
-            _p = p; _obs = obs; _b = b; _g = State.Territory.Grid;
-            _m = Minds.MindOf(p.Actor);
+            _pc = cell; _obs = obs; _b = b; _g = State.Territory.Grid;
+            _m = Minds.MindOf(_p.Actor);
             if (_m == null)
             {
-                _m = new HeuristicMind { Id = p.Actor, P = HeuristicPersonality.Seed(obs, State.Rng.Fork("heuristic.personality", p.Actor), Means.RawWares, in Personality) };
+                _m = new HeuristicMind { Id = _p.Actor, P = HeuristicPersonality.Seed(obs, State.Rng.Fork("heuristic.personality", _p.Actor), Means.RawWares, in Personality) };
                 _m.NewMaps(_g.Count); // D28 WP2: sparse; terrain -1, passable 0, visited 0 as before
                 Minds.AddMind(_m);
             }
             _m.HashCheck = MemoCrossCheck;
             if (MemoCrossCheck && State != null) { if (State.Population != null) State.Population.LivingCheck = true; if (State.Unification != null) State.Unification.LookupCheck = true; } // D28 W3-1 cross-checks
             ReadCarry();
-            Judge(p.Tick);
-            Perceive(p.Tick);
-            PerceivePeople(p.Tick); // S3
-            PerceiveHousing(p.Tick); // S5
-            PerceiveConflict(p.Tick); // S5
-            if (SiteNeeds) PerceiveSites(p.Tick); // D26.3
-            if (FoundOn) PerceiveCrowding(p.Tick); // S6
+            Judge(_p.Tick);
+            Perceive(_p.Tick);
+            PerceivePeople(_p.Tick); // S3
+            PerceiveHousing(_p.Tick); // S5
+            PerceiveConflict(_p.Tick); // S5
+            if (SiteNeeds) PerceiveSites(_p.Tick); // D26.3
+            if (FoundOn) PerceiveCrowding(_p.Tick); // S6
             _recipeDesign = 0; _placeDesign = 0;
-            var choice = InfantBody(in m) ? InfantChoice(in m, p.Tick) : Choose(in m, ref rng); // S3: an infant's body only waits, sleeps or cries
+            var choice = InfantBody(in m) ? InfantChoice(in m, _p.Tick) : Choose(in m, ref rng); // S3: an infant's body only waits, sleeps or cries
             LastChoice = choice;
-            var ctl = Body != null ? Body.Decode(State, in p, in choice) : new PrimitiveControl { Control = (Prim)choice.Control, Actor = p.Actor };
+            var ctl = Body != null ? Body.Decode(State, in _p, in choice) : new PrimitiveControl { Control = (Prim)choice.Control, Actor = _p.Actor };
             PatchGesture(ref ctl); // S4: a gesture names its referents directly (a remote place, a design, a carried lot)
             PatchRecipe(ref ctl); // D25.16: a work USE names its recipe id directly
             PatchPlace(ref ctl); // R126: a placement USE names its design id directly (the design head has 32 options)

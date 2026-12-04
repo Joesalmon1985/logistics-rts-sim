@@ -261,6 +261,10 @@ namespace God.Sim.Population
 
         public NpcMind Mind;
 
+        /// <summary>D28 WP2 batch 3 (W3-5, opt-in): true once the dead body's working state was released (a tombstone: see
+        /// <c>PopulationModule.ReleaseDead</c>). Written to JSON and hashed only when true, so a run without release is unchanged.</summary>
+        [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)] public bool Released;
+
         public int DriveOf(int d) => Drives[d] / 1000;
         public int HealthPermille => Health / 1000;
         public int NutritionPermille => Nutrition / 1000;
@@ -357,6 +361,85 @@ namespace God.Sim.Population
         /// <summary>Called by <c>PopulationModule.Kill</c>: the roster holds a dead body until the next compaction.</summary>
         internal void LivingDied() { _livingDead = true; }
 
+        /// <summary>D28 batch 3: bumped by every write of a body's node (a cache key of <see cref="Buckets"/>; internal: never saved or hashed).</summary>
+        internal int BodyMoves;
+
+        /// <summary>Every write of a body's <see cref="Npc.Node"/> calls this (after the write).</summary>
+        public void BodyMoved() { unchecked { BodyMoves++; } }
+
+        private BodyBuckets _buckets;
+        /// <summary>D28 batch 3: the living persons by node (a cache).</summary>
+        public BodyBuckets Buckets => _buckets ?? (_buckets = new BodyBuckets());
+
+        /// <summary>D28 batch 3: the ids of the people who died since the motor's last tick (a cache: private; null until the motor's
+        /// first tick after a create or load, which then scans every record).</summary>
+        private List<int> _motorDeaths;
+
+        /// <summary>Called by <c>PopulationModule.Kill</c>.</summary>
+        internal void MotorDeathNoted(int id) { _motorDeaths?.Add(id); }
+
+        /// <summary>The deaths since the last call (ids in death order), or null when they are not known (the first call after a
+        /// create or load: the caller then scans every record). Deaths from now on are collected for the next call.</summary>
+        public List<int> TakeMotorDeaths(List<int> recycle)
+        {
+            var d = _motorDeaths;
+            if (recycle != null) recycle.Clear();
+            _motorDeaths = recycle ?? new List<int>();
+            return d;
+        }
+
+        // ---------------- D28 WP2 batch 3 (W3-5): release of the dead (opt-in; run configuration, never saved or hashed) ----------------
+
+        /// <summary>
+        /// D28 W3-5: ticks after its death at which a dead person's working state is released (0 = never, the default). A run option
+        /// (<c>--release-dead</c>), not tuning and not state: a property, so never saved or hashed; the runner sets it again on resume.
+        /// At least one day (<see cref="PopulationModule.ReleaseDead"/> refuses less), so the lineage record written when the death
+        /// event is drained still reads the whole person.
+        /// </summary>
+        public long ReleaseDeadAfterTicks { get; set; }
+
+        /// <summary>The dead not yet released, in death order (a cache: private; rebuilt from <see cref="Npcs"/> after a load).</summary>
+        private List<Npc> _toRelease;
+        private int _toReleaseHead;
+        private List<Npc> _toReleaseOf;
+
+        /// <summary>Called by <c>PopulationModule.Kill</c> (only while release is on).</summary>
+        internal void ReleaseQueued(Npc npc)
+        {
+            if (_toRelease == null || !ReferenceEquals(_toReleaseOf, Npcs)) return; // rebuilt at the next use
+            _toRelease.Add(npc);
+        }
+
+        /// <summary>The queue of the dead awaiting release, rebuilt (death tick, then id order) when missing.</summary>
+        internal List<Npc> ReleaseQueue(out int head)
+        {
+            if (_toRelease == null || !ReferenceEquals(_toReleaseOf, Npcs))
+            {
+                var l = new List<Npc>();
+                foreach (var n in Npcs) if (!n.Alive && !n.Released) l.Add(n);
+                // insertion sort by death tick (stable: id order among equal ticks); deaths arrive in tick order, so this is near-linear
+                for (int i = 1; i < l.Count; i++) { var x = l[i]; int j = i; while (j > 0 && l[j - 1].DiedTick > x.DiedTick) { l[j] = l[j - 1]; j--; } l[j] = x; }
+                _toRelease = l; _toReleaseHead = 0; _toReleaseOf = Npcs;
+            }
+            head = _toReleaseHead;
+            return _toRelease;
+        }
+
+        internal void ReleaseAdvance(int head)
+        {
+            _toReleaseHead = head;
+            if (_toReleaseHead > 1024 && _toReleaseHead * 2 > _toRelease.Count) { _toRelease.RemoveRange(0, _toReleaseHead); _toReleaseHead = 0; }
+        }
+
+        /// <summary>
+        /// D28 W3-5: the ids whose per-person records the live hash leaves out (sorted ascending; null = none). Set only for the
+        /// duration of <c>GodSim.LiveHash</c>; a property, so never saved or hashed.
+        /// </summary>
+        public int[] HashOmit { get; set; }
+
+        /// <summary>Whether the hash in progress leaves out person <paramref name="id"/> (<see cref="HashOmit"/>).</summary>
+        public bool Omitted(int id) => HashOmit != null && System.Array.BinarySearch(HashOmit, id) >= 0;
+
         /// <summary>Drops the dead from the roster. Only called where no loop over it is running (the start of the population tick).</summary>
         public void CompactLiving()
         {
@@ -395,7 +478,8 @@ namespace God.Sim.Population
         public Hut HutById(int id) { foreach (var h in Huts) if (h.Id == id) return h; return null; }
         public ResourceSource SourceById(int id) { foreach (var s in Sources) if (s.Id == id) return s; return null; }
 
-        public int AliveCount { get { int n = 0; foreach (var p in Npcs) if (Bodies.IsLivingPerson(p)) n++; return n; } }
+        /// <summary>The living persons. D28 batch 3: counted over the living roster, which holds every living body (the same count).</summary>
+        public int AliveCount { get { int n = 0; foreach (var p in Living) if (Bodies.IsLivingPerson(p)) n++; return n; } }
 
         public int AliveOf(Faction f) { int n = 0; foreach (var p in Npcs) if (Bodies.IsLivingPerson(p) && p.Faction == f) n++; return n; }
     }
