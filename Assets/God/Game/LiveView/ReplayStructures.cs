@@ -86,16 +86,27 @@ namespace God.Game
             return go;
         }
 
-        /// <summary>Water points (blue pools) and forage places (bushes) never move: one mesh each.</summary>
+        private GameObject _water;
+        /// <summary>Distance below which the water points show: there are thousands (every wetland and shore node), so from afar they would draw the hex grid.</summary>
+        public const float WaterDetailDistance = 130f;
+
+        /// <summary>Level of detail by camera distance (view only).</summary>
+        public void SetDetail(float cameraDistance)
+        {
+            bool on = cameraDistance < WaterDetailDistance;
+            if (_water != null && _water.activeSelf != on) _water.SetActive(on);
+        }
+
+        /// <summary>Water points (small pools, shown only close up) and forage places (bushes) never move: one mesh each.</summary>
         private void BuildStatic()
         {
             var mb = new MeshBuilder();
             foreach (var w in _rec.Static.Water)
             {
-                var c = new Vector3(w.X, Ground(w.X, w.Z) + 0.08f, w.Z);
-                TerrainBuilder.Disc(mb, c, 1.6f, 10, w.Value != 0 ? new Color(0.30f, 0.62f, 0.86f) : new Color(0.45f, 0.58f, 0.66f));
+                var c = new Vector3(w.X, Ground(w.X, w.Z) + 0.06f, w.Z);
+                TerrainBuilder.Disc(mb, c, 0.8f, 8, w.Value != 0 ? new Color(0.30f, 0.55f, 0.75f) : new Color(0.42f, 0.52f, 0.58f));
             }
-            if (mb.VertexCount > 0) mb.ToObject("Water points", _root, ModelKit.Lit);
+            if (mb.VertexCount > 0) { _water = mb.ToObject("Water points", _root, ModelKit.Lit); _water.SetActive(false); }
             mb = new MeshBuilder();
             foreach (var f in _rec.Static.Forage)
             {

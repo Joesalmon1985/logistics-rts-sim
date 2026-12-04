@@ -95,7 +95,7 @@ namespace God.Game
             long tick = Replay.Tick;
             double h = rec.HourOf(tick);
             int hh = (int)h, mm = (int)((h - hh) * 60);
-            int lastDay = rec.DayOf(rec.LastTick);
+            int lastDay = rec.DayOf(System.Math.Max(rec.FirstTick, rec.LastTick - 1)); // the last frame sits on the next day's first tick
             GUILayout.Label("Day " + rec.DayOf(tick) + " of " + lastDay + "   " + hh.ToString("00") + ":" + mm.ToString("00") + "   tick " + tick, _bold, GUILayout.Width(250), GUILayout.Height(32));
             GUILayout.BeginVertical();
             GUILayout.Space(10);

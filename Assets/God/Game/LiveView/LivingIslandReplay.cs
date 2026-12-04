@@ -167,6 +167,7 @@ namespace God.Game
             _sw.Restart();
             float dist = Director != null ? Director.Distance : 200f;
             FigureScale = Mathf.Clamp(dist / 110f, 1f, 6f);
+            Structures.SetDetail(dist);
             Structures.Update(Pos);
             People.Update(Pos, FigureScale, SelectedPerson);
             DayLight();

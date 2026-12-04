@@ -107,16 +107,17 @@ namespace God.Game.Tests
             r.Seek(rec.PosOfTick(t));
         }
 
-        /// <summary>The HQ with the most living people within 40 m (the busiest place).</summary>
+        /// <summary>The living person with the most living neighbours within 20 m (the busiest place).</summary>
         private static Vector3 Busiest(LivingIslandReplay r)
         {
-            var rec = r.Rec; var f = rec.Frames[r.Frame];
+            var f = r.Rec.Frames[r.Frame];
             Vector3 best = Vector3.zero; int bn = -1;
-            foreach (var b in rec.Static.Buildings)
+            foreach (var a in f.People)
             {
+                if (!a.Alive) continue;
                 int n = 0;
-                foreach (var p in f.People) if (p.Alive && (p.X - b.X) * (p.X - b.X) + (p.Z - b.Z) * (p.Z - b.Z) < 1600f) n++;
-                if (n > bn) { bn = n; best = new Vector3(b.X, 0, b.Z); }
+                foreach (var p in f.People) if (p.Alive && (p.X - a.X) * (p.X - a.X) + (p.Z - a.Z) * (p.Z - a.Z) < 400f) n++;
+                if (n > bn) { bn = n; best = new Vector3(a.X, 0, a.Z); }
             }
             return best;
         }
@@ -154,7 +155,7 @@ namespace God.Game.Tests
             yield return Shot("liveview_sample_overview.png");
             var c = Busiest(r);
             r.Director.SetOrbit(25f, 38f);
-            r.Director.FocusOn(c, 55f, true);
+            r.Director.FocusOn(c, 45f, true);
             yield return Shot("liveview_sample_close.png");
             int pick = 0; float bd = float.MaxValue;
             foreach (var p in r.Rec.Frames[r.Frame].People)
@@ -201,7 +202,7 @@ namespace God.Game.Tests
                 yield return Shot("liveview_" + stem + "_overview.png");
                 c = Busiest(r);
                 r.Director.SetOrbit(-30f, 42f);
-                r.Director.FocusOn(c, 90f, true);
+                r.Director.FocusOn(c, 60f, true);
                 yield return Shot("liveview_" + stem + "_close.png");
                 pick = 0; bd = float.MaxValue;
                 foreach (var p in r.Rec.Frames[r.Frame].People)
