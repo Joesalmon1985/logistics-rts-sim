@@ -68,7 +68,7 @@ namespace God.Sim.Unified
 
         /// <summary>Slice 6: the depth at which a vessel for water is planned: a vessel is filled, not used up, so with
         /// <see cref="WaterCarry"/> it is a means at the water's own depth (off: one level deeper, as before).</summary>
-        private int VesselDepth(int depth) => WaterCarry ? depth : depth + 1;
+        private int VesselDepth(int depth) => WaterCarry || BreadPlan ? depth : depth + 1;
 
         // ---------------------------------------------------------------- R132/R133 fixes
 

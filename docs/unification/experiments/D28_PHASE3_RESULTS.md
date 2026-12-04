@@ -3,8 +3,8 @@
 Branch `d28-phase3` at fe37b5e (set C merged). This section is brain-side only:
 - no physics, row or mask changed;
 - no switch default flipped;
-- no new switch;
-- no pin moved. The only code change is test-only: the diagnostic fixture `D28_Diagnostics_WheatTrace`, plus env `D28SCEN` / `D28SEED` for `D28_Diagnostics_BreadCandidacy`.
+- no new switch in D1-D6 (D7 adds one, BreadPlan, off by default and proven neutral);
+- no pin moved. The only code change in D1-D6 is test-only: the diagnostic fixture `D28_Diagnostics_WheatTrace`, plus env `D28SCEN` / `D28SEED` for `D28_Diagnostics_BreadCandidacy`.
 
 The runs used the set C runner `exe_after` at 6 portions. At most 3 sim processes ran at once, on a shared machine.
 
@@ -268,6 +268,77 @@ PartialTake is the existing brain-side bypass. In these runs it was never exerci
   - `check-game-compile`: 0 errors.
 
   No sim code changed, so no pins were run.
+
+## D7. BreadPlan (bit 23, 0x800000, off by default): one bounded attempt at D5
+
+**What it does** (brain-side only, generic over the catalogue rows, `HeuristicPolicy.Make.cs` / `Batch2.cs` / `Phase3.cs`):
+1. **Water step.** A water vessel is a means at the water's own depth, as WaterCarry does. With no vessel known, the vessel becomes an ordinary sub-goal: it is made from a recipe whose inputs are known, instead of the water input being declared unknown.
+2. **Bakery reachability: not changed, and why.**
+   - `StationReachableCore` is a pure knowledge check: a remembered building, a told-of station (ToldStations), or a known design whose materials are known. It contains no path computation.
+   - So "bakery not reachable" (63% of B's failures) means the person has never seen a bakery and cannot build one. That is a true unknown-location fact, not a stale or wrong one, so by the ruling it is left alone. ToldStations (bit 17, in P') is the existing generic remedy.
+   - This finding comes from reading the code; staleness was not measured.
+3. **Intermediate worth.** A made ware with no worth of its own and none carried is worth, per unit, the best own worth of a made ware it is an input of, divided by the units of it that recipe takes.
+   - Only recipes the person knows, at a station it can reach, count.
+   - It reaches one level only: the user's own worth is not derived again.
+   - It is generic over the catalogue rows; flour is not a special case, and there is no score bonus.
+   - Unit test, hungry, beside a bakery and a hearth: Flour 0 -> 332, Charcoal 0 -> 665, RawMeat 0 -> 490. Every ware with its own worth keeps it exactly.
+
+**Proof with the switch off:**
+- **R151 day-hash comparison.** Build f52d8a1 against the switch build, `research --hash-every 1`, 20 days, seed 900001:
+  - C1 (developed): 20 of 20 day hashes identical;
+  - C6 (wilderness): 20 of 20 identical;
+  - stats, lineage, population_daily and events_daily byte-identical on both.
+- **Pins:** D18 default, D27 dev3 and `D28Day3HashTests` pass.
+- **Static audits:** `StaticAudit_NoMutableStatics` (God.Runner.Tests) and the 11 Static* tests of God.Sim.Tests pass.
+- **Other tests:**
+  - `Brain_Budget` passes;
+  - `D28_MemoCrossCheck_Batch2SwitchesOn_EqualsUnchecked`, now run with every switch on (0xffffff), passes;
+  - all D28Batch2, D28Memo and D28Planning tests pass (29);
+  - `check-game-compile`: 0 errors.
+- **`--memo-check 1` with the switch on** (0x80000f, farms:4, seed 900001, 3 days): clean. Its hash equals the unchecked run's.
+
+**Measurement** (farms:4, 5 seeds × 15 days):
+- "takes" = bread-chain wheat takes;
+- "made share" = made share of eating;
+- "retire" applies the rule against B.
+
+| arm | `--p3` | alive | births | bread made (seeds) | flour made (seeds) | takes (seeds) | made share | retire |
+|---|---|---|---|---|---|---|---|---|
+| *infinite forage* | | | | | | | | |
+| B | 0xf | 346.2 | 126.2 | 36 (1/5) | 0 | 5 (1/5) | 0.047 | - |
+| B + BreadPlan | 0x80000f | 342.6 | 120.8 | **0** | 10 (3/5) | 39 (4/5) | 0.018 | fails |
+| B + BreadPlan + PartialTake | 0x84000f | 342.0 | 120.0 | 12 (1/5) | 14 (4/5) | 49 (5/5) | 0.020 | fails |
+| P' + WaterCarry | 0x3bfdcf | 339.6 | 119.2 | 36 (2/5) | 0 | 22 (5/5) | 0.029 | fails |
+| P' + WaterCarry + BreadPlan | 0xbbfdcf | 334.0 | 112.8 | **0** | 17 (3/5) | 42 (5/5) | 0.010 | fails |
+| P' + WaterCarry + PartialTake | 0x3ffdcf | 338.2 | 119.0 | 36 (2/5) | 0 | 27 (5/5) | 0.033 | fails |
+| P' + WaterCarry + PartialTake + BreadPlan | 0xbffdcf | 342.6 | 119.8 | **0** | 19 (3/5) | 37 (5/5) | 0.012 | fails |
+| *finite forage* | | | | | | | | |
+| B | 0xf | 239.4 | 74.2 | 0 | 0 | 0 | 0.047 | - |
+| B + BreadPlan | 0x80000f | 226.8 | 67.4 | 0 | 3 (2/5) | 11 (4/5) | 0.017 | fails (5/5 lower) |
+| B + BreadPlan + PartialTake | 0x84000f | 228.6 | 67.4 | 0 | 2 (1/5) | 7 (3/5) | 0.012 | fails (5/5 lower) |
+
+**Result: the goal (bread on most seeds) is not met.**
+- BreadPlan opens the first links:
+  - bread becomes a candidate (seed 900004: chosen 4,387 times; B: 0);
+  - flour is milled for the first time (1110 used on 3-4 of 5 seeds);
+  - bread-chain wheat takes rise 5 -> 39.
+- But no bread is baked, made share of eating falls, and survival and births fall. Every BreadPlan arm fails the retire rule.
+
+**Where the chain stops next** (trace, 0x80000f, seed 900004, 15 days):
+- **The wheat TAKE mask.**
+  - 285 wheat takes were planned and 15 submitted (all accepted).
+  - Planners stood at a field bin with every wheat lot too heavy whole on 427 person-ticks, against 6 where a lot fitted.
+  - With PartialTake added, takes reach every seed (49), but only 1 of 5 seeds bakes.
+- **Labour diverted to intermediates.** Charcoal now carries the bread's worth per unit (665 in the unit test) and so does every chain input. People spend their time on Make Charcoal (1,011 station steps, 3 charcoal completed), clay (634 take steps) and logs (683). Make Bread frames got to at most 2 units of the first input and 1 of the second, and never completed.
+- **Score.** Bread lost as a top-6 candidate 8,513 times (Relieve 4,746, Crop 2,173), with a mean gap of 283.
+
+The cost on survival and births is consistent with that diverted labour.
+
+**Kept** (default off, proven neutral) **as a research switch.** It is not a candidate for default-on.
+
+**What this says about the next change:**
+- With the knowledge and worth blocks open, the wheat TAKE is the hard block on farms:4. That makes the owner's carry-sized TAKE ruling now the first block, not the second.
+- Intermediate worth needs a bound before it can help. One option is to value an intermediate only while a frame of the person's own stack needs it, rather than from the product's worth at large. That is a candidate for the next attempt, not tried here.
 
 # D28 WP4 Set C (owner D29, 4 Dec): the first physical change of the run
 

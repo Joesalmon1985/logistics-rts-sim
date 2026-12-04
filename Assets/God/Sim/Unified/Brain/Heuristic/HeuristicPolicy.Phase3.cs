@@ -18,14 +18,14 @@ namespace God.Sim.Unified
 
         /// <summary>D28 bits of the <c>--p3</c> mask, in this order (bit 0 first).</summary>
         public static readonly ReadOnlyArray<string> P3Names = new ReadOnlyArray<string>("CropRoute", "SeedFetch", "NestedMakes", "BetterTools", "CropDemand", "GrowFrame", "CropChains", "FoodAhead",
-            "WaterCarry", "StoreVisible", "ToolSelect", "RipeCleared", "PlotOccupied", "TendWorth", "FieldReach", "ChainOdds", "FieldBinTake", "ToldStations", "PartialTake", "ToolLife", "LevelPlans", "DepositTold", "DepositFood");
+            "WaterCarry", "StoreVisible", "ToolSelect", "RipeCleared", "PlotOccupied", "TendWorth", "FieldReach", "ChainOdds", "FieldBinTake", "ToldStations", "PartialTake", "ToolLife", "LevelPlans", "DepositTold", "DepositFood", "BreadPlan");
 
         /// <summary>The switches as a mask (bit i = <see cref="P3Names"/>[i]).</summary>
         public int P3Mask
         {
             get
             {
-                bool[] v = { CropRoute, SeedFetch, NestedMakes, BetterTools, CropDemand, GrowFrame, CropChains, FoodAhead, WaterCarry, StoreVisible, ToolSelect, RipeCleared, PlotOccupied, TendWorth, FieldReach, ChainOdds, FieldBinTake, ToldStations, PartialTake, ToolLife, LevelPlans, DepositTold, DepositFood };
+                bool[] v = { CropRoute, SeedFetch, NestedMakes, BetterTools, CropDemand, GrowFrame, CropChains, FoodAhead, WaterCarry, StoreVisible, ToolSelect, RipeCleared, PlotOccupied, TendWorth, FieldReach, ChainOdds, FieldBinTake, ToldStations, PartialTake, ToolLife, LevelPlans, DepositTold, DepositFood, BreadPlan };
                 int m = 0;
                 for (int i = 0; i < v.Length; i++) if (v[i]) m |= 1 << i;
                 return m;
@@ -35,7 +35,7 @@ namespace God.Sim.Unified
                 CropRoute = (value & 1) != 0; SeedFetch = (value & 2) != 0; NestedMakes = (value & 4) != 0; BetterTools = (value & 8) != 0;
                 CropDemand = (value & 16) != 0; GrowFrame = (value & 32) != 0; CropChains = (value & 64) != 0; FoodAhead = (value & 128) != 0;
                 WaterCarry = (value & 256) != 0; StoreVisible = (value & 512) != 0; ToolSelect = (value & 1024) != 0; RipeCleared = (value & 2048) != 0;
-                PlotOccupied = (value & 4096) != 0; TendWorth = (value & 8192) != 0; FieldReach = (value & 16384) != 0; ChainOdds = (value & 32768) != 0; FieldBinTake = (value & 65536) != 0; ToldStations = (value & 131072) != 0; PartialTake = (value & 262144) != 0; ToolLife = (value & 524288) != 0; LevelPlans = (value & 1048576) != 0; DepositTold = (value & 2097152) != 0; DepositFood = (value & 4194304) != 0;
+                PlotOccupied = (value & 4096) != 0; TendWorth = (value & 8192) != 0; FieldReach = (value & 16384) != 0; ChainOdds = (value & 32768) != 0; FieldBinTake = (value & 65536) != 0; ToldStations = (value & 131072) != 0; PartialTake = (value & 262144) != 0; ToolLife = (value & 524288) != 0; LevelPlans = (value & 1048576) != 0; DepositTold = (value & 2097152) != 0; DepositFood = (value & 4194304) != 0; BreadPlan = (value & 8388608) != 0;
             }
         }
 
@@ -96,6 +96,12 @@ namespace God.Sim.Unified
         /// store feeds 3 units) and that refused the person's collection NotEnough is fed first: a carried food lot is put in the store of
         /// the collection building beside it, then the ore is collected (the deposit is not avoided for that refusal).</summary>
         public bool DepositFood;
+        /// <summary>D28 set C follow-up (off by default): a made chain is plannable through its intermediates. A water vessel is a means
+        /// at the water's own depth (as <see cref="WaterCarry"/>: no vessel known makes the vessel an ordinary sub-goal), and a made ware
+        /// with no worth of its own (an intermediate such as flour) is worth, per unit, the worth of a ware it is an input of (a recipe
+        /// the person knows, at a station it can reach) divided by the units of it that recipe takes. Generic over the catalogue rows;
+        /// one level only (the user's own worth, not derived again).</summary>
+        public bool BreadPlan;
         public long DepositFeeds;
 
         /// <summary>D28 batch 3 (<see cref="DepositFood"/>): the catalogue's food per units for the deposit a collection building works (0 none).</summary>

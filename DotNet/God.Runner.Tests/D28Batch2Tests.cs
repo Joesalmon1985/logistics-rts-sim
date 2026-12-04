@@ -424,11 +424,11 @@ namespace God.Runner.Tests
         [Test]
         public void D28_MemoCrossCheck_Batch2SwitchesOn_EqualsUnchecked()
         {
-            // D28 WP2 rule for Phase 3 code: with every D28 switch on (--p3 0x7fffff, batch 3 included) the planner memos stay exact and the checked run has
+            // D28 WP2 rule for Phase 3 code: with every D28 switch on (--p3 0xffffff, batch 3 and BreadPlan included) the planner memos stay exact and the checked run has
             // the unchecked run's hash
             (HRunResult r, HeuristicPolicy pol) Run(bool check)
             {
-                var a = new Dictionary<string, string> { ["scenario"] = "developed3,stock:2", ["days"] = "2", ["p3"] = "0x7fffff" };
+                var a = new Dictionary<string, string> { ["scenario"] = "developed3,stock:2", ["days"] = "2", ["p3"] = "0xffffff" };
                 if (check) a["memo-check"] = "1";
                 var spec = HeuristicRun.FromArgs(a, 900001, "heuristic");
                 GodSim sim = null;
@@ -470,6 +470,38 @@ namespace God.Runner.Tests
             Assert.Greater(higher, 0, "some tool is worth more over its life than its fixed saving");
         }
 
+
+        [Test]
+        public void D28_BreadPlan_IntermediateWorthFromItsUse()
+        {
+            // D28 BreadPlan (off by default): a made ware with no worth of its own is worth, per unit, the own worth of a ware it is an
+            // input of (known recipe, reachable station) over the units that recipe takes; a ware with its own worth keeps it exactly.
+            // A bakery and a hearth beside it, seen; hungry, nothing carried (bread is worth making); every made ware, switch off then on.
+            var (f, a, pol, v) = World();
+            Build(f, Bakery, At(f, v, 1)); Build(f, Hearth, At(f, v, 1));
+            f.Place(a, v);
+            for (int k = 0; k < 120; k++) { Calm(f, a); f.Step(); }
+            f.Place(a, v);
+            EmptyHands(f, a);
+            for (int k = 0; k < 2; k++) { Calm(f, a, 900); f.Step(); }
+            EmptyHands(f, a);
+            var m = pol.MindOf(a.Id);
+            Assert.IsNotNull(m);
+            var fm = typeof(HeuristicPolicy).GetField("_m", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var gv = typeof(HeuristicPolicy).GetMethod("GoodValueCore", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            fm.SetValue(pol, m);
+            int Val(Ware w, bool on) { pol.BreadPlan = on; return (int)gv.Invoke(pol, new object[] { w }); }
+            int derived = 0;
+            foreach (var w in pol.Means.Made.Distinct().OrderBy(w => (int)w))
+            {
+                int off = Val(w, false), on = Val(w, true);
+                if (off > 0) Assert.AreEqual(off, on, w + ": own worth kept");
+                else if (on > 0) { derived++; TestContext.WriteLine($"{w}: 0 -> {on}"); }
+            }
+            pol.BreadPlan = false; fm.SetValue(pol, null);
+            TestContext.WriteLine("derived " + derived);
+            Assert.Greater(derived, 0, "some intermediate is worth something through its use");
+        }
 
         [Test]
         public void D28_LevelPlans_StrongBeerBrewedAtALevelTwoBrewery()

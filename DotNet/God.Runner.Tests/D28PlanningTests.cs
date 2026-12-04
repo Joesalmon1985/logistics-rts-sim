@@ -275,6 +275,7 @@ namespace God.Runner.Tests
                             string res = ar >= 0 && ar + 1 < parts.Length ? parts[ar + 1] : "?";
                             string stepk = ar >= 0 && ar + 2 < parts.Length ? parts[ar + 2] : "";
                             N(name + " frame " + parts[1] + " " + parts[2] + " -> " + res + (stepk != "" ? " " + stepk : ""));
+                            if (parts[1] == "Make" && parts[2] == "Bread") { var fed = System.Array.Find(parts, q => q.StartsWith("fed")); N(name + " make-bread frame " + (fed ?? "fed?") + " -> " + res + (stepk != "" ? " " + stepk : "")); }
                         }
                     }
                     // what happens to a planned TAKE of wheat for the bread chain: the next judged outcome of the same person

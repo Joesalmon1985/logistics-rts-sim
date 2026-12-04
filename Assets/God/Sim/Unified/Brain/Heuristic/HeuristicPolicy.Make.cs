@@ -228,6 +228,36 @@ namespace God.Sim.Unified
         /// <summary>Generic value of holding one more unit of a made ware (0: none now). Read from the catalogue rows only.</summary>
         private int GoodValueCore(Ware w)
         {
+            int v = GoodValueOwn(w, true);
+            if (BreadPlan && v == 0 && Carried(w) == 0) v = DerivedValue(w); // D28 BreadPlan: an intermediate's worth from its use
+            return v;
+        }
+
+        /// <summary>D28 BreadPlan: the best, over the made wares the ware is an input of (a known recipe at a reachable station), of that
+        /// ware's own worth divided by the units of this ware the recipe takes (0: no such use, or none worth anything now).</summary>
+        private int DerivedValue(Ware w)
+        {
+            var us = Means.UsersOf(w);
+            if (us == null) return 0;
+            int v = 0;
+            foreach (var u in us)
+            {
+                int own = -1;
+                for (int i = 0; i < u.Producers.Length; i++)
+                {
+                    var pr = u.Producers[i];
+                    if (pr.Recipe == null || !KnowsRecipe(pr.Recipe) || !StationReachable(pr.Cat)) continue;
+                    if (own < 0) own = GoodValueOwn(u.Made, false);
+                    if (own <= 0) break;
+                    int per = own / (u.Units[i] > 0 ? u.Units[i] : 1);
+                    if (per > v) v = per;
+                }
+            }
+            return v;
+        }
+
+        private int GoodValueOwn(Ware w, bool count)
+        {
             // S2b: a carried furnishing keeps its value while a slot to install it is believed free (its use is installing it)
             bool install = Means.Furnishing.ContainsKey((int)w) && InstallTarget() >= 0;
             // E1: a carried worn good keeps its value until it is worn (its use is putting it on)
@@ -272,7 +302,7 @@ namespace God.Sim.Unified
                 f = f / 2 + FoodBase;
                 v = Max(v, f);
             }
-            if (PreserveSpoiling) { int pv = PreserveValue(w); if (pv > v) { v = pv; PreserveChosen++; } } // D19 WP3 (b)
+            if (PreserveSpoiling) { int pv = PreserveValue(w); if (pv > v) { v = pv; if (count) PreserveChosen++; } } // D19 WP3 (b)
             return v;
         }
 
