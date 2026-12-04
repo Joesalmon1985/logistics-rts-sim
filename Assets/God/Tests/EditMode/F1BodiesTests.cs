@@ -25,20 +25,27 @@ namespace God.Sim.Tests
         /// </summary>
         public static readonly Dictionary<string, string> PersonLoopAllowList = new Dictionary<string, string>
         {
-            ["People.cs|foreach (var n in p.Npcs)"] = "the people snapshot holds every manifested body: people see an avatar as a body in sight (contracts 4.2); recognition is D6",
-            ["Messages.cs|foreach (var x in p.Npcs)"] = "bodies in sight competing for a listener's attention: an avatar in sight is seen like a person (4.2)",
             ["HouseholdInvariants.cs|foreach (var n in p.Npcs) if (n.Alive) foreach (var l in n.Carry) if (!l.Empty) Lot(l, \"a carry\");"] = "goods conservation counts every carrier's lots (an avatar's carry too)",
             ["PopulationInvariants.cs|foreach (var n in p.Npcs) foreach (var l in n.Carry) if (!l.Empty && l.Owner.Kind == OwnerKind.Npc && l.Owner.Id == dead) bad.Add(\"C4: lot \" + l.Id + \" is still owned by npc \" + dead + \", dead for over 3 days\");"] = "goods ownership invariant over every carrier",
             ["PopulationModule.cs|p.Stats.Founders = p.Npcs.Count;"] = "the founders at StartGame (no avatar exists before the first tick)",
             ["PopulationModule.cs|int at = p.Npcs.Count;"] = "sorted insertion by id (Find)",
             ["PopulationModule.cs|foreach (var n in p.Npcs)"] = "hashing: every record (HashPopulation)",
-            ["PopulationModule.cs|foreach (var n in s.Population.Npcs) { h.Add(n.Id); if (n.Mind != null) n.Mind.AddTo(ref h); else h.Add(-1); }"] = "hashing: every mind",
-            ["PopulationModule.cs|foreach (var n in s.Population.Npcs) { h.Add(n.Id); if (n.Mind?.Store != null) n.Mind.Store.AddTo(ref h); else h.Add(-1); }"] = "hashing: every learning store",
+            ["PopulationModule.cs|int count = p.Npcs.Count;"] = "hashing: the record count of HashPopulation (every record, as before D28)",
+            ["PopulationModule.cs|if (p.HashOmit != null) { count = 0; foreach (var n in p.Npcs) if (!p.Omitted(n.Id)) count++; }"] = "hashing: the record count of the D28 live hash (every record the live hash keeps, whatever its kind)",
+            ["PopulationModule.cs|foreach (var n in p.Npcs) { if (p.HashOmit != null && p.Omitted(n.Id)) continue; h.Add(n.Id); if (n.Mind != null) n.Mind.AddTo(ref h); else h.Add(-1); }"] = "hashing: every mind (less the live hash's omitted records)",
+            ["PopulationModule.cs|foreach (var n in p.Npcs) { if (p.HashOmit != null && p.Omitted(n.Id)) continue; h.Add(n.Id); if (n.Mind?.Store != null) n.Mind.Store.AddTo(ref h); else h.Add(-1); }"] = "hashing: every learning store (less the live hash's omitted records)",
             ["PopulationState.cs|int lo = 0, hi = Npcs.Count - 1;"] = "Find (binary search over every record)",
+            ["PopulationState.cs|foreach (var n in Npcs) if (n.Alive) l.Add(n);"] = "D28 living roster build: every live record of any kind, in id order, standing in for Npcs in loops that keep their own person guards",
+            ["PopulationState.cs|_living = l; _livingOf = Npcs; _livingSeen = Npcs.Count; _livingDead = false;"] = "D28 living roster bookkeeping: the record count it was built from (a cache key, not a loop)",
+            ["PopulationState.cs|if (_living == null || !ReferenceEquals(_livingOf, Npcs) || _livingSeen != Npcs.Count - 1) return; // rebuilt at the next read"] = "D28 living roster bookkeeping: an insertion is applied only when the roster saw every other record",
+            ["PopulationState.cs|_livingSeen = Npcs.Count;"] = "D28 living roster bookkeeping: the record count after an insertion",
+            ["PopulationState.cs|foreach (var n in Npcs) if (!n.Alive && !n.Released) l.Add(n);"] = "D28 release queue rebuild: every dead, unreleased record of any kind (release frees records, not persons)",
+            ["PopulationState.cs|foreach (var n in Npcs)"] = "D28 living roster cross-check (LivingCheck): every record against the roster",
+            ["BodyBuckets.cs|_tick = s.Tick; _moves = p.BodyMoves; _count = p.Npcs.Count; _of = living;"] = "D28 body buckets: the record count as a cache key (the build loop itself guards with IsLivingPerson)",
+            ["GodSim.cs|foreach (var n in s.Population.Npcs) if (!n.Alive && n.DiedTick <= upTo) omit.Add(n.Id); // Npcs is sorted by id"] = "D28 live hash: the omit set is every long-dead record, whatever its kind, since the hashes walk every record",
             ["DivineActs.cs|foreach (var n in p.Npcs)"] = "D2: where a named lot is now: any carrier's carry (an avatar's too)",
-            ["PopulationSystem.cs|foreach (var npc in p.Npcs)"] = "goods physics: carried lots spoil whoever carries them (DayStart spoiling)",
             ["Invariants.cs|foreach (var n in p.Npcs)"] = "Water-1 (P2-2): every body's carry is checked, an animal holding water would be a breach too (the unified-record check in the same file guards with IsPerson)",
-            ["Resolver.cs|foreach (var n in p.Npcs) if (n.Carry != null) foreach (var l in n.Carry) if (!l.Empty && l.Id == lot) { node = n.Node; ware = l.Ware; return true; }"] = "goods physics: a lot is located wherever it physically is, in any body's carry (UN2's Resolver.LocateLot)",
+            ["Resolver.cs|if (p.LivingCheck) foreach (var n in p.Npcs) if (!n.Alive && n.Carry != null) foreach (var l in n.Carry) if (!l.Empty && l.Id == lot) throw new System.InvalidOperationException(\"D28: dead \" + n.Id + \" carries lot \" + lot);"] = "D28 cross-check (LivingCheck): no dead body of any kind carries the lot that LocateLot looks for over the living roster",
         };
 
         private static readonly Regex LoopRe = new Regex(@"foreach\s*\(\s*var\s+\w+\s+in\s+[\w.?]*\bNpcs\s*\)|\bfor\s*\(.*\bNpcs\.Count|=\s*[\w.]*\bNpcs\.Count\s*[;-]", RegexOptions.Compiled);

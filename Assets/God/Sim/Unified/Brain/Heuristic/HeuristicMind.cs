@@ -530,7 +530,7 @@ namespace God.Sim.Unified
                 long run = 0; sbyte dv = Terrain.Default;
                 for (int p = 0; p < Terrain.PageCount; p++)
                 {
-                    int len = System.Math.Min(NodeMap<sbyte>.PageSize, Terrain.Count - (p << NodeMap<sbyte>.PageShift));
+                    int len = Terrain.Count - (p << NodeMap<sbyte>.PageShift); if (len > NodeMap<sbyte>.PageSize) len = NodeMap<sbyte>.PageSize; // the smaller of the two (integers only: no Math under Unified/Brain)
                     var pg = Terrain.Page(p);
                     if (pg == null) { run += len; continue; }
                     for (int i = 0; i < len; i++) { sbyte v = pg[i]; if (v == dv) run++; else { h.AddRepeat(dv, run); run = 0; h.Add(v); } }
@@ -542,7 +542,7 @@ namespace God.Sim.Unified
                 long run = 0; byte dv = Passable.Default;
                 for (int p = 0; p < Passable.PageCount; p++)
                 {
-                    int len = System.Math.Min(NodeMap<byte>.PageSize, Passable.Count - (p << NodeMap<byte>.PageShift));
+                    int len = Passable.Count - (p << NodeMap<byte>.PageShift); if (len > NodeMap<byte>.PageSize) len = NodeMap<byte>.PageSize; // the smaller of the two (integers only: no Math under Unified/Brain)
                     var pg = Passable.Page(p);
                     if (pg == null) { run += len; continue; }
                     for (int i = 0; i < len; i++) { byte v = pg[i]; if (v == dv) run++; else { h.AddRepeat(dv, run); run = 0; h.Add(v); } }
@@ -554,7 +554,7 @@ namespace God.Sim.Unified
                 long run = 0; long dv = Visited.Default;
                 for (int p = 0; p < Visited.PageCount; p++)
                 {
-                    int len = System.Math.Min(NodeMap<long>.PageSize, Visited.Count - (p << NodeMap<long>.PageShift));
+                    int len = Visited.Count - (p << NodeMap<long>.PageShift); if (len > NodeMap<long>.PageSize) len = NodeMap<long>.PageSize; // the smaller of the two (integers only: no Math under Unified/Brain)
                     var pg = Visited.Page(p);
                     if (pg == null) { run += len; continue; }
                     for (int i = 0; i < len; i++) { long v = pg[i]; if (v == dv) run++; else { h.AddRepeat(dv, run); run = 0; h.Add(v); } }
