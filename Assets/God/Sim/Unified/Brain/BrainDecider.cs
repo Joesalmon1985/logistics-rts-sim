@@ -94,7 +94,8 @@ namespace God.Sim.Unified
             if (npc.RngPolicy == null) npc.RngPolicy = s.Rng.Fork("npc", npc.Id);
             var rng = npc.RngPolicy;
             pr?.Enter(SimPhase.Policy);
-            var ctl = rt.Policy.Decide(in rt.P, obs, ref b, in rt.Mask, ref rng);
+            var hp = rt.Policy as HeuristicPolicy; // D28 batch 3: reads the percept in place (no struct copy); the same decision
+            var ctl = hp != null ? hp.DecideIn(rt.Cell, obs, ref b, in rt.Mask, ref rng) : rt.Policy.Decide(in rt.P, obs, ref b, in rt.Mask, ref rng);
             pr?.Exit(SimPhase.Policy);
             ctl.Actor = npc.Id;
             int macs = bp != null ? bp.LastMacs : 0;
