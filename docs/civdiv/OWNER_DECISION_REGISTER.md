@@ -912,3 +912,62 @@ D27.8 **WP7: verification and handover.**
   - replay paths;
   - any unverified work.
 - Do not sacrifice demonstrations and verification for the last few rows.
+
+## D28: Long-duration simulation and Phase 3 foundations (owner, 4 Dec 2026), with the mid-run addendum
+
+Verbatim text: [OWNER_DIRECTION_2026-12-04_D28.md](../unification/OWNER_DIRECTION_2026-12-04_D28.md) (work packages WP1-WP6) and [OWNER_DIRECTION_2026-12-04_D28_ADDENDUM.md](../unification/OWNER_DIRECTION_2026-12-04_D28_ADDENDUM.md) (items A1-A7, received mid-run). Where the two differ, the addendum wins. Documents of the run cite the work packages as "D28 WP1" to "D28 WP6" and the addendum items as "D28.A1" to "D28.A7"; the ids below map onto them. Lead implementation choices are in LEAD_RULINGS R141-R150, not here.
+
+D28.1 **Objective.** Resume from the verified 3 Dec checkpoint. Make the simulation capable of efficient long-duration, multi-generational experiments, ultimately 30,000 simulated days per run. A substantial performance-engineering package is authorised alongside initial Phase 3 heuristic work. Neural training remains paused.
+
+D28.2 **WP1: performance baselines.**
+- Profile the real simulation on the final catalogue, Release builds, at 12, 72, 225, 450, 600 and 1,200 people where practical.
+- Measure ticks/s, living person-ticks/s, real seconds per simulated day, CPU, memory and growth, allocations and GC, the cost of perception, pathfinding, planning, body, economy and relationships, and the overhead of observers, recording, hashing and serialization.
+- Compare minimal headless with fully instrumented execution; identical seeds and configurations; no competing workloads; no assumed bottlenecks.
+
+D28.3 **WP2: performance optimisation.**
+- Measured bottlenecks first. Investigate spatial indexing, incremental perception, cached recipe graphs, path reuse, redundant planning, sparse relationships, indexed sites, allocation and inventory access; and mathematically equivalent batching of body, need, crop and resource updates.
+- Exact optimisations keep the deterministic state hashes. Do not change physical rules, reduce population or meaningful observations, or weaken tests to improve benchmarks.
+- Event-driven processing: investigate as a future architecture; introduce it only with convincing equivalence tests or as a clearly distinguished experimental mode.
+- Report measured speedups after each meaningful optimisation.
+
+D28.4 **WP3: long-duration execution.**
+- A minimal-output headless research/evolution mode for 1,000, 3,000 and eventually 30,000 days, with identical physics and AI rules.
+- Support periodic resumable checkpoints, deterministic save/load continuation, configurable aggregate statistics, bounded event recording, compact historical and lineage records, memory monitoring, selective detailed replay from checkpoints, and independent parallel workers.
+- Remove unnecessary retention of dead NPC brains, obsolete relationships and historical working state, keeping lineage and required mechanics. Audit integer counters, identifiers, tick arithmetic and serialization. Never keep every tick of every person in memory.
+
+D28.5 **WP4: Phase 3 productive intelligence (initial, bounded).**
+- Generic planner support for planting, tending and harvesting; complete food chains; physically accounted water; food storage and spoilage; tool selection and lifetime productivity; level upgrades and MinLevel recipes; smelting and metal.
+- Isolate capabilities in developed scenarios before requiring primitive factions to bootstrap.
+- Objective: show that an advanced economy can feed itself more efficiently than a population relying on foraging. Measure time budgets, resource use, food productivity, survival and reproduction.
+- No professions and no central faction intelligence.
+
+D28.6 **WP5: longer experiments.**
+- Keep the short regression experiments. Run 300-day and 1,000-day experiments where throughput allows; attempt 3,000 days if practical. 30,000 days is the engineering target, not a requirement to spend the budget on.
+- Compare normal personalities, Hawk/Dove/Retaliator mixtures, scarcity, wilderness and developed scenarios.
+- Track birth cohorts, generations, lineage survival, personality distributions, production, territory, population stability and extinction.
+- Distinguish assigned personality, observed behaviour, lifetime learning, inherited traits and cultural transmission. Do not describe repeated hand-written heuristic behaviour as evolved intelligence.
+
+D28.7 **WP6: future evolutionary infrastructure.** Audit the genetic, learning and cultural-transmission architecture; identify how inherited characteristics, mutable neural parameters, reproduction and lifetime learning should interact. Goal: eventual evolution of increasingly capable NPC intelligence through many generations of physical and social experience. Do not resume large-scale neural training until the reference policies, the observation/action encoding and the long-duration infrastructure are ready.
+
+D28.8 **Acceptance and handover.**
+- Keep every verification guarantee and regression threshold.
+- Record: before/after performance; memory scaling over population and duration; determinism and save/load equivalence; the longest completed simulation; long-term population, economy and lineage results; updated autonomous catalogue coverage; remaining physical mechanics and heuristic blockers; estimated runtime of a 30,000-day run at measured throughput.
+- Meaningful verified speed and functioning productive intelligence come before superficial catalogue content.
+- Update the register, checklist, DEV_LOG and NEXT_RUN_PROMPT; push verified checkpoints to unity/poc.
+- Do not force an evolutionary outcome or economic strategy. The ultimate objective remains a physically grounded, self-developing civilisation of independently learning and evolving NPCs.
+
+D28.9 **(A1) Release of the dead in research mode.** Approved for long-duration research mode once equivalence is demonstrated. Keep compact historical, genetic, behavioural and lineage records. Verify future reproduction, relationships, decisions and save/load continuation, not only the current living-state hash.
+
+D28.10 **(A2) The Creatures learning overlay.** Investigate disabling it in heuristic-only research mode; do so only if it has no meaningful effect on physical, biological or heuristic behaviour. Preserve it for future neural and mixed-population experiments.
+
+D28.11 **(A3) Agricultural upper bound first.** Complete the physical upper-bound calculation for agricultural food production before further substantial heuristic tuning. If a perfectly executed chain cannot beat foraging, identify the physical costs and yields that need adjustment. A competent developed economy should give substantially more nutrition per labour tick than primitive subsistence.
+
+D28.12 **(A4) Long experiments.** Continue the 300-, 1,000- and 3,000-day experiments as planned. Record population, memory, execution time, generations, resource use, economic development and extinction. Clearly distinguish results from different frozen builds.
+
+D28.13 **(A5) Exact optimisations only.** Prioritise measured exact optimisations. No approximate physics and no reduced NPC intelligence merely to run faster.
+
+D28.14 **(A6) Final benchmark.** At the final checkpoint, benchmark the integrated build on an otherwise idle machine and give updated 30,000-day estimates at 72, 450, 600 and 1,200 living NPCs.
+
+D28.15 **(A7) Architecture question.** Record whether event-driven processing or mathematically exact batching is a worthwhile next architectural improvement.
+
+D28.16 **Addendum closing direction.** Continue the optimisation, long-duration and planner workstreams. Keep neural training paused, preserve all regression thresholds, continue towards a competent reference economy, and finish the existing work before expanding scope.
