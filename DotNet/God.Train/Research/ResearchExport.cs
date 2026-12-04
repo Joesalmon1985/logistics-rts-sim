@@ -41,11 +41,22 @@ namespace God.Train.Research
         public static int Command(Dictionary<string, string> a, TextWriter o, TextWriter e)
         {
             if (!a.TryGetValue("run", out var dir) || !a.TryGetValue("out", out var outFile)) { e.WriteLine("research-export --run DIR --out FILE.json [--name KEY] [--label TEXT] [--build TEXT] [--js 1]"); return Cli.Usage; }
+            var enc = new UTF8Encoding(false);
+            if (a.TryGetValue("recording", out var recFile))
+            {
+                // --recording REC.json: the lineage records of the persons in a replay recording (person panel), registered under the recording's file name
+                if (!File.Exists(Path.Combine(dir, "lineage.jsonl"))) { e.WriteLine("research-export: no lineage.jsonl in " + dir); return Cli.Usage; }
+                string lj = LineageFor(dir, recFile), key = a.TryGetValue("name", out var rn) ? rn : Path.GetFileName(recFile);
+                var rd = Path.GetDirectoryName(Path.GetFullPath(outFile)); if (!string.IsNullOrEmpty(rd)) Directory.CreateDirectory(rd);
+                File.WriteAllText(outFile, lj, enc);
+                if (a.TryGetValue("js", out var rjs) && rjs != "0") File.WriteAllText(outFile + ".js", "(window.REPLAY_LINEAGE=window.REPLAY_LINEAGE||{})[" + Q(key) + "]=" + lj + ";\n", enc);
+                o.WriteLine($"research-export: lineage of {key} -> {outFile} ({lj.Length / 1024} KB)");
+                return Cli.Ok;
+            }
             if (!File.Exists(Path.Combine(dir, "stats.csv"))) { e.WriteLine("research-export: no stats.csv in " + dir); return Cli.Usage; }
             string name = a.TryGetValue("name", out var n) ? n : Path.GetFileName(Path.GetFullPath(dir).TrimEnd('\\', '/'));
             string json = Export(dir, name, a.TryGetValue("label", out var l) ? l : null, a.TryGetValue("build", out var b) ? b : null);
             var od = Path.GetDirectoryName(Path.GetFullPath(outFile)); if (!string.IsNullOrEmpty(od)) Directory.CreateDirectory(od);
-            var enc = new UTF8Encoding(false);
             File.WriteAllText(outFile, json, enc);
             if (a.TryGetValue("js", out var js) && js != "0")
                 File.WriteAllText(outFile + ".js", "(window.RESEARCH_HISTORY=window.RESEARCH_HISTORY||{})[" + Q(name) + "]=" + json + ";\n", enc);
@@ -198,5 +209,65 @@ namespace God.Train.Research
         }
 
         private static string Cell(string[] r, Dictionary<string, int> ix, string col) => ix.TryGetValue(col, out int i) && i < r.Length ? r[i] : "";
+
+        private sealed class Rec { public int Id, Mother, Father, Gen, Tribe; public long Born; public bool Founder; public long Ended = -1; public string Cause = "", Arch = "", Obs = ""; public bool Dead; public List<int> Children = new List<int>(); }
+
+        /// <summary>
+        /// The lineage records (lineage.jsonl of the research run) of every person who appears in a replay recording, for the viewer's
+        /// person panel: <c>{"format":"god-replay-lineage/1","run_end_tick":T,"cols":[...],"persons":{"id":[...]}}</c>. Each row: mother, biological
+        /// father, generation, birth tick, tribe, founder (1/0), maternal founder line (the founder reached by following mothers), number of
+        /// distinct founder ancestors (either parent), end tick (death, or the run's end for the living, -1 if unknown), dead (1/0), cause,
+        /// assigned archetype, observed strategy class, children (ids). Deterministic: ids in ascending order.
+        /// </summary>
+        public static string LineageFor(string runDir, string recordingJson)
+        {
+            var rec = JObject.Parse(File.ReadAllText(recordingJson));
+            var ids = new SortedSet<int>();
+            foreach (var f in (JArray)rec["frames"]) foreach (JArray p in (JArray)f["p"]) ids.Add((int)p[0]);
+            if (rec["events"] is JArray evs) foreach (JArray e in evs) if ((string)e[1] == "born") { ids.Add((int)e[2]); ids.Add((int)e[3]); }
+            var all = new Dictionary<int, Rec>(); long endTick = 0;
+            foreach (var line in File.ReadLines(Path.Combine(runDir, "lineage.jsonl")))
+            {
+                if (line.Length == 0) continue;
+                var j = JObject.Parse(line); int id = (int)j["id"]; string k = (string)j["k"];
+                long t = (long?)j["t"] ?? 0; if (t > endTick) endTick = t;
+                if (k == "B") all[id] = new Rec { Id = id, Mother = (int)j["mother"], Father = (int)j["bio_father"], Gen = (int)j["gen"], Tribe = (int?)j["tribe"] ?? -1, Born = (long)j["born"], Founder = (int)j["founder"] == 1 };
+                else if ((k == "D" || k == "A") && all.TryGetValue(id, out var r))
+                { r.Ended = t; r.Dead = k == "D"; r.Cause = (string)j["cause"] ?? ""; r.Arch = (string)j["arch"] ?? ""; r.Obs = (string)j["observed_strategy"] ?? ""; }
+            }
+            foreach (var r in all.Values.OrderBy(x => x.Id)) { if (all.TryGetValue(r.Mother, out var m)) m.Children.Add(r.Id); if (r.Father != r.Mother && all.TryGetValue(r.Father, out var fa)) fa.Children.Add(r.Id); }
+            var matri = new Dictionary<int, int>(); var anc = new Dictionary<int, HashSet<int>>();
+            int Matri(int id) { var path = new List<int>(); int x = id; while (all.TryGetValue(x, out var r) && !r.Founder && !matri.ContainsKey(x)) { path.Add(x); x = r.Mother; } int top = matri.TryGetValue(x, out int mt) ? mt : all.TryGetValue(x, out var rr) && rr.Founder ? x : 0; foreach (var p in path) matri[p] = top; if (all.ContainsKey(x)) matri[x] = top; return top; }
+            HashSet<int> Anc(int id)
+            {
+                if (anc.TryGetValue(id, out var s)) return s;
+                // iterative post-order so 100+ generations do not recurse deeply
+                var stack = new Stack<(int id, bool done)>(); stack.Push((id, false));
+                while (stack.Count > 0)
+                {
+                    var (x, done) = stack.Pop(); if (anc.ContainsKey(x)) continue;
+                    if (!all.TryGetValue(x, out var r)) { anc[x] = new HashSet<int>(); continue; }
+                    if (r.Founder) { anc[x] = new HashSet<int> { x }; continue; }
+                    if (!done) { stack.Push((x, true)); if (!anc.ContainsKey(r.Mother)) stack.Push((r.Mother, false)); if (!anc.ContainsKey(r.Father)) stack.Push((r.Father, false)); continue; }
+                    var u = new HashSet<int>(anc.TryGetValue(r.Mother, out var a1) ? a1 : new HashSet<int>()); if (anc.TryGetValue(r.Father, out var a2)) u.UnionWith(a2); anc[x] = u;
+                }
+                return anc[id];
+            }
+            var sb = new StringBuilder();
+            sb.Append("{\"format\":\"god-replay-lineage/1\",\"run_end_tick\":").Append(endTick.ToString(Ci))
+              .Append(",\"cols\":[\"mother\",\"father\",\"gen\",\"born\",\"tribe\",\"founder\",\"maternal_founder\",\"founder_ancestors\",\"end\",\"dead\",\"cause\",\"arch\",\"observed\",\"children\"],\"persons\":{");
+            bool first = true;
+            foreach (int id in ids)
+            {
+                if (!all.TryGetValue(id, out var r)) continue;
+                if (!first) sb.Append(','); first = false;
+                sb.Append('"').Append(id.ToString(Ci)).Append("\":[").Append(r.Mother.ToString(Ci)).Append(',').Append(r.Father.ToString(Ci)).Append(',').Append(r.Gen.ToString(Ci)).Append(',').Append(r.Born.ToString(Ci))
+                  .Append(',').Append(r.Tribe.ToString(Ci)).Append(',').Append(r.Founder ? "1" : "0").Append(',').Append(Matri(id).ToString(Ci)).Append(',').Append(Anc(id).Count.ToString(Ci))
+                  .Append(',').Append(r.Ended.ToString(Ci)).Append(',').Append(r.Dead ? "1" : "0").Append(',').Append(Q(r.Cause)).Append(',').Append(Q(r.Arch)).Append(',').Append(Q(r.Obs))
+                  .Append(",[").Append(string.Join(",", r.Children.Select(c => c.ToString(Ci)))).Append("]]");
+            }
+            sb.Append("}}");
+            return sb.ToString();
+        }
     }
 }

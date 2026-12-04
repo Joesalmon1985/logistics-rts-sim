@@ -313,6 +313,34 @@ namespace God.Runner.Tests
         }
 
         [Test]
+        public void LineageForARecording_CoversItsPersons_IsDeterministic_AndLinksParentsToChildren()
+        {
+            var dir = Continuous();
+            var c = TestUtil.TempDir("d28-lin");
+            try
+            {
+                string rec = Path.Combine(c, "replay.json");
+                ResearchReplay.Replay(Path.Combine(dir, "checkpoints", ResearchCheckpoint.NameFor(1200, true)), 2, rec, 60, 0, 0, false);
+                string a = ResearchExport.LineageFor(dir, rec), b = ResearchExport.LineageFor(dir, rec);
+                Assert.AreEqual(a, b, "the same run and recording give byte-identical lineage JSON");
+                var j = Newtonsoft.Json.Linq.JObject.Parse(a); var persons = (Newtonsoft.Json.Linq.JObject)j["persons"];
+                var cols = ((Newtonsoft.Json.Linq.JArray)j["cols"]).Select(x => (string)x).ToList();
+                int iM = cols.IndexOf("mother"), iF = cols.IndexOf("founder"), iMF = cols.IndexOf("maternal_founder"), iA = cols.IndexOf("founder_ancestors"), iC = cols.IndexOf("children");
+                var r = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(rec));
+                foreach (var f in (Newtonsoft.Json.Linq.JArray)r["frames"]) foreach (Newtonsoft.Json.Linq.JArray p in (Newtonsoft.Json.Linq.JArray)f["p"])
+                    Assert.IsNotNull(persons[((int)p[0]).ToString()], "person " + p[0] + " of the recording has a lineage row");
+                foreach (var kv in persons)
+                {
+                    var row = (Newtonsoft.Json.Linq.JArray)kv.Value; int id = int.Parse(kv.Key);
+                    if ((int)row[iF] == 1) { Assert.AreEqual(id, (int)row[iMF], "a founder heads its own maternal line"); Assert.AreEqual(1, (int)row[iA]); }
+                    var mother = persons[((int)row[iM]).ToString()] as Newtonsoft.Json.Linq.JArray;
+                    if (mother != null) CollectionAssert.Contains(((Newtonsoft.Json.Linq.JArray)mother[iC]).Select(x => (int)x).ToList(), id, "the mother lists " + id + " as a child");
+                }
+            }
+            finally { TestUtil.Cleanup(c); }
+        }
+
+        [Test]
         public void Batch_ARunInsideABatchIsTheSameRunAsAlone_AndTheBatchResumesAndSkips()
         {
             var dir = Continuous();
