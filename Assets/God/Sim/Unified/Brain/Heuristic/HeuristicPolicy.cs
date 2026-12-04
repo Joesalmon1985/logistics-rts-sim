@@ -1101,7 +1101,9 @@ namespace God.Sim.Unified
                         int bi = BuildingNear(pr.NeedsBuilding, mem[rawBest].Node, pr.Radius);
                         var bdm = bi >= 0 ? Means.Design((ushort)mem[bi].Class) : null;
                         var food = FoodToFeed();
-                        if (bdm != null && bdm.DepositRow != null && food != Ware.None)
+                        bool fedSeen = false; // food already seen in its store: collect (do not fill the store with food)
+                        if (bi >= 0) { var bx = mem[bi]; foreach (var fw in Means.Foods) if (SeenSlot(in bx, fw, _p.Tick) > 0) { fedSeen = true; break; } }
+                        if (!fedSeen && bdm != null && bdm.DepositRow != null && food != Ware.None)
                         {
                             int c = _g.Distance(_p.Node, mem[bi].Node) * 7 + bdm.DepositRow.Ticks;
                             if (c < bestCost) { step = UseOf(bi, bdm.DepositRow, food, c, depth, "feed the " + w + " deposit with " + food); bestCost = c; found = true; }
