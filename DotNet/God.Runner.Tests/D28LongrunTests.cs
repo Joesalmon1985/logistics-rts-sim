@@ -310,6 +310,9 @@ namespace God.Runner.Tests
                 Assert.AreEqual(3, sum.Length);
                 StringAssert.Contains(_cont.Sim.StateHash().ToString("x16"), sum[1]);
                 StringAssert.Contains("normal-s900001", File.ReadAllText(Path.Combine(b, "batch_report.md")));
+                var cmp = File.ReadAllText(Path.Combine(b, "batch_comparison.md"));
+                StringAssert.Contains("| hdr-s900001 | hawk |", cmp, "observed strategy by assigned archetype");
+                Assert.IsTrue(File.Exists(Path.Combine(b, "comparison_population.csv")));
                 var man = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(b, "batch_manifest.json")));
                 Assert.AreEqual(2, ((Newtonsoft.Json.Linq.JArray)man["runs"][0]["attempts"]).Count, "fresh, then resume");
                 // a run directory holding another spec is refused, not overwritten

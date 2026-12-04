@@ -301,6 +301,7 @@ namespace God.Train.Research
             md.Append("\nPer-run tables (cohorts, generations, lineages, personality_time, observed_strategy, production, territory, stability, learned) are in each run's summary directory; batch_summary.csv has one row per run; batch_manifest.json has every attempt.\n");
             File.WriteAllText(Path.Combine(outDir, "batch_summary.csv"), csv.ToString());
             File.WriteAllText(Path.Combine(outDir, "batch_report.md"), md.ToString());
+            Comparison.Write(outDir, Path.Combine(outDir, "batch_comparison.md"));
         }
     }
 }
