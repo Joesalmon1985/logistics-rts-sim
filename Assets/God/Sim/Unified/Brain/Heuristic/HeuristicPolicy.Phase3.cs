@@ -10,7 +10,7 @@ namespace God.Sim.Unified
     public sealed partial class HeuristicPolicy
     {
         /// <summary>D28 bits of the <c>--p3</c> mask, in this order (bit 0 first).</summary>
-        public static readonly string[] P3Names = { "CropRoute", "SeedFetch", "NestedMakes", "BetterTools", "CropDemand", "GrowFrame", "CropChains", "FoodAhead" };
+        public static readonly ReadOnlyArray<string> P3Names = new ReadOnlyArray<string>("CropRoute", "SeedFetch", "NestedMakes", "BetterTools", "CropDemand", "GrowFrame", "CropChains", "FoodAhead");
 
         /// <summary>The switches as a mask (bit i = <see cref="P3Names"/>[i]).</summary>
         public int P3Mask
