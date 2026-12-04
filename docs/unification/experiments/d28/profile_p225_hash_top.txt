@@ -1,0 +1,49 @@
+thread Thread (29180) total ms 5236.6 focus StateHash
+== exclusive (self)
+ 96.95%  God.Sim!God.Sim.Unified.HeuristicMind.AddTo() [CPU_TIME]
+  0.61%  God.Sim!God.Sim.Unified.HeuristicMind.AddTo() [UNMANAGED_CODE_TIME]
+  0.60%  God.Sim!God.Sim.StateHasher.Add() [CPU_TIME]
+  0.31%  God.Sim!God.Sim.Learning.AssociationStore.AddTo() [CPU_TIME]
+  0.31%  God.Sim!God.Sim.GodSim.PartsOf() [UNMANAGED_CODE_TIME]
+  0.31%  God.Sim!God.Sim.Unified.BrainState.AddTo() [CPU_TIME]
+  0.31%  God.Sim!God.Sim.Unified.HeuristicMind.AddMap() [CPU_TIME]
+  0.31%  God.Sim!God.Sim.Unified.UnifiedState.AddTo() [CPU_TIME]
+  0.30%  God.Sim!God.Sim.Population.PopulationModule.HashPopulation() [UNMANAGED_CODE_TIME]
+  0.00%  God.Sim!God.Sim.GodSim.PartsOf()
+  0.00%  God.Sim!God.Sim.Unified.HeuristicMind.AddTo()
+  0.00%  God.Sim!God.Sim.GodSim.StateHashParts()
+  0.00%  God.Sim!God.Sim.Population.PopulationModule.HashCognition()
+  0.00%  God.Sim!God.Sim.Cognition.NpcMind.AddTo()
+  0.00%  God.Sim!God.Sim.Social.SocialMind.AddTo()
+== inclusive
+100.00%  Process64 god-train () Args:  bench --mode full --scenario developed3,stock:2 --days 2 --label prof225full --json out/d28/prof/p225full.json 
+100.00%  ()
+100.00%  Threads
+100.00%  Thread ()
+100.00%  god-train!God.Train.Program.Main()
+100.00%  god-train!God.Train.Cli.Run()
+100.00%  god-train!God.Train.Bench.BenchCommand.Command()
+100.00%  god-train!God.Train.Bench.BenchCommand.Observed()
+100.00%  God.Sim!God.Sim.GodSim.StateHashParts()
+100.00%  God.Sim!God.Sim.GodSim.PartsOf()
+ 98.78%  CPU_TIME
+ 97.87%  God.Sim!God.Sim.Unified.UnifiedState.AddToS3()
+ 97.87%  God.Sim!God.Sim.Unified.HeuristicMind.AddTo()
+ 78.53%  God.Sim!God.Sim.GodSim.StateHash()
+ 50.89%  god-train!God.Train.Heuristic.HeuristicRun.Run()
+ 49.11%  god-train!God.Train.Bench.BenchCommand.Finish()
+ 41.20%  god-train!God.Train.Bench.BenchCommand+<>c__DisplayClass3_0.<Observed>b__1()
+ 39.13%  god-train!God.Train.Bench.BenchCommand.SaveLoad()
+ 31.22%  God.Sim!God.Sim.Unified.UnifiedState.AddTo()
+  1.22%  UNMANAGED_CODE_TIME
+  0.60%  God.Sim!God.Sim.StateHasher.Add()
+  0.31%  God.Sim!God.Sim.Unified.UnifiedState.AddToUN6()
+  0.31%  God.Sim!God.Sim.Learning.AssociationStore.AddTo()
+  0.31%  God.Sim!God.Sim.Unified.UnifiedNpc.AddTo()
+  0.31%  God.Sim!God.Sim.Unified.BrainState.AddTo()
+  0.31%  God.Sim!God.Sim.Unified.HeuristicMind.AddMap()
+  0.30%  God.Sim!God.Sim.Population.Households.HouseholdState.AddTo()
+  0.30%  God.Sim!God.Sim.Population.PopulationModule.HashPopulation()
+  0.30%  God.Sim!God.Sim.Population.PopulationModule.HashCognition()
+  0.30%  God.Sim!God.Sim.Cognition.NpcMind.AddTo()
+  0.30%  God.Sim!God.Sim.Social.SocialMind.AddTo()

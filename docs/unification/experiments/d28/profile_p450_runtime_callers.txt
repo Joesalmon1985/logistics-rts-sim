@@ -1,0 +1,25 @@
+== ZeroMemoryInternal
+  4.86% God.Sim!God.Sim.Unified.HeuristicPolicy.AddMake()
+  0.69% God.Sim!God.Sim.Unified.HeuristicPolicy.InputCost()
+== PollGC
+  4.83% God.Sim!God.Sim.Unified.HeuristicPolicy.Decide()
+  0.23% God.Sim!God.Sim.SaveFile.ToJson()
+  0.08% God.Sim!God.Sim.GodSim.DrainInto()
+  0.04% God.Sim!God.Sim.EventBuffer.DrainInto()
+  0.04% System.Private.CoreLib.il!System.Collections.Generic.List`1[God.Sim.Unified.HFrame].AddWithResize()
+  0.04% God.Sim!God.Sim.SaveFile.FromJson()
+  0.04% Newtonsoft.Json!Newtonsoft.Json.Serialization.DefaultContractResolver.InitializeContract()
+  0.01% God.Sim!God.Sim.SimTuning.Clone()
+== BulkMoveWithWriteBarrier
+  4.99% God.Sim!God.Sim.Unified.HeuristicPolicy.Decide()
+  0.08% God.Sim!God.Sim.GodSim.DrainInto()
+  0.04% System.Private.CoreLib.il!System.Collections.Generic.List`1[God.Sim.Unified.HFrame].AddWithResize()
+== MemmoveInternal
+  1.12% God.Sim!God.Sim.Unified.HeuristicPolicy.ExecUse()
+  0.66% God.Sim!God.Sim.Unified.HeuristicPolicy.ExecExplore()
+  0.66% God.Sim!God.Sim.SaveFile.FromJson()
+  0.37% God.Sim!God.Sim.Unified.HeuristicPolicy.Navigate()
+  0.27% Newtonsoft.Json!Newtonsoft.Json.JsonTextReader.ReadData()
+  0.23% God.Sim!God.Sim.SaveFile.ToJson()
+  0.12% God.Sim!God.Sim.Unified.HeuristicPolicy.ExecTake()
+  0.04% Newtonsoft.Json!Newtonsoft.Json.Utilities.StringReference.ToString()
