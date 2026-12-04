@@ -379,6 +379,21 @@ namespace God.Sim
         public void DrainInto(List<SimEvent> into) => _events.DrainInto(into);
     }
 
+    /// <summary>
+    /// D28 WP3: the checked id allocator. Returns the next id and advances the counter; at the end of the int range it throws instead
+    /// of wrapping to negative ids (a long run must fail loudly, never alias ids). Below the end it is exactly <c>next++</c>.
+    /// </summary>
+    public static class Ids
+    {
+        public static int Next(ref int next, string what)
+        {
+            int id = next;
+            if (id == int.MaxValue) throw new InvalidOperationException("Id space exhausted: " + what + " reached " + id + " (D28 WP3: widen this allocator).");
+            next = id + 1;
+            return id;
+        }
+    }
+
     /// <summary>FNV-1a over 64-bit values and strings: the hash every module's part uses.</summary>
     public struct StateHasher
     {

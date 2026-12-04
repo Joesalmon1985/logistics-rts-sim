@@ -202,7 +202,7 @@ namespace God.Sim.Population
                 lot.Count -= count;
                 Write(s, at, lot);
                 moved.Count = count;
-                moved.Id = p.NextLotId++;
+                moved.Id = Ids.Next(ref p.NextLotId, "lot");
                 r.ParentLot = lot.Id;
                 if (u) Unified.UnifiedGoods.Split(s, lot.Id, moved.Id);
             }
@@ -274,7 +274,7 @@ namespace God.Sim.Population
         {
             var p = s.Population;
             if (Unified.Unified.On(s)) owner = Owner.None; // UN0: a unified bin has a place and a capacity, never an owner
-            var b = new LotBin { Id = p.NextBinId++, Kind = kind, Owner = owner, Node = node, WeightCap = weightCap };
+            var b = new LotBin { Id = Ids.Next(ref p.NextBinId, "bin"), Kind = kind, Owner = owner, Node = node, WeightCap = weightCap };
             p.Bins.Add(b); // ids ascend, so the list stays sorted
             return b.Id;
         }

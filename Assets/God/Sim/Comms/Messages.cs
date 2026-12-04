@@ -64,7 +64,7 @@ namespace God.Sim.Comms
         public static int Emit(GodState s, EventBuffer ev, Npc speaker, in Composed m)
         {
             var soc = s.Social;
-            int id = soc.NextMessageId++;
+            int id = Ids.Next(ref soc.NextMessageId, "message");
             soc.Gestures++;
             var gm = new GestureMade
             {
