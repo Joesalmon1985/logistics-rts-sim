@@ -112,7 +112,7 @@ namespace God.Sim.Unified
 
         static void DayRow(GodState s, EventBuffer ev, UnifiedState u, SimCalendar cal)
         {
-            int alive = 0; foreach (var n in s.Population.Npcs) if (Bodies.IsLivingPerson(n)) alive++;
+            int alive = 0; foreach (var n in s.Population.Living) if (Bodies.IsLivingPerson(n)) alive++; // D28 W3-1
             int pending = 0, stock = 0;
             foreach (var x in u.Supply) pending += x.Pending;
             foreach (var x in u.RawNodes) if (x.Kind == 0) stock += x.Stock; // P2-1: the dice books' stock (deposits are outside them)

@@ -90,7 +90,7 @@ namespace God.Sim.Comms
             int sight = CommsRange.Gesture(s.Tuning.Population, night);
             var ct = s.Tuning.Comms;
             int n = 0;
-            foreach (var l in p.Npcs)
+            foreach (var l in p.Living) // D28 W3-1
             {
                 if (!Population.Bodies.IsLivingPerson(l) || l.Id == speaker.Id || l.Mind?.Social == null || l.Action.Asleep) continue; // F1.8
                 int d = g.Distance(l.Node, speaker.Node);
@@ -107,7 +107,7 @@ namespace God.Sim.Comms
         public static bool Attends(PopulationState p, NodeGrid g, Npc listener, Npc speaker, int d, int sight, int k)
         {
             int nearer = 0;
-            foreach (var x in p.Npcs)
+            foreach (var x in p.Living) // D28 W3-1
             {
                 if (!x.Alive || x.Id == listener.Id || x.Id == speaker.Id) continue;
                 int dx = g.Distance(listener.Node, x.Node);

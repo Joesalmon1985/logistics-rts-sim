@@ -33,10 +33,11 @@ namespace God.Sim.Population.Households
             bool check = s.Tick % Math.Max(1, lt.AttendCheckTicks) == 0;
             int slotLen = Math.Max(1, tpd / 8);
             // iterate over a snapshot of the count: births append (higher ids), and a newborn starts tomorrow
-            int n = p.Npcs.Count;
+            var living = p.Living; // D28 WP2 (W3-1): the roster, with the same snapshot of the count
+            int n = living.Count;
             for (int i = 0; i < n; i++)
             {
-                var npc = p.Npcs[i];
+                var npc = living[i];
                 if (!Bodies.IsLivingPerson(npc) || npc.Life == null) continue;
                 var life = npc.Life;
                 if (tod != 0 && life.PregFather != 0 && s.Tick >= life.PregDue) { Reproduction.Birth(s, ev, npc, day); if (!npc.Alive) continue; }
@@ -68,7 +69,7 @@ namespace God.Sim.Population.Households
             var p = s.Population;
             var cal = SimCalendar.Of(s);
             if (p.DayDone >= 0)
-                foreach (var npc in p.Npcs)
+                foreach (var npc in p.Living) // D28 W3-1
                 {
                     if (!Bodies.IsLivingPerson(npc) || npc.Life == null) continue;
                     var l = npc.Life;
@@ -114,7 +115,7 @@ namespace God.Sim.Population.Households
             var life = child.Life;
             life.AttendChecks++;
             bool own = false; Npc minder = null;
-            foreach (var o in s.Population.Npcs)
+            foreach (var o in s.Population.Living) // D28 W3-1
             {
                 if (!Bodies.IsLivingPerson(o) || o.Id == child.Id || o.Stage == LifeStage.Child) continue;
                 if (g.Distance(o.Node, child.Node) > nodes) continue;
@@ -297,7 +298,7 @@ namespace God.Sim.Population.Households
             {
                 for (int i = 0; i < f.Length; i++) f[i] -= f[i] * dt.FoulRegenPermille / 1000;
                 var g = s.Territory.Grid;
-                foreach (var n in p.Npcs)
+                foreach (var n in p.Living) // D28 W3-1
                 {
                     if (!Bodies.IsLivingPerson(n) || n.Life == null) continue;
                     int hex = g.HexOf(n.Node);

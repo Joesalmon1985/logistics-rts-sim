@@ -259,9 +259,13 @@ namespace God.Sim.Unified
                     if (h != null && h.Id != npc.Id && h.Node == node && CarrySlotOf(h, lot) >= 0) return h;
                 }
             }
-            // the dead are not entities of the index (living persons only): a dead holder on the touched nodes
-            foreach (var h in p.Npcs)
-                if (h.Id != npc.Id && Bodies.IsPerson(h) && !Bodies.IsLivingPerson(h) && g.Distance(h.Node, npc.Node) <= Reach.Touch && CarrySlotOf(h, lot) >= 0) return h;
+            // The dead are not entities of the index (it holds living persons only). This used to scan every dead holder on the
+            // touched nodes, which never matched: Kill spills the whole carry, and Goods fits nothing into a dead carry. D28 WP2
+            // (W3-1, audit T7) drops the scan. The invariant U-C4 checks the premise, and the roster cross-check repeats the old scan.
+            if (p.LivingCheck)
+                foreach (var h in p.Npcs)
+                    if (h.Id != npc.Id && Bodies.IsPerson(h) && !Bodies.IsLivingPerson(h) && g.Distance(h.Node, npc.Node) <= Reach.Touch && CarrySlotOf(h, lot) >= 0)
+                        throw new System.InvalidOperationException("D28: dead holder " + h.Id + " carries lot " + lot);
             return null;
         }
 

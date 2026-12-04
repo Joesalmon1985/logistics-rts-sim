@@ -18,7 +18,7 @@ namespace God.Sim.Social
             long day = SimCalendar.Of(s).Day(s.Tick);
             if (day > soc.DayDone) SocialSim.DayPass(s, ev, (int)day);
             int every = s.Tuning.Population.ThinkEvery;
-            foreach (var npc in s.Population.Npcs)
+            foreach (var npc in s.Population.Living) // D28 WP2 (W3-1)
             {
                 if (!Population.Bodies.IsLivingPerson(npc) || npc.Mind?.Social == null) continue;
                 if ((s.Tick + npc.Id) % every == 0) SocialSim.AtThink(s, ev, npc);
