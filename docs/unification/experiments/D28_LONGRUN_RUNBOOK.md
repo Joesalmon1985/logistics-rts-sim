@@ -26,7 +26,7 @@ out/bin-<batch>/god-train.exe research-batch --out out/wp5/b300 \
 - `--arms normal,hdr` crosses each preset with the personality arms. For example, `--presets developed3 --arms normal,hdr` gives `developed3+normal` and `developed3+hdr`.
 - All other options are passed to every run:
   - runner options: `--checkpoint-every`, `--keep`, `--stats-every`, `--hash-every`, `--live-every`, `--mem-warn-mb`, `--stop-extinct`, `--quiet`;
-  - heuristic options, for example the planner's `--p3 MASK` and `--food-mode forage|produce` once merged. Unknown options go into the run spec unchanged, and run.json records them.
+  - heuristic options, for example the planner's `--p3 MASK` and `--food-mode forage|produce` (merged). Unknown options go into the run spec unchanged, and run.json records them.
 - A matrix file gives each run its own options (the `--matrix` format is in `ResearchBatch.cs`):
 
 ```
@@ -62,14 +62,14 @@ Thresholds, per process (`working_set_mb` in memory.csv):
 
 | working set | action |
 |---|---|
-| under 4 GB | normal for 225-450 start persons up to about day 500 with the dead retained |
+| under 4 GB | normal: with the dead released a run stays at a few hundred MB; with `--release-dead 0` (B2-type builds) under about 1.2 GB to day 3,000 at 200-600 living |
 | over `--mem-warn-mb` (default 16,000) | the run prints a WARNING once (stdout and stderr) and goes on |
 | total for all workers over about 70% of physical memory | stop the batch (kill the processes; §3 resumes them) and rerun with fewer `--workers` |
 
 Also watch:
 
 - `day_s`, the wall time per day. A doubling with no rise in `alive` points to a leak or a slow path. Report it to the performance owner.
-- Checkpoint size, which is about 13.5 KB per person ever (gzip).
+- Checkpoint size: with the research defaults (dead released) about 9 MB gz for a few hundred living, flat over history; with `--release-dead 0` about 12.8-13.5 KB per person ever (gzip) (§7).
 
 ## 3. Resume
 
@@ -134,7 +134,7 @@ The column labels keep assigned, inherited, learned and observed values apart:
 | `observed_*` | class from behaviour (D27 classifier, arbitrary thresholds) |
 | `learned_*` | knowledge acquired in life, by source |
 
-Food by source is not in these files. It needs the phase3 observer fields once they are merged.
+Food by source: run with `--phase3-obs 1` (and `--time-budget 1`); the summary then writes food.csv, time_budget.csv and observers_long.csv, and `god-train research-compare --batch OUT` writes cross-run comparison tables (`batch_comparison.md`, `comparison_*.csv`).
 
 To summarise again without running (for example with `--cohort-days 50`), use `god-train research-summary --run OUT/runs/NAME [--cohort-days 50] [--out DIR]`.
 
@@ -162,9 +162,27 @@ How the D27 runs map to presets:
 - The D27 Y arms are C1/C2 with `--seeds 900001 --days 120`.
 - D27's `--lives 1 --time-budget 1` are heuristic-run observers, and its `--workers 3` is threads. None of them changes the world, so no preset includes them. The batch uses processes instead of threads.
 
-## 7. Expected cost per 1,000 days (dead retained)
+## 7. Expected cost per 1,000 days
 
-These are estimates, not measurements. They are extrapolated from the 100-day developed3 smoke run (audit §8):
+**Use a build from `unity/poc` 311edfc or later**: it has release of the dead, overlay-off, the tend-cost fix e46a56b (R151) and the static-audit fixes (575d72e). The research defaults for a fresh run are `--release-dead 1` (working state released 1 day after death) and `--overlay 0`; `--release-dead 0 --overlay 1` reproduces the old configuration. Everything after the dead are released scales with the **living**, not with persons ever.
+
+### 7a. Measured with the dead released (research defaults)
+
+| source | world | measure |
+|---|---|---|
+| `D28_LONG_EXPERIMENTS.md` section 3, like-for-like (build B3, C2 seed 900002, 1,000 days, 345 living at the end, 6,156 persons ever) | developed3 + archetypes | live heap 53 / 54 / 53 / 55 MB at days 100 / 300 / 500 / 1,000 (flat); working set 170 MB at day 1,000, peak 188 MB; checkpoint 8.8-9.4 MB each; 11 s of checkpointing in all; 1.38 h wall to day 1,000 on a shared machine |
+| same section, build B2 (dead retained) for contrast | same run | live heap 427 MB and working set 561 MB at day 1,000; checkpoints 99-112 MB each (days 1,300-1,500); 82 s of checkpointing; 1.81 h wall |
+| `D28_LONG_EXPERIMENTS.md` section 4 (build B4, C1, 300 days) | developed3 | live heap 55-58 MB at day 300 (2,557-2,736 persons ever); peak working set 196-209 MB; 0.56-0.64 h per 300 days |
+| `D28_PERF_OPTIMISATION.md` "Final idle-machine benchmark (A6)", research configuration, idle machine, steady s/day | fixed populations | 72 living 0.896; 450 living 5.162; 600 living 6.746; 1,200 living 13.166 s/day, i.e. about 0.25 / 1.4 / 1.9 / 3.7 h per 1,000 days of simulation (one process, nothing else running) |
+| same, history probe | p72 + padded tombstones | per released dead person 1.73 KB heap, 3,398 save characters, 7.3 us of state hash, 5.9e-7 s/day: history costs about 1.5% of wall time at 1,200 living over 30,000 days |
+
+Rule of thumb: wall time per 1,000 days is the living s/day x 1,000 (about 10-21 s/day per 1,000 living on a loaded machine, `D28_LONG_EXPERIMENTS.md` section 5); heap and checkpoint stay at the living world's size (about 50-100 MB heap and 10 MB gz checkpoint for a few hundred living). Several workers fit on a 16 GB machine; the limit is cores.
+
+### 7b. Dead retained (`--release-dead 0`), kept for reference
+
+Measured on build B2 (sparse mind maps, dead retained): about 0.06-0.09 MB of live heap per person ever lived (C1/C2 about 30 MB + 0.062 MB per person; C3/C6 14 MB + 0.082-0.085 MB); the 3,000-day C2 run reached 943 MB live heap, 1,166 MB peak working set and a 181 MB checkpoint at day 3,000 with 14,153 persons ever (`D28_LONG_EXPERIMENTS.md` sections 2, 3 and 5). Builds before perf batch 2 (B1 and older) hold about 0.5 MB per person ever; the estimates below are for those.
+
+The original estimates, made before any of this was measured, follow. **They are for builds before perf batch 2, with the dead retained; they are superseded for current builds by 7a.** These are estimates, not measurements. They are extrapolated from the 100-day developed3 smoke run (audit §8):
 
 - live heap 0.50 MB per person ever;
 - checkpoint 13.5 KB (gzip) per person ever;
@@ -184,4 +202,4 @@ Scaling to other lengths:
 - **300 days:** about a third of these figures (about 1.3 GB and 2.6 GB of heap).
 - **3,000 days with the dead retained:** about 12.5 GB of heap at 225 and about 25 GB at 450. That is over a 16-32 GB machine with more than one worker, so do not start 3,000-day runs until the dead are released (W3-5).
 
-Figures after the dead are released (W3-5): _to be measured: live heap, checkpoint size and wall time per 1,000 days at 225 and 450._
+Figures after the dead are released (W3-5): measured, see 7a.
