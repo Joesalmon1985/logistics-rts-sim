@@ -243,7 +243,8 @@ Commits:
 | `bc7601c` | history-independent motor and nursing, body buckets for contacts, `bench --pad-tombs K` |
 | `169c7dd` | A1/A2: release and overlay-off are the research defaults; overlay-off proof; `d28-bench.ps1 -Set final`, `estimate_30k.py` |
 | `73b1dd4` | the heuristic policy reads the percept in place (no struct copy per decision) |
-| (this report) | the evidence, the estimates, `compare_release.py` |
+| `a5bc2d2` | this report, the evidence, the estimates, `compare_release.py` |
+| `fdafba4` | merge of `unity/poc` `a0e48ba` |
 
 The machine was shared throughout. A long-run batch of five workers ran for the whole batch, and up to three of my own
 evidence runs ran alongside. Timings are therefore indicative. Memory, checkpoint and hash-equality figures do not depend
@@ -609,9 +610,9 @@ to drift from the pinned hashes. **Not implemented.**
 10. The next step should be exact work on the decision path: the planner's value and cost passes (now owned by the
     Phase 3 stream), perception encoding, and path reuse.
 
-### Verification at the end of batch 3 (after merging `unity/poc` `add3b8a`)
+### Verification at the end of batch 3 (after merging `unity/poc` `a0e48ba`, the Phase 3 batch 2 and A3 work, at `fdafba4`)
 
-Bench hashes, all six sizes equal to WP1. Final binary, `d28/b3_final_summary.csv`:
+Bench hashes, all six sizes equal to WP1. They were measured on the final binary (`d28/b3_final_summary.csv`) and again after the last merge:
 
 | size | hash |
 |---|---|
@@ -624,9 +625,10 @@ Bench hashes, all six sizes equal to WP1. Final binary, `d28/b3_final_summary.cs
 
 Tests (`dotnet test`, Release):
 - `God.Runner.Tests` filtered to `D18Tests`, `D27S_Dev3FullStock2_RunHashPinned`, `DeterminismTests`, `D27PlanningTests`,
-  every `D28*` class and `HeuristicBrainTests`: 72 of 73 pass.
+  every `D28*` class (with the merged `D28Batch2Tests` and `D28BoundTests`) and `HeuristicBrainTests`: 84 of 85 pass after
+  the last merge (72 of 73 before it).
 - The one failure is `HeuristicBrainTests.H1_H2_H3_TwelvePersons_ThreeDays_Survive_Build_Collect_Deposit`
-  (`Collected.Count` is 1, expected at least 2). It fails the same way at `98c5069`, the batch 2 head, which is also the
+  (`Collected.Count` is 1, expected at least 2). It fails the same way at `98c5069`, the batch 2 head, which was also the
   code of `unity/poc` `add3b8a`. It was checked in a temporary worktree. It is not caused by batch 3 and was not changed
   here.
 - `God.Sim.Tests` `StaticAudit`, `SaveTests` and `StateHashTests`: 28 of 28 pass.
