@@ -21,7 +21,7 @@ namespace God.Runner.Tests
         public void D28_Bound_PerfectBreadChain_MatchesTheCalculator()
         {
             // everything adjacent to one stand (no walking), logs and water handed over, eating not counted, no tools, no practice,
-            // 6 portions: two plots of wheat tended twice, 3 charcoal burnt, 3 batches of bread (1029). The busy ticks of every scripted
+            // 6 portions: one plot of wheat tended twice (6 wheat since set C, D29; two plots of 3 before), 3 charcoal burnt, 3 batches of bread (1029). The busy ticks of every scripted
             // USE and TAKE per bread nutrition must match the calculator's (same flags, distances 0) within 10%.
             const int Portions = 6;
             var f = PrimitiveFixture.Create(61, 2, t =>
@@ -58,8 +58,10 @@ namespace God.Runner.Tests
             void SetDown(Ware w) { int lot; while ((lot = CarryLot(a, w)) != 0) Assert.AreEqual(MotorStatus.Accepted, Drop(f, a, lot)); }
             int day = SimCalendar.Of(f.S).TicksPerDay;
 
-            // the field: a seed laid out and planted on each of 2 plots, both tended on 2 days, both harvested, the harvest taken
-            for (int k = 0; k < 2; k++)
+            // the field: a seed laid out and planted on 1 plot (set C, D29: 6 wheat a tended plot; 2 plots of 3 before), tended on 2 days,
+            // harvested, the harvest taken: the 6 wheat the 3 batches use, as the calculator counts the crop work per wheat
+            const int Plots = 1;
+            for (int k = 0; k < Plots; k++)
             {
                 int seed = Give(f, a, Ware.WheatSeed, 1);
                 Do(() => Use(f, a, fT, seed, Slot(Farm, EffectKind.WorkInput)), "seed on the bench");
@@ -68,12 +70,12 @@ namespace God.Runner.Tests
             for (int d = 0; d < 2; d++)
             {
                 P23CropTests.Pass(f, day);
-                for (int k = 0; k < 2; k++) Do(() => Use(f, a, fT, 0, Slot(Farm, EffectKind.Tend)), "tend, day " + d);
+                for (int k = 0; k < Plots; k++) Do(() => Use(f, a, fT, 0, Slot(Farm, EffectKind.Tend)), "tend, day " + d);
             }
             P23CropTests.Pass(f, (int)(f.U.Crops.Max(c => c.Ripe) - f.S.Tick));
-            for (int k = 0; k < 2; k++) Do(() => Use(f, a, fT, 0, Slot(Farm, EffectKind.Harvest)), "harvest");
+            for (int k = 0; k < Plots; k++) Do(() => Use(f, a, fT, 0, Slot(Farm, EffectKind.Harvest)), "harvest");
             while (BinCount(f, Workstations.OutputBin(farm)) > 0) Do(() => Take(f, a, fT), "take the harvest");
-            Assert.AreEqual(6, CarryCount(a, Ware.Wheat), "two tended plots of 3 wheat");
+            Assert.AreEqual(6, CarryCount(a, Ware.Wheat), "one tended plot of 6 wheat (set C)");
             SetDown(Ware.WheatSeed); SetDown(Ware.Wheat);
 
             // three batches: charcoal burnt from 2 logs, then bread from 2 wheat, 1 water and the charcoal

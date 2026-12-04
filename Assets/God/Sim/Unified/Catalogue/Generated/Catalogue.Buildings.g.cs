@@ -360,8 +360,8 @@ namespace God.Sim.Unified
                     },
                     new RecipeDef[]
                     {
-                        new RecipeDef(1029, 2011, new WareQty[] { new WareQty(Ware.Wheat, 2), new WareQty(Ware.Water, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Bread, 2) }, 150, 0), // Bread
-                        new RecipeDef(11029, 2011, new WareQty[] { new WareQty(Ware.Flour, 2), new WareQty(Ware.Water, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Bread, 3) }, 150, 0), // Bread (flour)
+                        new RecipeDef(1029, 2011, new WareQty[] { new WareQty(Ware.Wheat, 2), new WareQty(Ware.Water, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Bread, 2) }, 75, 0), // Bread
+                        new RecipeDef(11029, 2011, new WareQty[] { new WareQty(Ware.Flour, 2), new WareQty(Ware.Water, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Bread, 3) }, 75, 0), // Bread (flour)
                     }),
                 // BLD-012 Barracks
                 new BuildingDef(2012,
@@ -959,7 +959,7 @@ namespace God.Sim.Unified
                     },
                     new RecipeDef[]
                     {
-                        new RecipeDef(1040, 2033, new WareQty[] { new WareQty(Ware.WheatSeed, 1) }, new WareQty[] { new WareQty(Ware.Wheat, 3), new WareQty(Ware.WheatSeed, 1) }, 60, 0, 3600), // Wheat
+                        new RecipeDef(1040, 2033, new WareQty[] { new WareQty(Ware.WheatSeed, 1) }, new WareQty[] { new WareQty(Ware.Wheat, 6), new WareQty(Ware.WheatSeed, 1) }, 60, 0, 3600), // Wheat
                     }),
                 // BLD-034 Fortress
                 new BuildingDef(2034,
@@ -1446,7 +1446,7 @@ namespace God.Sim.Unified
                     {
                         new RecipeDef(1054, 2054, new WareQty[] { new WareQty(Ware.Fish, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.CookedFish, 1) }, 60, 0), // Cooked fish
                         new RecipeDef(1027, 2054, new WareQty[] { new WareQty(Ware.RawMeat, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.Meat, 1) }, 60, 0), // Meat
-                        new RecipeDef(1051, 2054, new WareQty[] { new WareQty(Ware.Log, 2) }, new WareQty[] { new WareQty(Ware.Charcoal, 1) }, 90, 0), // Charcoal
+                        new RecipeDef(1051, 2054, new WareQty[] { new WareQty(Ware.Log, 2) }, new WareQty[] { new WareQty(Ware.Charcoal, 1) }, 45, 0), // Charcoal
                         new RecipeDef(1017, 2054, new WareQty[] { new WareQty(Ware.Stone, 1), new WareQty(Ware.Water, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Mortar, 1) }, 90, 0), // Mortar
                         new RecipeDef(1101, 2054, new WareQty[] { new WareQty(Ware.Water, 1), new WareQty(Ware.Herbs, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.HerbalInfusion, 1) }, 90, 0), // Herbal infusion
                     }),
@@ -1593,7 +1593,7 @@ namespace God.Sim.Unified
                         new RecipeDef(1131, 2057, new WareQty[] { new WareQty(Ware.Stone, 3) }, new WareQty[] { new WareQty(Ware.StoryCircle, 1) }, 120, 0), // Story circle
                         new RecipeDef(1134, 2057, new WareQty[] { new WareQty(Ware.Stone, 2), new WareQty(Ware.Clay, 1) }, new WareQty[] { new WareQty(Ware.WastePit, 1) }, 120, 0), // Waste pit
                         new RecipeDef(1115, 2057, new WareQty[] { new WareQty(Ware.Stone, 2) }, new WareQty[] { new WareQty(Ware.MemorialStone, 1) }, 120, 0), // Memorial stone
-                        new RecipeDef(1110, 2057, new WareQty[] { new WareQty(Ware.Wheat, 1) }, new WareQty[] { new WareQty(Ware.Flour, 1) }, 90, 0), // Flour
+                        new RecipeDef(1110, 2057, new WareQty[] { new WareQty(Ware.Wheat, 1) }, new WareQty[] { new WareQty(Ware.Flour, 1) }, 45, 0), // Flour
                         new RecipeDef(1109, 2057, new WareQty[] { new WareQty(Ware.Stone, 2) }, new WareQty[] { new WareQty(Ware.GrindingStone, 1) }, 120, 0), // Grinding stone
                         new RecipeDef(1066, 2057, new WareQty[] { new WareQty(Ware.Stone, 2) }, new WareQty[] { new WareQty(Ware.BuildingBlock, 1) }, 120, 0), // Building block
                         new RecipeDef(1129, 2057, new WareQty[] { new WareQty(Ware.Stone, 4), new WareQty(Ware.Clay, 2) }, new WareQty[] { new WareQty(Ware.BathingPool, 1) }, 240, 0), // Bathing pool

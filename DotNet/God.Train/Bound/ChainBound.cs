@@ -191,7 +191,7 @@ namespace God.Train.Bound
             if (p.HandedRaw) axe = Ware.None;
             double log = p.HandedRaw ? 0 : col.Ticks * Pr(p) * axePm / 1000 + Haul(p, Ware.Log, woodDist);
             double per = 2 * log + Row(hearth, EffectKind.WorkInput).Ticks * Pr(p) + Labour(p, r, "charcoal") * ToolPm(p, EffectKind.RecipeWork, hearth, r.Id, out var tongs) / 1000 + p.TakeTicks + Haul(p, Ware.Charcoal, hearthDist);
-            c.Add($"Charcoal ({units:0.##} x {per:0.#}: 2 logs collected and carried {woodDist} nodes, burnt 90)", units * per);
+            c.Add($"Charcoal ({units:0.##} x {per:0.#}: 2 logs collected and carried {woodDist} nodes, burnt {r.LabourTicks})", units * per);
             if (axe != Ware.None) c.ToolsUsed.Add((axe, units * 2));
             if (tongs != Ware.None) c.ToolsUsed.Add((tongs, units));
             c.Buildings.Add((hearth, 0.25));
@@ -507,13 +507,15 @@ namespace God.Train.Bound
             return 0;
         }
 
-        /// <summary>The owner's candidate physical adjustments (scale keys over today's catalogue), from none to the largest.</summary>
+        /// <summary>The owner's candidate physical adjustments (scale keys over today's catalogue), from none to the largest. Since D29 the
+        /// catalogue itself is set C (bread 800, wheat 6 a tended plot, recipes 1029, 11029, 1110 and 1051 at half labour), so each set is
+        /// a further factor over set C; the 4 Dec table over the pre-D29 catalogue is in D28_PHASE3_RESULTS.md (batch 2, 1d).</summary>
         public static IEnumerable<(string name, Dictionary<string, double> scale)> AdjustmentSets()
         {
             yield return ("0 today", new Dictionary<string, double>());
-            yield return ("A bread nutrition x1.5 (400 -> 600)", new Dictionary<string, double> { ["nutrition"] = 1.5 });
+            yield return ("A bread nutrition x1.5 (over the catalogue in force)", new Dictionary<string, double> { ["nutrition"] = 1.5 });
             yield return ("B A + tools twice the saving (scythe/shovel/paddle/stone)", new Dictionary<string, double> { ["nutrition"] = 1.5, ["tool"] = 2 });
-            yield return ("C bread x2 (800), wheat 6/plot tended, recipe labour x0.5", new Dictionary<string, double> { ["nutrition"] = 2, ["yield"] = 2, ["labour"] = 0.5 });
+            yield return ("C bread x2, tended wheat x2, recipe labour x0.5 (applied once by D29: today's catalogue is set C)", new Dictionary<string, double> { ["nutrition"] = 2, ["yield"] = 2, ["labour"] = 0.5 });
             yield return ("D C + carry x2 (a cart or basket) + tools twice the saving", new Dictionary<string, double> { ["nutrition"] = 2, ["yield"] = 2, ["labour"] = 0.5, ["carry"] = 2, ["tool"] = 2 });
         }
 

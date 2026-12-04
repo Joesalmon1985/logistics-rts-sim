@@ -2301,11 +2301,11 @@
         "Phase 2 T5: foods differ only by edibility; a hand-over is a separate physical transfer"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T5: bakery from wheat or flour (legacy ware 11 reused); eaten for Hunger 400 (provisional, between cooked fish and meat); input of the tavern ration",
+      "reason": "Phase 2 T5: bakery from wheat or flour (legacy ware 11 reused); eaten for Hunger 400 (provisional, between cooked fish and meat); input of the tavern ration D29 (R139 set C, 4 Dec): nutrition 400 -> 800",
       "def": {
         "ware": "Bread",
         "weight": 1,
-        "nutrition": 400,
+        "nutrition": 800,
         "strikeAttack": 0,
         "defence": 0,
         "role": "food",
@@ -10903,7 +10903,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "Phase 2 T5: bakery 2 blackwood + 2 stone + 2 log + 2 reed + 300 labour (provisional labour); 2 wheat + 1 charcoal -> 2 bread (water dropped: it cannot be carried) or 2 flour + 1 charcoal -> 3 bread (provisional: milling raises the yield by half; the bread paddle and oven furnishings are not modelled); P2-2 (D25.13): water restored to its recipes (physical, from a vessel into the input)",
+      "reason": "Phase 2 T5: bakery 2 blackwood + 2 stone + 2 log + 2 reed + 300 labour (provisional labour); 2 wheat + 1 charcoal -> 2 bread (water dropped: it cannot be carried) or 2 flour + 1 charcoal -> 3 bread (provisional: milling raises the yield by half; the bread paddle and oven furnishings are not modelled); P2-2 (D25.13): water restored to its recipes (physical, from a vessel into the input) D29 (R139 set C, 4 Dec): recipe 1029 (Bread) labour 150 -> 75; recipe 11029 (Bread (flour)) labour 150 -> 75",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -11109,7 +11109,7 @@
                 "count": 2
               }
             ],
-            "labourTicks": 150,
+            "labourTicks": 75,
             "toolBonus": 0
           },
           {
@@ -11135,7 +11135,7 @@
                 "count": 3
               }
             ],
-            "labourTicks": 150,
+            "labourTicks": 75,
             "toolBonus": 0
           }
         ],
@@ -15428,7 +15428,7 @@
         "G: P2-3: wheat grows on plots over days (planted, tended once a day, harvested ripe); no season mechanic"
       ],
       "status": "implemented",
-      "reason": "P2-3 (design 5.2): farm on fields, 1 blackwood + 3 stone + 4 log + 300 labour (provisional labour), 4 plots; 1 wheat seed -> 3 wheat + 1 wheat seed (workbook) planted in 60 ticks, ripe 3600 ticks (3 days) later with nobody near; tended at most once a day, 2 tends for the full yield (fewer tends scale the wheat, never the seed); harvest 120 ticks; a ripe crop rots 2400 ticks after ripening; no storage (provisional, design said +Storage 12: an Any deposit row would overlap the input row)",
+      "reason": "P2-3 (design 5.2): farm on fields, 1 blackwood + 3 stone + 4 log + 300 labour (provisional labour), 4 plots; 1 wheat seed -> 3 wheat + 1 wheat seed (workbook) planted in 60 ticks, ripe 3600 ticks (3 days) later with nobody near; tended at most once a day, 2 tends for the full yield (fewer tends scale the wheat, never the seed); harvest 120 ticks; a ripe crop rots 2400 ticks after ripening; no storage (provisional, design said +Storage 12: an Any deposit row would overlap the input row) D29 (R139 set C, 4 Dec): wheat recipe 1040: 1 seed -> 6 wheat + 1 seed when fully tended (was 3)",
       "def": {
         "founder": false,
         "placement": "Terrain",
@@ -15634,7 +15634,7 @@
             "outputs": [
               {
                 "ware": "Wheat",
-                "count": 3
+                "count": 6
               },
               {
                 "ware": "WheatSeed",
@@ -18915,7 +18915,7 @@
         "G: names normalised by alias; L1 shelters have basic sleeping spots only; listed furnishings are craft options"
       ],
       "status": "implemented",
-      "reason": "Primitive hearth: 1 stone + 120 ticks; cooked fish only in UA (meat, charcoal, mortar, infusion, flour are UB); fuel 1 wood per 1,200 ticks, warms within 2 nodes; Phase 2 (D21.2): also charcoal (2 log -> 1) and mortar (1 stone + 1 charcoal -> 1), the water of the workbook recipe dropped; Phase 2 T5: also herbal infusion (1 herbs + 1 charcoal -> 1); P2-2 (D25.13): water restored to its recipes (physical, from a vessel into the input)",
+      "reason": "Primitive hearth: 1 stone + 120 ticks; cooked fish only in UA (meat, charcoal, mortar, infusion, flour are UB); fuel 1 wood per 1,200 ticks, warms within 2 nodes; Phase 2 (D21.2): also charcoal (2 log -> 1) and mortar (1 stone + 1 charcoal -> 1), the water of the workbook recipe dropped; Phase 2 T5: also herbal infusion (1 herbs + 1 charcoal -> 1); P2-2 (D25.13): water restored to its recipes (physical, from a vessel into the input) D29 (R139 set C, 4 Dec): recipe 1051 (Charcoal) labour 90 -> 45",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -19131,7 +19131,7 @@
                 "count": 1
               }
             ],
-            "labourTicks": 90,
+            "labourTicks": 45,
             "toolBonus": 0
           },
           {
@@ -20425,7 +20425,7 @@
         "G: Phase 2 (D21.2): the listed furnishings that need no new mechanic are craft options here; the rest stay staged"
       ],
       "status": "implemented",
-      "reason": "Phase 2 (D21.2): stone workshop 2 log + 2 stone + 300 labour; pigment, target game, story circle, waste pit, memorial stone (building block, grinding stone, training stone, sun marker, bathing pool stay unmade: no consumer, or a grinding, training or water mechanic is missing); Phase 2 T5: also flour (1 wheat -> 1); P2-2 / OQ-2: also the building block (2 stone -> 1, selected by recipe id); D27 WP2 batch B: bathing pool 4 stone + 2 clay (workbook); D27 WP2 batch C: training stone 2 stone (workbook)",
+      "reason": "Phase 2 (D21.2): stone workshop 2 log + 2 stone + 300 labour; pigment, target game, story circle, waste pit, memorial stone (building block, grinding stone, training stone, sun marker, bathing pool stay unmade: no consumer, or a grinding, training or water mechanic is missing); Phase 2 T5: also flour (1 wheat -> 1); P2-2 / OQ-2: also the building block (2 stone -> 1, selected by recipe id); D27 WP2 batch B: bathing pool 4 stone + 2 clay (workbook); D27 WP2 batch C: training stone 2 stone (workbook) D29 (R139 set C, 4 Dec): recipe 1110 (Flour) labour 90 -> 45",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -20683,7 +20683,7 @@
                 "count": 1
               }
             ],
-            "labourTicks": 90,
+            "labourTicks": 45,
             "toolBonus": 0
           },
           {

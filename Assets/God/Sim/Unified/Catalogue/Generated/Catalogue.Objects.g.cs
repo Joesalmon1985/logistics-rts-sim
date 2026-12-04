@@ -253,7 +253,7 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.Strike, (short)3, (short)100, (short)0))
                     }, 300),
                 // OBJ-029 Bread
-                new ObjectDef(1029, Ware.Bread, false, 1, 400, 0, 0,
+                new ObjectDef(1029, Ware.Bread, false, 1, 800, 0, 0,
                     new ToolMul[] {  },
                     new InteractionDef[]
                     {
