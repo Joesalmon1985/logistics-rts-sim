@@ -84,7 +84,7 @@ namespace God.Sim.Unified
     /// The SLEEP primitive is the one non-catalogue means (Energy), because sleeping is a body control, not an interaction row.
     /// An instance per policy (no mutable static state).
     /// </summary>
-    public sealed class CatalogueMeans
+    public sealed partial class CatalogueMeans
     {
         public readonly List<NeedMeans>[] ByNeed = new List<NeedMeans>[NeedChannels.Count];
         public readonly Dictionary<int, List<WareMeans>> ByWare = new Dictionary<int, List<WareMeans>>();
@@ -352,7 +352,8 @@ namespace God.Sim.Unified
         public List<WareMeans> Producers(Ware w) => ByWare.TryGetValue((int)w, out var l) ? l : Empty;
         private readonly List<WareMeans> Empty = new List<WareMeans>();
 
-        public DesignMeans Design(ushort design) { foreach (var d in Designs) if (d.Design == design) return d; return null; }
+        /// <summary>The original linear lookup behind <see cref="Design"/> (D28 WP2: the index is checked against it).</summary>
+        public DesignMeans DesignLinear(ushort design) { foreach (var d in Designs) if (d.Design == design) return d; return null; }
 
         /// <summary>The ware of a perceived class (a catalogue object's ware; 3000 + ware for wares without a row; P2-0: the ware
         /// classes are 3000 to 3000 + <see cref="Wares.IdLimit"/> - 1).</summary>
@@ -365,7 +366,8 @@ namespace God.Sim.Unified
         }
 
         /// <summary>The perceived class of a ware (its catalogue id, else 3000 + ware).</summary>
-        public static int ClassOfWare(Ware w)
+        /// <remarks>D28 WP2: the original linear scan behind <see cref="ClassOfWare"/> (the static table is checked against it).</remarks>
+        public static int ClassOfWareLinear(Ware w)
         {
             if (w == Ware.None) return 0;
             foreach (var o in Catalogue.Objects) if (o.Ware == w) return o.CatId;

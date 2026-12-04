@@ -325,9 +325,30 @@ namespace God.Sim.Unified
         public static int RecipeIndex(RecipeDef r)
         {
             if (r == null) return -1;
+            var t = RecipeIndexById; // D28 WP2: a table built once from the catalogue (equal to the linear scan for every id, see the D28 tests)
+            return r.Id < t.Count ? t[r.Id] : RecipeIndexLinear(r);
+        }
+
+        /// <summary>D28 WP2: the original linear scan behind <see cref="RecipeIndex"/>.</summary>
+        public static int RecipeIndexLinear(RecipeDef r)
+        {
+            if (r == null) return -1;
             var t = Catalogue.Recipes;
             for (int i = 0; i < t.Count; i++) if (t[i].Id == r.Id) return i;
             return -1;
+        }
+
+        /// <summary>D28 WP2: per recipe id (0 to the largest catalogue id), the first index of that id in <see cref="Catalogue.Recipes"/>, -1 none.</summary>
+        private static readonly ReadOnlyArray<int> RecipeIndexById = BuildRecipeIndex();
+
+        private static ReadOnlyArray<int> BuildRecipeIndex()
+        {
+            var t = Catalogue.Recipes; int max = -1;
+            for (int i = 0; i < t.Count; i++) if (t[i].Id > max) max = t[i].Id;
+            var a = new int[max + 1];
+            for (int i = 0; i < a.Length; i++) a[i] = -1;
+            for (int i = t.Count - 1; i >= 0; i--) a[t[i].Id] = i; // backwards: the first index wins
+            return new ReadOnlyArray<int>(a);
         }
 
         /// <summary>A recipe ran at a station: the worker knows it from now on (own success), and people watching nearby may learn it.</summary>
