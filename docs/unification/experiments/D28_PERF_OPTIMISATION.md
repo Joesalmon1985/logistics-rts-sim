@@ -644,3 +644,67 @@ Tests (`dotnet test`, Release):
   save characters, 1.7 KB heap). Dropping the empty carry slots and per-person scalars no rule reads after death would
   need a format version (not done; `SaveFile.CurrentVersion` unchanged).
 - `HeuristicBrainTests.H1` (above): it predates this batch.
+
+## Day-3 hash investigation (4 Dec)
+
+**Report.** The long-run stream compared build B1 (`8942737`) with build B2 (`bfe88de`) on preset C1 (`developed3,stock:2`,
+needmask FFF, seed 900001, `--hash-every 1`). The day-end full state hashes were equal on days 1-20, except day 3:
+B1 `08e31a1e4be09a2a`, B2 `8773849aa5394f65`. The suspicion was the batch 2 run-folded mind hash.
+
+**Reproduced.** Current code with `--release-dead 0 --overlay 1` gives B2's four hashes. With `--memo-check 1` it gives
+the same hashes, and the mind-map cross-check (`HeuristicMind.HashCheck`, the fold against the node walk) does not fire.
+
+**Localised.** Both builds wrote a checkpoint at tick 3600 (B1 from its frozen binary). The two saved states differ in
+exactly one field: `Unification.HMinds[28]` (person 29), `Step.Cost`, 60 in B1 and 67 in B2. The step is "tend BLD-033",
+with the field one node away. Every other value, maps included, is equal.
+
+**Cause: a state difference, not the hash.**
+- Phase 3 batch 2 (`a9c0824`, "all off by default") changed the crop route's tend step from cost `TendRow.Ticks` to
+  `distance × 7 + TendRow.Ticks`, without the `TendWorth` switch.
+- With `TendWorth` off, a tend is only chosen at distance 0 or 1, so the change shows as +7 in the recorded step cost
+  of a person who is one node from the field.
+- The next decision overwrites that field, and nothing read it in these runs. The outputs (events, stats, lineage,
+  population) stayed byte-identical and the hash agreed again from day 4.
+- The batch 2 hash (sparse maps, `AddRepeat`/`FnvRun`) is exact. Reverting only that line in current code gives B1's
+  `08e31a1e4be09a2a` at day 3 and B1's hashes on every other day.
+
+**Fix.** `HeuristicPolicy.Crops.cs`: the walk is costed into the tend step only with `TendWorth` on. With it off, the
+step cost is as before `a9c0824`.
+- The other `a9c0824` changes outside their switches were checked:
+  - `ToolUse` without `ToolSelect` returns exactly the old `UseOf` cost;
+  - `GrowFailed` keeps a longer crop belief, but without `PlotOccupied` no belief is ever longer than the new one.
+
+**Tests** (`D28Day3HashTests`):
+- C1 seed 900001: the four day-end hashes equal B1's, day 3 included.
+- A randomised property test, 300 random mind maps: sizes on and around page boundaries and up to 47,961 nodes; runs
+  of writes; defaults written back; values other than 0 and -1. The folded hash and the node walk must both equal the
+  dense definition. Also 2,000 random `AddRepeat` calls against the plain loop.
+- `HashCheck` could not have caught this. It compares two hashes of the same state, and here the state itself differed.
+
+**Every day compared** (60 days, `--hash-every 1`; `out/d28/d3/every/`):
+
+| preset | B1 vs B2: days differing | B1 vs fixed: days differing | outputs B1 vs fixed |
+|---|---|---|---|
+| C1 (developed3,stock:2) | 1 of 60 (day 3) | 0 of 60 | lineage, stats, stats_long, events_daily, population_daily byte-identical |
+| wilderness | 0 of 60 | 0 of 60 | byte-identical |
+
+**What it means.**
+- Recorded hashes from builds containing `a9c0824` (B2 `bfe88de`, `unity/poc` from `a0e48ba`, and `d28-perf` from
+  `fdafba4` up to this fix) can differ from B1 on a day end where some person is one node from a field it chose to
+  tend. They differ only by that transient step cost.
+- The simulations themselves are the same. The difference is a value that never reached a decision in these runs:
+  60-day outputs byte-identical, and hashes equal on every other day.
+- Long runs made on B2 are valid simulations. Their hashes on such days are not comparable with B1's, and nothing worse
+  follows.
+- After this fix, the hashes equal B1's again.
+- The six bench hashes, the D18 pins and the D27 pin never included such a day and are unchanged.
+- The batch 3 A1/A2 proofs are unaffected. Each compares two runs of one binary, and the hash primitives did not
+  change.
+
+**Verification.** Fix commit `e46a56b`, on `d28-perf` with `unity/poc` `667319d` merged.
+- The six bench hashes are equal to WP1.
+- `God.Runner.Tests` (D18, D27 pin, Determinism, D27Planning, every `D28*` class including `D28Day3HashTests`,
+  HeuristicBrain): 95 of 96 pass. The one failure is the H1 test, which fails the same way at `98c5069`, before this
+  batch.
+- `God.Sim.Tests` (StaticAudit, Save, StateHash): 28 of 28 pass.
+- The game compile check reports 0 errors.
