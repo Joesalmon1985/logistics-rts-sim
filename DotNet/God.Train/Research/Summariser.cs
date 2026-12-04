@@ -96,7 +96,7 @@ namespace God.Train.Research
                     }
                 }
             }
-            Table("cohorts.csv", "cohort_day", p => (int)(p.Born / tpd / cohortDays * cohortDays), false);
+            Table("cohorts.csv", "cohort_day", p => p.Founder ? -1 : (int)(p.Born / tpd / cohortDays * cohortDays), false); // -1: the founders (born before tick 0)
             Table("generations.csv", "generation", p => p.Gen, true);
             // lineages: descendants ever (both parents), ids ascending so parents come first
             var founders = people.Values.Where(p => p.Founder).Select(p => p.Id).OrderBy(x => x).ToList();
