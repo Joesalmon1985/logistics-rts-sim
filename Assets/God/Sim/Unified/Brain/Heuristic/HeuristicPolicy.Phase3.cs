@@ -9,6 +9,13 @@ namespace God.Sim.Unified
     /// </summary>
     public sealed partial class HeuristicPolicy
     {
+        /// <summary>D28 batch 3 item 1: the switches kept after the per-switch paired runs (each alone on top of the default 0xf, 5 seeds x
+        /// 15 days, developed3,stock:2, infinite and C3 finite forage; D28_PHASE3_RESULTS.md batch 3 section 1). Retired for good (left in
+        /// code, default off) because alone they cost births or survival: CropDemand, GrowFrame, WaterCarry, StoreVisible, PartialTake,
+        /// DepositFood (rule: mean births or alive more than 2% below B in a regime on 3 or more of 5 seeds). The kept mask is the P' arm;
+        /// none is default-on (only the original 0xf).</summary>
+        public const int P3Kept = 0x3bfccf;
+
         /// <summary>D28 bits of the <c>--p3</c> mask, in this order (bit 0 first).</summary>
         public static readonly ReadOnlyArray<string> P3Names = new ReadOnlyArray<string>("CropRoute", "SeedFetch", "NestedMakes", "BetterTools", "CropDemand", "GrowFrame", "CropChains", "FoodAhead",
             "WaterCarry", "StoreVisible", "ToolSelect", "RipeCleared", "PlotOccupied", "TendWorth", "FieldReach", "ChainOdds", "FieldBinTake", "ToldStations", "PartialTake", "ToolLife", "LevelPlans", "DepositTold", "DepositFood");
