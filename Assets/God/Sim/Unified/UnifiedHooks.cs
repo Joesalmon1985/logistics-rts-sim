@@ -17,12 +17,25 @@ namespace God.Sim.Unified
         /// </summary>
         public static void PersonTick(GodState s, EventBuffer ev, Npc npc)
         {
+            var pr = s.Probe; // D28 WP1: the host's phase probe (null outside the bench)
+            if (pr != null) { PersonTickProbed(s, ev, npc, pr); return; }
             PersonTickUN1(s, ev, npc);
             PersonTickUN2(s, ev, npc);
             PersonTickUN8(s, ev, npc);
             PersonTickUN9(s, ev, npc);
             UnifiedLife.PersonTick(s, ev, npc); // S3: infants held, nights and closeness recorded
             PersonTickUN6(s, ev, npc);
+        }
+
+        /// <summary>D28 WP1: <see cref="PersonTick"/> with each slot inside its probe phase (same calls, same order).</summary>
+        private static void PersonTickProbed(GodState s, EventBuffer ev, Npc npc, ISimProbe pr)
+        {
+            pr.Enter(SimPhase.Needs); PersonTickUN1(s, ev, npc); pr.Exit(SimPhase.Needs);
+            pr.Enter(SimPhase.MotorPerson); PersonTickUN2(s, ev, npc); pr.Exit(SimPhase.MotorPerson);
+            pr.Enter(SimPhase.CombatPerson); PersonTickUN8(s, ev, npc); pr.Exit(SimPhase.CombatPerson);
+            pr.Enter(SimPhase.Compulsion); PersonTickUN9(s, ev, npc); pr.Exit(SimPhase.Compulsion);
+            pr.Enter(SimPhase.Life); UnifiedLife.PersonTick(s, ev, npc); pr.Exit(SimPhase.Life);
+            pr.Enter(SimPhase.Brain); PersonTickUN6(s, ev, npc); pr.Exit(SimPhase.Brain);
         }
 
         /// <summary>
@@ -32,7 +45,15 @@ namespace God.Sim.Unified
         /// </summary>
         public static void Tick(GodState s, EventBuffer ev)
         {
-            TickWorld(s, ev); TickMotor(s, ev); TickInteractions(s, ev); TickSites(s, ev); TickExchange(s, ev); TickConflict(s, ev); TickSettlements(s, ev);
+            var pr = s.Probe; // D28 WP1: the host's phase probe (null outside the bench)
+            if (pr == null) { TickWorld(s, ev); TickMotor(s, ev); TickInteractions(s, ev); TickSites(s, ev); TickExchange(s, ev); TickConflict(s, ev); TickSettlements(s, ev); return; }
+            pr.Enter(SimPhase.World); TickWorld(s, ev); pr.Exit(SimPhase.World);
+            pr.Enter(SimPhase.MotorTick); TickMotor(s, ev); pr.Exit(SimPhase.MotorTick);
+            pr.Enter(SimPhase.Interactions); TickInteractions(s, ev); pr.Exit(SimPhase.Interactions);
+            pr.Enter(SimPhase.Sites); TickSites(s, ev); pr.Exit(SimPhase.Sites);
+            pr.Enter(SimPhase.Exchange); TickExchange(s, ev); pr.Exit(SimPhase.Exchange);
+            pr.Enter(SimPhase.Conflict); TickConflict(s, ev); pr.Exit(SimPhase.Conflict);
+            pr.Enter(SimPhase.Settlements); TickSettlements(s, ev); pr.Exit(SimPhase.Settlements);
         }
 
         // ---------------- start seams ----------------

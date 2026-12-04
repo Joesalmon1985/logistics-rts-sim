@@ -338,8 +338,10 @@ namespace God.Sim
                 State.Tick++;
                 _events.CurrentTick = State.Tick;
 
+                var probe = State.Probe; // D28 WP1: the host's phase probe (null outside the bench)
                 if (_pending.Count > 0)
                 {
+                    probe?.Enter(SimPhase.Commands);
                     var batch = new List<Command>(_pending);
                     _pending.Clear();
                     foreach (var c in batch)
@@ -350,9 +352,17 @@ namespace God.Sim
                         if (r.Ok) _events.Add(new CommandApplied { Command = c });
                         else _events.Add(new CommandRejected { Command = c, Result = r });
                     }
+                    probe?.Exit(SimPhase.Commands);
                 }
 
-                foreach (var s in _systems) s.system.Tick(State, _events);
+                if (probe == null) foreach (var s in _systems) s.system.Tick(State, _events);
+                else
+                    for (int i = 0; i < _systems.Count; i++)
+                    {
+                        probe.Enter(SimPhase.SystemBase + i);
+                        _systems[i].system.Tick(State, _events);
+                        probe.Exit(SimPhase.SystemBase + i);
+                    }
             }
             finally { InStep = false; }
         }

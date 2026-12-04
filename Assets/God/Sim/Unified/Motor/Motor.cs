@@ -123,7 +123,9 @@ namespace God.Sim.Unified
                 case Prim.TurnLeft: r.Facing = (byte)((r.Facing + 5) % 6); break;
                 case Prim.TurnRight: r.Facing = (byte)((r.Facing + 1) % 6); break;
                 case Prim.StepForward: case Prim.StepBack: case Prim.StepLeft: case Prim.StepRight: st = FinishStep(s, npc, r); break;
-                case Prim.Use: st = Resolver.Complete(s, ev, npc, r); break;
+                case Prim.Use:
+                    var pr = s.Probe; // D28 WP1: the host's phase probe (null outside the bench)
+                    pr?.Enter(SimPhase.Effects); st = Resolver.Complete(s, ev, npc, r); pr?.Exit(SimPhase.Effects); break;
             }
             r.ClearAction();
             if (st != MotorStatus.Accepted)

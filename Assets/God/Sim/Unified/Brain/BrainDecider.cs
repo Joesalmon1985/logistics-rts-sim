@@ -50,16 +50,22 @@ namespace God.Sim.Unified
             long tick = s.Tick;
             int today = (int)rt.Calendar.Day(tick);
             var obs = rt.Obs;
+            var pr = s.Probe; // D28 WP1: the host's phase probe (null outside the bench)
 
             rt.Mask = default;
+            pr?.Enter(SimPhase.Sense);
             rt.Body.Sense(s, npc, ref rt.P, obs, ref rt.Mask);
+            pr?.Exit(SimPhase.Sense);
 
+            pr?.Enter(SimPhase.Memory);
             JudgePrevious(s, ev, npc, u, rt, tick);
             Remember(b, rt, tick);
+            pr?.Exit(SimPhase.Memory);
 
             for (int c = 0; c < NeedChannels.Count; c++) rt.Now[c] = obs[rt.NeedsOff + c];
 
             // ---- overlay: credit from need change, then the control biases ----
+            pr?.Enter(SimPhase.Overlay);
             var store = b.Overlay != 0 ? s.Unification.OverlayOf(b.Overlay) : null;
             var tr = npc.LearnTraits;
             int nk = 0;
@@ -71,9 +77,12 @@ namespace God.Sim.Unified
                 nk = Keys(obs, rt);
                 for (int c = 1; c < rt.Bias.Length; c++) rt.Bias[c] = BiasOf(store, rt.Keys, nk, (byte)c, t);
             }
+            pr?.Exit(SimPhase.Overlay);
 
+            pr?.Enter(SimPhase.Planner);
             if (s.Tuning.Unification.Brain.Planning != 0) rt.PlanExpansions += Planner.Plan(s, b, obs, rt, t);
             else { b.IntentSlot = -1; b.IntentNeed = 0; }
+            pr?.Exit(SimPhase.Planner);
 
             // ---- decide ----
             var bp = rt.Policy as BrainPolicy;
@@ -84,22 +93,28 @@ namespace God.Sim.Unified
             }
             if (npc.RngPolicy == null) npc.RngPolicy = s.Rng.Fork("npc", npc.Id);
             var rng = npc.RngPolicy;
+            pr?.Enter(SimPhase.Policy);
             var ctl = rt.Policy.Decide(in rt.P, obs, ref b, in rt.Mask, ref rng);
+            pr?.Exit(SimPhase.Policy);
             ctl.Actor = npc.Id;
             int macs = bp != null ? bp.LastMacs : 0;
 
+            pr?.Enter(SimPhase.Submit);
             var st = rt.Body.Submit(s, ev, in ctl, rt.Origin);
+            pr?.Exit(SimPhase.Submit);
             rt.Submitted++;
             if (st == MotorStatus.Accepted) rt.Accepted++;
 
             // ---- overlay: the trace of this decision ----
             if (store != null)
             {
+                pr?.Enter(SimPhase.Overlay);
                 byte verb = (byte)ctl.Control;
                 int q = store.SumStw(rt.Keys, 0, nk, verb, out _);
                 Learner.Step(store, rt.OverlayTune, in tr, q, today, null);
                 Learner.OpenTrace(store, rt.OverlayTune, in tr, (int)tick, verb, rt.Keys, 0, nk, q, 0, today, null);
                 Learner.DecayTraces(store, Learner.TraceShiftOf(rt.OverlayTune, in tr));
+                pr?.Exit(SimPhase.Overlay);
             }
 
             // ---- bookkeeping ----

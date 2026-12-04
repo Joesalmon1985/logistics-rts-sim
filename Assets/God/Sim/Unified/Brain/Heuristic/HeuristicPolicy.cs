@@ -1595,6 +1595,8 @@ namespace God.Sim.Unified
             }
             if (next < 0)
             {
+                var pr = State?.Probe; // D28 WP1: the host's phase probe (null outside the bench)
+                pr?.Enter(SimPhase.Path);
                 m.Path.Clear(); m.PathGoal = key;
                 int n = _g.Count;
                 if (_prev.Length != n) { _prev = new int[n]; _queue = new int[n]; }
@@ -1614,6 +1616,7 @@ namespace God.Sim.Unified
                         _prev[nb] = v; _queue[tail++] = nb;
                     }
                 }
+                pr?.Exit(SimPhase.Path);
                 if (found < 0)
                 {
                     if (m.ExploreNode == goal) m.ExploreNode = -1;
@@ -1670,6 +1673,8 @@ namespace God.Sim.Unified
                     if (de <= within && de >= minDist) return StepTo(m.Path[0], in mask, ref rng);
                 }
             }
+            var pr = State?.Probe; // D28 WP1: the host's phase probe (null outside the bench)
+            pr?.Enter(SimPhase.Path);
             if (_prev.Length != n) { _prev = new int[n]; _queue = new int[n]; }
             if (_depth.Length != n) _depth = new int[n];
             for (int i = 0; i < n; i++) _prev[i] = -2;
@@ -1688,6 +1693,7 @@ namespace God.Sim.Unified
                     _prev[nb] = v; _depth[nb] = _depth[v] + 1; _queue[tail++] = nb;
                 }
             }
+            pr?.Exit(SimPhase.Path);
             if (best < 0)
             {
                 // every other node within reach was tried lately (or none is known): this target cannot be seen from where it can be

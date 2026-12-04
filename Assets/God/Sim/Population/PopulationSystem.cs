@@ -151,10 +151,13 @@ namespace God.Sim.Population
                 p.FoundersAnnounced = true;
             }
             Profiler?.Begin();
+            var probe = s.Probe; // D28 WP1 (null outside the bench)
+            probe?.Enter(SimPhase.PopDay);
             if (day > p.DayDone) DayStart(s, ev, (int)day);
             if (p.IndexDirty) RebuildIndex(p);
             // F0.7: who stands where, once per tick, before anyone moves (perception never depends on id order)
             _people.Build(p, s.Tick, _cellOf, _cellsX * _cellsZ);
+            probe?.Exit(SimPhase.PopDay);
             Profiler?.Mark(PopPhase.Day);
             var tu = s.Tuning.Population;
             bool unified = Unified.Unified.On(s); // UN0 (contracts 23.3): the unified person tick replaces the legacy think and act
@@ -164,14 +167,16 @@ namespace God.Sim.Population
                 if (!npc.Alive) continue;
                 // F1.8 (contracts 4.2): a non-person body (an avatar) runs only while a god controls it; Body() skips its drives
                 if (!Bodies.IsPerson(npc) && !PopulationExtensions.IsControlled(s, npc)) continue;
+                probe?.Enter(SimPhase.Body);
                 Body(s, npc, cal);
-                if (npc.Health <= 0) { Die(s, ev, npc, npc.DeathCause == DeathCause.None ? DeathCause.Starvation : npc.DeathCause); continue; }
+                if (npc.Health <= 0) { probe?.Exit(SimPhase.Body); Die(s, ev, npc, npc.DeathCause == DeathCause.None ? DeathCause.Starvation : npc.DeathCause); continue; }
                 Account(npc);
+                probe?.Exit(SimPhase.Body);
                 if (unified)
                 {
                     // UN0: Body() ran (biology); sleep, waking, collapse, decisions and actions belong to the unified hooks (UN2, UN6)
                     Unified.UnifiedHooks.PersonTick(s, ev, npc);
-                    if (p.IndexDirty) RebuildIndex(p);
+                    if (p.IndexDirty) { probe?.Enter(SimPhase.PopIndex); RebuildIndex(p); probe?.Exit(SimPhase.PopIndex); }
                     Profiler?.Mark(PopPhase.Act);
                     continue;
                 }

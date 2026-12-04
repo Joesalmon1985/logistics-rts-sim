@@ -43,6 +43,14 @@ namespace God.Sim.Unified
 
         public void Rebuild(GodState s)
         {
+            var pr = s.Probe; // D28 WP1: the host's phase probe (null outside the bench)
+            pr?.Enter(SimPhase.SpatialRebuild);
+            RebuildCore(s);
+            pr?.Exit(SimPhase.SpatialRebuild);
+        }
+
+        private void RebuildCore(GodState s)
+        {
             Rebuilds++;
             _builtTick = s.Tick; _dirty = false;
             var g = s.Territory.Grid;
