@@ -309,6 +309,8 @@ namespace God.Sim.Population
 
         // ---------------- D28 WP2 batch 2 (W3-1): the living roster (a cache: private, so never saved or hashed) ----------------
         private List<Npc> _living, _livingOf;
+        /// <summary>A reusable scratch list (Messages' hearers near a speaker); internal, so never saved or hashed.</summary>
+        internal List<Npc> NearScratch;
         private int _livingSeen;
         private bool _livingDead;
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using God.Sim.Learning;
 using God.Sim.Population;
 using God.Sim.Social;
@@ -90,16 +91,29 @@ namespace God.Sim.Comms
             int sight = CommsRange.Gesture(s.Tuning.Population, night);
             var ct = s.Tuning.Comms;
             int n = 0;
+            List<Npc> near = null; // D28 WP2: the living within 2 x sight of the speaker, built at the first attention test
             foreach (var l in p.Living) // D28 W3-1
             {
                 if (!Population.Bodies.IsLivingPerson(l) || l.Id == speaker.Id || l.Mind?.Social == null || l.Action.Asleep) continue; // F1.8
                 int d = g.Distance(l.Node, speaker.Node);
                 if (d > sight) continue;
                 bool addressed = m.Target == l.Id;
-                if (!addressed && !Attends(p, g, l, speaker, d, sight, ct.AttendPeople)) continue;
+                if (!addressed)
+                {
+                    if (near == null)
+                    {
+                        near = p.NearScratch ?? new List<Npc>(); p.NearScratch = null; // taken (a nested delivery makes its own)
+                        near.Clear();
+                        foreach (var x in p.Living) if (x.Alive && g.Distance(x.Node, speaker.Node) <= 2 * sight) near.Add(x);
+                    }
+                    bool att = AttendsAmong(near, g, l, speaker, d, sight, ct.AttendPeople);
+                    if (p.LivingCheck && att != Attends(p, g, l, speaker, d, sight, ct.AttendPeople)) throw new System.InvalidOperationException("D28 Messages.Attends " + l.Id + " " + speaker.Id);
+                    if (!att) continue;
+                }
                 Decode(s, ev, l, speaker, m, id, d, sight, night, addressed);
                 n++;
             }
+            if (near != null) { near.Clear(); p.NearScratch = near; } // given back
             return n;
         }
 
@@ -108,6 +122,25 @@ namespace God.Sim.Comms
         {
             int nearer = 0;
             foreach (var x in p.Living) // D28 W3-1
+            {
+                if (!x.Alive || x.Id == listener.Id || x.Id == speaker.Id) continue;
+                int dx = g.Distance(listener.Node, x.Node);
+                if (dx > sight) continue;
+                if (dx < d || dx == d && x.Id < speaker.Id) { if (++nearer >= k) return false; }
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// D28 WP2 (batch 2): <see cref="Attends"/> over <paramref name="near"/>, the living within 2 x sight of the speaker. Every
+        /// person the scan can count is within sight of the listener, and the listener is within sight of the speaker, so by the
+        /// triangle inequality of the lattice distance that person is within 2 x sight of the speaker. The count does not
+        /// depend on the order, so the answer equals the scan over the roster. PopulationState.LivingCheck compares the two.
+        /// </summary>
+        private static bool AttendsAmong(List<Npc> near, NodeGrid g, Npc listener, Npc speaker, int d, int sight, int k)
+        {
+            int nearer = 0;
+            foreach (var x in near)
             {
                 if (!x.Alive || x.Id == listener.Id || x.Id == speaker.Id) continue;
                 int dx = g.Distance(listener.Node, x.Node);
