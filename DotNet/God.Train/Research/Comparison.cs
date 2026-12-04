@@ -214,7 +214,7 @@ namespace God.Train.Research
             // 5. assigned archetype shares among the living
             Table("Assigned archetype shares among the living (archetype arms)", "The archetype is an ASSIGNED label: every newborn gets a fresh keyed draw (equal thirds), not its parents' archetype. A change in these shares is differential survival and reproduction of the label's holders within a generation, not inheritance.", "archetype_shares",
                 new[] { "run", "day", "living", "hawk", "dove", "retaliator" },
-                runs.Where(r => r.Hdr).SelectMany(r => r.Stats.Where(x => new[] { 10, 30, 60, 120, 200, 300 }.Contains((int)r.D(x, "day"))).Select(x =>
+                runs.Where(r => r.Hdr).SelectMany(r => r.Stats.Where(x => new[] { 10, 30, 60, 120, 200, 300, 600, 1000, 2000, 3000 }.Contains((int)r.D(x, "day"))).Select(x =>
                 {
                     double n = r.D(x, "living_arch_hawk") + r.D(x, "living_arch_dove") + r.D(x, "living_arch_retaliator");
                     return new[] { r.Name, r.S(x, "day"), r.S(x, "living_n"), F(r.D(x, "living_arch_hawk") * 100 / n, "0") + "%", F(r.D(x, "living_arch_dove") * 100 / n, "0") + "%", F(r.D(x, "living_arch_retaliator") * 100 / n, "0") + "%" };
