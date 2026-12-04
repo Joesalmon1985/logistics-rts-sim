@@ -73,7 +73,7 @@ PENDING (4 Dec evening): why wheat does not become flour and bread (link-by-link
 
 ## Decisions needed from you (defaults in force until you answer)
 
-The full numbered list (eleven questions) is in `docs/unification/NEXT_RUN_PROMPT.md` "State at hand-over (4 Dec)", "Owner questions to raise". The ones that unblock the most:
+The full numbered list (thirteen questions) is in `docs/unification/NEXT_RUN_PROMPT.md` "State at hand-over (4 Dec)", "Owner questions to raise". The ones that unblock the most:
 
 1. **Food-chain physics (R139): answered, set C (D29), applied late on 4 Dec** (see "Set C" above). Still open: should portions compound (bread -> ration; a ration is now worth less than its bread), and 8 plots for about 225 founders. *Default: unchanged.*
 2. **Take legality:** may the motor's legality mask test a carry-sized TAKE rather than the whole lot? *Default: unchanged.*
