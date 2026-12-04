@@ -514,6 +514,8 @@ Method (in the script's header):
 - Checkpoint gz is characters × 0.045. The 0.045 is the measured ratio of the 300-day released checkpoints (developed3
   0.045, wilderness 0.045, C3 0.055).
 
+*Superseded by "Final idle-machine benchmark (A6)" below (idle machine, 4 Dec); the figures here are the loaded pass.*
+
 This pass (`d28/b3_final_summary.csv`, `d28/b3_estimate_30k.md`; final binary, a loaded machine: the long-run batch was still running) measured, per
 tombstone:
 
@@ -708,3 +710,178 @@ step cost is as before `a9c0824`.
   batch.
 - `God.Sim.Tests` (StaticAudit, Save, StateHash): 28 of 28 pass.
 - The game compile check reports 0 errors.
+
+## Final idle-machine benchmark (A6)
+
+Measured on 4 Dec at `575d72e` (`unity/poc` `cd9e80b` plus the two static-audit fixes below), with the machine idle: no
+other agent or process ran, and every run was one process at a time. Raw data in `d28/`:
+- `a6_final_summary.csv`: the `d28-bench.ps1 -Set final` output.
+- `a6_wp1_idle_rerun_summary.csv`: the WP1 binary (`5a40644`, built in a temporary worktree), minimal mode at the six
+  sizes, rerun on the same idle machine straight after.
+- `a6_compare.csv`: both, plus the WP1 recorded figures.
+- `a6_estimate_30k.csv`: the 30,000-day estimates below.
+
+### Before the benchmark: the two static audits
+
+The full suite at `cd9e80b` had two static-audit failures from batches 2 and 3. The targeted filters used to verify
+those batches never ran the audits. So the earlier "verification" paragraphs did not cover them: the D28 test classes
+passed, but `Static_PersonLoopsUseIsPerson` and `Brain_Budget` did not. Both are fixed in `575d72e`.
+
+**`Static_PersonLoopsUseIsPerson` (God.Sim.Tests).**
+- `BodyKind` has only two values, Person and Avatar. Animals are not `Npcs` records.
+- Every flagged loop covers every record on purpose:
+  - the live-hash omit set (`GodSim.LiveHash`);
+  - the two hash-count lines and the cognition and learning hash loops (`PopulationModule`);
+  - the living-roster build and its count bookkeeping (`PopulationState`);
+  - the release-queue rebuild;
+  - the `LivingCheck` cross-checks (`PopulationState.CheckLiving`, `Resolver.LocateLot`);
+  - the body-bucket cache key.
+- So each one got an allow-list entry with its reason, as the audit's own mechanism provides. The rule is unchanged.
+- The old entries for loops that now run over `p.Living` are gone, because the audit fails on stale entries. Those
+  loops are in People, Messages, PopulationSystem spoiling and `Resolver.LocateLot`.
+- No person/non-person bug was found:
+  - the roster holds every live record of either kind, exactly as `Npcs` filtered by `Alive`;
+  - every loop moved onto it kept its own guards (`IsLivingPerson` where it had one);
+  - the body buckets keep their `IsLivingPerson` filter;
+  - `AliveCount` still counts persons only.
+- A side effect worth knowing: the audit's pattern matches only `Npcs`, so loops over `p.Living` are outside it.
+
+**`Brain_Budget` (God.Runner.Tests).** It forbids `Math.` and floating point under `Unified/Brain`. The three
+`System.Math.Min` page-length calls in `HeuristicMind`'s map-hash code are now inline integer minima, which give the same
+values. The six bench hashes still equal WP1.
+
+### Full suite at `575d72e` (alone)
+
+The full suite ran alone (`out/suite_final2.txt`, 39 minutes):
+- `God.Sim.Tests`: 684 of 684 pass.
+- `God.Runner.Tests`: 1,006 pass, 1 skipped, 2 failed:
+  - `H1_H2_H3_TwelvePersons_ThreeDays_Survive_Build_Collect_Deposit` ("Expected >= 2, was 1"). This is the known gate
+    failure; it fails the same way at `98c5069`.
+  - `Motor_Scale_NoAllPairs`. The timing ratio was 2.3005 against a bound of 2.3.
+
+I reran `Motor_Scale_NoAllPairs` alone four times:
+- The timing ratio was 1.71 to 1.83 each time.
+- It failed 3 of 4 times on its steady-state allocation assertion: 2.5 to 7 KB over 950 ticks, in `Motor.Tick` once
+  and in `Percept.Encode` twice.
+- The same test at the WP1 commit `5a40644` fails the same way 3 of 3 times alone (2.5 to 4.7 KB in `Percept.Encode`).
+
+The small allocation comes from the runtime when the test runs in its own process; it does not come from this work. It
+is pre-existing and load- and order-sensitive.
+
+### Throughput: before and after (steady s/day, minimal mode, seed 900001)
+
+| size (living mean) | WP1 recorded (lightly loaded) | WP1 binary rerun, idle | final minimal, idle | speedup minimal | final research (release 1, overlay 0), idle | speedup research |
+|---|---|---|---|---|---|---|
+| 12 (13) | 0.425 | 0.443 | 0.328 | 1.35x | same as minimal |  |
+| 72 (78) | 2.143 | 2.342 | 1.131 | 2.07x | 0.896 | 2.61x |
+| 225 (228) | 7.295 | 7.862 | 2.764 | 2.84x | same as minimal |  |
+| 450 (451) | 15.275 | 16.553 | 5.506 | 3.01x | 5.162 | 3.21x |
+| 600 (600) | 19.120 | 20.642 | 7.174 | 2.88x | 6.746 | 3.06x |
+| 1200 (1200) | 36.353 | 39.814 | 14.352 | 2.77x | 13.166 | 3.02x |
+
+How to read the table:
+- Speedups are against the idle rerun of the WP1 binary: same machine, same hour, one process at a time.
+- WP1's own figures were taken while three document-reading agents were active. They came out 4 to 9% *faster* than
+  today's idle rerun of the same binary, so that light load did not inflate them. The machine itself was slower today.
+  The same shift probably explains why today's p1200 minimal (14.35) is slower than batch 2's idle 13.0.
+  Like-for-like ratios are the robust figures.
+- The research configuration is the default of `research` and `research-batch`. It differs from minimal by about 4 to
+  8% at 450 to 1,200 (the overlay's cost) and by 21% at 72.
+- Final hashes:
+  - minimal: all six equal WP1 (`e030785f76c2849c`, `00d3017102bc24ee`, `2202decc9684adee`, `f7d69ec2dc97295d`,
+    `3381efbf7f9373bd`, `df91015064cd95d5`);
+  - research runs, which differ by design: `9cc75d6530660b73`, `9a00ef9703a1fe5a`, `ad49965684fa9c3a`,
+    `e6eb7382f28afd62`.
+
+| size | run | steady s/day | ticks/s (steady) | person-ticks/s | live heap end MB | alloc MB/day | state hash ms |
+|---|---|---|---|---|---|---|---|
+| 12 | WP1 recorded | 0.425 | 2,824 | 28,114 | 19.8 | 1.5 | 49 |
+| 12 | WP1 idle rerun | 0.443 | 2,707 | 26,055 | 19.7 | 1.5 | 52 |
+| 12 | final minimal | 0.328 | 3,656 | 38,203 | 15.0 | 1.3 | 15 |
+| 72 | WP1 recorded | 2.143 | 560 | 41,126 | 58.7 | 9.1 | 232 |
+| 72 | WP1 idle rerun | 2.342 | 512 | 37,031 | 58.7 | 9.1 | 240 |
+| 72 | final minimal | 1.131 | 1,061 | 71,150 | 21.7 | 5.8 | 27 |
+| 72 | final research | 0.896 | 1,339 | 87,072 | 21.4 | 5.8 | 23 |
+| 225 | WP1 recorded | 7.295 | 165 | 35,627 | 133.2 | 38.0 | 577 |
+| 225 | WP1 idle rerun | 7.862 | 153 | 32,976 | 133.3 | 39.3 | 602 |
+| 225 | final minimal | 2.764 | 434 | 83,481 | 32.4 | 20.4 | 41 |
+| 450 | WP1 recorded | 15.275 | 78.6 | 35,168 | 241.7 | 88.0 | 1,068 |
+| 450 | WP1 idle rerun | 16.553 | 72.5 | 32,107 | 241.7 | 88.0 | 1,116 |
+| 450 | final minimal | 5.506 | 218.0 | 86,318 | 48.8 | 42.0 | 64 |
+| 450 | final research | 5.162 | 232.5 | 91,058 | 47.8 | 42.0 | 61 |
+| 600 | WP1 recorded | 19.120 | 62.8 | 37,461 | 309.5 | 136.6 | 1,405 |
+| 600 | WP1 idle rerun | 20.642 | 58.1 | 34,483 | 309.4 | 136.7 | 1,448 |
+| 600 | final minimal | 7.174 | 167.3 | 84,620 | 58.1 | 57.5 | 126 |
+| 600 | final research | 6.746 | 177.9 | 91,333 | 56.8 | 56.4 | 114 |
+| 1200 | WP1 recorded | 36.353 | 33.0 | 38,637 | 604.2 | 364.9 | 2,765 |
+| 1200 | WP1 idle rerun | 39.814 | 30.1 | 35,377 | 604.3 | 364.9 | 2,889 |
+| 1200 | final minimal | 14.352 | 83.6 | 89,820 | 99.6 | 121.1 | 209 |
+| 1200 | final research | 13.166 | 91.1 | 98,451 | 97.0 | 121.3 | 194 |
+
+These are short runs (2 to 10 days from a fresh world). The heap and hash figures here are the living world's; the
+history cost is below.
+
+### History probe (p72 research configuration plus padded tombstones)
+
+| measure | 0 tombstones | 100,000 | 300,000 | per tombstone |
+|---|---|---|---|---|
+| steady s/day | 1.046 | 1.110 | 1.224 | 5.9e-7 s/day (+17% at 300,000) |
+| live heap at end | 19.7 MB | 190.6 MB | 538.2 MB | 1.73 KB |
+| full state hash | 24 ms | 816 ms | 2,230 ms | 7.3 us |
+| save | 24.9 M chars, 0.5 s | 364.7 M, 2.7 s | 1,044.3 M, 7.0 s | 3,398 characters, 22 us |
+
+The per-tombstone s/day is about eight times batch 3's loaded figure (7e-8). It is still small: at 1,200 living it adds
+about 0.35 s/day by day 30,000 and about 1.5 h over the whole run. The 3-day probe is short, so this slope is noisy.
+
+### 30,000-day estimates (idle)
+
+Method and assumptions:
+- The living population L is fixed. Ever-lived at day D is E = L × D / 60 (lifespan about 60 days).
+- Sim time = D × s/day(L) + slope × E(D) / 2 × D, with s/day from the idle research-configuration runs.
+- Release of the dead is on (`--release-dead 1 --overlay 0`, the research default).
+- There is one checkpoint every 100 days (300 checkpoints). Each costs a full state hash plus a save, both growing with E.
+- The checkpoint size is characters × 0.045 (gzip JSON).
+- One process, one core.
+
+| living L | s/day (research, idle) | ever lived at day 30,000 | sim time | one checkpoint at day 30,000 (hash + save) | 300 checkpoints | total wall | heap at day 30,000 | state hash at day 30,000 | checkpoint at day 30,000 |
+|---|---|---|---|---|---|---|---|---|---|
+| 72 | 0.90 | 38,850 | 8 h | 2 s | 0.1 h | 8 h (0.3 days) | 0.1 GB | 0.3 s | 7 MB gz |
+| 450 | 5.16 | 225,450 | 44 h | 8 s | 0.4 h | 44 h (1.8 days) | 0.4 GB | 1.7 s | 40 MB gz |
+| 600 | 6.75 | 300,000 | 57 h | 11 s | 0.5 h | 57 h (2.4 days) | 0.6 GB | 2.3 s | 52 MB gz |
+| 1,200 | 13.17 | 600,000 | 111 h | 20 s | 1.0 h | 112 h (4.7 days) | 1.1 GB | 4.6 s | 105 MB gz |
+
+**For contrast: the same runs with the dead retained** (`--release-dead 0 --overlay 1`, the minimal bench
+configuration).
+- The tick cost does not depend on the dead (batch 3). So sim time is the idle minimal s/day × 30,000.
+- The per-dead costs come from the 300-day developed3 evidence (`b3_release_evidence.md`, old minus release at day 300,
+  2,108 more retained minds): 64 KB heap, 0.334 M save characters, 11.6 KB gz, and 0.110 ms of state hash per retained
+  dead. The save takes 6.7 ms per M characters.
+
+| living L | s/day (minimal, idle) | ever lived at day 30,000 | sim time | heap at day 30,000 | state hash at day 30,000 | checkpoint at day 30,000 | one save at day 30,000 |
+|---|---|---|---|---|---|---|---|
+| 72 | 1.13 | 38,850 | 9 h | 2 GB | 4 s | 0.4 GB gz (13 G chars) | about 1 min |
+| 450 | 5.51 | 225,450 | 46 h | 14 GB | 25 s | 2.6 GB gz (76 G chars) | about 8 min |
+| 600 | 7.17 | 300,000 | 60 h | 19 GB | 33 s | 3.4 GB gz (100 G chars) | about 11 min |
+| 1,200 | 14.35 | 600,000 | 120 h | 38 GB | 66 s | 6.8 GB gz (201 G chars) | about 23 min |
+
+With the dead retained, the simulation itself is now only about 8% slower. The memory and the checkpoint are what break:
+- At 450 and above, the heap reaches tens of GB.
+- Every checkpoint grows to many GB and takes minutes to write. These save figures are a linear extrapolation from
+  saves of at most 1 G characters; nothing near 100 G characters has been tried.
+- Release of the dead is what makes 30,000 days practical. The tick changes alone would not.
+
+### What changes in earlier statements
+
+- **Batch 3's loaded estimates (`b3_estimate_30k.md`) are superseded.**
+  - Those were 13 / 73 / 72 / 179 h at 72 / 450 / 600 / 1,200; now 8 / 44 / 57 / 111 h of sim time.
+  - The inverted p450/p600 pair is gone: 5.16 against 6.75 s/day.
+  - Batch 3's projection of "about 50 h at 450 and about 95 h at 1,200" was close at 450 (44 h) and optimistic at
+    1,200 (111 h, which includes today's slower machine).
+- **Against WP1's 303 h at 1,200 living:** the same binary measured idle today would give about 332 h; the final code
+  gives 112 h in the research configuration. That is about 3x.
+- **The heap, hash and checkpoint figures at day 30,000 are unchanged.** They depend on the per-tombstone slope, which
+  is the same within noise.
+- **"History adds under 1% of the wall time" needs restating:** with the idle slope it is about 1.5% at 1,200 (1.5 h of
+  111 h). This is still negligible.
+- **The verification paragraphs of batch 3 and the day-3 section were incomplete.** Their targeted filters left out the
+  two static audits, which failed until `575d72e`.

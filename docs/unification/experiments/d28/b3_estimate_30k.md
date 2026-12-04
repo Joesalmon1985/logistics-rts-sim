@@ -1,3 +1,7 @@
+> **Superseded (4 Dec):** these figures were measured on a loaded machine (the long-run batch was running). The idle-machine
+> figures are in `a6_estimate_30k.csv` and in "Final idle-machine benchmark (A6)" of `D28_PERF_OPTIMISATION.md`
+> (8 / 44 / 57 / 111 h of sim time at 72 / 450 / 600 / 1,200 living).
+
 # 30,000-day estimates (research configuration: --release-dead 1 --overlay 0)
 
 Per tombstone (released dead person), from the h72pad runs: 6.5e-08 s/day, 0.00173 MB heap, 0.00799 ms state hash, 3398 save characters.
