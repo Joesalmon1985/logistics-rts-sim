@@ -1,0 +1,212 @@
+# D28 WP3 long-run audit: integers, serialization, retention, history-scaled cost
+
+Status: read-only code audit, 4 Dec 2026, of HEAD `b1d98b9` (`unity/poc`). No build, test or run was made. Line numbers are HEAD's. During the audit the working tree held uncommitted D28 WP1 probe edits (`GodSim.cs`, `PopulationSystem.cs`, `UnifiedHooks.cs`, `SimpleSpatialIndex.cs`, `HeuristicPolicy.cs`, `BrainDecider.cs`, `Motor.cs`, `HeuristicRun.cs`, `ScenarioBuilder.cs`, `ScenarioSpec.cs`), so some working-tree line numbers are shifted by a few lines. Estimates that need a run are marked **(est.)**, and each has a matching test in section 6.
+
+**Scale assumptions.** A day is 1,200 ticks, so 30,000 days are 36,000,000 ticks. Lifespan is about 60 days (D27_BEHAVIOUR). In steady state the births per day are about L/60 for L living people:
+- L = 1,200: 20 births/day, so E (ever-born) is about 20k at day 1,000, 60k at day 3,000 and 600k at day 30,000.
+- L = 225: about 3.75 births/day, so E is about 112k at day 30,000.
+
+The lattice has 47,961 nodes on the default board (`docs/unification/heuristic/world_probe_heldout.txt:1`) and 99,225 on the board cited in `PHASE2_REPORT.md:326`.
+
+## 1. Ranked findings
+
+| # | Sev | Finding | Breaks at | Evidence | Fix | Hash |
+|---|---|---|---|---|---|---|
+| 1 | Critical | Dead people's heuristic minds are never released. Each mind holds three per-node arrays: Terrain (sbyte), Passable (byte) and Visited (long), 10 B/node, i.e. 0.48 MB (47,961 nodes) to 0.99 MB (99,225). The legacy mind is released on death; the heuristic mind is not. | L=1,200: +10-20 MB/day, so a 16 GB budget is gone by about day 750-1,600 (300-600 GB at day 30k). L=225: about day 4,000-8,500. | `HeuristicPolicy.cs:73-76` allocates; `HeuristicMind.cs:265-267`; `UnifiedState.S3.cs:45,64-69` (add only, no remove anywhere); `PopulationModule.cs:111` releases only `npc.Mind` | (a) Sparse maps, hash-neutral (§3.2). (b) Release dead minds after a grace day, once the lineage record is written (§5, slice W3-5). | (a) none; (b) moves pins |
+| 2 | Critical | A save is one in-memory JSON string. A .NET string holds at most 1,073,741,791 chars. Per mind: Terrain is a JSON int array, Passable is base64, Visited is a long array, about 300K chars (47,961 nodes) or 620K (99,225) **(est.)**. | About 3,500 or 1,700 minds in total (living + dead). L=1,200: about day 115 on 47,961 nodes, and at once on 99,225. L=225: about day 870. With minds released, the dead Npc+UnifiedNpc rows (about 2-4K chars each **(est.)**) still overflow at E ≈ 300-500k (about day 15-25k). | `SaveFile.cs:108` (`ToJson` returns a string), `:115`; `HeuristicRun.cs:640` | Stream to a FileStream: `JsonTextWriter`/`JsonTextReader` with the same `Settings`, optionally gzip. | none (same content) |
+| 3 | Critical | The sim makes O(ever-born) scans every tick, and O(living × ever-born) scans at think ticks. Details in §4. | Cost grows linearly with E. At day 3,000 (E≈60k, L=1,200), Contacts alone tests about 7.2M persons per tick, against 144k at day 0 (50×). Not a crash; it defeats long runs. | `SocialSim.cs:220` (Contacts, every think tick); `LifeCycle.cs:117` (Attend, every 10 ticks per child); `Messages.cs:93,110` (each gesture × each listener); `PopulationSystem.cs:161,249,251`; `People.cs:98`; `SimpleSpatialIndex.cs:56` (each rebuild); `SocialSystem.cs:21`; `LifeCycle.cs:37,71,300` | Keep a living roster in ascending id order (a cache, rebuilt on load, never saved). Each scan visits the same persons in the same order. | none |
+| 4 | High | The runner keeps a record per ever-born person and per event, and loops over all ever-born ids every tick and every 100 ticks. | Memory O(E + events). For example, `EvidenceObserver._origin` keeps one entry per lot ever produced (tens to hundreds of millions at 30k days **(est.)**). Time: (E log E)/tick. | `HeuristicRun.cs:343` craftedLots, `:348` lives, `:355` handOvers, `:357` act, `:360` attacks, `:354` toldKnow, `:544`, `:560-586` (per tick, `Find` per id), `:604-609` (daily rows of nested dicts); `EvidenceObserver.cs:123`; `AcquisitionObserver.cs:183`; `TimeBudgetObserver.cs:97` (per tick, all Npcs); `FoundingObserver.cs:151-153` (per tick, all ids) | A research-mode runner with fixed-size aggregates, a living-only iteration, a streamed lineage file and a bounded event log (§5). Keep `heuristic` for short runs. | none |
+| 5 | High | Dead `Npc`, `UnifiedNpc` and `NpcLife` rows are kept in full, and every StateHash hashes them. That is about 2.5 KB in memory per dead person **(est.)**: drive/day/trait arrays, carry slots, 3 Rng objects, genome, and BrainState (recurrent, places, claims, bitsets). | E=600k: about 1.5 GB, plus the hash cost and save size of finding 2. | `PopulationState.cs:281-288` ("every NPC ever made"); `UnifiedState.cs:26,79`; `PopulationModule.cs:372-396` (hash of every Npc, dead too) | Tombstones (§3.3) after a grace period, staged with a LiveHash proof (W3-5). | moves pins |
+| 6 | High | `NextLotId` is an `int`. A new id is taken for every produce and for every partial move (split). | Day ≈ 2.147e9 / (L × r), where r is lot ids per person-day. L=1,200: r=50 gives day 35,800, r=100 gives day 17,900, r=200 gives day 8,950. **r unmeasured.** The symptom: an id wraps negative, `ItemLot.Empty` (`Id == 0`) and invariant C2 break, and Goods throws. | `PopulationState.cs:288`; `Goods.cs:205`; `PopulationModule.cs:167` | Measure r first (T1). Until then use a checked increment that fails loudly. If needed, widen lot ids to `long`. That is hash-neutral, because `StateHasher` has only `Add(long)` (`GodSim.cs:380`), but it touches many files. | none (widening); checked: none |
+| 7 | High | A checkpoint is incomplete as a resume point. Not saved: counters marked `[JsonIgnore]`, the policy's counters, the brain options (configuration), observer state and recording position. There is no code or catalogue identity in the save: `Layout` is never bumped, and `MissingMemberHandling.Ignore` silently defaults new fields. Catalogue rows are saved by index, so another catalogue order loads different rows. | At the first resume across a code change: silent divergence. For runs within one code version: report counters reset to 0 at resume. | `UnifiedState.D20.cs:6-12`; `UnifiedState.S3.cs:49`; `HeuristicPolicy.cs:40-41` and the counters in Combat/Conflict/Social/Make/Found/Stock; `HeuristicRun.cs:641` (ApplyBrain re-run); `SaveFile.cs:62,186`; `UnifiedState.cs:17`; `UnifiedState.S3.cs:87-146` (CatalogueRefConverter) | A checkpoint envelope (§2.3) with identity checks, a state hash verified after load, and counters in an `ISaveExtra`. | none |
+| 8 | Medium | Long-run ecology: ordinary building sites never expire, and buildings are never removed (`Buildings.Remove` has no caller in unified code). Land around dead lineages' settlements never comes back. Buildings, Sites and Bins are looked up by linear scan. | The world saturates; the slope is unmeasured. Lookup cost grows with structures, which are bounded by land (13,189 walkable nodes on the default board). | `HqRules.cs:205` ("ordinary building sites ... never"); `Buildings.cs:148` (no caller); `UnifiedState.cs:70-71` (`BuildingById`/`SiteById` linear); `Goods.cs:290-294` (`BinById` linear) | Binary search (the lists are kept sorted by id): none. Site expiry or building decay is a **mechanics question for the owner**. | lookups none; mechanics move pins |
+| 9 | Medium | RNG keys alias once person ids pass 4,095. `npc.Id & 4095` and `actor & 4095` let two demonstrators or tellers in the same tick share one learning draw. | E > 4,096 (L=1,200: about day 200). The symptom is correlated told/observed learning, not a crash. | `Social4.cs:44`; `Brain.cs:128`; also `SocialSim.cs:186` (`seenId & 0xFFFFF`, aliases only at E > 1,048,576) | Key `id < 4096 ? tick*4096+id : (1L<<62)|(tick<<24)|id`. This is identical for small ids, so every current pin keeps its value. | none for current pins |
+| 10 | Medium | `SocialState.NextMessageId` is an `int`; every unified GESTURE takes one. | Day ≈ 2.147e9 / (L × g), for g gestures per person-day; g=60 at L=1,200 gives day 29,800 **(est.)**. | `GodState.Social.cs:48`; `Messages.cs:67`; `Gesture.cs:27` | Measure g (T2), then widen (hash-neutral) or use a checked increment. | none |
+| 11 | Low | Report counters overflow: `UsesByEffect` is `int`, and `UnifiedDay.Foraged` casts the cumulative long to `int`. | About day 35,800 at 50 uses per person-day for one effect, earlier for high-volume effects. The report goes negative. | `HeuristicPolicy.cs:40`; `Allowance.cs:120` | Make them `long`. | none |
+| 12 | Low | Narrow time stamps: legacy learning days are `ushort`; kin, social-relation, deal and message ticks are `int`. | `ushort` days wrap at day 65,536 (beyond 30k; matters only if the overlay or legacy learner runs). `int` ticks wrap at day 1,789,569. | `AssociationStore.cs:24,38,44,73`; `Learner.cs:201,608`; `Kin.cs:24,36`; `SocialSim.cs:324,522`; `Messages.cs:139` | None needed for 30k days; record the ceiling. | none |
+| 13 | Low | `EventBuffer` grows without bound unless the host drains it. The runner drains every tick; a headless host that does not drain leaks. | Immediately, in a non-draining host. | `Events.cs:41-52`; `HeuristicRun.cs:391` | Research mode drains or discards every tick. | none |
+| 14 | Low | Mind maps keyed by person or site are never pruned of expired entries (ThreatenedAt, OfferedTo, ToldTo, Trust, Broken, MakeGaveUp, NoFixtureRoom, BenchAvoided, TakeMiss, GaveUpUntil). | Bounded by one lifetime once finding 1 is fixed. | `HeuristicMind.cs:304-350,383`; pruning exists only for StoreFull, LabourFull and SiteMiss (`HeuristicPolicy.Stock.cs:142,239,357`) | Leave them. A later expiry pass would be hashed. | moves pins |
+| 15 | Low | The trace exporter holds the whole run in memory, and every frame carries every person ever present. | Fine at 30 days; useless at 1,000+. | `TraceExporter.cs:214,288-297` | Selective replay from a checkpoint (W3-7). | none |
+
+Not a problem: `Rng` is SplitMix64 with a `ulong` state, keyed forks with `long` ids, no counter (`Rng.cs`). `GodState.Tick` and the age/birth/death/pregnancy ticks are `long` (`PopulationState.cs:206`, `HouseholdState.cs:195-198`). Calendar arithmetic is in `long` (`SimCalendar.cs:66-78`). The dice clock is safe: a roll every 60 ticks is 600k rolls in 30k days, `int`. These are safe at 30k days: `NextReservationId` (long), `NextCorr` (uint, analytics), Site/Building/Bin/Raw/Forage/Water ids (bounded by land), `HexSupply.Wasted`, `RawNode.SuppliedEver`/`TakenEver` (int, at most about 3M per node). `SimpleSpatialIndex._stamp` wraps safely (`SimpleSpatialIndex.cs:51`). `SiteMiss` packs (tick << 20) | known into a long: fine. The tick-delta products in the heuristic are small (`HeuristicPolicy.*`). Faction count is fixed (`FactionInfo.Max`); there is no max-people array.
+
+## 2. Serialization
+
+### 2.1 What exists
+- `SaveFile` (version 6) holds the whole `GodState` (public fields, Newtonsoft), the pending commands and named `Extras` (`SaveFile.cs:49-91`).
+- The unified state rides inside it: People, HMinds, Overlays, Crops, Origins and the rest (`UnifiedState*.cs`).
+- Every random stream is in the state: the root `Rng.State` never advances, and the per-Npc streams are saved. The scratch streams are re-derived with `SetToFork` (`Rng.cs:119`, `Brain.cs:128`). So state plus pending commands is enough for a bit-identical continuation of the simulation itself. S7 shows hash equality after load (`HeuristicRun.cs:638-643,845-856`), but only at small scale.
+
+### 2.2 Gaps for long runs
+1. **One string** (finding 2). A long-run save must stream.
+2. **Grows without bound inside the save:**
+   - minds, 0.3-0.6M chars each **(est.)**;
+   - dead Npc/UnifiedNpc rows;
+   - `Pedigree`: 20 B/person, keep it (§3.4);
+   - ground lots and bins, if they accumulate (T5).
+3. **Width:** JSON numbers carry long values exactly; field widths are those in §1. Byte arrays are base64; sbyte and long arrays are decimal text, the bulk of the size.
+4. **Not saved but needed for statistics continuity (not for the hash):**
+   - the `[JsonIgnore]` counters in `UnifiedState.D20.cs` and `.S3.cs`;
+   - every policy counter (`StrikesTried` … `TradeAudit`, `UsesByEffect`, `PlanCalls`);
+   - `BrainRuntime.Decisions`;
+   - all runner observer state;
+   - the recorder or lineage file positions.
+5. **Configuration that is not state:** the brain options (`ApplyBrain`, `HeuristicRun.cs:234-258`) and the observer options. These must come back from the stored run spec, not from defaults.
+6. **Versioning:**
+   - `CurrentVersion` 6 covers the legacy layout only.
+   - Unified packages add fields without a bump (`UnifiedState.cs:16-17`).
+   - Missing members are ignored on load (`SaveFile.cs:186`).
+   - Catalogue rows are saved as indexes into the current catalogue order (`UnifiedState.S3.cs:87-146`).
+
+   So a checkpoint resumed by a different commit or catalogue can load "successfully" and diverge.
+
+### 2.3 A resumable checkpoint needs
+- **Envelope**, written first so it can be read cheaply:
+  - format version, git commit, `Catalogue.WorkbookSha` / CatalogueHash and row count, `SaveFile.CurrentVersion`, `UnifiedState.Layout`;
+  - a hash of the `SimTuning` JSON;
+  - the full run spec (args string) and seed;
+  - tick, day and `StateHash()` at save.
+
+  On load, refuse any identity mismatch (an override flag is allowed only for analysis), then recompute `StateHash()` and refuse when it differs.
+- The streamed `SaveFile` body (state + pending commands).
+- `Extras`:
+  - `"counters"`: every report counter listed in 2.2 item 4;
+  - `"stats"`: the research-mode aggregate state;
+  - `"lineage"`: file name, byte offset and record count at save;
+  - `"events"`: the ring contents and the event-log offset;
+  - `"monitor"`: the last memory sample.
+- On resume, truncate the lineage and event files to their recorded offsets, then append. Write the checkpoint to `*.tmp`, fsync, rename, and keep the last N.
+
+## 3. Retention and unbounded growth
+
+### 3.1 Inventory (growth; who reads it; safe release)
+| Item | Growth | Read by (after death) | Release |
+|---|---|---|---|
+| `HeuristicMind` of the dead (`UnifiedState.S3.cs:45`) | 0.5-1 MB per birth | No sim rule: the policy reads only `MindOf(p.Actor)` (`HeuristicPolicy.cs:70`). Observers read it: `deathNote` in the same tick (`HeuristicRun.cs:576`), KinObserver/FounderReport (personality), FoundingObserver, EvidenceObserver. | Archive to the lineage record, then remove at the first DayStart at least 1 day after `DiedTick`. Moves pins. |
+| Per-node arrays of living minds | 0.5-1 MB per living person | own policy | Sparse maps: an absent node gives the default, and the hash still emits all `g.Count` values in node order, so it is identical (`HeuristicMind.cs:431-433`). Save format changes; bump `CurrentVersion`. Hash: none. |
+| `Npc` row of the dead | about 1.5 KB **(est.)** | `Population.Find(id)` callers. Most treat null like dead (`Held`, `Nurse`, Social4, Conceive). **Not identical:** `Resolver.cs:43` resolves a dead NPC target to its node, so a null would turn the motor status into a refusal (and `HeuristicPolicy.cs:196` drops a memory on Invalid). | A tombstone that keeps Id, Faction, Alive=false, Born/Died tick, cause, Node, Stage, Kind and an empty `Carry`. Null out Drives, RewardSnap, Day*, Traits, Rngs, Path and `Life.Genome`/`Noise` after archiving. Moves pins. |
+| `UnifiedNpc` of the dead | about 1 KB **(est.)** | `Nursing` scans all People (`UnifiedLife.cs:305-310`) and filters by Alive. Occupancy and HoldOuts are already dropped at death (`UnifiedHooks.UN3b.cs:63-66`, `Social4.cs:52-57`). Reservations run to their expiry. | Remove after a grace period longer than every expiry window (reservations, `HoldOutTicks` 90, play window, the C4 3-day lot rule). Moves pins. |
+| Legacy `NpcMind` (beliefs, association store, social relations, kin) | 0 after death | — | Already released (`PopulationModule.cs:111`). |
+| Relationship edges among the living: `Grudge` (decays, `HeuristicPolicy.Combat.cs:114-115`), `Trust`/`Broken`/`ToldTo`/`OfferedTo`/`ThreatenedAt`/`Familiar` (cap 12), `KinMind` (cap 32), legacy `Rel` (slots with eviction), `BrainState.People` (4) | Bounded per lifetime | own mind | Nothing needed once dead minds go (finding 14). |
+| `Pedigree` (`PopulationState.cs:296`) | 20 B per birth | Inbreeding checks (`HouseholdActs.cs:183,212`) | **Keep** (lineage). |
+| Households, Partnerships, Unions, Care lists | Unknown in unified runs | `FirstPartner` scans linearly (`LifeCycle.cs:98-102`) | T9: count them over 300 days. |
+| Ground lots (`PopulationState.cs:291`) | Durable spills and drops; food spoils | Spatial rebuild every tick (`SimpleSpatialIndex.cs:58`), `RebuildIndex` (`PopulationSystem.cs:118-127`), `LocateLot` per fixture percept (`Resolver.cs:69-76`, `Percept.UN2.cs:468`) | T5: measure. Decay of durable ground goods is a mechanics question. |
+| Buildings, Sites, Bins | Monotonic: ordinary sites never expire, buildings are never removed | Every lookup, by linear scan | Finding 8. |
+| `Origins`, `MessageExt` (cap 4,096, `Social4.cs:33`), `HoldOuts`, `Plays`, `Reservations`, `Crops`, `WorkRuns` | Bounded by live state | — | None. (`Origins.RemoveAt` is a memmove of O(live lots) per lot end, `UnifiedGoods.cs:134-139`.) |
+| Runner and observers | O(E) and O(events) (finding 4) | reports | Research mode (§5). |
+
+### 3.2 Dead-record release without changing behaviour, staged
+1. Add a diagnostic `LiveHash`: the same parts as `StateHash`, but skipping (a) Npc, UnifiedNpc and HMind entries of persons dead for at least the grace period, and (b) `People.Count`, `HMinds.Count` and `Npcs.Count`.
+2. Add a toggle `Retention.ReleaseDeadAfterDays` (0 = off, today), saved in tuning.
+3. Test: on and off must give equal `LiveHash` at the end of every day for 300 days on wilderness, developed3 and scarcity (seeds 900001-900003), with equal report counters. Any difference names a rule that reads dead records; fix it as hash-neutral first.
+4. Flip the default and re-pin in **one** recorded batch (D18Tests default, `--hq 0`, OldDefault, the D27 scenario pin; old → new), with a LEAD_RULINGS entry.
+
+### 3.3 Lineage facts that must survive (appended at death; births appended at birth)
+| Fields | Source |
+|---|---|
+| id, faction (at birth = at death; never changes), founder, sex | `Npc`, `NpcLife.Sex` |
+| mother, bio father, generation | `NpcLife.Mother/BioFather/Generation` |
+| born tick, died tick, cause of death; the runner's refined cause (thirst/starvation) and adult/child/infant at death | `Npc`, `HeuristicRun.cs:565-575` |
+| genome, phenotype (fertility, max age): the inherited traits | `NpcLife.Genome/Pheno/MaxAgeMilli` |
+| assigned personality and archetype | `HeuristicMind.P` incl. `Preference`; `HeuristicRun.cs:952` |
+| observed behaviour | StrikesDealt/Taken, Strike/EvadePractice (`UnifiedState.UN8a.cs:11-20`); GoalDecisions[25], ThreatsMade, Exchanges, Kept, BrokeOwn, Shared, ToldUses (`HeuristicMind`) |
+| lifetime learning | designs/recipes known at death (bitsets) with the counts learned Own/Observed/Told/Taught, counted from `KnowledgeAcquired` |
+| home and settlement at death | `HeuristicMind.Home`, `UnifiedNpc.NightBuilding` |
+| children count (derivable from births in the lineage file), age at death | — |
+
+Write fixed-width binary or CSV, about 100-200 B per person: 600k people come to 60-120 MB on disk and nothing in memory.
+
+## 4. Cost that grows with history
+Per tick, O(E) scans whose bodies skip the dead:
+- `PopulationSystem.cs:161`;
+- `People.cs:98`;
+- `SimpleSpatialIndex.cs:56`, run on **every** rebuild, which happens on every query after `MarkDirty`;
+- `SocialSystem.cs:21`;
+- `LifeCycle.cs:37`;
+- `TimeBudgetObserver.cs:97`;
+- `FoundingObserver.cs:151`;
+- `HeuristicRun.cs:560` (plus a binary search per id).
+
+O(living × E):
+- `SocialSim.Contacts` (`SocialSim.cs:220`), for each living person every 10 ticks;
+- `LifeCycle.Attend` (`LifeCycle.cs:117`), for each child every 10 ticks (`AttendCheckTicks` 10);
+- `Messages.Deliver`/`Attends` (`Messages.cs:93,110`), E for each gesture plus E for each candidate listener.
+
+Other O(E) or O(history) costs:
+- per conception attempt: `UnifiedLife.Nursing` (`:305`);
+- per TAKE that finds no living carrier: `Take.cs:263`, a scan of all dead bodies. Their carry is always empty, because `Kill` spills it (`PopulationModule.cs:97-103`), so the scan never matches;
+- daily: `PopulationSystem.cs:249,251`, `Allowance.cs:115`, `LifeCycle.cs:71,300`, `SocialSim.cs:893-894`, and the runner's daily rows (`HeuristicRun.cs:601-609`).
+
+Per lookup, O(structures): `BuildingById`, `SiteById`, `BinById`, and `LocateLot` (all ground lots and bins, per fixture percept).
+
+Hash-neutral fix: a living roster, a `List<Npc>` in ascending id order. It is not saved, is rebuilt on load and when IndexDirty is set, gets births appended and deaths removed at the moment `Kill` runs. Iterate it wherever the code now iterates `p.Npcs` and skips the dead, keeping each loop's snapshot semantics:
+- `LifeCycle` fixes `n` before the loop;
+- `PopulationSystem` reads `Npcs.Count` live.
+
+Two more hash-neutral fixes:
+- delete the dead-holder scan (or keep a list of dead persons with a non-empty carry, which is always empty);
+- binary-search the id-sorted lists.
+
+## 5. WP3 design sketch (grounded in the code)
+
+- **Research mode** (`god-train longrun`). It reuses `HeuristicRun.ApplyTuning`/`ApplyBrain`/`GrantStart` and the spec string, but has none of `Run`'s per-person dictionaries.
+  - Each tick: `sim.Step(1)`, drain into a reused list, and feed a small set of `IStat` aggregates (fixed size; configurable by `--stats a,b,c`).
+  - Each day: write one JSONL row of aggregates (alive, births, deaths by cause, conceptions, the generation histogram, the personality-archetype mix of the living, made and used goods, territory, settlements, structure counts).
+- **Bounded events.**
+  - A ring of the last M events (default 10k).
+  - Per-kind reservoir samples, keyed by `Rng.Fork("rec", kind, day)` in the runner only.
+  - Per-day counts of every kind.
+  - Nothing unbounded stays in memory.
+- **Lineage writer.** On `NpcBorn`, append a birth row; on `NpcDied`, append the §3.3 death row. It reads the dead mind in the same tick, which is why release waits at least 1 day. The file is append-only; its offset goes in the checkpoint.
+- **Checkpoints** every C days (`--checkpoint-every`): the streamed envelope of §2.3, rotated. `--resume <file>` reloads, verifies identity and hash, truncates the logs to their offsets and continues.
+- **Memory monitor** (per day, also in the JSONL row):
+  - `GC.GetTotalMemory(false)`, `GC.CollectionCount(0..2)` and `Process.WorkingSet64`;
+  - counts of Npcs (alive and dead), People, HMinds, Bins, ground lots, Buildings, Sites, Origins and MessageExt;
+  - `NextLotId`, `NextMessageId`, and the sum of the living minds' map sizes.
+
+  It warns when a count per living person rises over K consecutive days.
+- **Selective replay.** `trace --from-checkpoint F --days D` loads F and records frames only for the persons living at load plus those born after (`TraceExporter` with ids from the loaded state).
+- **Equivalence test** (two variants):
+  - (a) In process: continuous N=20 days against a stream-checkpoint at K=7 (and at a mid-day tick K·1200+37), written to a temp file, loaded into a fresh `GodSim` and a fresh policy from the stored spec. Assert `StateHash` equal at every day end K..N, and the aggregate JSONL rows and lineage file equal byte for byte.
+  - (b) Process level: two `god-train` invocations (run to N; run to K, exit, resume to N), comparing their outputs.
+- **Parallel workers:**
+  - For long runs, use one process per seed, `--procs P`, with the orchestrator only launching processes and merging their files. This isolates GC heaps and memory caps.
+  - In-process `Parallel.For` already exists (`HeuristicRun.cs:1129`) and is safe, see below; keep it for short runs.
+  - Mutable or shared static state, all safe today:
+    - God.Sim has no mutable static fields (`StaticAuditTests.cs:19-26` allow-list). `BoardTopology.Cache` is locked (`BoardTopology.cs:91,97-108`), and so is `NodeGrid.Cache` (`NodeGrid.cs:22-23,51`). Per-instance lazy distance caches use `Volatile`/`Interlocked` (`BoardTopology.cs:443-460,575`).
+    - `EconomyDefs.ByKind`, `EventCatalog.ByType` and `TutorialSteps.All` are filled once. `SaveFile.Settings` is a shared Newtonsoft settings and contract resolver; the resolver's cache is thread-safe.
+    - Shared immutable instances: `InteractionBook.Default`, `EffectRegistry.Table`, `Catalogue.*`, `ConflictRows.EmptyHandStrike`, `PrimitiveRows.*`.
+    - Per-state, not static: `BrainRuntime` and `HeuristicPolicy` (`BrainRuntime.cs:12,114`), `CatalogueMeans` (`CatalogueMeans.cs:85`), and the new `GodState.Probe` (`SimProbe.cs:44`).
+    - Runner: `HeuristicRun.RawNames` (a static readonly HashSet, read only) and `S2DEBUG` writing to `Console.Error` (diagnostic only).
+    - Gap: the static audit covers God.Sim only. Extend it to God.Recording and God.Train.
+
+### WP3 implementation slices, in order
+1. **W3-0 Measure** (no sim change). Add a `longrun-probe` mode: per-day counts and memory as in the monitor, plus a save-size sample (chars per mind, per dead row). Run tests T1-T5 and T9. Calibrate every **(est.)** above.
+2. **W3-1 Hash-neutral cost fixes.** The living roster at every site in §4; binary search in `BuildingById`, `SiteById` and `BinById`; drop the dead-holder scan; `long` report counters; the RNG de-aliasing key. Gate: full suite, D18 pins and the D27 pin unchanged, S7 equal.
+3. **W3-2 Sparse mind maps** (hash-neutral; save version 7). Gate: the same, plus a save/load round trip.
+4. **W3-3 Streaming checkpoint**, envelope and resume, with the equivalence tests (a) and (b). Checked id allocators that throw with a clear message.
+5. **W3-4 Research-mode runner:** stats registry, bounded event log, lineage writer, memory monitor, rotation.
+6. **W3-5 Release of dead records** (moves pins): LiveHash, the toggle off, the on/off equality over 300 days in 3 scenarios, then flip the default and re-pin in one recorded batch.
+7. **W3-6 Widen lot or message ids** only if T1 or T2 shows a ceiling before day 30k (hash-neutral).
+8. **W3-7 Selective replay** from a checkpoint.
+9. **W3-8 Process-level parallel orchestrator.**
+10. **Owner questions** (mechanics; they move pins):
+    - expiry of ordinary sites;
+    - decay and removal of buildings;
+    - decay of durable ground goods for long-run land turnover (finding 8).
+
+## 6. To verify by test
+| # | Question | Test |
+|---|---|---|
+| T1 | Lot ids per person-day (r) | 30 days on developed3, wilderness and scarcity: log `NextLotId` and living count per day; fit r; compute the overflow day. |
+| T2 | Gestures per person-day (g) | The same run, logging `Social.NextMessageId`. |
+| T3 | Save chars per mind and per dead row; failure point | Save at day 30 of developed6 (784 persons) with `ToJson`; record length and peak memory; then a synthetic 4,000-mind state must throw on `ToJson` and pass with the streaming writer. |
+| T4 | Node count per scenario | Assert or print `s.Territory.Grid.Count` for default, developed and developed6. |
+| T5 | Growth of ground lots, Buildings, Sites and Bins | 300-day runs (S7 length) on 3 scenarios: per-day counts; the slope per day and per death. |
+| T6 | Do rules read dead records? | The LiveHash on/off equality of §3.2 (W3-5 gate). |
+| T7 | Dead carry is always empty after `Kill` | An invariant `UnifiedInvariants`: no dead person's `Carry` holds a non-empty lot. If it holds, `Take.cs:263` can go. |
+| T8 | Minds targeting dead persons (`Resolver.cs:43` path) | Count USE/TAKE/GESTURE submissions whose NPC target is dead over 30 days; decides the tombstone fields. |
+| T9 | Households, Partnerships, Unions and Care in unified runs | Their sizes per day over 300 days. |
+| T10 | Per-tick cost against E (bench machine, later) | Pad a world with 50k dead Npc/UnifiedNpc/HMind records at tick 0; ms/tick before and after W3-1. Hashes must equal the unpadded run's LiveHash. |
+| T11 | Legacy learner or overlay in heuristic runs (ushort days) | Assert `Learner.OpenTrace` is never called with Brain.Kind 3 over 10 days. |
+| T12 | Living mind map sizes | At day 60, the sum of `Trust`, `ToldTo`, `OfferedTo` and `ThreatenedAt` entries per living mind (finding 14). |
