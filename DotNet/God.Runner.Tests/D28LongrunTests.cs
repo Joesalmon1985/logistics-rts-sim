@@ -287,6 +287,60 @@ namespace God.Runner.Tests
         }
 
         [Test]
+        public void Export_IsDeterministic_AndCarriesTheRunsRowsAndCraftedTotals()
+        {
+            var dir = Continuous();
+            string a = ResearchExport.Export(dir, "r", "label", "B-test"), b = ResearchExport.Export(dir, "r", "label", "B-test");
+            Assert.AreEqual(a, b, "the same run gives byte-identical history JSON");
+            var j = Newtonsoft.Json.Linq.JObject.Parse(a);
+            Assert.AreEqual("god-research-history/1", (string)j["format"]);
+            Assert.AreEqual(Days, ((Newtonsoft.Json.Linq.JArray)j["daily"]["rows"]).Count, "one daily row per day");
+            Assert.AreEqual(Days, ((Newtonsoft.Json.Linq.JArray)j["windows"]["rows"]).Count, "one window per stats row (--stats-every 1)");
+            var cols = ((Newtonsoft.Json.Linq.JArray)j["windows"]["cols"]).Select(x => (string)x).ToList();
+            Assert.AreEqual(ResearchExport.WindowCols.Length + Comparison.WareClasses.Length + 1 + ResearchExport.FoodKeys.Length, cols.Count);
+            foreach (Newtonsoft.Json.Linq.JArray r in j["windows"]["rows"]) Assert.AreEqual(cols.Count, r.Count);
+            // crafted units per class add up to the stats_long made.* total of each window
+            var made = File.ReadLines(Path.Combine(dir, "stats_long.csv")).Skip(1).Select(l => l.Split(',')).Where(p => p.Length == 3 && p[1].StartsWith("made.", StringComparison.Ordinal))
+                .GroupBy(p => int.Parse(p[0])).ToDictionary(g => g.Key, g => g.Sum(p => long.Parse(p[2])));
+            int dayCol = cols.IndexOf("day"), c0 = cols.IndexOf("made_food");
+            foreach (Newtonsoft.Json.Linq.JArray r in j["windows"]["rows"])
+            {
+                long sum = 0; for (int k = 0; k < Comparison.WareClasses.Length; k++) sum += (long)r[c0 + k];
+                Assert.AreEqual(made.TryGetValue((int)r[dayCol], out long m) ? m : 0, sum, "crafted units of day " + r[dayCol]);
+            }
+            long births = File.ReadLines(Path.Combine(dir, "population_daily.csv")).Skip(1).Sum(l => long.Parse(l.Split(',')[5]));
+            Assert.AreEqual(births, ((Newtonsoft.Json.Linq.JArray)j["daily"]["rows"]).Sum(r => (long)r[2]));
+        }
+
+        [Test]
+        public void LineageForARecording_CoversItsPersons_IsDeterministic_AndLinksParentsToChildren()
+        {
+            var dir = Continuous();
+            var c = TestUtil.TempDir("d28-lin");
+            try
+            {
+                string rec = Path.Combine(c, "replay.json");
+                ResearchReplay.Replay(Path.Combine(dir, "checkpoints", ResearchCheckpoint.NameFor(1200, true)), 2, rec, 60, 0, 0, false);
+                string a = ResearchExport.LineageFor(dir, rec), b = ResearchExport.LineageFor(dir, rec);
+                Assert.AreEqual(a, b, "the same run and recording give byte-identical lineage JSON");
+                var j = Newtonsoft.Json.Linq.JObject.Parse(a); var persons = (Newtonsoft.Json.Linq.JObject)j["persons"];
+                var cols = ((Newtonsoft.Json.Linq.JArray)j["cols"]).Select(x => (string)x).ToList();
+                int iM = cols.IndexOf("mother"), iF = cols.IndexOf("founder"), iMF = cols.IndexOf("maternal_founder"), iA = cols.IndexOf("founder_ancestors"), iC = cols.IndexOf("children");
+                var r = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(rec));
+                foreach (var f in (Newtonsoft.Json.Linq.JArray)r["frames"]) foreach (Newtonsoft.Json.Linq.JArray p in (Newtonsoft.Json.Linq.JArray)f["p"])
+                    Assert.IsNotNull(persons[((int)p[0]).ToString()], "person " + p[0] + " of the recording has a lineage row");
+                foreach (var kv in persons)
+                {
+                    var row = (Newtonsoft.Json.Linq.JArray)kv.Value; int id = int.Parse(kv.Key);
+                    if ((int)row[iF] == 1) { Assert.AreEqual(id, (int)row[iMF], "a founder heads its own maternal line"); Assert.AreEqual(1, (int)row[iA]); }
+                    var mother = persons[((int)row[iM]).ToString()] as Newtonsoft.Json.Linq.JArray;
+                    if (mother != null) CollectionAssert.Contains(((Newtonsoft.Json.Linq.JArray)mother[iC]).Select(x => (int)x).ToList(), id, "the mother lists " + id + " as a child");
+                }
+            }
+            finally { TestUtil.Cleanup(c); }
+        }
+
+        [Test]
         public void Batch_ARunInsideABatchIsTheSameRunAsAlone_AndTheBatchResumesAndSkips()
         {
             var dir = Continuous();
