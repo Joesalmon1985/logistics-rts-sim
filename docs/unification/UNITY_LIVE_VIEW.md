@@ -109,7 +109,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File AgentScripts/check-game-comp
 "C:\Users\joesa\UnityEditors\6000.3.28f1\Editor\Unity.exe" -batchmode -quit -projectPath . -buildTarget StandaloneWindows64 -executeMethod God.Editor.BuildWindows.RunBatch -logFile LocalData/build.log
 ```
 
-The player is written to `Builds/Windows/GodOfTheIsland.exe`. The smokes are headless, and each exits with 0 on OK:
+The player is written to `Builds/Windows/GodOfTheIsland.exe`. (The standard build command above writes `Builds/Windows/`; the player built on 4 Dec is at `wt-lrs-d28-unity\Builds\d28-liveview\GodOfTheIsland.exe` and takes the same flags.) The smokes are headless, and each exits with 0 on OK:
 
 ```
 Builds\Windows\GodOfTheIsland.exe -batchmode -nographics -live developed3 -livesmoke 1200 -logFile LocalData/smoke_dev3.log

@@ -337,7 +337,7 @@ The predicted ratios come from the batch 2 decision table (1d), set C row. The 1
 | OldDefault | `D18Tests.PinnedOldDefault2dValue` | 188b2c4c66ba0317 | **unchanged** |
 | `--hq 0` (D20) | `D18Tests.PinnedPreHq2dValue` | 06e584cac7e20814 | c352e90da4dfe433 |
 | D27 dev3 scenario, 2 days | `D27ScenarioTests.PinnedDev3FullStock2d` | 14975895960816317890 | 11049080434491345349 |
-| C1 day-end hashes, days 1-4 | `D28Day3HashTests` (pinned to build B1 8942737) | 97ff838c2d0a3db6, cfd51207d9a9f5c2, 08e31a1e4be09a2a, 2afb1f0130956e95 | a2ab29e805ab39b4, 9956381d589349c5, b7de507663d7695d, 457a3e66c4c7296a |
+| C1 day-end hashes, days 1-4 | `D28Day3HashTests` (pinned to build B1 8942737 until set C; re-pinned at d629b47, it now holds the set C day-end hashes and no longer equals B1) | 97ff838c2d0a3db6, cfd51207d9a9f5c2, 08e31a1e4be09a2a, 2afb1f0130956e95 | a2ab29e805ab39b4, 9956381d589349c5, b7de507663d7695d, 457a3e66c4c7296a |
 | farm recipe wheat count | `P23CatalogueTests.Farm_IsAField_...` | 3 | 6 |
 | CatalogueHash | `Catalogue.Index.g.cs` (generated; no test pins its value) | 6b33c03a... | 022dd47b... |
 
