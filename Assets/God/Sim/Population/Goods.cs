@@ -287,7 +287,21 @@ namespace God.Sim.Population
             s.Population.Bins.Remove(b);
         }
 
+        /// <summary>D28 WP2 (W3-1): a binary search first. Bins are kept sorted by unique id. A hit is the scan's answer, and a miss
+        /// falls back to the scan (see <c>UnifiedState.BuildingById</c>). <see cref="PopulationState.LivingCheck"/> compares hits.</summary>
         public static LotBin BinById(PopulationState p, int id)
+        {
+            var l = p.Bins; int lo = 0, hi = l.Count - 1;
+            while (lo <= hi)
+            {
+                int m = (lo + hi) >> 1; int v = l[m].Id;
+                if (v == id) { if (p.LivingCheck && !ReferenceEquals(l[m], BinByIdLinear(p, id))) throw new InvalidOperationException("D28 BinById " + id); return l[m]; }
+                if (v < id) lo = m + 1; else hi = m - 1;
+            }
+            return BinByIdLinear(p, id);
+        }
+
+        public static LotBin BinByIdLinear(PopulationState p, int id)
         {
             foreach (var b in p.Bins) if (b.Id == id) return b;
             return null;

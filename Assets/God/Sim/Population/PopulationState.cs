@@ -307,6 +307,78 @@ namespace God.Sim.Population
         /// <summary>The learning sink <see cref="Goods"/> books spoilage through (a cache, not state).</summary>
         [Newtonsoft.Json.JsonIgnore] public EventLearningSink GoodsSink = new EventLearningSink();
 
+        // ---------------- D28 WP2 batch 2 (W3-1): the living roster (a cache: private, so never saved or hashed) ----------------
+        private List<Npc> _living, _livingOf;
+        /// <summary>A reusable scratch list (Messages' hearers near a speaker); internal, so never saved or hashed.</summary>
+        internal List<Npc> NearScratch;
+        private int _livingSeen;
+        private bool _livingDead;
+
+        /// <summary>
+        /// D28 WP2 (W3-1): the bodies alive at the last compaction plus every one made since, in ascending id order. This is a
+        /// subsequence of <see cref="Npcs"/> that holds every living body. Deaths only flag it (<see cref="LivingDied"/>), and the
+        /// dead are dropped by <see cref="CompactLiving"/> at the start of the population tick, never during a loop. A loop over
+        /// it visits the living in the same order as a loop over <see cref="Npcs"/>, as long as the loop keeps its own alive
+        /// check, which every converted loop had already. Births are inserted where <see cref="Npcs"/> inserts them
+        /// (<see cref="LivingAdded"/>), so a loop that reads the count live sees them exactly as before. Rebuilt from
+        /// <see cref="Npcs"/> after a load or any change made outside <c>PopulationModule.Spawn</c>.
+        /// </summary>
+        public List<Npc> Living
+        {
+            get
+            {
+                if (_living == null || !ReferenceEquals(_livingOf, Npcs) || _livingSeen != Npcs.Count) RebuildLiving();
+                if (LivingCheck) CheckLiving();
+                return _living;
+            }
+        }
+
+        /// <summary>D28 WP2 cross-check (a property: not state): every <see cref="Living"/> read verifies the roster against
+        /// <see cref="Npcs"/> and throws on a difference.</summary>
+        public bool LivingCheck { get; set; }
+
+        private void RebuildLiving()
+        {
+            var l = new List<Npc>(Npcs.Count);
+            foreach (var n in Npcs) if (n.Alive) l.Add(n);
+            _living = l; _livingOf = Npcs; _livingSeen = Npcs.Count; _livingDead = false;
+        }
+
+        /// <summary>Called by <c>PopulationModule.Spawn</c> right after it inserted <paramref name="npc"/> into <see cref="Npcs"/>.</summary>
+        internal void LivingAdded(Npc npc)
+        {
+            if (_living == null || !ReferenceEquals(_livingOf, Npcs) || _livingSeen != Npcs.Count - 1) return; // rebuilt at the next read
+            int at = _living.Count;
+            while (at > 0 && _living[at - 1].Id > npc.Id) at--;
+            _living.Insert(at, npc);
+            _livingSeen = Npcs.Count;
+        }
+
+        /// <summary>Called by <c>PopulationModule.Kill</c>: the roster holds a dead body until the next compaction.</summary>
+        internal void LivingDied() { _livingDead = true; }
+
+        /// <summary>Drops the dead from the roster. Only called where no loop over it is running (the start of the population tick).</summary>
+        public void CompactLiving()
+        {
+            if (_living == null || !_livingDead || !ReferenceEquals(_livingOf, Npcs) || _livingSeen != Npcs.Count) return;
+            int k = 0;
+            for (int i = 0; i < _living.Count; i++) if (_living[i].Alive) _living[k++] = _living[i];
+            _living.RemoveRange(k, _living.Count - k);
+            _livingDead = false;
+        }
+
+        private void CheckLiving()
+        {
+            int j = 0;
+            Npc prev = null;
+            foreach (var n in Npcs)
+            {
+                if (j < _living.Count && ReferenceEquals(_living[j], n)) { prev = n; j++; continue; }
+                if (n.Alive) throw new System.InvalidOperationException("D28 living roster: npc " + n.Id + " is alive but not in the roster (after " + (prev?.Id ?? 0) + ")");
+            }
+            if (j != _living.Count) throw new System.InvalidOperationException("D28 living roster: entry " + j + " (npc " + _living[j].Id + ") is not in Npcs order");
+        }
+
         public Npc Find(int id)
         {
             int lo = 0, hi = Npcs.Count - 1;

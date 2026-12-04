@@ -67,8 +67,41 @@ namespace God.Sim.Unified
             return p;
         }
 
-        public ConstructionSite SiteById(int id) { foreach (var x in Sites) if (x.Id == id) return x; return null; }
-        public Building BuildingById(int id) { foreach (var x in Buildings) if (x.Id == id) return x; return null; }
+        /// <summary>
+        /// D28 WP2 (W3-1): a binary search first. Site and building ids come from monotonic counters, so the lists hold
+        /// unique ids in ascending order, and the D28 tests check this on runs. With unique ids, a hit is the one entry the linear
+        /// scan would return. A miss, which also covers a list that is out of order, falls back to that scan, so the answer is the
+        /// original one in every case. <see cref="LookupCheck"/> compares every hit with the scan.
+        /// </summary>
+        public ConstructionSite SiteById(int id)
+        {
+            var l = Sites; int lo = 0, hi = l.Count - 1;
+            while (lo <= hi)
+            {
+                int m = (lo + hi) >> 1; int v = l[m].Id;
+                if (v == id) { if (LookupCheck && !ReferenceEquals(l[m], SiteByIdLinear(id))) throw new System.InvalidOperationException("D28 SiteById " + id); return l[m]; }
+                if (v < id) lo = m + 1; else hi = m - 1;
+            }
+            return SiteByIdLinear(id);
+        }
+
+        public Building BuildingById(int id)
+        {
+            var l = Buildings; int lo = 0, hi = l.Count - 1;
+            while (lo <= hi)
+            {
+                int m = (lo + hi) >> 1; int v = l[m].Id;
+                if (v == id) { if (LookupCheck && !ReferenceEquals(l[m], BuildingByIdLinear(id))) throw new System.InvalidOperationException("D28 BuildingById " + id); return l[m]; }
+                if (v < id) lo = m + 1; else hi = m - 1;
+            }
+            return BuildingByIdLinear(id);
+        }
+
+        public ConstructionSite SiteByIdLinear(int id) { foreach (var x in Sites) if (x.Id == id) return x; return null; }
+        public Building BuildingByIdLinear(int id) { foreach (var x in Buildings) if (x.Id == id) return x; return null; }
+
+        /// <summary>D28 WP2 cross-check (a property: not state): each id lookup that hits is compared with the linear scan.</summary>
+        public bool LookupCheck { get; set; }
 
         /// <summary>The <c>unification</c> hash part (contracts 23.14): every field in declaration order, then the package slots.</summary>
         public void AddTo(ref StateHasher h)

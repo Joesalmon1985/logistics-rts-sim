@@ -153,6 +153,7 @@ namespace God.Sim.Population
             Profiler?.Begin();
             var probe = s.Probe; // D28 WP1 (null outside the bench)
             probe?.Enter(SimPhase.PopDay);
+            p.CompactLiving(); // D28 WP2 (W3-1): no loop over the roster is running here
             if (day > p.DayDone) DayStart(s, ev, (int)day);
             if (p.IndexDirty) RebuildIndex(p);
             // F0.7: who stands where, once per tick, before anyone moves (perception never depends on id order)
@@ -161,9 +162,10 @@ namespace God.Sim.Population
             Profiler?.Mark(PopPhase.Day);
             var tu = s.Tuning.Population;
             bool unified = Unified.Unified.On(s); // UN0 (contracts 23.3): the unified person tick replaces the legacy think and act
-            for (int i = 0; i < p.Npcs.Count; i++)
+            var living = p.Living; // D28 WP2 (W3-1): the roster, read live like Npcs was (births are inserted into both)
+            for (int i = 0; i < living.Count; i++)
             {
-                var npc = p.Npcs[i];
+                var npc = living[i];
                 if (!npc.Alive) continue;
                 // F1.8 (contracts 4.2): a non-person body (an avatar) runs only while a god controls it; Body() skips its drives
                 if (!Bodies.IsPerson(npc) && !PopulationExtensions.IsControlled(s, npc)) continue;
@@ -251,9 +253,9 @@ namespace God.Sim.Population
             bool rowDue = p.DayDone >= 0; // no row before the first day
             p.DayDone = day;
             int tpd = SimCalendar.Of(s).TicksPerDay;
-            if (rowDue) foreach (var npc in p.Npcs) if (Bodies.IsLivingPerson(npc)) PersonDay(s, ev, npc, day - 1, tpd);
+            if (rowDue) foreach (var npc in p.Living) if (Bodies.IsLivingPerson(npc)) PersonDay(s, ev, npc, day - 1, tpd); // D28 W3-1: the roster
             // spoiling (ECONOMY A3): carried and ground lots past their day are gone, one Consumed(Spoiled) each
-            foreach (var npc in p.Npcs)
+            foreach (var npc in p.Living) // D28 W3-1
             {
                 if (!npc.Alive) continue;
                 for (int i = 0; i < npc.Carry.Length; i++)

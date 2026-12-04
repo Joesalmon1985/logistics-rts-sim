@@ -211,6 +211,11 @@ namespace God.Sim.Unified
 
         private HPlanStep LabourStep(int site, DesignMeans d, int dist, int depth)
         {
+            if (ToolSelect) // D28 slice 5: the carried labour tool that shortens the labour row most
+            {
+                var bt = BestCarriedTool(TargetKind.Site, d.Design, EffectKind.Labour, 0, out _);
+                if (bt != null) return UseOf(site, bt.Row, bt.Tool, dist * 7 + bt.Row.Ticks + d.Labour, depth, "labour " + CatId.Code(d.Design) + " with " + bt.Tool);
+            }
             if (d.ToolLabourRow != null && d.LabourTool != Ware.None && Carried(d.LabourTool) > 0)
                 return UseOf(site, d.ToolLabourRow, d.LabourTool, dist * 7 + d.ToolLabourRow.Ticks + d.Labour, depth, "labour " + CatId.Code(d.Design) + " with " + d.LabourTool);
             return UseOf(site, d.LabourRow, Ware.None, dist * 7 + d.LabourRow.Ticks + d.Labour, depth, "labour " + CatId.Code(d.Design));
@@ -383,21 +388,23 @@ namespace God.Sim.Unified
             var m = _m; var P = m.P;
             foreach (var w in Means.Made)
             {
-                if (m.MakeGaveUp.TryGetValue((int)w, out long gu) && gu > tick) continue;
+                bool probe = ProbeWare != Ware.None && w == ProbeWare; // D28 batch 2 diagnostics (counts only)
+                if (m.MakeGaveUp.TryGetValue((int)w, out long gu) && gu > tick) { if (probe) NoteProbe("gave up"); continue; }
                 if (ForageOnlyFood && MadeFood(w)) continue; // D28 arm F: food from foraging only
                 int v = GoodValue(w);
-                if (v <= 0) continue;
+                if (v <= 0) { if (probe) NoteProbe("no value"); continue; }
                 // D19 WP3 (c): an output already in stock beyond a day's known demand is worth less
-                if (BinFlow && KnownStock(w) > ExpectedUse(w, DayTicksI)) { v = v * StockDiscountPermille / 1000; if (v <= 0) continue; }
+                if (BinFlow && KnownStock(w) > ExpectedUse(w, DayTicksI)) { v = v * StockDiscountPermille / 1000; if (v <= 0) { if (probe) NoteProbe("stock discount"); continue; } }
                 // E1b: net of what making it uses up (one in hand or waiting is already made)
-                if (NetValuation && Carried(w) == 0) { v -= InputCost(w, 0); if (v <= 0) continue; }
+                if (NetValuation && Carried(w) == 0) { int ic = InputCost(w, 0); if (probe) { NoteProbe("evaluated cost"); NoteProbe("sum value", v); NoteProbe("sum input cost", ic); if (v <= ic) NoteProbe("input cost exceeds value"); } v -= ic; if (v <= 0) continue; }
                 // S2b: one in hand needs no recipe (it is installed); one made and waiting at its station, or seen lying in a store,
                 // is fetched even when the inputs are no longer known
                 bool feasible = Carried(w) > 0 || WaitingOrSeen(w, tick);
                 if (!feasible && Means.Worn.ContainsKey((int)w) && Wearing(w)) continue;
                 if (!feasible) foreach (var pr in Means.Producers(w))
                     if (pr.Effect == EffectKind.RecipeWork && KnowsRecipe(pr.Recipe) && StationReachable(pr.Cat) && InputsKnown(pr.Recipe, 0)) { feasible = true; break; }
-                if (!feasible) continue;
+                if (!feasible) { if (probe) { NoteProbe("infeasible"); ProbeInfeasible(w); } continue; }
+                if (probe) NoteProbe("candidate");
                 MakeCandidates++;
                 _cands.Add(new Cand { Goal = HGoal.Make, Arg = (int)w, Score = v * MakePermille / 1000 * (500 + P.Patience) / 1000 - opportunity });
             }
@@ -640,7 +647,7 @@ namespace God.Sim.Unified
                 }
                 return Push(new HFrame { Kind = HFrameKind.Obtain, Ware = q.Ware, Count = need });
             }
-            step = UseOf(sm, dm.RecipeRow, Ware.None, dist * 7 + r.LabourTicks, index, "make " + w);
+            step = ToolUse(sm, dm.RecipeRow, dm.Design, r.Id, dist * 7, r.LabourTicks, index, "make " + w); // D28 slice 5: the best carried tool (off: empty hand)
             if (SharesInputs(r)) step.Design = r.Id; // D25.16: the work USE names the planned recipe where the bench alone cannot tell it
             return Ex.Step;
         }

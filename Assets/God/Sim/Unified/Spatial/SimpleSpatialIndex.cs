@@ -1,4 +1,4 @@
-﻿using God.Sim.Population;
+using God.Sim.Population;
 
 
 namespace God.Sim.Unified
@@ -61,7 +61,7 @@ namespace God.Sim.Unified
             var p = s.Population;
             var u = s.Unification;
             if (p != null)
-                foreach (var n in p.Npcs) if (Bodies.IsLivingPerson(n)) Add(SpatialKind.Npc, n.Id, n.Node);
+                foreach (var n in p.Living) if (Bodies.IsLivingPerson(n)) Add(SpatialKind.Npc, n.Id, n.Node); // D28 W3-1
             if (p != null)
                 foreach (var gl in p.Lots) if (!gl.Lot.Empty) Add(SpatialKind.Lot, gl.Lot.Id, gl.Node);
             if (u != null)

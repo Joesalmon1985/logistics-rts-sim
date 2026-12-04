@@ -125,7 +125,7 @@ namespace God.Sim.Unified
                 long chance = (long)t.ObserveChance * (t.ObserveRange + 1 - d) / (t.ObserveRange + 1) * on.Curiosity / 1000;
                 if (taught) chance = chance * t.TeachBoost / 1000;
                 if (chance > 1000) chance = 1000;
-                rt.Draw.SetToFork(s.Rng, "un6.observe", o, s.Tick * 4096 + (actor & 4095));
+                rt.Draw.SetToFork(s.Rng, "un6.observe", o, DrawKey.TickId(s.Tick, actor)); // D28 (audit 9): equal to tick * 4096 + (actor & 4095) for ids < 4096
                 bool ok = rt.Draw.NextInt(1000) < chance;
                 ev?.Add(new DemonstrationObserved { Observer = o, Actor = actor, What = what, Index = index, Distance = d, Taught = taught, Chance = (int)chance, Learned = ok, Origin = origin });
                 if (ok && Learn(s, ev, o, what, index, taught ? KnowledgeSource.Taught : KnowledgeSource.Observed, actor, origin)) learned++;

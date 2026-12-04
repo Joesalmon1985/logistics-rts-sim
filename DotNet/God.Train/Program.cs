@@ -54,6 +54,7 @@ namespace God.Train
                     case "report": return ReportCmd(a, o, e);
                     case "trace": return TraceCmd(a, o, e);
                     case "scenario-check": return God.Train.Scenario.ScenarioCheck.Command(a, o, e);
+                    case "chain-bound": return God.Train.Bound.ChainBound.Command(a, o, e);
                     case "hq-geometry": return God.Train.Scenario.HqGeometry.Command(a, o, e);
                     case "heuristic": return God.Train.Heuristic.HeuristicRun.Command(a, o, e);
                     case "time-budget": return God.Train.Heuristic.TimeBudgetCommand.Command(a, o, e);

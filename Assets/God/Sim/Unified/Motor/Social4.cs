@@ -41,7 +41,7 @@ namespace God.Sim.Unified
                 if (Knowledge.Knows(ul.Brain, what, index)) return;
                 long chance = (long)t.TellChance * l.Curiosity / 1000;
                 if (chance > 1000) chance = 1000;
-                var draw = s.Rng.Fork("s4.told", l.Id, s.Tick * 4096 + (npc.Id & 4095));
+                var draw = s.Rng.Fork("s4.told", l.Id, DrawKey.TickId(s.Tick, npc.Id)); // D28 (audit 9): equal to tick * 4096 + (id & 4095) for ids < 4096
                 if (draw.NextInt(1000) < chance) Brain.Learn(s, ev, l.Id, what, index, KnowledgeSource.Told, npc.Id, origin);
                 return;
             }
