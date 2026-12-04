@@ -24,6 +24,17 @@ namespace God.Train.Research
         public static int Command(Dictionary<string, string> a, TextWriter o, TextWriter e)
         {
             var ci = System.Globalization.CultureInfo.InvariantCulture;
+            if (a.TryGetValue("checkpoint", out var cf))
+            {
+                // one day-end row and save sample of a research checkpoint (for example T12 at day 60 of a research run)
+                var (env, save) = ResearchCheckpoint.Read(cf);
+                var cs = save.ToSim();
+                var row = Row(cs.State, env.Day); row["save"] = SaveSample(cs, env.Day);
+                string text = Newtonsoft.Json.JsonConvert.SerializeObject(row, Newtonsoft.Json.Formatting.Indented);
+                if (a.TryGetValue("out", out var of)) { Directory.CreateDirectory(of); File.WriteAllText(Path.Combine(of, "checkpoint_row_d" + env.Day + ".json"), text); }
+                o.WriteLine(text);
+                return Cli.Ok;
+            }
             long seed = a.TryGetValue("seed", out var sv) ? long.Parse(sv, ci) : 900001;
             var spec = HeuristicRun.FromArgs(a, seed, "heuristic", 30);
             string dir = a.TryGetValue("out", out var ov) ? ov : "out/d28/probe";
