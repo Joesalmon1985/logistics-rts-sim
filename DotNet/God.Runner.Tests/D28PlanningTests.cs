@@ -206,5 +206,47 @@ namespace God.Runner.Tests
             foreach (var l in lines) TestContext.WriteLine(l);
             Assert.Greater(lines.Count, 0);
         }
+
+        [Test]
+        public void D28_Diagnostics_BreadCandidacy()
+        {
+            // D28 batch 2 step 2: why Make:Bread is (not) a candidate in developed3 (the first gate that drops it, per Choose); env D28P3 = mask
+            string mask = System.Environment.GetEnvironmentVariable("D28P3") ?? "0xff";
+            string days = System.Environment.GetEnvironmentVariable("D28DAYS") ?? "1";
+            var a = new Dictionary<string, string> { ["scenario"] = "developed3,stock:2", ["days"] = days, ["p3"] = mask };
+            var spec = HeuristicRun.FromArgs(a, 900001, "heuristic");
+            HeuristicPolicy pol = null;
+            var lines = new List<string>();
+            spec.OnStart = x =>
+            {
+                pol = x.State.Unification.BrainRuntime.Policy as HeuristicPolicy; pol.ProbeWare = (Ware)System.Enum.Parse(typeof(Ware), System.Environment.GetEnvironmentVariable("D28WARE") ?? "Bread");
+                string key = "Make:" + (int)pol.ProbeWare + " ";
+                if (System.Environment.GetEnvironmentVariable("D28TRACE") == "1") pol.Trace = (id, line) => { if (line.Contains(key) && (line.Contains("CHOOSE " + key) || line.Contains("depth")) && lines.Count < 4000) lines.Add(id + " " + (line.Length > 300 ? line.Substring(0, 300) : line)); };
+            };
+            HeuristicRun.Run(spec);
+            foreach (var kv in pol.MakeProbe) TestContext.WriteLine(kv.Key + " " + kv.Value);
+            foreach (var l in lines) TestContext.WriteLine("T " + l);
+            Assert.Greater(pol.MakeProbe.Count, 0);
+        }
+
+        [Test]
+        public void D28_Diagnostics_ChainDistances()
+        {
+            // D28 batch 2 step 1: lattice steps between the wheat -> bread chain's places in developed3 (seed 900001), for the upper bound
+            var rep = God.Train.Scenario.ScenarioCheck.Build(900001, God.Train.Scenario.ScenarioSpec.Parse("dev:3,full:1,stock:2"), 12, out var s, out var hs);
+            var g = s.Territory.Grid; var u = s.Unification;
+            int Near(int node, params ushort[] cats) { var bs = u.Buildings.Where(b => cats.Contains(b.Cat)).ToList(); return bs.Count == 0 ? -1 : bs.Min(b => g.Distance(node, b.Node)); }
+            int Water(int node) { var ws = u.WaterPoints.Where(w => w.Fresh).ToList(); return ws.Count == 0 ? -1 : ws.Min(w => g.Distance(node, w.Node)); }
+            int Log(int node) { var rs = u.RawNodes.Where(r => r.Kind == 0 && r.Ware == (short)Ware.Log).ToList(); return rs.Count == 0 ? -1 : rs.Min(r => g.Distance(node, r.Node)); }
+            int n = 0;
+            foreach (var f in u.Buildings.Where(b => b.Cat == Farm || b.Cat == 2032).OrderBy(b => b.Id))
+            {
+                TestContext.WriteLine($"{f.Cat} {f.Id} fac {f.Faction}: mill {Near(f.Node, 2057)} bakery {Near(f.Node, Bakery)} hearth/kiln {Near(f.Node, Hearth, 2014)} brewery {Near(f.Node, 2018)} tavern {Near(f.Node, 2022)} hunter {Near(f.Node, 2004)} hall {Near(f.Node, 2001)} water {Water(f.Node)} log {Log(f.Node)}");
+                n++;
+            }
+            foreach (var b in u.Buildings.Where(b => b.Cat == Bakery).OrderBy(b => b.Id))
+                TestContext.WriteLine($"bakery {b.Id}: mill {Near(b.Node, 2057)} hearth/kiln {Near(b.Node, Hearth, 2014)} water {Water(b.Node)} log {Log(b.Node)}");
+            Assert.Greater(n, 0);
+        }
     }
 }

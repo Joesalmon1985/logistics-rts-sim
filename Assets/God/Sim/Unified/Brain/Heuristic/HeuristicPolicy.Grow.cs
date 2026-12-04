@@ -139,7 +139,7 @@ namespace God.Sim.Unified
                 if (f.Steps > MaxGrowSteps) return Ex.Failed;
                 return Push(new HFrame { Kind = HFrameKind.Obtain, Ware = q.Ware, Count = need });
             }
-            step = UseOf(sm, dm.PlantRow, Ware.None, dist * 7 + r.LabourTicks, index, "plant " + CatId.Code(dm.Design));
+            step = ToolUse(sm, dm.PlantRow, dm.Design, r.Id, dist * 7, r.LabourTicks, index, "plant " + CatId.Code(dm.Design));
             return Ex.Step;
         }
 
@@ -152,7 +152,7 @@ namespace God.Sim.Unified
             var m = _m;
             if (m.Stack.Count == 0) return;
             int b = m.Stack[0].Building;
-            if (b != 0) m.Crop[b * 4 + 3] = _p.Tick + DayTicksI / 2;
+            if (b != 0) { long until = _p.Tick + DayTicksI / 2; if (!m.Crop.TryGetValue(b * 4 + 3, out long was) || was < until) m.Crop[b * 4 + 3] = until; } // a longer belief (PlotOccupied) stands
         }
 
         /// <summary>The Crop:5 intention is planned by the goal stack (frame <see cref="HFrameKind.Grow"/>).</summary>
@@ -167,6 +167,9 @@ namespace God.Sim.Unified
         private int CropFieldFor(Ware w, System.Func<int, DesignMeans, bool> ok, out DesignMeans dm, int range = 0)
             => CropField((i, d) => YieldsNotInput(d.Crop, w) && ok(i, d), out dm, range);
 
+        /// <summary>Slice 2: how far its own crop is walked to when obtaining (FieldReach: as far as a field counts for planning).</summary>
+        private int ObtainRange => FieldReach && FieldReachRange > 2 * CropRange ? FieldReachRange : 2 * CropRange;
+
         private static bool YieldsNotInput(RecipeDef crop, Ware w)
         {
             if (crop == null || IsCropInput(crop, w)) return false;
@@ -176,7 +179,7 @@ namespace God.Sim.Unified
 
         /// <summary>Slice 2: a field it knows grows the ware, and it knows the crop's inputs (or a crop of its own grows there).</summary>
         private bool CropKnown(Ware w, int depth)
-            => CropFieldFor(w, (i, d) => CropAt(_m.Memory[i].Id, 2) >= 0 || InputsKnown(d.Crop, depth + 1), out _) >= 0;
+            => CropFieldFor(w, (i, d) => CropAt(_m.Memory[i].Id, 2) >= 0 || InputsKnown(d.Crop, depth + 1), out _, FieldReach ? FieldReachRange : 0) >= 0; // D28 FieldReach: a remembered field farther off
 
         /// <summary>Slice 2: obtain a crop output: harvest its own crop believed ripe; tend its growing crop when a tend is due; wait (give the intention up for a while) while its
         /// crop grows; else grow one (with <see cref="GrowFrame"/>). False: none of these applies (the ordinary obtain goes on).</summary>
@@ -184,24 +187,24 @@ namespace God.Sim.Unified
         {
             step = default; ex = Ex.Failed;
             var w = f.Ware; long tick = _p.Tick;
-            int k = CropFieldFor(w, (i, d) => d.HarvestRow != null && CropAt(_m.Memory[i].Id, 2) >= 0 && CropAt(_m.Memory[i].Id, 2) <= tick, out var hd, 2 * CropRange);
+            int k = CropFieldFor(w, (i, d) => d.HarvestRow != null && CropAt(_m.Memory[i].Id, 2) >= 0 && CropAt(_m.Memory[i].Id, 2) <= tick, out var hd, ObtainRange);
             if (k >= 0)
             {
                 CropObtainHarvest++;
-                step = UseOf(k, hd.HarvestRow, Ware.None, _g.Distance(_p.Node, _m.Memory[k].Node) * 7 + hd.HarvestRow.Ticks, 1, "harvest " + CatId.Code(hd.Design) + " for " + w);
+                step = ToolUse(k, hd.HarvestRow, hd.Design, hd.Crop != null ? hd.Crop.Id : (ushort)0, _g.Distance(_p.Node, _m.Memory[k].Node) * 7, hd.HarvestRow.Ticks, 1, "harvest " + CatId.Code(hd.Design) + " for " + w);
                 ex = Ex.Step; return true;
             }
             // its crop grows: tend it when a tend is due (the yield follows the tends), else give the intention up for a while
-            k = CropFieldFor(w, (i, d) => d.TendRow != null && CropAt(_m.Memory[i].Id, 2) > tick && CropAt(_m.Memory[i].Id, 1) <= tick, out var td, 2 * CropRange);
+            k = CropFieldFor(w, (i, d) => d.TendRow != null && CropAt(_m.Memory[i].Id, 2) > tick && CropAt(_m.Memory[i].Id, 1) <= tick, out var td, ObtainRange);
             if (k >= 0)
             {
                 CropObtainTend++;
                 step = UseOf(k, td.TendRow, Ware.None, _g.Distance(_p.Node, _m.Memory[k].Node) * 7 + td.TendRow.Ticks, 1, "tend " + CatId.Code(td.Design) + " for " + w);
                 ex = Ex.Step; return true;
             }
-            if (CropFieldFor(w, (i, d) => CropAt(_m.Memory[i].Id, 2) > tick, out _, 2 * CropRange) >= 0) { CropObtainWait++; ex = Ex.Failed; return true; }
+            if (CropFieldFor(w, (i, d) => CropAt(_m.Memory[i].Id, 2) > tick, out _, ObtainRange) >= 0) { CropObtainWait++; ex = Ex.Failed; return true; }
             if (!GrowFrame) return false;
-            k = CropFieldFor(w, (i, d) => CropAt(_m.Memory[i].Id, 3) <= tick && InputsKnown(d.Crop, 1), out var gd);
+            k = CropFieldFor(w, (i, d) => CropAt(_m.Memory[i].Id, 3) <= tick && InputsKnown(d.Crop, 1), out var gd, FieldReach ? FieldReachRange : 0);
             if (k < 0) return false;
             CropObtainGrow++;
             _push = NewGrow(k, gd, tick); ex = Ex.Pushed;
