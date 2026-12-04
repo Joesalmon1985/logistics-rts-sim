@@ -122,7 +122,7 @@ namespace God.Sim.Unified
                 case 3:
                     k = CropField((i, dd) => dd.TendRow != null && CropAt(_m.Memory[i].Id, 2) > tick && CropAt(_m.Memory[i].Id, 1) <= tick && (_g.Distance(_p.Node, _m.Memory[i].Node) <= 1 || TendWorth && TendWorthIt(i, dd)), out d, TendWorth ? 2 * CropRange : 0);
                     if (k < 0) return false;
-                    step = UseOf(k, d.TendRow, Ware.None, _g.Distance(_p.Node, _m.Memory[k].Node) * 7 + d.TendRow.Ticks, 1, "tend " + CatId.Code(d.Design));
+                    step = UseOf(k, d.TendRow, Ware.None, (TendWorth ? _g.Distance(_p.Node, _m.Memory[k].Node) * 7 : 0) + d.TendRow.Ticks, 1, "tend " + CatId.Code(d.Design)); // the walk is costed only with TendWorth (off: the step cost as before a9c0824, hashed in the plan step)
                     return true;
             }
             return false;
