@@ -51,10 +51,26 @@ namespace God.Train.Research
             long personDays = 0; int alive0 = s.Population.AliveCount;
             int lot0 = s.Population.NextLotId, msg0 = s.Social.NextMessageId, npc0 = s.Population.NextNpcId, bin0 = s.Population.NextBinId, deal0 = s.Social.NextDealId;
             long end = (long)spec.Days * tpd;
+            var t8 = new SortedDictionary<string, long>(StringComparer.Ordinal);
             for (long t = 0; t < end; t++)
             {
                 sim.Step(1);
                 events.Clear(); sim.DrainInto(events);
+                // T8: controls applied to a person target, and those whose target is dead; refusals by control and status (no target in the event)
+                foreach (var ev in events)
+                {
+                    if (ev is God.Sim.Unified.ControlApplied ca && ca.TargetKind == God.Sim.Unified.TargetKind.Npc)
+                    {
+                        var tn = s.Population.Find(ca.TargetId);
+                        string k = tn == null ? "T8_applied_npc_missing." + ca.Control : !tn.Alive ? "T8_applied_dead_target." + ca.Control : "T8_applied_living_target." + ca.Control;
+                        t8[k] = (t8.TryGetValue(k, out var q) ? q : 0) + 1;
+                    }
+                    else if (ev is God.Sim.Unified.ControlFailed cfl)
+                    {
+                        string k = "T8_failed." + cfl.Control + ":" + cfl.Status;
+                        t8[k] = (t8.TryGetValue(k, out var q) ? q : 0) + 1;
+                    }
+                }
                 if (t % 20 == 0) personDays += s.Population.AliveCount * 20L; // living person-ticks (sampled every 20 ticks), / tpd later
                 if ((t + 1) % tpd != 0) continue;
                 int d = (int)((t + 1) / tpd);
@@ -95,7 +111,7 @@ namespace God.Train.Research
                 ["alive_start"] = alive0, ["alive_end"] = last["alive"], ["person_days"] = Math.Round(pd, 1), ["wall_seconds"] = Math.Round(wall.Elapsed.TotalSeconds, 1),
                 ["state_hash"] = sim.StateHash().ToString("x16"),
                 ["T1_lot_ids"] = Fit("next_lot_id", lot0), ["T2_message_ids"] = Fit("next_message_id", msg0), ["npc_ids"] = Fit("next_npc_id", npc0), ["bin_ids"] = Fit("next_bin_id", bin0), ["deal_ids"] = Fit("next_deal_id", deal0),
-                ["saves"] = saves, ["daily"] = rows,
+                ["saves"] = saves, ["daily"] = rows, ["T8"] = t8,
             };
             File.WriteAllText(Path.Combine(dir, "probe.json"), Newtonsoft.Json.JsonConvert.SerializeObject(doc, Newtonsoft.Json.Formatting.Indented));
             var keys = new List<string>(); foreach (var r in rows) foreach (var k in r.Keys) if (!keys.Contains(k)) keys.Add(k);
@@ -161,6 +177,16 @@ namespace God.Train.Research
                 ["next_deal_id"] = s.Social.NextDealId, ["next_contest_id"] = s.Social.NextContestId,
             };
             Collections(r, "pop.", p); Collections(r, "uni.", s.Unification); Collections(r, "hh.", s.Households); Collections(r, "soc.", s.Social); Collections(r, "ter.", s.Territory);
+            // T7: a dead person's carry is empty (non-empty lots and units held by the dead)
+            long deadLots = 0, deadUnits = 0; int deadPersons = 0;
+            foreach (var n in p.Npcs) if (!n.Alive && Bodies.IsPerson(n)) { deadPersons++; if (n.Carry != null) foreach (var l in n.Carry) if (!l.Empty) { deadLots++; deadUnits += l.Count; } }
+            r["T7_dead_persons"] = deadPersons; r["T7_dead_carry_lots"] = deadLots; r["T7_dead_carry_units"] = deadUnits;
+            // T11: legacy learner state (a heuristic run should never open a trace: entries, trace ring and open episodes all 0)
+            long le = 0, lr = 0, lo = 0; int stores = 0;
+            void Store(God.Sim.Learning.AssociationStore st) { if (st == null) return; stores++; le += st.Count; lr += st.RingCount; lo += st.OpenCount; }
+            foreach (var n in p.Npcs) Store(n.Mind?.Store);
+            foreach (var ov in s.Unification.Overlays) Store(ov.Store);
+            r["T11_learner_stores"] = stores; r["T11_learner_entries"] = le; r["T11_learner_traces"] = lr; r["T11_learner_open"] = lo;
             // T12: mind maps of living minds (sum and max), and of all minds
             var sum = new SortedDictionary<string, long>(StringComparer.Ordinal); var max = new SortedDictionary<string, int>(StringComparer.Ordinal); long all = 0;
             foreach (var m in s.Unification.HMinds)
