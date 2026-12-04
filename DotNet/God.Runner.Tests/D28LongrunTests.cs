@@ -159,6 +159,15 @@ namespace God.Runner.Tests
         }
 
         [Test]
+        public void HeuristicOptions_PassThroughToTheRunSpec_RunnerOptionsDoNot()
+        {
+            var r = ResearchRunner.FromArgs(new Dictionary<string, string> { ["tribes"] = "1", ["memo-check"] = "1", ["provision"] = "0", ["stats-every"] = "5", ["out"] = "x" });
+            Assert.IsTrue(r.Spec.MemoCheck); Assert.AreEqual(0, r.Spec.Provision);
+            CollectionAssert.AreEquivalent(new[] { "memo-check", "provision", "tribes" }, r.SpecArgs.Keys);
+            Assert.AreEqual("5", r.RunnerArgs["stats-every"]);
+        }
+
+        [Test]
         public void Resume_RefusesAChangedSpec_AndADamagedCheckpoint()
         {
             var dir = Continuous();
