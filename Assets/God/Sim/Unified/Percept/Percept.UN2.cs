@@ -454,8 +454,21 @@ namespace God.Sim.Unified
             }
         }
 
-        private static bool WaterOf(UnifiedState w, int id) { foreach (var x in w.WaterPoints) if (x.Id == id) return x.Fresh; return false; }
-        private static Ware ForageWare(UnifiedState w, int id) { foreach (var x in w.ForagePlaces) if (x.Id == id) return (Ware)x.Ware; return Ware.None; }
+        // D28 WP2 (W3-1): binary search first (World's lookups; ids are unique and ascending), the original scan on a miss.
+        private static bool WaterOf(UnifiedState w, int id)
+        {
+            var x = World.WaterPointById(w, id);
+            if (x != null) { if (w.LookupCheck && !ReferenceEquals(x, WaterLinear(w, id))) throw new System.InvalidOperationException("D28 WaterOf " + id); return x.Fresh; }
+            var y = WaterLinear(w, id); return y != null && y.Fresh;
+        }
+        private static WaterPoint WaterLinear(UnifiedState w, int id) { foreach (var x in w.WaterPoints) if (x.Id == id) return x; return null; }
+        private static Ware ForageWare(UnifiedState w, int id)
+        {
+            var x = World.ForagePlaceById(w, id);
+            if (x != null) { if (w.LookupCheck && !ReferenceEquals(x, ForageLinear(w, id))) throw new System.InvalidOperationException("D28 ForageWare " + id); return (Ware)x.Ware; }
+            var y = ForageLinear(w, id); return y != null ? (Ware)y.Ware : Ware.None;
+        }
+        private static ForagePlace ForageLinear(UnifiedState w, int id) { foreach (var x in w.ForagePlaces) if (x.Id == id) return x; return null; }
 
         private static Ware GroundWare(PopulationState p, int lot)
         {

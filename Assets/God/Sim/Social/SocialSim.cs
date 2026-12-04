@@ -217,7 +217,7 @@ namespace God.Sim.Social
             int sight = Night(s) ? s.Tuning.Population.SightNight : s.Tuning.Population.SightDay;
             var near = s.Social.Near;
             int n = 0;
-            foreach (var o in p.Npcs)
+            foreach (var o in p.Living) // D28 WP2 (W3-1)
             {
                 if (!Population.Bodies.IsLivingPerson(o) || o.Id == npc.Id) continue;
                 int d = g.Distance(npc.Node, o.Node);
@@ -890,8 +890,8 @@ namespace God.Sim.Social
             var d = s.Tuning.Social.Decay;
             int tick = (int)s.Tick, tpd = Tpd(s);
             bool households = false;
-            foreach (var n in p.Npcs) if (Population.Bodies.IsLivingPerson(n) && n.Household != 0) { households = true; break; }
-            foreach (var n in p.Npcs)
+            foreach (var n in p.Living) if (Population.Bodies.IsLivingPerson(n) && n.Household != 0) { households = true; break; } // D28 W3-1
+            foreach (var n in p.Living) // D28 W3-1 (MindOf reads only)
             {
                 var m = MindOf(n);
                 if (!Population.Bodies.IsLivingPerson(n) || m == null) continue;

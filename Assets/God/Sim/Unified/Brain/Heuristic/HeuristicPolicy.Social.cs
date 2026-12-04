@@ -344,17 +344,33 @@ namespace God.Sim.Unified
             bool young = (lk & Percept.Look.StageMask) == 2, kin = (lk & (Percept.Look.Kin | Percept.Look.MyChild)) != 0;
             // what it can tell: designs, recipes, then the places it knows (one per kind of thing, nearest)
             _topics.Clear();
+            if (++_topicCall == int.MaxValue) { System.Array.Clear(_topicStamp, 0, _topicStamp.Length); _topicCall = 1; }
             foreach (var d in Means.Designs) if (d.PlaceRow != null && Knowledge.KnowsDesign(_b, d.Design)) _topics.Add(-(int)d.Design);
             for (int r = 0; r < Catalogue.Recipes.Count && r < BrainState.RecipeBits; r++) if (Knowledge.Knows(_b, KnowledgeKind.Recipe, r)) _topics.Add(-100000 - r);
+            int k0 = _topics.Count;
             for (int i = 0; i < m.Memory.Count; i++)
             {
                 var x = m.Memory[i];
                 if (x.AvoidUntil > tick || x.Class == 0 || x.Class == Percept.ClassSaltWater) continue;
                 if (x.Kind != TargetKind.WaterPoint && x.Kind != TargetKind.RawNode && x.Kind != TargetKind.ForagePlace && x.Kind != TargetKind.Building) continue;
+                // D28 WP2 (batch 2): the topic already held for this class, found by a per-call class slot. A place topic is
+                // added only when its class has none, so the slot names the one entry the old scan of _topics would find.
+                int cls = x.Class;
+                if (cls >= 0 && cls < TopicClassSlots)
+                {
+                    if (_topicStamp[cls] == _topicCall)
+                    {
+                        int j = _topicAt[cls], t = _topics[j];
+                        if (_g.Distance(_p.Node, x.Node) < _g.Distance(_p.Node, m.Memory[t].Node)) _topics[j] = i;
+                    }
+                    else { _topicStamp[cls] = _topicCall; _topicAt[cls] = _topics.Count; _topics.Add(i); }
+                    continue;
+                }
                 bool dup = false;
                 for (int j = 0; j < _topics.Count; j++) { int t = _topics[j]; if (t >= 0 && m.Memory[t].Class == x.Class) { dup = true; if (_g.Distance(_p.Node, x.Node) < _g.Distance(_p.Node, m.Memory[t].Node)) _topics[j] = i; break; } }
                 if (!dup) _topics.Add(i);
             }
+            if (MemoCrossCheck) { MemoChecks++; TopicsCheck(k0, tick); }
             if (_topics.Count == 0) return false;
             int teachable = 0;
             foreach (int t in _topics) if (t < 0) teachable++;
@@ -378,6 +394,30 @@ namespace God.Sim.Unified
         }
 
         private readonly System.Collections.Generic.List<int> _topics = new System.Collections.Generic.List<int>();
+        /// <summary>D28 WP2: per perceived class (catalogue ids and 3000 + ware fit below 8192), the call that last added a place
+        /// topic for it and that topic's index (a scratch, never state).</summary>
+        private const int TopicClassSlots = 8192;
+
+        /// <summary>D28 WP2 cross-check: the place topics as the original scan of the topic list makes them.</summary>
+        private void TopicsCheck(int k0, long tick)
+        {
+            var m = _m;
+            var l = new System.Collections.Generic.List<int>();
+            for (int k = 0; k < k0; k++) l.Add(_topics[k]);
+            for (int i = 0; i < m.Memory.Count; i++)
+            {
+                var x = m.Memory[i];
+                if (x.AvoidUntil > tick || x.Class == 0 || x.Class == Percept.ClassSaltWater) continue;
+                if (x.Kind != TargetKind.WaterPoint && x.Kind != TargetKind.RawNode && x.Kind != TargetKind.ForagePlace && x.Kind != TargetKind.Building) continue;
+                bool dup = false;
+                for (int j = 0; j < l.Count; j++) { int t = l[j]; if (t >= 0 && m.Memory[t].Class == x.Class) { dup = true; if (_g.Distance(_p.Node, x.Node) < _g.Distance(_p.Node, m.Memory[t].Node)) l[j] = i; break; } }
+                if (!dup) l.Add(i);
+            }
+            if (l.Count != _topics.Count) MemoMismatch("TellAction topics count " + _topics.Count + " != " + l.Count);
+            for (int k = 0; k < l.Count; k++) if (l[k] != _topics[k]) MemoMismatch("TellAction topic " + k + " " + _topics[k] + " != " + l[k]);
+        }
+        private readonly int[] _topicStamp = new int[TopicClassSlots], _topicAt = new int[TopicClassSlots];
+        private int _topicCall;
 
         // ---- visiting a told place ----
 

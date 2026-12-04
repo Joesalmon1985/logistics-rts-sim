@@ -40,6 +40,8 @@ namespace God.Sim.Unified
                     if (l.Empty) continue;
                     live.Add(l.Id);
                     if (!l.Owner.IsNone) bad.Add("U-C5: lot " + l.Id + " carried by " + n.Id + " has an owner (" + l.Owner + ")");
+                    // D28 WP2 (W3-1, audit T7): the take and lot lookups skip the dead, whose carry Kill spilled
+                    if (!n.Alive) bad.Add("U-C4: dead " + n.Id + " still carries lot " + l.Id);
                 }
                 if (person && n.Alive && u.PersonOf(n.Id) == null) bad.Add("U-C4: person " + n.Id + " has no unified record");
             }

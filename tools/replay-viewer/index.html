@@ -310,7 +310,8 @@ function refreshUI(){
   if(!T) return;
   $("scrub").value = pos;
   var tick = curTick(), n = eventsUpTo(tick), f = curFrame();
-  $("clock").textContent = "day "+(Math.floor(tick/T.meta.tpd)+1)+"/"+T.meta.days+"  tick "+tick+"/"+T.meta.ticks+"  frame "+(Math.floor(pos)+1)+"/"+T.frames.length;
+  var t0 = T.meta.start_tick||0; // D28 W3-7: a replay from a research checkpoint starts at start_tick
+  $("clock").textContent = "day "+(Math.floor(tick/T.meta.tpd)+1)+"/"+(Math.floor(t0/T.meta.tpd)+T.meta.days)+"  tick "+tick+"/"+(t0+T.meta.ticks)+"  frame "+(Math.floor(pos)+1)+"/"+T.frames.length;
   var c = {born:0,death:0,done:0,place:0,deposit:0,collect:0,drink:0,forage:0,eat:0,strike:0,take:0,kill:0,gesture:0,handover:0,learned:0,threat:0,yield:0,refuse:0,defence:0,retal:0,dispute:0}, causes = {wound:0};
   for(var i=0;i<n;i++){ var e=T.events[i]; c[e[1]]=(c[e[1]]||0)+1; if(e[1]==="death") causes[e[6]||"?"]=(causes[e[6]||"?"]||0)+1; if(e[1]==="strike"){ if(e[5]) c.kill++; var wy=e[6]||""; if(wy==="kin_defence"||wy==="defence") c.defence++; else if(wy.indexOf("retaliation")===0) c.retal++; else if(wy==="dispute") c.dispute++; } else if(e[1]==="gesture"){ if(e[3]==="threaten") c.threat++; else if(e[3]==="surrender") c.yield++; else if(e[3]==="refuse") c.refuse++; } }
   // S7 compact traces drop drink/forage/collect events into meta.dropped (per-day counts): add the days completed so far

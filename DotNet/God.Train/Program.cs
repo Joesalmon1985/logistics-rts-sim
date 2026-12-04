@@ -63,6 +63,8 @@ namespace God.Train
                     case "bench": return God.Train.Bench.BenchCommand.Command(a, o, e); // D28 WP1: performance baseline (one run per process)
                     case "research": return God.Train.Research.ResearchRunner.Command(a, o, e); // D28 WP3 W3-4: long-run research runner (checkpoints, lineage, statistics)
                     case "research-summary": return God.Train.Research.Summariser.Command(a, o, e); // D28 WP3 W3-4: cohort, generation and lineage tables from a research run
+                    case "research-replay": return God.Train.Research.ResearchReplay.Command(a, o, e); // D28 WP3 W3-7: detailed replay recording from a research checkpoint
+                    case "research-batch": return God.Train.Research.ResearchBatch.Command(a, o, e); // D28 WP3 W3-8: a matrix of research runs as parallel processes, resumable, with a summary table and report
                     case "longrun-probe": return God.Train.Research.LongrunProbe.Command(a, o, e); // D28 WP3 W3-0: id rates, state growth, save sizes
                     default: e.WriteLine(Help); return Usage;
                 }

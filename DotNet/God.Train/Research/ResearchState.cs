@@ -13,7 +13,7 @@ namespace God.Train.Research
     public sealed class RunnerState
     {
         public const string Key = "research.runner";
-        public int Version = 1;
+        public int Version = 2; // 2: Beh, DayBirths/DayDeaths, ExtinctDay, Window.Made
         /// <summary>Length in bytes of each output file at the checkpoint (a resume truncates to these).</summary>
         public SortedDictionary<string, long> Offsets = new SortedDictionary<string, long>(StringComparer.Ordinal);
         public StatsWindow Window = new StatsWindow();
@@ -23,6 +23,12 @@ namespace God.Train.Research
         /// <summary>The run's founders (persons alive at tick 0 after setup), ascending.</summary>
         public List<int> Founders = new List<int>();
         public bool Finished;
+        /// <summary>Observed behaviour of each living person, from events (see <see cref="ResearchRunner.BehNames"/>); removed at death.</summary>
+        public SortedDictionary<int, long[]> Beh = new SortedDictionary<int, long[]>();
+        /// <summary>Births and deaths of persons since the last day end (population_daily.csv).</summary>
+        public long DayBirths, DayDeaths;
+        /// <summary>The first day end with no living person (-1 while any is alive).</summary>
+        public int ExtinctDay = -1;
 
         public string ToJson() => JsonConvert.SerializeObject(this, Formatting.None);
         public static RunnerState FromJson(string s) => JsonConvert.DeserializeObject<RunnerState>(s);
@@ -38,6 +44,8 @@ namespace God.Train.Research
         public List<int> Newborn = new List<int>();
         public int AliveMin = int.MaxValue, AliveMax;
         public SortedDictionary<string, long> KnowBySource = new SortedDictionary<string, long>(StringComparer.Ordinal);
+        /// <summary>Units crafted in the window, by ware (Produced with reason Crafted).</summary>
+        public SortedDictionary<string, long> Made = new SortedDictionary<string, long>(StringComparer.Ordinal);
     }
 
     /// <summary>The bounded event record: per-day counts by kind, the last N events, the first K of each kind.</summary>

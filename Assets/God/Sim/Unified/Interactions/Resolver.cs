@@ -71,7 +71,9 @@ namespace God.Sim.Unified
             var p = s.Population;
             foreach (var g in p.Lots) if (g.Lot.Id == lot && !g.Lot.Empty) { node = g.Node; ware = g.Lot.Ware; return true; }
             foreach (var b in p.Bins) foreach (var l in b.Lots) if (l.Id == lot && !l.Empty) { node = b.Node; ware = l.Ware; return true; }
-            foreach (var n in p.Npcs) if (n.Carry != null) foreach (var l in n.Carry) if (!l.Empty && l.Id == lot) { node = n.Node; ware = l.Ware; return true; }
+            // D28 WP2 (W3-1): the living roster. A dead carry is empty (U-C4), and the order among the living is unchanged.
+            foreach (var n in p.Living) if (n.Carry != null) foreach (var l in n.Carry) if (!l.Empty && l.Id == lot) { node = n.Node; ware = l.Ware; return true; }
+            if (p.LivingCheck) foreach (var n in p.Npcs) if (!n.Alive && n.Carry != null) foreach (var l in n.Carry) if (!l.Empty && l.Id == lot) throw new System.InvalidOperationException("D28: dead " + n.Id + " carries lot " + lot);
             return false;
         }
 

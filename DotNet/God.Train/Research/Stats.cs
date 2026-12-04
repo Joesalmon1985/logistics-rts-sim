@@ -28,9 +28,11 @@ namespace God.Train.Research
             foreach (var who in new[] { "living", "newborn" })
             {
                 yield return who + "_n";
-                foreach (var p in ResearchRunner.PersonalityNames) { yield return who + "_" + p + "_mean"; yield return who + "_" + p + "_sd"; }
-                foreach (var p in Pheno5) { yield return who + "_" + p + "_mean"; yield return who + "_" + p + "_sd"; }
-                foreach (var a in new[] { "hawk", "dove", "retaliator" }) yield return who + "_" + a;
+                // pers_: the mind's personality (genetic + keyed draw, or the archetype's assigned weights: run.json personality_source);
+                // pheno_: the inherited phenotype; arch_: the assigned archetype (archetype arm only)
+                foreach (var p in ResearchRunner.PersonalityNames) { yield return who + "_pers_" + p + "_mean"; yield return who + "_pers_" + p + "_sd"; }
+                foreach (var p in Pheno5) { yield return who + "_pheno_" + p + "_mean"; yield return who + "_pheno_" + p + "_sd"; }
+                foreach (var a in new[] { "hawk", "dove", "retaliator" }) yield return who + "_arch_" + a;
             }
             foreach (var c in new[] { "adult_recipes_mean", "adult_designs_mean", "adults_knowing_any_design" }) yield return c;
             foreach (var c in ResearchRunner.Sources) yield return "learned_" + c;
@@ -110,6 +112,7 @@ namespace God.Train.Research
             var src = new long[ResearchRunner.Sources.Length];
             foreach (var kv in W.KnowBySource) { var parts = kv.Key.Split('.'); int ix = Array.IndexOf(ResearchRunner.Sources, parts[1]); if (ix >= 0) src[ix] += kv.Value; if (parts.Length > 2 && parts[1] == "taught") src[5] += kv.Value; if (parts.Length > 2 && parts[1] == "told") src[6] += kv.Value; L("learned." + kv.Key, kv.Value); }
             foreach (var x in src) V(x);
+            foreach (var kv in W.Made) L("made." + kv.Key, kv.Value); // units crafted in the window, by ware
             // production and territory
             var t = s.Territory; var u0 = s.Unification;
             V(u0.Buildings.Count); V(u0.Sites.Count); V(t.Hqs.Count(h => !h.Site)); V(t.Hqs.Count(h => h.Site)); V(t.Hqs.Count(h => !h.Site && h.Citadel)); V(t.Roads.Count);

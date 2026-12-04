@@ -95,7 +95,7 @@ namespace God.Sim.Population
             else foreach (var c in _cells) c.Clear();
             Count = 0;
             Tick = tick;
-            foreach (var n in p.Npcs)
+            foreach (var n in p.Living) // D28 WP2 (W3-1): the living roster
             {
                 if (!n.Alive) continue;
                 if (Count == Entries.Length) Array.Resize(ref Entries, Entries.Length * 2);

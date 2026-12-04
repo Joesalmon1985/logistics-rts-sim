@@ -76,6 +76,7 @@ namespace God.Sim.Population
             int at = p.Npcs.Count;
             while (at > 0 && p.Npcs[at - 1].Id > id) at--;
             p.Npcs.Insert(at, npc);
+            p.LivingAdded(npc); // D28 WP2 (W3-1)
             PopulationExtensions.NewMind(s, npc); // F0.13: M4 and M5 give the new mind their parts (no-ops until they land)
             return npc;
         }
@@ -90,6 +91,7 @@ namespace God.Sim.Population
             if (!Bodies.IsPerson(npc)) throw new InvalidOperationException("Kill: only a person dies (an avatar is destroyed by D5, contracts 4.2)");
             var p = s.Population;
             npc.Alive = false; npc.DiedTick = s.Tick; npc.DeathCause = cause; npc.Health = 0;
+            p.LivingDied(); // D28 WP2 (W3-1)
             p.Stats.Deaths++;
             p.Stats.DeathsByCause[(int)cause]++;
             ev.Add(new NpcDied { Npc = npc.Id, Faction = npc.Faction, Cause = cause, Node = npc.Node, AgeTicks = s.Tick - npc.BornTick });

@@ -211,13 +211,86 @@ namespace God.Runner.Tests
                 StringAssert.Contains("12 founders", msg);
                 var lin = File.ReadAllLines(Path.Combine(c, "lineages.csv"));
                 Assert.AreEqual(13, lin.Length);
-                StringAssert.EndsWith(",1," + Days + "," + Days, lin[1], "each founder alive at the last row is its own living line");
+                StringAssert.EndsWith(",0,0,1,0,", lin[1], "each founder alive at the end is its own living line (no descendants yet, not extinct)");
+                foreach (var f in new[] { "cohorts.csv", "generations.csv", "personality_time.csv", "observed_strategy.csv", "production.csv", "territory.csv", "stability.csv", "learned.csv", "summary.md" })
+                    Assert.IsTrue(File.Exists(Path.Combine(c, f)), f);
+                StringAssert.Contains("pers_genetic_draw_aggression_mean", File.ReadAllText(Path.Combine(c, "generations.csv")), "personality labelled by provenance");
+                Assert.AreEqual(Days + 1, File.ReadAllLines(Path.Combine(dir, "population_daily.csv")).Length);
                 var lineage = File.ReadAllLines(Path.Combine(dir, "lineage.jsonl"));
                 Assert.AreEqual(12, lineage.Count(l => l.StartsWith("{\"k\":\"B\"")));
                 Assert.AreEqual(12, lineage.Count(l => l.StartsWith("{\"k\":\"A\"")), "the living are closed at the end of a finished run");
                 Assert.AreEqual(Days + 1, File.ReadAllLines(Path.Combine(dir, "stats.csv")).Length);
             }
             finally { TestUtil.Cleanup(c); }
+        }
+
+        // ---------------- batch 2: presets, replay, batch ----------------
+
+        [Test]
+        public void Presets_GiveTheD27Options_ExplicitOptionsWin_UnknownOptionsPassThrough()
+        {
+            CollectionAssert.AreEqual(new Dictionary<string, string> { ["archetypes"] = "1", ["forage-regen"] = "6", ["forage-stock"] = "10", ["lean-days"] = "3", ["lean-regen"] = "250", ["needmask"] = "FFF", ["scenario"] = "developed3,stock:2" }, Presets.Expand("C3"));
+            CollectionAssert.AreEqual(Presets.Expand("developed3+hdr+scarcity"), Presets.Expand("C3"));
+            CollectionAssert.AreEqual(new Dictionary<string, string> { ["archetypes"] = "1", ["needmask"] = "FFF", ["persons"] = "75", ["tribes"] = "6" }, Presets.Expand("C6"));
+            Assert.Throws<ArgumentException>(() => Presets.Expand("C9"));
+            var r = ResearchRunner.FromArgs(new Dictionary<string, string> { ["preset"] = "C1", ["scenario"] = "developed,stock:2", ["p3"] = "7", ["out"] = "x" });
+            Assert.AreEqual("developed,stock:2", r.SpecArgs["scenario"], "an explicit option wins over the preset");
+            Assert.AreEqual("FFF", r.SpecArgs["needmask"]); Assert.AreEqual("7", r.SpecArgs["p3"], "an option the runner does not know goes into the spec");
+            Assert.IsFalse(r.SpecArgs.ContainsKey("preset")); Assert.AreEqual("C1", r.Preset); Assert.AreEqual("C1", r.RunnerArgs["preset"]);
+        }
+
+        [Test]
+        public void Replay_FromACheckpoint_HasTheRunsDayEndHashes_AndIsATrace()
+        {
+            var dir = Continuous();
+            var c = TestUtil.TempDir("d28-replay");
+            try
+            {
+                string rec = Path.Combine(c, "replay.json");
+                var res = ResearchReplay.Replay(Path.Combine(dir, "checkpoints", ResearchCheckpoint.NameFor(1200, true)), 2, rec, 20, 0, 0, false);
+                Assert.AreEqual(2, res.Compared); Assert.AreEqual(0, res.Mismatches, res.Message);
+                var lines = File.ReadAllLines(Path.Combine(dir, "hashes.csv")).Skip(2).Select(l => l.Split(',')[2]).ToList();
+                CollectionAssert.AreEqual(lines, res.Hashes.Select(h => h.hash).ToList());
+                var j = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(rec));
+                Assert.AreEqual(1200, (long)j["meta"]["start_tick"]);
+            }
+            finally { TestUtil.Cleanup(c); }
+        }
+
+        [Test]
+        public void Batch_ARunInsideABatchIsTheSameRunAsAlone_AndTheBatchResumesAndSkips()
+        {
+            var dir = Continuous();
+            var b = TestUtil.TempDir("d28-batch");
+            try
+            {
+                var common = Args(b, "--checkpoint-every", "1", "--keep", "5"); common.Remove("out");
+                List<ResearchBatch.RunEntry> Matrix(bool stop)
+                {
+                    var a = new Dictionary<string, string>(common) { ["presets"] = "normal,hdr", ["seeds"] = "900001" };
+                    if (stop) a["stop-at-tick"] = "1800";
+                    return ResearchBatch.Matrix(a);
+                }
+                // first invocation: both runs stop at tick 1800 (an interruption); the second resumes them from day 1; the third skips them
+                var r1 = ResearchBatch.Run(b, Matrix(true), 2, 10, TextWriter.Null);
+                Assert.AreEqual((2, 0, 0), r1);
+                Assert.AreEqual("resume", ResearchBatch.Plan(b, Matrix(false)[0]).mode);
+                var r2 = ResearchBatch.Run(b, Matrix(false), 2, 10, TextWriter.Null);
+                Assert.AreEqual((2, 0, 0), r2);
+                AssertSameFiles(dir, Path.Combine(b, "runs", "normal-s900001"), "a batch run (interrupted and resumed in other processes) against the run alone");
+                var r3 = ResearchBatch.Run(b, Matrix(false), 2, 10, TextWriter.Null);
+                Assert.AreEqual((0, 2, 0), r3);
+                var sum = File.ReadAllLines(Path.Combine(b, "batch_summary.csv"));
+                Assert.AreEqual(3, sum.Length);
+                StringAssert.Contains(_cont.Sim.StateHash().ToString("x16"), sum[1]);
+                StringAssert.Contains("normal-s900001", File.ReadAllText(Path.Combine(b, "batch_report.md")));
+                var man = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(b, "batch_manifest.json")));
+                Assert.AreEqual(2, ((Newtonsoft.Json.Linq.JArray)man["runs"][0]["attempts"]).Count, "fresh, then resume");
+                // a run directory holding another spec is refused, not overwritten
+                var other = Matrix(false)[1]; other.Name = "normal-s900001";
+                StringAssert.StartsWith("refused", ResearchBatch.Plan(b, other).mode);
+            }
+            finally { TestUtil.Cleanup(b); }
         }
     }
 }
