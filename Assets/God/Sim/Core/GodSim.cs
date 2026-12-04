@@ -393,6 +393,20 @@ namespace God.Sim
             unchecked { for (int i = 0; i < 8; i++) { _h ^= (ulong)((v >> (i * 8)) & 0xFF); _h *= 1099511628211UL; } }
         }
 
+        /// <summary>
+        /// D28 WP2 batch 2: exactly <paramref name="count"/> calls of <c>Add(v)</c>, but O(log count) for v = 0 and v = -1 (the
+        /// defaults of the mind's node maps). A zero byte only multiplies by the FNV prime; a run of 0xFF bytes is folded with
+        /// <see cref="FnvRun"/>. Other values fall back to the loop.
+        /// </summary>
+        public void AddRepeat(long v, long count)
+        {
+            if (count <= 0) return;
+            if (!_started) { _h = 14695981039346656037UL; _started = true; }
+            if (v == 0) { _h = unchecked(_h * FnvRun.PrimePow(8 * count)); return; }
+            if (v == -1) { _h = FnvRun.OnesRun(_h, 8 * count); return; }
+            for (long i = 0; i < count; i++) Add(v);
+        }
+
         public void Add(string s)
         {
             if (!_started) { _h = 14695981039346656037UL; _started = true; }

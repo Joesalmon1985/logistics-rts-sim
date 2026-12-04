@@ -262,9 +262,20 @@ namespace God.Sim.Unified
         public HeuristicPersonality P;
         public readonly List<HMemory> Memory = new List<HMemory>();
         /// <summary>Terrain + 1 of each lattice node as seen in the six-cell ring (0 = seen, no land; -1 unknown); passable as seen.</summary>
-        public sbyte[] Terrain;
-        public byte[] Passable; // 0 unknown, 1 passable, 2 impassable
-        public long[] Visited;
+        // D28 WP2 batch 2 (W3-2): sparse per-node maps (NodeMap; defaults -1, 0, 0). They read and write like the arrays they
+        // replaced, are saved in the same JSON shape and hashed node by node as before.
+        [Newtonsoft.Json.JsonConverter(typeof(NodeMapConverter))] public NodeMap<sbyte> Terrain;
+        [Newtonsoft.Json.JsonConverter(typeof(NodeMapConverter))] public NodeMap<byte> Passable; // 0 unknown, 1 passable, 2 impassable
+        [Newtonsoft.Json.JsonConverter(typeof(NodeMapConverter))] public NodeMap<long> Visited;
+        /// <summary>D28 WP2 cross-check (not state: a property, so never saved or hashed): <see cref="AddTo"/> also walks the maps
+        /// node by node as before and throws <see cref="MemoMismatchException"/> when the fast hash differs.</summary>
+        public bool HashCheck { get; set; }
+
+        /// <summary>Fresh maps for a lattice of <paramref name="count"/> nodes: terrain unknown (-1), passable unknown (0), never visited (0).</summary>
+        public void NewMaps(int count)
+        {
+            Terrain = new NodeMap<sbyte>(count, -1); Passable = new NodeMap<byte>(count, 0); Visited = new NodeMap<long>(count, 0);
+        }
         // ---- need rates learned from its own body (pressure points per 1000 ticks, rising only) ----
         public readonly int[] Rate = new int[NeedChannels.Count];
         public readonly short[] LastNeeds = new short[NeedChannels.Count];
@@ -428,9 +439,12 @@ namespace God.Sim.Unified
                 h.Add((int)x.Show0 | ((int)x.Show1 << 10) | ((int)x.Show2 << 20)); h.Add(x.ShowSeen); h.Add(x.AvoidUntil); h.Add(x.LastRefusal); h.Add(x.Told);
                 if (x.Fac != 0) h.Add(x.Fac); // D20 (HqMode 1 only)
             }
-            if (Terrain != null) foreach (var t in Terrain) h.Add(t);
-            if (Passable != null) foreach (var t in Passable) h.Add(t);
-            if (Visited != null) foreach (var t in Visited) h.Add(t);
+            if (HashCheck)
+            {
+                var slow = h; AddMapsNodeByNode(ref slow); AddMaps(ref h);
+                if (slow.Value != h.Value) throw new MemoMismatchException("HeuristicMind.AddTo maps of " + Id);
+            }
+            else AddMaps(ref h);
             foreach (int r in Rate) h.Add(r);
             foreach (short r in LastNeeds) h.Add(r);
             h.Add(LastTick);
@@ -484,6 +498,57 @@ namespace God.Sim.Unified
             {
                 h.Add(0x57A4); h.Add(TerrainKnown);
                 var keys = new List<long>(SiteMiss.Keys); keys.Sort(); h.Add(keys.Count); foreach (long k in keys) { h.Add(k); h.Add(SiteMiss[k]); }
+            }
+        }
+
+        /// <summary>The three node maps as the dense arrays were hashed: every node in order, one <c>Add</c> per value (the
+        /// definition; used by the cross-check and the tests).</summary>
+        public void AddMapsNodeByNode(ref StateHasher h)
+        {
+            if (Terrain != null) for (int i = 0; i < Terrain.Count; i++) h.Add(Terrain[i]);
+            if (Passable != null) for (int i = 0; i < Passable.Count; i++) h.Add(Passable[i]);
+            if (Visited != null) for (int i = 0; i < Visited.Count; i++) h.Add(Visited[i]);
+        }
+
+        /// <summary>D28 WP2 batch 2: the same hash as <see cref="AddMapsNodeByNode"/>. Each run of default values (absent pages and
+        /// defaults inside pages) is folded at once with <see cref="StateHasher.AddRepeat"/>.</summary>
+        public void AddMaps(ref StateHasher h)
+        {
+            if (Terrain != null)
+            {
+                long run = 0; sbyte dv = Terrain.Default;
+                for (int p = 0; p < Terrain.PageCount; p++)
+                {
+                    int len = System.Math.Min(NodeMap<sbyte>.PageSize, Terrain.Count - (p << NodeMap<sbyte>.PageShift));
+                    var pg = Terrain.Page(p);
+                    if (pg == null) { run += len; continue; }
+                    for (int i = 0; i < len; i++) { sbyte v = pg[i]; if (v == dv) run++; else { h.AddRepeat(dv, run); run = 0; h.Add(v); } }
+                }
+                h.AddRepeat(dv, run);
+            }
+            if (Passable != null)
+            {
+                long run = 0; byte dv = Passable.Default;
+                for (int p = 0; p < Passable.PageCount; p++)
+                {
+                    int len = System.Math.Min(NodeMap<byte>.PageSize, Passable.Count - (p << NodeMap<byte>.PageShift));
+                    var pg = Passable.Page(p);
+                    if (pg == null) { run += len; continue; }
+                    for (int i = 0; i < len; i++) { byte v = pg[i]; if (v == dv) run++; else { h.AddRepeat(dv, run); run = 0; h.Add(v); } }
+                }
+                h.AddRepeat(dv, run);
+            }
+            if (Visited != null)
+            {
+                long run = 0; long dv = Visited.Default;
+                for (int p = 0; p < Visited.PageCount; p++)
+                {
+                    int len = System.Math.Min(NodeMap<long>.PageSize, Visited.Count - (p << NodeMap<long>.PageShift));
+                    var pg = Visited.Page(p);
+                    if (pg == null) { run += len; continue; }
+                    for (int i = 0; i < len; i++) { long v = pg[i]; if (v == dv) run++; else { h.AddRepeat(dv, run); run = 0; h.Add(v); } }
+                }
+                h.AddRepeat(dv, run);
             }
         }
 

@@ -72,10 +72,10 @@ namespace God.Sim.Unified
             if (_m == null)
             {
                 _m = new HeuristicMind { Id = p.Actor, P = HeuristicPersonality.Seed(obs, State.Rng.Fork("heuristic.personality", p.Actor), Means.RawWares, in Personality) };
-                _m.Terrain = new sbyte[_g.Count]; _m.Passable = new byte[_g.Count]; _m.Visited = new long[_g.Count];
-                for (int i = 0; i < _g.Count; i++) _m.Terrain[i] = -1;
+                _m.NewMaps(_g.Count); // D28 WP2: sparse; terrain -1, passable 0, visited 0 as before
                 Minds.AddMind(_m);
             }
+            _m.HashCheck = MemoCrossCheck;
             ReadCarry();
             Judge(p.Tick);
             Perceive(p.Tick);
