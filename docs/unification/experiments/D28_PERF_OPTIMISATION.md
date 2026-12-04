@@ -22,6 +22,17 @@ Branch `d28-perf`, from `unity/poc` at `e033f2f`. Each change is exact. Decision
 
 The s1 to s3 steps were measured one at a time but committed together in `cd1653c`. No alloc figures were recorded for s1 and s2. Allocation did not fall: most of it (about 1.2 KB per decision) is the `HPlanStep.Why` and `Finding` strings, which batch 1 leaves alone (see "Declined").
 
+This table compares all six sizes in minimal mode, from the WP1 baseline (`d28/baseline_summary.csv`) to batch 1 (`cd1653c`). Each final hash is identical to its baseline.
+
+| size | s/day before -> after | speedup | alloc MB/day before -> after | final hash |
+|---|---|---|---|---|
+| p12 | 0.425 -> 0.353 | 1.20x | 1.5 -> 1.7 | e030785f76c2849c |
+| p72 | 2.143 -> 1.267 | 1.69x | 9.1 -> 8.4 | 00d3017102bc24ee |
+| p225 | 7.295 -> 3.786 | 1.93x | 38.0 -> 37.2 | 2202decc9684adee |
+| p450 | 15.275 -> 7.623 | 2.00x | 88.0 -> 88.2 | f7d69ec2dc97295d |
+| p600 | 19.12 -> 9.785 | 1.95x | 136.6 -> 137.1 | 3381efbf7f9373bd |
+| p1200 | 36.353 -> 21.765 | 1.67x | 364.9 -> 365.6 | df91015064cd95d5 |
+
 ## Caches and their invalidation keys
 
 All of these are in `Assets/God/Sim/Unified/Brain/Heuristic/HeuristicPolicy.Memo.cs` and `CatalogueMeans.Index.cs`.
