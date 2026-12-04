@@ -60,6 +60,9 @@ namespace God.Train
                     case "bios": return God.Train.Heuristic.Bios.Command(a, o, e);
                     case "row-status": return God.Train.Heuristic.RowStatus.Command(a, o, e);
                     case "bench": return God.Train.Bench.BenchCommand.Command(a, o, e); // D28 WP1: performance baseline (one run per process)
+                    case "research": return God.Train.Research.ResearchRunner.Command(a, o, e); // D28 WP3 W3-4: long-run research runner (checkpoints, lineage, statistics)
+                    case "research-summary": return God.Train.Research.Summariser.Command(a, o, e); // D28 WP3 W3-4: cohort, generation and lineage tables from a research run
+                    case "longrun-probe": return God.Train.Research.LongrunProbe.Command(a, o, e); // D28 WP3 W3-0: id rates, state growth, save sizes
                     default: e.WriteLine(Help); return Usage;
                 }
             }
