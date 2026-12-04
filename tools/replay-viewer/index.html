@@ -444,8 +444,31 @@ function openRecording(r){
     var list = window.REPLAY_TRACES||[];
     if(err || list.length<=before){ $("meta").textContent = (err||"no trace in "+r.file)+" (generate it with the commands in LocalData/demo_2026-12-04/README.md)"; return; }
     recCache[r.file] = list[list.length-1]; loadTrace(recCache[r.file], r.label+" | build "+r.build);
+    // person lineage from the research run (optional file next to the recording)
+    if(r.lineage && !recCache[r.file].lineage) loadScript(D28BASE+r.lineage+".js", function(e2){ var L = window.REPLAY_LINEAGE && window.REPLAY_LINEAGE[r.file]; if(!e2 && L){ recCache[r.file].lineage = L; if(T===recCache[r.file]) refreshUI(); } });
   });
 }
+// person panel: the lineage record of the selected person, when the recording comes from a research run
+var baseSelPanel = selPanel;
+selPanel = function(f, tick){
+  baseSelPanel(f, tick);
+  var L = T && T.lineage, row = L && sel && L.persons[sel]; if(!row) return;
+  var c = {}; L.cols.forEach(function(n,i){ c[n] = row[i]; });
+  var tpd = T.meta.tpd, day = function(t){ return Math.floor(t/tpd)+1; }, here = function(id){ return idx.tribe && idx.tribe[id]!==undefined; };
+  var link = function(id){ return id>0 ? (here(id) ? "<a class=p data-p='"+id+"'>#"+id+"</a>" : "#"+id+" <span style='color:var(--dim)'>(not in this recording)</span>") : "none"; };
+  var kidsIn = c.children.filter(here), kidsOut = c.children.length-kidsIn.length;
+  var h = "<div style='margin-top:6px;border-top:1px solid var(--line);padding-top:4px'><b>Lineage</b> <span style='color:var(--dim)'>(research run's lineage.jsonl)</span></div><div class=kv>";
+  h += "<span>generation</span><span>"+c.gen+(c.founder?" (founder)":"")+"</span>";
+  h += "<span>born</span><span>"+(c.born<0?"before day 1 (founder, aged "+Math.round(-c.born/tpd)+" days at the start)":"day "+day(c.born))+"; age now "+Math.max(0,Math.floor((tick-c.born)/tpd))+" days</span>";
+  h += "<span>mother</span><span>"+link(c.mother)+"</span><span>father</span><span>"+link(c.father)+"</span>";
+  h += "<span>children</span><span>"+(c.children.length?kidsIn.map(link).join(" ")+(kidsOut?" + "+kidsOut+" not in this recording":""):"none")+" <span style='color:var(--dim)'>(by the run's end)</span></span>";
+  h += "<span>founder line</span><span>maternal line of founder #"+c.maternal_founder+"; descends from "+c.founder_ancestors+" founder"+(c.founder_ancestors===1?"":"s")+" (either parent)</span>";
+  h += "<span>end</span><span>"+(c.dead ? "died day "+day(c.end)+" ("+String(c.cause).replace(/_/g," ")+")"+(c.end>tick?" <span style='color:var(--dim)'>(after this moment)</span>":"") : (c.end>=0 ? "alive at the run's end (day "+day(L.run_end_tick-1)+")" : "unknown"))+"</span>";
+  h += "<span>assigned archetype</span><span>"+(c.arch||"none (normal arm)")+" <span style='color:var(--dim)'>(a label drawn at birth, not inherited)</span></span>";
+  h += "<span>observed class</span><span>"+(c.observed||"-")+" <span style='color:var(--dim)'>(over the whole life; D27 classifier, arbitrary thresholds)</span></span></div>";
+  $("selbody").insertAdjacentHTML("beforeend", h);
+};
+$("selbody").addEventListener("click", function(e){ var p = e.target.getAttribute&&e.target.getAttribute("data-p"); if(p){ sel = +p; refreshUI(); draw(); } });
 (function d28Buttons(){
   var box = $("d28recs"); if(!D28.recordings.length) return;
   var h = document.createElement("b"); h.textContent = "Long runs (D28, 4 Dec): "; box.appendChild(h);
