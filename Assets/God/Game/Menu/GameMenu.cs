@@ -130,6 +130,9 @@ namespace God.Game
         /// <summary>U2a: the start card's Mythic mode for the god-only game (Normal, Unlimited, Disabled).</summary>
         public God.Sim.Divinity.DivinityMode MythicChoice = God.Sim.Divinity.DivinityMode.Standard;
 
+        /// <summary>D28 E5, start card: replays the shipped recording of the unified simulation (another one can be picked in the replay).</summary>
+        public void WatchLivingIsland() { Close(); LivingIslandLaunch.Launch(null); }
+
         /// <summary>Start card, Watch: six AIs on the seed in the field.</summary>
         public void StartWatch() => Begin(true);
 
@@ -246,6 +249,7 @@ namespace God.Game
                 for (int i = 0; i < 3; i++) if (GUILayout.Button(names[i], MythicChoice == modes[i] ? st.BtnSel : st.Btn)) MythicChoice = modes[i];
                 GUILayout.EndHorizontal();
             }
+            if (GUILayout.Button(new GUIContent("Watch the living island", "Replay a recording of the unified simulation: people, buildings and settlements, day by day."), st.Btn, GUILayout.Height(30f))) WatchLivingIsland();
             if (GUILayout.Button("Load a game", st.Btn, GUILayout.Height(30f))) ShowLoadFromStart();
         }
 

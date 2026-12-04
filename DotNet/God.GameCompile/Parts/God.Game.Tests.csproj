@@ -12,5 +12,6 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <ProjectReference Include="God.Game.csproj" />
     <ProjectReference Include="../../God.Sim/God.Sim.csproj" />
+    <ProjectReference Include="../../God.Recording/God.Recording.csproj" />
   </ItemGroup>
 </Project>
