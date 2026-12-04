@@ -162,7 +162,7 @@ namespace God.Game.Tests
             {
                 if (!p.Alive) continue;
                 float d = (p.X - c.x) * (p.X - c.x) + (p.Z - c.z) * (p.Z - c.z);
-                if (d < bd && p.Carry != null) { bd = d; pick = p.Id; }
+                if (d < bd && p.Carried != null) { bd = d; pick = p.Id; }
             }
             if (pick == 0) pick = r.Rec.Frames[r.Frame].People[0].Id;
             r.SelectPerson(pick);

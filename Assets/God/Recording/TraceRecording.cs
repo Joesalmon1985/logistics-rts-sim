@@ -138,7 +138,7 @@ namespace God.Recording
                     {
                         p.Held = I(a, 6); p.Act = I(a, 7); p.TargetKind = I(a, 8); p.TargetId = I(a, 9);
                         p.Hunger = I(a, 10); p.Thirst = I(a, 11); p.Energy = I(a, 12); p.Warmth = I(a, 13); p.Comfort = I(a, 14); p.Pain = I(a, 15); p.Health = I(a, 16);
-                        if (a.Count > 17 && a[17] is JArray c && c.Count > 0) { p.Carry = new int[c.Count]; for (int k = 0; k < c.Count; k++) p.Carry[k] = I(c, k); }
+                        if (a.Count > 17 && a[17] is JArray c && c.Count > 0) { p.Carried = new int[c.Count]; for (int k = 0; k < c.Count; k++) p.Carried[k] = I(c, k); }
                     }
                     fr.People[i] = p;
                 }
@@ -327,7 +327,7 @@ namespace God.Recording
         public bool Alive;
         public int Hunger, Thirst, Energy, Warmth, Comfort, Pain, Health;
         /// <summary>Pairs ware, count; null when carrying nothing.</summary>
-        public int[] Carry;
+        public int[] Carried;
     }
 
     public struct TraceSiteState { public int Id, Done, Need; }

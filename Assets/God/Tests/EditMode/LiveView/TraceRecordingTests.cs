@@ -66,8 +66,8 @@ namespace God.Sim.Tests
 
             var p = t.Frames[0].People[0];
             Assert.AreEqual(1, p.Id); Assert.IsTrue(p.Alive); Assert.AreEqual(29, p.Held); Assert.AreEqual(200, p.Thirst); Assert.AreEqual(1000, p.Health);
-            CollectionAssert.AreEqual(new[] { 29, 2 }, p.Carry);
-            Assert.IsNull(t.Frames[0].People[1].Carry);
+            CollectionAssert.AreEqual(new[] { 29, 2 }, p.Carried);
+            Assert.IsNull(t.Frames[0].People[1].Carried);
             // the compact dead row [id, tribe, x, z, face, 0]
             var dead = t.Frames[1].People[1];
             Assert.AreEqual(2, dead.Id); Assert.IsFalse(dead.Alive);

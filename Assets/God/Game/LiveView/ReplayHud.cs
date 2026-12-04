@@ -214,7 +214,7 @@ namespace God.Game
                 int[] nv = { p.Hunger, p.Thirst, p.Energy, p.Warmth, p.Comfort, p.Pain, p.Health };
                 for (int i = 0; i < nv.Length; i++) Bar(NeedNames[i], nv[i], i == 6);
                 var sb = new StringBuilder();
-                if (p.Carry != null) for (int i = 0; i + 1 < p.Carry.Length; i += 2) { if (sb.Length > 0) sb.Append(", "); sb.Append(p.Carry[i + 1]).Append(' ').Append(rec.WareName(p.Carry[i])); }
+                if (p.Carried != null) for (int i = 0; i + 1 < p.Carried.Length; i += 2) { if (sb.Length > 0) sb.Append(", "); sb.Append(p.Carried[i + 1]).Append(' ').Append(rec.WareName(p.Carried[i])); }
                 GUILayout.Label("carrying: " + (sb.Length > 0 ? sb.ToString() : "nothing") + (p.Held != 0 ? "; in hand: " + rec.WareName(p.Held) : ""), _row);
             }
             if (rec.Personality.TryGetValue(id, out var ps))

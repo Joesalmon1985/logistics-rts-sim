@@ -46,16 +46,16 @@ namespace God.Recording
             }
             if (a == 10) return ActivityKind.Talking;
             if (a == 7 && k == 2) return ActivityKind.Fighting;
-            if (a >= 3 && a <= 6) return p.Carry != null && p.Carry.Length > 0 ? ActivityKind.Carrying : ActivityKind.Walking;
+            if (a >= 3 && a <= 6) return p.Carried != null && p.Carried.Length > 0 ? ActivityKind.Carrying : ActivityKind.Walking;
             if (a == 7 || a == 8) return ActivityKind.Working;
-            return p.Carry != null && p.Carry.Length > 0 ? ActivityKind.Carrying : ActivityKind.Idle;
+            return p.Carried != null && p.Carried.Length > 0 ? ActivityKind.Carrying : ActivityKind.Idle;
         }
 
         /// <summary>Units carried in all.</summary>
         public static int CarriedUnits(in TracePerson p)
         {
-            if (p.Carry == null) return 0;
-            int n = 0; for (int i = 1; i < p.Carry.Length; i += 2) n += p.Carry[i];
+            if (p.Carried == null) return 0;
+            int n = 0; for (int i = 1; i < p.Carried.Length; i += 2) n += p.Carried[i];
             return n;
         }
 
