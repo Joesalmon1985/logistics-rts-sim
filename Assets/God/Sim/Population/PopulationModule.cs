@@ -92,6 +92,7 @@ namespace God.Sim.Population
             var p = s.Population;
             npc.Alive = false; npc.DiedTick = s.Tick; npc.DeathCause = cause; npc.Health = 0;
             p.LivingDied(); // D28 WP2 (W3-1)
+            p.MotorDeathNoted(npc.Id); // D28 batch 3: the motor clears this person's action at its next tick
             p.Stats.Deaths++;
             p.Stats.DeathsByCause[(int)cause]++;
             ev.Add(new NpcDied { Npc = npc.Id, Faction = npc.Faction, Cause = cause, Node = npc.Node, AgeTicks = s.Tick - npc.BornTick });

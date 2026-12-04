@@ -28,8 +28,34 @@ namespace God.Sim.Unified
         /// <summary>The personalities of released minds, sorted by id; null until the first release (then saved and hashed).</summary>
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public List<MindTomb> MindTombs;
 
+        /// <summary>D28 batch 3: the motor's reusable scratch lists (internal: never saved or hashed).</summary>
+        internal List<int> MotorDeathsSpare, MotorExtra = new List<int>();
+
         /// <summary>The ids the live hash leaves out (sorted; null = none): a property, so never saved or hashed.</summary>
         public int[] HashOmit { get; set; }
+
+        /// <summary>D28 A2: the hash in progress leaves out the overlay stores (the list, and each brain's overlay id hashed as 0).
+        /// Set only inside <c>GodSim.LiveHash</c>; a property, so never saved or hashed.</summary>
+        public bool HashNoOverlays { get; set; }
+
+        /// <summary>
+        /// D28 A2 (opt-in, run configuration: a property, so never saved or hashed; applied again on resume): no UN6 overlay store is
+        /// made for anyone (<c>BrainDecider.Init</c>). Only for a heuristic-only brain: the heuristic policy reads neither the
+        /// overlay's biases nor its store, the learner draws no random numbers and emits no events (its sink is null), so the
+        /// overlay is behaviour-neutral there. Refused for the trained and mixed brains, whose policies read the biases.
+        /// </summary>
+        public bool OverlayOff { get; set; }
+
+        /// <summary>D28 A2: turns the overlay off for this game: no new stores, and the stores already made (the founders' at the
+        /// start) are dropped with their brains' overlay ids. Called before the first tick and again after a load.</summary>
+        public static void DropOverlays(UnifiedState u)
+        {
+            if (u == null) return;
+            if (!(u.BrainRuntime?.Policy is HeuristicPolicy)) throw new System.ArgumentException("--overlay 0 is for the heuristic-only brain (its policy ignores the overlay); refused for " + (u.BrainRuntime?.Policy?.GetType().Name ?? "no brain"));
+            u.OverlayOff = true;
+            u.Overlays.Clear();
+            foreach (var p in u.People) if (p.Brain != null) p.Brain.Overlay = 0;
+        }
 
         private bool Omitted(int id) => HashOmit != null && System.Array.BinarySearch(HashOmit, id) >= 0;
 
@@ -93,9 +119,17 @@ namespace God.Sim.Unified
         /// <summary>The People part of <see cref="AddTo"/>: every row, or under the live hash the rows not omitted (and their count).</summary>
         private void AddPeople(ref StateHasher h)
         {
-            if (HashOmit == null) { h.Add(People.Count); foreach (var p in People) p.AddTo(ref h); return; }
+            if (HashOmit == null && !HashNoOverlays) { h.Add(People.Count); foreach (var p in People) p.AddTo(ref h); return; }
             int c = 0; foreach (var p in People) if (!Omitted(p.Npc)) c++;
-            h.Add(c); foreach (var p in People) if (!Omitted(p.Npc)) p.AddTo(ref h);
+            h.Add(c);
+            foreach (var p in People)
+            {
+                if (Omitted(p.Npc)) continue;
+                if (!HashNoOverlays || p.Brain == null || p.Brain.Overlay == 0) { p.AddTo(ref h); continue; }
+                int o = p.Brain.Overlay; // hashed as 0 (no overlay); restored at once
+                p.Brain.Overlay = 0;
+                try { p.AddTo(ref h); } finally { p.Brain.Overlay = o; }
+            }
         }
 
         private void AddMinds(ref StateHasher h)
@@ -114,6 +148,7 @@ namespace God.Sim.Unified
 
         private void AddOverlays(ref StateHasher h)
         {
+            if (HashNoOverlays) { h.Add(0); return; } // D28 A2: as a game with no overlay store
             if (HashOmit == null) { h.Add(Overlays.Count); foreach (var o in Overlays) o.AddTo(ref h); return; }
             int c = 0; foreach (var o in Overlays) if (!Omitted(o.Npc)) c++;
             h.Add(c); foreach (var o in Overlays) if (!Omitted(o.Npc)) o.AddTo(ref h);

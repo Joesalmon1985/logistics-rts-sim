@@ -928,6 +928,7 @@ namespace God.Sim.Population
                 npc.StepTicks = 0;
                 npc.Node = next;
                 npc.PathIdx++;
+                s.Population.BodyMoved(); // D28 batch 3 (the body buckets' key)
             }
             return _g.Distance(npc.Node, goal) <= reach;
         }

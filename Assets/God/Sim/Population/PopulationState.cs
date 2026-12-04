@@ -361,6 +361,33 @@ namespace God.Sim.Population
         /// <summary>Called by <c>PopulationModule.Kill</c>: the roster holds a dead body until the next compaction.</summary>
         internal void LivingDied() { _livingDead = true; }
 
+        /// <summary>D28 batch 3: bumped by every write of a body's node (a cache key of <see cref="Buckets"/>; internal: never saved or hashed).</summary>
+        internal int BodyMoves;
+
+        /// <summary>Every write of a body's <see cref="Npc.Node"/> calls this (after the write).</summary>
+        public void BodyMoved() { unchecked { BodyMoves++; } }
+
+        private BodyBuckets _buckets;
+        /// <summary>D28 batch 3: the living persons by node (a cache).</summary>
+        public BodyBuckets Buckets => _buckets ?? (_buckets = new BodyBuckets());
+
+        /// <summary>D28 batch 3: the ids of the people who died since the motor's last tick (a cache: private; null until the motor's
+        /// first tick after a create or load, which then scans every record).</summary>
+        private List<int> _motorDeaths;
+
+        /// <summary>Called by <c>PopulationModule.Kill</c>.</summary>
+        internal void MotorDeathNoted(int id) { _motorDeaths?.Add(id); }
+
+        /// <summary>The deaths since the last call (ids in death order), or null when they are not known (the first call after a
+        /// create or load: the caller then scans every record). Deaths from now on are collected for the next call.</summary>
+        public List<int> TakeMotorDeaths(List<int> recycle)
+        {
+            var d = _motorDeaths;
+            if (recycle != null) recycle.Clear();
+            _motorDeaths = recycle ?? new List<int>();
+            return d;
+        }
+
         // ---------------- D28 WP2 batch 3 (W3-5): release of the dead (opt-in; run configuration, never saved or hashed) ----------------
 
         /// <summary>
@@ -451,7 +478,8 @@ namespace God.Sim.Population
         public Hut HutById(int id) { foreach (var h in Huts) if (h.Id == id) return h; return null; }
         public ResourceSource SourceById(int id) { foreach (var s in Sources) if (s.Id == id) return s; return null; }
 
-        public int AliveCount { get { int n = 0; foreach (var p in Npcs) if (Bodies.IsLivingPerson(p)) n++; return n; } }
+        /// <summary>The living persons. D28 batch 3: counted over the living roster, which holds every living body (the same count).</summary>
+        public int AliveCount { get { int n = 0; foreach (var p in Living) if (Bodies.IsLivingPerson(p)) n++; return n; } }
 
         public int AliveOf(Faction f) { int n = 0; foreach (var p in Npcs) if (Bodies.IsLivingPerson(p) && p.Faction == f) n++; return n; }
     }
