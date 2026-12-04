@@ -233,12 +233,21 @@ namespace God.Train.Research
 
             // ---------------- production (stats_long made.<ware>) ----------------
             var made = new SortedDictionary<int, SortedDictionary<string, long>>();
+            var obsC = new SortedDictionary<int, SortedDictionary<string, long>>(); // observer counters, cumulative
             var sl = Path.Combine(dir, "stats_long.csv");
             if (File.Exists(sl))
                 foreach (var line in File.ReadLines(sl).Skip(1))
                 {
                     var parts = line.Split(',');
-                    if (parts.Length != 3 || !parts[1].StartsWith("made.", StringComparison.Ordinal)) continue;
+                    if (parts.Length != 3) continue;
+                    if (parts[1].StartsWith("obs.", StringComparison.Ordinal))
+                    {
+                        int od = int.Parse(parts[0], ci);
+                        if (!obsC.TryGetValue(od, out var om)) obsC[od] = om = new SortedDictionary<string, long>(StringComparer.Ordinal);
+                        om[parts[1].Substring(4)] = long.Parse(parts[2], ci);
+                        continue;
+                    }
+                    if (!parts[1].StartsWith("made.", StringComparison.Ordinal)) continue;
                     int day = int.Parse(parts[0], ci);
                     if (!made.TryGetValue(day, out var m)) made[day] = m = new SortedDictionary<string, long>(StringComparer.Ordinal);
                     m[parts[1].Substring(5)] = long.Parse(parts[2], ci);
@@ -246,15 +255,71 @@ namespace God.Train.Research
             var fromOf = new Dictionary<int, int>();
             if (stats.rows.Count > 0) foreach (var r in stats.rows) fromOf[int.Parse(r[stats.ix["day"]], ci)] = int.Parse(r[stats.ix["from_day"]], ci);
             var wareTotals = new SortedDictionary<string, long>(StringComparer.Ordinal);
+            var aliveAt = new Dictionary<int, double>();
+            if (stats.rows.Count > 0) foreach (var r in stats.rows) aliveAt[int.Parse(r[stats.ix["day"]], ci)] = double.Parse(r[stats.ix["alive"]], ci);
             using (var w = new StreamWriter(Path.Combine(outDir, "production.csv")) { NewLine = "\n" })
             {
                 // units crafted (Produced, reason Crafted) in each statistics window; food by source needs the phase3 observer fields (not in this run's files)
-                w.WriteLine("day,from_day,ware,units_made,units_made_per_10_days");
+                w.WriteLine("day,from_day,ware,units_made,units_made_per_10_days,units_made_per_living_person_per_10_days");
                 foreach (var kv in made)
                 {
                     int from = fromOf.TryGetValue(kv.Key, out var fd) ? fd : kv.Key; int span = Math.Max(1, kv.Key - from);
-                    foreach (var x in kv.Value) { w.WriteLine(string.Join(",", kv.Key.ToString(ci), from.ToString(ci), x.Key, x.Value.ToString(ci), F(x.Value * 10.0 / span, "0.0"))); wareTotals[x.Key] = (wareTotals.TryGetValue(x.Key, out var q) ? q : 0) + x.Value; }
+                    double alive = aliveAt.TryGetValue(kv.Key, out var al) ? al : double.NaN;
+                    foreach (var x in kv.Value) { w.WriteLine(string.Join(",", kv.Key.ToString(ci), from.ToString(ci), x.Key, x.Value.ToString(ci), F(x.Value * 10.0 / span, "0.0"), F(alive > 0 ? x.Value * 10.0 / span / alive : double.NaN, "0.000"))); wareTotals[x.Key] = (wareTotals.TryGetValue(x.Key, out var q) ? q : 0) + x.Value; }
                 }
+            }
+
+            // ---------------- observers (--phase3-obs / --time-budget): per-window deltas of the cumulative counters ----------------
+            string foodLine = null, tbLine = null;
+            if (obsC.Count > 0)
+            {
+                var prev = new SortedDictionary<string, long>(StringComparer.Ordinal);
+                var deltas = new List<(int day, int from, SortedDictionary<string, long> d)>();
+                foreach (var kv in obsC)
+                {
+                    var d = new SortedDictionary<string, long>(StringComparer.Ordinal);
+                    foreach (var x in kv.Value) d[x.Key] = x.Value - (prev.TryGetValue(x.Key, out var pv) ? pv : 0);
+                    deltas.Add((kv.Key, fromOf.TryGetValue(kv.Key, out var fd) ? fd : kv.Key, d)); prev = kv.Value;
+                }
+                long Sum(SortedDictionary<string, long> d, string prefix) { long t = 0; foreach (var x in d) if (x.Key.StartsWith(prefix, StringComparison.Ordinal)) t += x.Value; return t; }
+                long G(SortedDictionary<string, long> d, string k) => d.TryGetValue(k, out var v) ? v : 0;
+                using (var w = new StreamWriter(Path.Combine(outDir, "observers_long.csv")) { NewLine = "\n" })
+                {
+                    w.WriteLine("day,from_day,key,in_window");
+                    foreach (var (day, from, d) in deltas) foreach (var x in d) if (x.Value != 0) w.WriteLine(day.ToString(ci) + "," + from.ToString(ci) + "," + x.Key + "," + x.Value.ToString(ci));
+                }
+                if (deltas.Any(x => x.d.Keys.Any(k => k.StartsWith("p3.", StringComparison.Ordinal))))
+                    using (var w = new StreamWriter(Path.Combine(outDir, "food.csv")) { NewLine = "\n" })
+                    {
+                        // Phase3Observer: forage = Foraged/HandGathered/Collected foods (and crafted forage wares); made = crafted foods; nutrition in catalogue units
+                        w.WriteLine("day,from_day,nutrition_produced_forage,nutrition_produced_made,made_share,food_work_forage_ticks,food_work_chain_ticks,nutrition_per_food_work_tick_permille,forage_nutrition_per_forage_tick_permille,made_nutrition_per_chain_tick_permille,nutrition_eaten_forage,nutrition_eaten_made,nutrition_spoiled,units_spoiled,water_drawn_units,water_point_drinks,tool_uses,tool_units_worn_out,crops_planted,crops_harvested,crop_harvest_units,crop_rotted_units");
+                        long tnf = 0, tnm = 0, tft = 0, tct = 0;
+                        foreach (var (day, from, d) in deltas)
+                        {
+                            long nf = G(d, "p3.nutrition_produced_forage"), nm = G(d, "p3.nutrition_produced_made"), ft = G(d, "p3.food_work_forage_ticks"), ct = G(d, "p3.food_work_chain_ticks");
+                            tnf += nf; tnm += nm; tft += ft; tct += ct;
+                            w.WriteLine(string.Join(",", day.ToString(ci), from.ToString(ci), nf.ToString(ci), nm.ToString(ci), F(nf + nm > 0 ? nm / (double)(nf + nm) : double.NaN, "0.000"), ft.ToString(ci), ct.ToString(ci),
+                                (ft + ct > 0 ? (nf + nm) * 1000 / (ft + ct) : 0).ToString(ci), (ft > 0 ? nf * 1000 / ft : 0).ToString(ci), (ct > 0 ? nm * 1000 / ct : 0).ToString(ci),
+                                G(d, "p3.nutrition_eaten_forage").ToString(ci), G(d, "p3.nutrition_eaten_made").ToString(ci), G(d, "p3.nutrition_spoiled").ToString(ci), Sum(d, "p3.units_spoiled.").ToString(ci),
+                                G(d, "p3.water_drawn_units").ToString(ci), G(d, "p3.water_point_drinks").ToString(ci), Sum(d, "p3.tool_use.").ToString(ci), Sum(d, "p3.tool_worn_out.").ToString(ci),
+                                Sum(d, "p3.crop_planted.").ToString(ci), Sum(d, "p3.crop_harvested.").ToString(ci), Sum(d, "p3.crop_harvest_units.").ToString(ci), G(d, "p3.crop_rotted_units").ToString(ci)));
+                        }
+                        foodLine = $"- Food (Phase3Observer, whole run): nutrition produced forage {tnf}, made {tnm} (made share {(tnf + tnm > 0 ? tnm * 100.0 / (tnf + tnm) : 0):0}%); food-work ticks forage {tft}, chain {tct}; nutrition per food-work tick {(tft + tct > 0 ? (tnf + tnm) * 1000 / (tft + tct) : 0)} permille.";
+                    }
+                if (deltas.Any(x => x.d.ContainsKey("tb.living_ticks")))
+                    using (var w = new StreamWriter(Path.Combine(outDir, "time_budget.csv")) { NewLine = "\n" })
+                    {
+                        // TimeBudgetObserver (D24 classes): share of living person-ticks in each class in the window
+                        w.WriteLine("day,from_day,living_ticks," + string.Join(",", TimeBudgetObserver.Names.Select(n => n + "_share")));
+                        var tot = new long[TimeBudgetObserver.Count]; long tl = 0;
+                        foreach (var (day, from, d) in deltas)
+                        {
+                            long lt = G(d, "tb.living_ticks"); tl += lt;
+                            for (int i = 0; i < tot.Length; i++) tot[i] += G(d, "tb." + TimeBudgetObserver.Names[i]);
+                            w.WriteLine(day.ToString(ci) + "," + from.ToString(ci) + "," + lt.ToString(ci) + "," + string.Join(",", TimeBudgetObserver.Names.Select(n => F(lt > 0 ? G(d, "tb." + n) / (double)lt : double.NaN, "0.000"))));
+                        }
+                        tbLine = "- Time budget (share of living person-ticks, whole run): " + string.Join(", ", TimeBudgetObserver.Names.Select((n, i) => $"{n} {(tl > 0 ? tot[i] * 100.0 / tl : 0):0}%")) + ".";
+                    }
             }
 
             // ---------------- stability (population_daily.csv) ----------------
@@ -301,6 +366,8 @@ namespace God.Train.Research
             if (stab.Count > 0) md.AppendLine("- Stability (living persons per 100 days, min / max / CV): " + string.Join("; ", stab.Select(r => $"{r[0]}-{r[1]}: {r[3]} / {r[4]} / {r[6]}")) + ".");
             var coh = people.Values.Where(p => !p.Founder).ToList();
             if (coh.Count > 0) md.AppendLine($"- Born in the run: {coh.Count}; reached adulthood {coh.Count(p => p.Adult)} ({coh.Count(p => p.Adult) * 100.0 / coh.Count:0}%); dead {coh.Count(p => p.Dead)}.");
+            if (foodLine != null) md.AppendLine(foodLine);
+            if (tbLine != null) md.AppendLine(tbLine);
             if (wareTotals.Count > 0) md.AppendLine("- Crafted units (whole run): " + string.Join(", ", wareTotals.OrderByDescending(kv => kv.Value).Take(8).Select(kv => kv.Key + " " + kv.Value)) + ".");
             if (stats.rows.Count > 0 && stats.ix.ContainsKey("roads"))
             {

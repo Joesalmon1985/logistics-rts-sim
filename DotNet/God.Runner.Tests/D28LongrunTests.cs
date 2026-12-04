@@ -240,6 +240,32 @@ namespace God.Runner.Tests
         }
 
         [Test]
+        public void Observers_GiveTheHeuristicRunsCounters_AndResumeToTheSameBytes()
+        {
+            var a = TestUtil.TempDir("d28-obs-a"); var b = TestUtil.TempDir("d28-obs-b"); var c = TestUtil.TempDir("d28-obs-c");
+            try
+            {
+                var ra = RunIn(Args(a, "--time-budget", "1"));
+                RunIn(Args(b, "--time-budget", "1", "--checkpoint-ticks", "1777", "--stop-at-tick", "1777"));
+                RunIn(new Dictionary<string, string> { ["resume"] = Path.Combine(b, "checkpoints", ResearchCheckpoint.NameFor(1777, true)) });
+                AssertSameFiles(a, b, "observers across a mid-day resume");
+                Assert.AreEqual(_contHash(), ra.Sim.StateHash(), "observers do not change the run");
+                // the same counters as god-train heuristic --time-budget 1 (which also attaches the Phase 3 observer)
+                var spec = HeuristicRun.FromArgs(new Dictionary<string, string> { ["tribes"] = "1", ["days"] = Days.ToString(), ["time-budget"] = "1" }, 900001, "heuristic", Days);
+                var res = HeuristicRun.Run(spec);
+                var last = File.ReadAllLines(Path.Combine(a, "stats_long.csv")).Where(l => l.StartsWith(Days + ",obs.")).ToDictionary(l => l.Split(',')[1], l => long.Parse(l.Split(',')[2]));
+                Assert.AreEqual(Convert.ToInt64(res.Phase3["awake_ticks"]), last["obs.p3.awake_ticks"]);
+                Assert.AreEqual(res.Family["d24_living_ticks"], last["obs.tb.living_ticks"]);
+                Summariser.Summarise(a, 1, c);
+                Assert.AreEqual(Days + 1, File.ReadAllLines(Path.Combine(c, "food.csv")).Length);
+                Assert.AreEqual(Days + 1, File.ReadAllLines(Path.Combine(c, "time_budget.csv")).Length);
+            }
+            finally { TestUtil.Cleanup(a); TestUtil.Cleanup(b); TestUtil.Cleanup(c); }
+        }
+
+        private static ulong _contHash() { Continuous(); return _cont.Sim.StateHash(); }
+
+        [Test]
         public void Replay_FromACheckpoint_HasTheRunsDayEndHashes_AndIsATrace()
         {
             var dir = Continuous();

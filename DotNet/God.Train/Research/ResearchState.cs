@@ -29,6 +29,8 @@ namespace God.Train.Research
         public long DayBirths, DayDeaths;
         /// <summary>The first day end with no living person (-1 while any is alive).</summary>
         public int ExtinctDay = -1;
+        /// <summary>The heuristic observers' cumulative counters (<see cref="ResearchObservers.Save"/>), or null.</summary>
+        public SortedDictionary<string, long> Obs;
 
         public string ToJson() => JsonConvert.SerializeObject(this, Formatting.None);
         public static RunnerState FromJson(string s) => JsonConvert.DeserializeObject<RunnerState>(s);

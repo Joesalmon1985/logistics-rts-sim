@@ -57,6 +57,8 @@ namespace God.Train.Research
 
         // ---------------- run ----------------
         public GodSim Sim;
+        /// <summary>The heuristic observers (--phase3-obs 1, --time-budget 1), or null.</summary>
+        public ResearchObservers Obs;
         public RunnerState St = new RunnerState();
         private readonly Dictionary<string, StreamWriter> _files = new Dictionary<string, StreamWriter>(StringComparer.Ordinal);
         private object[] _ring; private int _ringHead, _ringCount;
@@ -160,6 +162,7 @@ namespace God.Train.Research
             }
             Spec.Days = Days;
             var s = Sim.State; _tpd = s.Setup.TicksPerDay;
+            Obs = new ResearchObservers(Sim, Spec); if (!Obs.Any) Obs = null; else Obs.Load(St.Obs);
             _ring = new object[RingSize];
             foreach (var t in St.Events.Ring) Push(t);
             foreach (var f in DeterministicFiles.Concat(new[] { "memory.csv" })) Open(f);
@@ -179,8 +182,9 @@ namespace God.Train.Research
             for (long t = s.Tick; t < end; t++)
             {
                 Sim.Step(1);
+                Obs?.Tick();
                 events.Clear(); Sim.DrainInto(events);
-                foreach (var ev in events) OnEvent(s, ev);
+                foreach (var ev in events) { OnEvent(s, ev); Obs?.OnEvent(ev); }
                 long tick = s.Tick;
                 if (tick % _tpd == 0)
                 {
@@ -422,6 +426,7 @@ namespace God.Train.Research
             St.Events.Ring = RingText();
             var save = SaveFile.From(Sim);
             save.Extras[Counters.Key] = Counters.Save(Sim);
+            St.Obs = Obs?.Save();
             save.Extras[RunnerState.Key] = St.ToJson();
             St.Events.Ring = new List<string>();
             var env = ResearchCheckpoint.Envelope(Sim, SpecArgs, RunnerArgs, Seed, DateTime.UtcNow.ToString("o"));

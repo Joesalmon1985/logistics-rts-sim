@@ -113,6 +113,7 @@ namespace God.Train.Research
             foreach (var kv in W.KnowBySource) { var parts = kv.Key.Split('.'); int ix = Array.IndexOf(ResearchRunner.Sources, parts[1]); if (ix >= 0) src[ix] += kv.Value; if (parts.Length > 2 && parts[1] == "taught") src[5] += kv.Value; if (parts.Length > 2 && parts[1] == "told") src[6] += kv.Value; L("learned." + kv.Key, kv.Value); }
             foreach (var x in src) V(x);
             foreach (var kv in W.Made) L("made." + kv.Key, kv.Value); // units crafted in the window, by ware
+            if (r.Obs != null) foreach (var kv in r.Obs.Values()) L("obs." + kv.Key, kv.Value); // observer counters, cumulative from day 0
             // production and territory
             var t = s.Territory; var u0 = s.Unification;
             V(u0.Buildings.Count); V(u0.Sites.Count); V(t.Hqs.Count(h => !h.Site)); V(t.Hqs.Count(h => h.Site)); V(t.Hqs.Count(h => !h.Site && h.Citadel)); V(t.Roads.Count);
