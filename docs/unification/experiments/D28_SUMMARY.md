@@ -1,6 +1,6 @@
 # D28 summary for the owner (4 Dec 2026)
 
-What you asked for (owner direction D28, WP1-WP6, and the mid-run addendum A1-A7; register D28.1-D28.16), what was done, and what needs your decision. Every number below comes from the document named next to it (all under `docs/unification/experiments/`). Last pushed verified commit: ac0ae7e on `unity/poc` (the daytime D28 work ended at 311edfc; set C and the evening work in the sections "Set C" and "Evening of 4 Dec").
+What you asked for (owner direction D28, WP1-WP6, and the mid-run addendum A1-A7; register D28.1-D28.16), what was done, and what needs your decision. Every number below comes from the document named next to it (all under `docs/unification/experiments/`). Current `unity/poc` head: see `git log` (the daytime D28 work ended at 311edfc; set C, the bread-chain diagnosis, BreadPlan, the set C long runs and the evening work are in the sections "Set C" and "Evening of 4 Dec").
 
 The brain in every run is the hand-written heuristic reference brain. Nothing here is learned, evolved or emergent behaviour. Long-run results come from at most two seeds per arm and one 3,000-day run.
 
@@ -42,15 +42,21 @@ The brain in every run is the hand-written heuristic reference brain. Nothing he
 - **No switch or combination helps:** 11 arms on the plain world and 4 on farms:4, 5 seeds x 15 days, both regimes: bread on at most 2 of 5 seeds, never with finite forage, never flour. Nothing flipped.
 - **The forage-only arm moved** because its valuation reads the new catalogue (bread worth more, cheaper labour) and changes its non-food choices from day 1; forage physics did not change.
 
-**Next, in the agent's order:** a brain change so a person holding wheat can plan the water step (and find the bakery; give flour a value); then your carry-sized TAKE ruling, which is the certain next block.
+**The brain change was then tried (BreadPlan, agent report; `D28_PHASE3_RESULTS.md` D7).** A new switch, off by default, lets a person plan the water vessel as an ordinary step and gives flour and other in-between goods a value from what they are used to make. It opened the first links: flour was milled for the first time (on 3 of 5 seeds) and many more people went for the wheat (39 takes against 5). But **no bread was baked** (36 units on 1 seed before, 0 after), people spent their time on charcoal, clay and logs instead, and survival and births fell a little. It stays an experiment, not part of any default.
 
-**Pins:** one recorded re-pin (R158); nothing else changed.
+**Why it still stops: the take rule.** Even with the planning fixed, people who wanted wheat found every lot in the field bin too heavy to lift whole (427 times against 6 times it fitted); only 15 of 285 planned takes happened.
+
+**The one decision that unblocks bread: may a person take a carry-sized part of a lot instead of the whole lot (question 2)?** Today the rule only allows taking a whole lot, and field-bin wheat lots grow beyond what one person can carry from about day 8. *Default: unchanged.*
+
+**Long runs on set C (build B5, agent report; `D28_LONG_EXPERIMENTS.md` section 6):** C2 (seed 900002) ran to day 806 and C1 (seed 900001) to day 702; no extinction. **No flour or bread was made in either run**, no crop was planted after day 300, and goods made per person still fall after the founders. Living at day 300 was 464 and 466, against 437 and 442 in the earlier runs, but those were on other builds with one seed each, so the difference cannot be put down to set C.
+
+**Pins:** one recorded re-pin (R158); nothing else changed. No default behaviour was switched on.
 
 ## Evening of 4 Dec: what you can now look at
 
 - **Watch the island in Unity.** A 3D view that replays recordings or runs the real simulation live (the same code and the same state hash as god-train, proven by a test). How to start it, controls and first-minute checks: `docs/unification/UNITY_LIVE_VIEW.md`. **No one has run it in a window yet**; it was checked in the editor and headless. The developed world runs at about 140 ticks/s in the player, about 9 s per sim day (agent report, shared machine).
 - **History of the long runs in the browser.** The replay viewer has a History tab (population, deaths by cause, generations, founder lines, goods per person, food, territory, archetype shares, inherited traits, learning, cost) for the 3,000-day and 1,000-day runs, each labelled with its build, and seven 5-day replays of eras of the 3,000-day run that open from the chart. How to open it: `tools/replay-viewer/README.md`. The lead checked it in a browser.
-  - PENDING (4 Dec evening): set C runs (build B5) in the History tab.
+  - The set C runs (build B5) are in it too, labelled "B5 (set C)", with a "compare with" control that draws the earlier run of the same seed dashed on the population, made-food and crafted-goods charts, and an eighth replay, days 801-805 of the set C run (generation about 32). The long-run agent checked these in the browser; the lead checks them again after merging.
 - **One health command.** `AgentScripts/sim-health.ps1` checks determinism, save/load, the cross-checks, release of the dead, the invariants every day and the vital signs in about two minutes and says PASS or FAIL. PASS before and after set C. It found two invariant checks that were themselves wrong (fixed, no simulation change; R154, R155).
 - **Questions for you from this evening:** try the windowed player; incremental GC off (+13% speed, possible stutter) and IL2CPP (not installed); whether to commit about 100 Unity-generated `.meta` files.
 
@@ -71,6 +77,7 @@ The brain in every run is the hand-written heuristic reference brain. Nothing he
 
 ## What did not work
 
+- **Set C did not start a bread economy** (late 4 Dec): no bread in the default brain on most seeds, none in the 300-800-day set C runs, and the BreadPlan experiment made flour but no bread. The take rule is the measured block (question 2).
 - **The developed economy does not sustain itself across generations.** This is the main finding. The founders produce; their descendants forage. Why is not yet known; the hypotheses (recipe and station knowledge not passed on in usable form, tools not replaced, crops not replanted, chains not paying against infinite forage) are untested.
 - **The productive economy does not out-feed foraging even with the founders.** Final paired runs, 10 seeds x 30 days (`D28_PHASE3_RESULTS.md` section 6): nutrition per food-work tick F (forage only) 2.24, B (defaults) 1.94, P' 2.06. P' loses survival under finite forage (91.5 against 99.0 alive at day 30). No bread in P': wheat stays in field bins because the legality mask tests a TAKE against the whole merged lot. Seven of 46 building types were never used in any final run.
 - **Process miss 1: a "default-off" change was not off** (R151). A planner batch 2 line (a9c0824) changed a transient tend-step cost outside its switch until e46a56b. No pin caught it and every output file stayed byte-identical; only the every-day full-state hash comparison between builds found it, and a checkpoint diff localised it. Builds B2-B4 carry it; their simulations are valid but their full-state hashes on those days are not comparable with B1's. Rule now: a default-off change must be proven by an every-day hash comparison against the build before it on at least two presets.
@@ -82,15 +89,17 @@ The brain in every run is the hand-written heuristic reference brain. Nothing he
 The full numbered list (thirteen questions) is in `docs/unification/NEXT_RUN_PROMPT.md` "State at hand-over (4 Dec)", "Owner questions to raise". The ones that unblock the most:
 
 1. **Food-chain physics (R139): answered, set C (D29), applied late on 4 Dec** (see "Set C" above). Still open: should portions compound (bread -> ration; a ration is now worth less than its bread), and 8 plots for about 225 founders. *Default: unchanged.*
-2. **Take legality:** may the motor's legality mask test a carry-sized TAKE rather than the whole lot? *Default: unchanged.* Now measured: in P' the whole-lot rule forbade every wheat take tried at a field bin (199 of 199 person-ticks); the default brain does not reach the take yet.
+2. **Take legality:** may the motor's legality mask test a carry-sized TAKE rather than the whole lot? *Default: unchanged.* Now measured: in P' the whole-lot rule forbade every wheat take tried at a field bin (199 of 199 person-ticks); with BreadPlan, 15 of 285 planned takes happened (lots too heavy on 427 person-ticks, liftable on 6). **This is now the first decision to make**: it is the block that stops bread once the planning links are open.
 3. **Release of the dead everywhere** (one re-pin batch), and **overlay off outside research mode**? *Default: research mode only.*
 4. **Trait scale and heritable personality:** fix the mismatch (moves every pin); then run experiment E1 (heritable heuristic temperament with a null control, 10 seeds x 1,000 days)? *Default: not fixed; E1 not run.*
 5. **Land turnover** in long runs? *Default: none.*
 
 ## Recommended next steps
 
-1. A brain change so a person holding wheat can plan the bread chain's water step, then your answer on the carry-sized TAKE (food-chain physics is answered: set C); a first windowed look at the Unity live view.
-2. Find out why production collapses after the founders, testing the hypotheses one at a time.
-3. Next 1,000-day matrix on a frozen set C build (fe37b5e or later): C1, C2, C3, C6 and C1 with `--p3 0x3bfccf`, seeds 900001-900003.
-4. Exact decision-path optimisation (not event-driven processing).
-5. Trait-scale fix and E1 only after your decision; neural training stays paused.
+1. Your answer on the carry-sized TAKE (question 2); a first windowed look at the Unity live view.
+2. A bounded version of BreadPlan's in-between value: value an intermediate only while one of the person's own plans needs it (not tried yet), so labour is not pulled into charcoal, clay and logs.
+3. Continue the two set C long runs from day 800 and day 700, and compare set C before and after on one build with at least three seeds.
+4. Find out why production collapses after the founders, testing the hypotheses one at a time.
+5. Next 1,000-day matrix on a frozen set C build, after steps 1-3: C1, C2, C3, C6 and C1 with `--p3 0x3bfccf`, seeds 900001-900003.
+6. Exact decision-path optimisation (not event-driven processing).
+7. Trait-scale fix and E1 only after your decision; neural training stays paused.
