@@ -20,3 +20,15 @@ Developed-world data (WP6): `static.buildings` has a faction column (scenario bu
 `static.roads` = [id, faction, x1, z1, x2, z2, tick], `meta.tribe_territory` = per day [day, [HQs, roads, cities] per faction], `meta.tribe_conflict`
 (threats and takes per tribe), `meta.personality` ({id: [aggression, riskAversion, reciprocity, forgiveness, trust, archetype]}; archetype only with `--archetypes 1`).
 Check a trace with `node tools/replay-viewer/check-trace.js <file.json>` (exit 1 on any failure).
+
+## Long research runs (D28): History tab, era replays, person lineage
+
+The page lists the recordings and run histories named in `LocalData/demo_2026-12-04/manifest.js` (local only, not committed) and loads each on demand. Serve the repo root over http (`python -m http.server 8766 --directory <repo>`), then open `/tools/replay-viewer/index.html`. Run everything with the frozen build that wrote the run, because a checkpoint refuses another code hash.
+
+- **Run history** (History tab): `god-train research-export --run out/d28/wp5-b3000/runs/C2-s900002 --name c2_900002_3000d --label "3,000 days ..." --build "B2 ..." --js 1 --out LocalData/demo_2026-12-04/history/c2_900002_3000d.json`, then add `{key, file, label, build}` to `histories` in manifest.js.
+- **Era replay** from a checkpoint: `god-train research-replay --from <run>/checkpoints/ckpt-tNNN.json.gz --days 5 --every 30 --compact 1 --max-mb 40 --out LocalData/demo_2026-12-04/eN.json`, then:
+  - write the `.json.js` copy (`(window.REPLAY_TRACES=window.REPLAY_TRACES||[]).push(<json>);`);
+  - run check-trace.js;
+  - add `{file, lineage, label, run, from, to, build, note}` to `recordings`.
+- **Era replay from day 1:** a research run has no day-0 checkpoint, so record days 1-N with `god-train trace` and the run's spec (`--seed S --brain heuristic --mask FFF --archetypes 1 --scenario developed3,stock:2 --js`). Check its final hash against a research run's `hashes.csv`.
+- **Person lineage** for a recording: `god-train research-export --run <run dir> --recording eN.json --js 1 --out LocalData/demo_2026-12-04/eN.lineage.json`. The person panel then shows parents, generation, founder line, children, end and cause, the assigned archetype and the observed class.
