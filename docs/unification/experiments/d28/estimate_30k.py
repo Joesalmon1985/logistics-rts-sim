@@ -1,6 +1,6 @@
 """D28 batch 3: 30,000-day estimates from a `d28-bench.ps1 -Set final` summary.csv.
 
-Usage: python -I estimate_30k.py SUMMARY_CSV OUT_MD [--lifespan-days 60] [--gz-ratio 0.08]
+Usage: python -I estimate_30k.py SUMMARY_CSV OUT_MD [--lifespan-days 60] [--gz-ratio 0.045]
 
 Method (research configuration: --release-dead 1 --overlay 0):
 - Living cost: the steady s/day, live heap at the end, state-hash ms and save size of the pXXXrel runs (L living people).
@@ -9,7 +9,7 @@ Method (research configuration: --release-dead 1 --overlay 0):
 - Ever-lived after D days at a steady L: E = L * D / lifespan (each living person is replaced once per lifespan).
 - Wall time over D days: sum over days of (s/day(L) + slope_s * E(d)) = D * s/day(L) + slope_s * E(D) / 2 * D.
 - Heap, hash time and checkpoint size at day D: living value + slope * E(D). Checkpoints are gzip JSON: size = characters * gz ratio
-  (the ratio measured on the evidence runs' checkpoints, given on the command line).
+  (default 0.045, measured on the 300-day evidence checkpoints with release; --gz-ratio overrides).
 One process, one core; the numbers are only as good as the bench (an idle machine).
 """
 import csv
@@ -23,7 +23,7 @@ def main():
         return 2
     src, out = args[0], args[1]
     life = 60.0
-    gz = 0.08
+    gz = 0.045  # measured: the 300-day evidence checkpoints with release (developed3 0.045, wilderness 0.045, C3 0.055)
     if "--lifespan-days" in args:
         life = float(args[args.index("--lifespan-days") + 1])
     if "--gz-ratio" in args:
