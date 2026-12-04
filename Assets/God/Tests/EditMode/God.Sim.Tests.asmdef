@@ -3,6 +3,7 @@
     "rootNamespace": "God.Sim.Tests",
     "references": [
         "God.Sim",
+        "God.Recording",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
