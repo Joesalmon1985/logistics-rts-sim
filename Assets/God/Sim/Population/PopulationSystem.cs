@@ -154,6 +154,7 @@ namespace God.Sim.Population
             var probe = s.Probe; // D28 WP1 (null outside the bench)
             probe?.Enter(SimPhase.PopDay);
             p.CompactLiving(); // D28 WP2 (W3-1): no loop over the roster is running here
+            if (p.ReleaseDeadAfterTicks > 0) PopulationModule.ReleaseDead(s); // D28 W3-5 (opt-in): tombstones for the long dead
             if (day > p.DayDone) DayStart(s, ev, (int)day);
             if (p.IndexDirty) RebuildIndex(p);
             // F0.7: who stands where, once per tick, before anyone moves (perception never depends on id order)

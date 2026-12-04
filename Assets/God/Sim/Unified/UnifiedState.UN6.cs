@@ -71,7 +71,7 @@ namespace God.Sim.Unified
         partial void AddToUN6(ref StateHasher h)
         {
             Brain.AddTo(ref h);
-            h.Add(Overlays.Count); foreach (var o in Overlays) o.AddTo(ref h);
+            AddOverlays(ref h); // D28 W3-5: unchanged without the live hash
         }
     }
 }

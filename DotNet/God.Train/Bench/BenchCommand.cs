@@ -83,6 +83,7 @@ namespace God.Train.Bench
             }
             ids.Sort();
             HeuristicRun.ApplyBrain(spec, s.Unification.BrainRuntime.Policy as HeuristicPolicy);
+            HeuristicRun.ApplyRelease(spec, s); // D28 W3-5 (0: off)
             foreach (int id in ids) HeuristicRun.GrantStart(spec, s, id);
             return sim;
         }

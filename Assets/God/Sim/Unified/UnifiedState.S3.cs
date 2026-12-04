@@ -70,9 +70,7 @@ namespace God.Sim.Unified
 
         partial void AddToS3(ref StateHasher h)
         {
-            if (HMinds.Count == 0) return;
-            h.Add(HMinds.Count);
-            foreach (var m in HMinds) m.AddTo(ref h);
+            AddMinds(ref h); // D28 W3-5: unchanged without release (nothing when empty; count, then each mind)
         }
     }
 

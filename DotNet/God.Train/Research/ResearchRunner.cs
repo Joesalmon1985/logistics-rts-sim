@@ -32,11 +32,12 @@ namespace God.Train.Research
     /// </summary>
     public sealed class ResearchRunner
     {
-        public static readonly string[] RunnerKeys = { "out", "resume", "checkpoint-every", "checkpoint-ticks", "keep", "stats-every", "hash-every", "ring", "samples", "mem-warn-mb", "compress", "stop-at-tick", "live-every", "days", "allow-code-change", "quiet", "seed", "preset", "stop-extinct" };
+        public static readonly string[] RunnerKeys = { "out", "resume", "checkpoint-every", "checkpoint-ticks", "keep", "stats-every", "hash-every", "ring", "samples", "mem-warn-mb", "compress", "stop-at-tick", "live-every", "live-hash-every", "days", "allow-code-change", "quiet", "seed", "preset", "stop-extinct" };
         /// <summary>Runner options carried in the checkpoint envelope (a resume keeps them unless given again).</summary>
-        public static readonly string[] PersistentKeys = { "days", "checkpoint-every", "keep", "stats-every", "hash-every", "ring", "samples", "mem-warn-mb", "compress", "live-every", "quiet", "preset", "stop-extinct" };
+        public static readonly string[] PersistentKeys = { "days", "checkpoint-every", "keep", "stats-every", "hash-every", "ring", "samples", "mem-warn-mb", "compress", "live-every", "live-hash-every", "quiet", "preset", "stop-extinct" };
         public static readonly string[] Causes = { "none", "starvation", "wound", "disease", "old_age", "childbirth", "exposure", "violence", "accident" };
         public static readonly string[] Sources = { "own", "observed", "taught", "start", "told", "taught_kin", "told_kin" };
+        public const string LiveHashFile = "live_hashes.csv";
         public static readonly string[] DeterministicFiles = { "lineage.jsonl", "stats.csv", "stats_long.csv", "events_daily.csv", "hashes.csv", "population_daily.csv" };
         /// <summary>Per-person observed behaviour tallied from events (the inputs of the D27 observed-strategy classifier the state does not keep).</summary>
         public static readonly string[] BehNames = { "goods_made", "labour", "hand_overs_given", "teaches", "takes_from_persons" };
@@ -44,6 +45,9 @@ namespace God.Train.Research
         // ---------------- options ----------------
         public string Out;
         public int Days, CheckpointEvery, Keep = 3, StatsEvery = 10, HashEvery, RingSize = 256, SampleSize = 4, LiveEvery;
+        /// <summary>D28 W3-5: <c>--live-hash-every N</c> writes <c>live_hashes.csv</c> (day, tick, <c>GodSim.LiveHash</c>, state hash, and the wall-clock ms of each) every N days
+        /// (0 = no file): the evidence that a run with <c>--release-dead</c> keeps the live state of the run without it.</summary>
+        public int LiveHashEvery;
         public long MemWarnMb = 16000;
         public bool Compress = true, AllowCodeChange, Quiet, StopExtinct = true;
         public string Preset;
@@ -115,7 +119,7 @@ namespace God.Train.Research
             }
             r.Spec = HeuristicRun.FromArgs(new Dictionary<string, string>(r.SpecArgs), r.Seed, "heuristic", 100);
             r.Days = I("days", r.ResumeFrom != null ? -1 : 100);
-            r.CheckpointEvery = I("checkpoint-every", 0); r.Keep = I("keep", 3); r.StatsEvery = Math.Max(1, I("stats-every", 10)); r.HashEvery = I("hash-every", 0);
+            r.CheckpointEvery = I("checkpoint-every", 0); r.Keep = I("keep", 3); r.StatsEvery = Math.Max(1, I("stats-every", 10)); r.HashEvery = I("hash-every", 0); r.LiveHashEvery = I("live-hash-every", 0);
             r.RingSize = Math.Max(1, I("ring", 256)); r.SampleSize = Math.Max(0, I("samples", 4)); r.LiveEvery = I("live-every", 0);
             r.MemWarnMb = a.TryGetValue("mem-warn-mb", out var mw) ? long.Parse(mw, ci) : 16000;
             r.Compress = I("compress", 1) != 0; r.AllowCodeChange = a.ContainsKey("allow-code-change"); r.Quiet = a.ContainsKey("quiet");
@@ -135,7 +139,7 @@ namespace God.Train.Research
             if (ResumeFrom == null)
             {
                 Sim = ResearchWorld.Build(Spec);
-                foreach (var f in DeterministicFiles.Concat(new[] { "memory.csv" })) { var p = Path.Combine(Out, f); if (File.Exists(p)) File.Delete(p); }
+                foreach (var f in DeterministicFiles.Concat(new[] { "memory.csv", LiveHashFile })) { var p = Path.Combine(Out, f); if (File.Exists(p)) File.Delete(p); }
                 var ck = Path.Combine(Out, "checkpoints"); if (Directory.Exists(ck)) foreach (var f in Directory.GetFiles(ck, "ckpt-*")) File.Delete(f);
             }
             else
@@ -163,6 +167,7 @@ namespace God.Train.Research
             _ring = new object[RingSize];
             foreach (var t in St.Events.Ring) Push(t);
             foreach (var f in DeterministicFiles.Concat(new[] { "memory.csv" })) Open(f);
+            if (LiveHashEvery > 0) { Open(LiveHashFile); Header(LiveHashFile, "day,tick,live_hash,state_hash,live_ms,state_ms"); } // D28 W3-5 (diagnostic; live_ms is wall clock)
             WriteRunJson(resumes);
             if (ResumeFrom == null)
             {
@@ -382,6 +387,13 @@ namespace God.Train.Research
                 var sw = Stopwatch.StartNew();
                 _files["hashes.csv"].Write(day.ToString(CultureInfo.InvariantCulture) + "," + s.Tick.ToString(CultureInfo.InvariantCulture) + "," + Sim.StateHash().ToString("x16") + "\n");
                 HashSeconds += sw.Elapsed.TotalSeconds;
+            }
+            if (LiveHashEvery > 0 && day % LiveHashEvery == 0)
+            {
+                var sw = Stopwatch.StartNew(); string lh = Sim.LiveHash().ToString("x16"); double ms = sw.Elapsed.TotalMilliseconds;
+                var ci = CultureInfo.InvariantCulture;
+                sw.Restart(); string sh = Sim.StateHash().ToString("x16"); double sms = sw.Elapsed.TotalMilliseconds;
+                _files[LiveHashFile].Write(day.ToString(ci) + "," + s.Tick.ToString(ci) + "," + lh + "," + sh + "," + ms.ToString("0.0", ci) + "," + sms.ToString("0.0", ci) + "\n");
             }
             if (day % StatsEvery == 0)
             {

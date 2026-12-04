@@ -186,6 +186,37 @@ namespace God.Sim
         /// </summary>
         public ulong[] StateHashParts() => PartsOf(State, _pending);
 
+        /// <summary>
+        /// D28 WP2 batch 3 (W3-5): the LIVE HASH. The state hash (<see cref="StateHash"/>, command queue included) with the per-person
+        /// records of every person dead for at least <paramref name="graceTicks"/> (death tick &lt;= tick - grace) left out: the Npc row
+        /// (population part), its cognition and learning entries, its UnifiedNpc row, heuristic mind and brain overlay, and every mind
+        /// tombstone; each list count covers the records still hashed. Everything else is hashed exactly as in the state hash: the
+        /// pedigree, id counters, ledgers, statistics, households, social and every reference to the dead held in the living's state.
+        /// With a grace of one day (the default) it is the same for a run with release of the dead on or off, as long as no rule reads
+        /// what release drops (the D28 release tests). Not a replacement for the state hash: a diagnostic of equivalence.
+        /// </summary>
+        public ulong LiveHash(long graceTicks = -1)
+        {
+            var s = State;
+            if (s.Population == null) return StateHash();
+            if (graceTicks < 0) graceTicks = s.Setup.TicksPerDay;
+            var omit = new List<int>();
+            long upTo = s.Tick - graceTicks;
+            foreach (var n in s.Population.Npcs) if (!n.Alive && n.DiedTick <= upTo) omit.Add(n.Id); // Npcs is sorted by id
+            var ids = omit.ToArray();
+            try
+            {
+                s.Population.HashOmit = ids;
+                if (s.Unification != null) s.Unification.HashOmit = ids;
+                return Fold(PartsOf(s, _pending));
+            }
+            finally
+            {
+                s.Population.HashOmit = null;
+                if (s.Unification != null) s.Unification.HashOmit = null;
+            }
+        }
+
         /// <summary>The hash of a state alone (no command queue: as if it were empty).</summary>
         public static ulong StateHashOf(GodState s) => Fold(PartsOf(s, null));
 

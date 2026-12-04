@@ -38,6 +38,7 @@ namespace God.Sim.Unified
             foreach (var p in un.People)
             {
                 var b = p.Brain;
+                if (b == null && s.Population.Find(p.Npc) is Npc rn && rn.Released) continue; // D28 W3-5: a tombstone keeps no brain
                 if (b == null) { bad.Add("UN6: person " + p.Npc + " has no brain state"); continue; }
                 if (b.Recurrent.Length != BrainState.RecurrentSize || b.Places.Length != BrainState.PlaceSlots || b.People.Length != BrainState.PeopleSlots
                     || b.Claims.Length != BrainState.ClaimSlots || b.PrevNeeds.Length != NeedChannels.Count)

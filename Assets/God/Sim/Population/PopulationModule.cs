@@ -111,6 +111,44 @@ namespace God.Sim.Population
             npc.HomeHut = 0; npc.SiteHut = 0; npc.Path = null; npc.Action = default;
             PopulationExtensions.ArchiveMind(s, npc); // F1 (contracts 4.4): D7's archive, just before the mind is released
             npc.Mind = null; // the dead keep their record, not their mind
+            p.ReleaseQueued(npc); // D28 W3-5 (a no-op unless release is on)
+        }
+
+        /// <summary>
+        /// D28 WP2 batch 3 (W3-5, opt-in: <see cref="PopulationState.ReleaseDeadAfterTicks"/> &gt; 0): releases the working state of
+        /// every person dead for at least that long, leaving a tombstone. Called at the start of the population tick, where no loop
+        /// over people runs. What is dropped: the heuristic mind (its personality is kept in <c>UnifiedState.MindTombs</c> for the
+        /// statistics of the window's newborns), the brain overlay, the UnifiedNpc's <c>BrainState</c>, and the Npc's per-tick and
+        /// per-day working arrays and random streams. What the tombstone keeps: every scalar of the Npc (identity, faction, node,
+        /// stage, household, death tick and cause, health, home), its <c>Life</c> (pedigree, genome, phenotype), traits, carry
+        /// slots (empty: the dead spill everything) and the UnifiedNpc row without its brain (needs, motor fields, strikes, S3
+        /// family records, practice). <c>Population.Pedigree</c> is untouched. Release order does not matter: each step removes
+        /// one person's entries from id-sorted lists or nulls its own fields.
+        /// </summary>
+        public static void ReleaseDead(GodState s)
+        {
+            var p = s.Population;
+            long after = p.ReleaseDeadAfterTicks;
+            if (after <= 0) return;
+            if (after < s.Setup.TicksPerDay) throw new InvalidOperationException("D28 W3-5: release the dead no earlier than one day after death (got " + after + " ticks)");
+            var q = p.ReleaseQueue(out int head);
+            long upTo = s.Tick - after;
+            int h = head;
+            while (h < q.Count && q[h].DiedTick <= upTo)
+            {
+                var n = q[h++];
+                if (n.Alive || n.Released) continue;
+                Release(s, n);
+            }
+            if (h != head) p.ReleaseAdvance(h);
+        }
+
+        private static void Release(GodState s, Npc n)
+        {
+            n.Path = null; n.Drives = null; n.RewardSnap = null; n.EatenToday = null; n.DayTicks = null; n.DayDriveSum = null;
+            n.RngPolicy = null; n.RngWork = null; n.RngLearn = null; n.Mind = null;
+            n.Released = true;
+            Unified.UnifiedState.ReleaseOf(s.Unification, n.Id);
         }
 
         /// <summary>Sets an NPC's nature exactly (controlled tests: identical genomes).</summary>
@@ -369,23 +407,28 @@ namespace God.Sim.Population
         {
             var p = s.Population;
             var h = new StateHasher();
-            h.Add(p.Npcs.Count); h.Add(p.NextNpcId); h.Add(p.NextLotId); h.Add(p.NextHutId); h.Add(p.NextSourceId); h.Add(p.DayDone); h.Add(p.FoundersAnnounced ? 1 : 0);
+            // D28 W3-5: the live hash (PopulationState.HashOmit set) leaves out the omitted people's rows and counts only the rest
+            int count = p.Npcs.Count;
+            if (p.HashOmit != null) { count = 0; foreach (var n in p.Npcs) if (!p.Omitted(n.Id)) count++; }
+            h.Add(count); h.Add(p.NextNpcId); h.Add(p.NextLotId); h.Add(p.NextHutId); h.Add(p.NextSourceId); h.Add(p.DayDone); h.Add(p.FoundersAnnounced ? 1 : 0);
             h.Add(p.NextBinId);
             foreach (var n in p.Npcs)
             {
+                if (p.HashOmit != null && p.Omitted(n.Id)) continue;
                 h.Add(n.Id); h.Add((int)n.Faction); h.Add(n.Alive ? 1 : 0); h.Add(n.BornTick); h.Add(n.DiedTick); h.Add((int)n.DeathCause);
                 if (n.Kind != BodyKind.Person || n.God != 0 || n.BioAgeOffset != 0) { h.Add(0x424F4459); h.Add((int)n.Kind); h.Add(n.God); h.Add(n.BioAgeOffset); } // F1.8: only when non-default
+                if (n.Released) h.Add(0x544F4D42); // D28 W3-5: a tombstone (its released arrays are null below); only in a run with release on
                 h.Add(n.Node); h.Add(n.PathIdx); h.Add(n.PathGoal); h.Add(n.StepTicks);
                 if (n.Path != null) { h.Add(n.Path.Length); foreach (int x in n.Path) h.Add(x); } else h.Add(-1);
                 h.Add(n.Health); h.Add(n.Nutrition); h.Add(n.Injury); h.Add(n.PainExtra);
-                foreach (int d in n.Drives) h.Add(d);
+                if (n.Drives != null) foreach (int d in n.Drives) h.Add(d);
                 if (n.RewardSnap != null) foreach (int d in n.RewardSnap) h.Add(d);
                 foreach (var l in n.Carry) { h.Add(l.Id); h.Add((int)l.Ware); h.Add(l.Count); h.Add(l.SpoilDay); h.Add(l.Uses); h.Add((int)l.Owner.Kind); h.Add(l.Owner.Id); }
                 h.Add((int)n.Stage); h.Add(n.Household);
                 if (n.Life != null) { h.Add(0x4C494645); n.Life.AddTo(ref h); } // M4's part, only when present (M3 NPCs hash as before)
-                h.Add(n.HomeHut); h.Add(n.SiteHut); h.Add(n.EatenDay); foreach (int e in n.EatenToday) h.Add(e);
-                foreach (int t in n.DayTicks) h.Add(t);
-                h.Add(n.DayWalkTicks); h.Add(n.DayMeals); foreach (int d in n.DayDriveSum) h.Add(d);
+                h.Add(n.HomeHut); h.Add(n.SiteHut); h.Add(n.EatenDay); if (n.EatenToday != null) foreach (int e in n.EatenToday) h.Add(e);
+                if (n.DayTicks != null) foreach (int t in n.DayTicks) h.Add(t);
+                h.Add(n.DayWalkTicks); h.Add(n.DayMeals); if (n.DayDriveSum != null) foreach (int d in n.DayDriveSum) h.Add(d);
                 foreach (int t in n.Traits) h.Add(t);
                 h.Add(n.LearnRate); h.Add(n.ForgetRate); h.Add(n.Curiosity); h.Add((int)n.Instincts); h.Add(n.Policy);
                 var a = n.Action;
@@ -465,14 +508,16 @@ namespace God.Sim.Population
         public static ulong HashCognition(GodState s)
         {
             var h = new StateHasher();
-            foreach (var n in s.Population.Npcs) { h.Add(n.Id); if (n.Mind != null) n.Mind.AddTo(ref h); else h.Add(-1); }
+            var p = s.Population;
+            foreach (var n in p.Npcs) { if (p.HashOmit != null && p.Omitted(n.Id)) continue; h.Add(n.Id); if (n.Mind != null) n.Mind.AddTo(ref h); else h.Add(-1); }
             return h.Value;
         }
 
         public static ulong HashLearning(GodState s)
         {
             var h = new StateHasher();
-            foreach (var n in s.Population.Npcs) { h.Add(n.Id); if (n.Mind?.Store != null) n.Mind.Store.AddTo(ref h); else h.Add(-1); }
+            var p = s.Population;
+            foreach (var n in p.Npcs) { if (p.HashOmit != null && p.Omitted(n.Id)) continue; h.Add(n.Id); if (n.Mind?.Store != null) n.Mind.Store.AddTo(ref h); else h.Add(-1); }
             return h.Value;
         }
     }
