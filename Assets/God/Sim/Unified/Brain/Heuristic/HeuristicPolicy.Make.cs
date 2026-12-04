@@ -136,6 +136,7 @@ namespace God.Sim.Unified
             }
             if (FillRoute(w, depth, out _)) return true; // P2-2: water from a known fresh point into a vessel it has or can come by
             if (depth >= 2) return false;
+            if (CropChains && CropKnown(w, depth)) return true; // D28 slice 2: a field it knows grows it
             foreach (var pr in Means.Producers(w))
                 if (pr.Effect == EffectKind.RecipeWork && KnowsRecipe(pr.Recipe) && StationReachable(pr.Cat) && InputsKnown(pr.Recipe, depth + 1)) return true;
             return false;
@@ -238,7 +239,7 @@ namespace God.Sim.Unified
                 int food = 0;
                 foreach (var f in Means.Foods) food += Carried(f);
                 int want = 1 + P.RiskAversion / 400, hunger = Need(NeedChannel.Hunger);
-                if (food < want || hunger > 250) v = Max(v, o.Nutrition / 2 + hunger / 4 + FoodBase);
+                if (food < want || hunger > 250 || FoodAhead && FoodShortAhead(w)) v = Max(v, o.Nutrition / 2 + hunger / 4 + FoodBase); // D28 slice 3: or kept food below a day's own use
             }
             v = Max(v, lean);
             foreach (var tr in Means.ToolRowsOf(w)) // D28 WP2: the rows of this tool, indexed once (ToolRows order)
@@ -372,6 +373,7 @@ namespace God.Sim.Unified
             if (PreserveSpoiling && depth == 1 && KeepDaysOf(x) >= 0 && Carried(x) > ExpectedUseBesides(x, Max(KeepDaysOf(x) * DayTicksI, DayTicksI / 2), Ware.None)) return 0;
             if (o != null && o.Nutrition > 0) return o.Nutrition / 2;
             foreach (var pr in Means.Producers(x)) if (pr.Effect != EffectKind.RecipeWork) return RawInputCost;
+            if (CropChains) { int cc = CropCost(x); if (cc > 0) return cc; } // D28 slice 2: a crop output costs its growing
             if (depth >= 3) return RawInputCost;
             return InputCost(x, depth);
         }
@@ -382,6 +384,7 @@ namespace God.Sim.Unified
             foreach (var w in Means.Made)
             {
                 if (m.MakeGaveUp.TryGetValue((int)w, out long gu) && gu > tick) continue;
+                if (ForageOnlyFood && MadeFood(w)) continue; // D28 arm F: food from foraging only
                 int v = GoodValue(w);
                 if (v <= 0) continue;
                 // D19 WP3 (c): an output already in stock beyond a day's known demand is worth less
@@ -442,6 +445,7 @@ namespace God.Sim.Unified
                 else if (goal == HGoal.Make) m.Stack.Add(new HFrame { Kind = HFrameKind.Make, Ware = (Ware)arg, Count = Carried((Ware)arg), Since = tick });
                 else if (goal == HGoal.Build) m.Stack.Add(new HFrame { Kind = HFrameKind.Build, Design = (ushort)arg, Count = 0, Since = tick }); // E1: a design with a made material
                 else if (goal == HGoal.House || goal == HGoal.Found) m.Stack.Add(new HFrame { Kind = HFrameKind.Build, Design = (ushort)arg, Count = 1, Since = tick }); // S5: a new one, even where one stands
+                else if (goal == HGoal.Crop) { if (!GrowRoot(out var gf)) return false; m.Stack.Add(gf); } // D28 slice 1: grow at a field
                 else
                 {
                     int k = m.FindMem(TargetKind.Building, arg);
@@ -481,6 +485,7 @@ namespace God.Sim.Unified
             var m = _m;
             FramesFailed++;
             Finding("S2 " + goal + ": " + why);
+            if (goal == HGoal.Crop) { GrowFailed(); m.Stack.Clear(); return; } // D28 slice 1: the field is left for a while
             if (goal == HGoal.Build) m.GaveUpUntil[(ushort)arg] = _p.Tick + MakeGiveUpTicks + m.P.Patience; // E1
             else m.MakeGaveUp[goal == HGoal.Make ? arg : goal == HGoal.House || goal == HGoal.Found ? HouseKey(arg) : -arg] = _p.Tick + MakeGiveUpTicks + m.P.Patience;
             m.Stack.Clear();
@@ -497,6 +502,7 @@ namespace God.Sim.Unified
                 case HFrameKind.Build: return ExpandBuild(ref f, out step);
                 case HFrameKind.Upgrade: return ExpandUpgrade(ref f, out step);
                 case HFrameKind.Install: return ExpandInstall(ref f, out step);
+                case HFrameKind.Grow: return ExpandGrow(ref f, index, out step); // D28 slice 1
             }
             return Ex.Failed;
         }
@@ -735,6 +741,7 @@ namespace God.Sim.Unified
             if (have >= f.Count || have > 0 && room <= 0) return Ex.Done;
             if (room <= 0)
             {
+                if (CropChains && have == 0 && CropObtain(ref f, out step, out var cx0)) return cx0; // D28 slice 2: growing or harvesting needs no room in the hands
                 // R128 (P2-2 follow-up): a full carry that holds every input of a known recipe for it (a vessel and its water take two
                 // places): make it at a station it knows (the inputs leave the hands at the bench, the output then has room) rather than
                 // setting an input down to make room
@@ -769,6 +776,7 @@ namespace God.Sim.Unified
             // forage or collect it, or build the collection shelter its source needs (never a step that sets goods down: the stack may need them)
             if (PlanWare(w, 1, out var s) && s.Kind != HStep.Drop && s.Effect != EffectKind.Deposit && s.Cost < bestCost) { step = s; found = true; }
             if (found) return Ex.Step;
+            if (CropChains && CropObtain(ref f, out step, out var cx)) return cx; // D28 slice 2: harvest its own crop, wait for it, or grow it
             // P2-2 (D25.1 minimal step): water needs a vessel in the hand: come by one first (a store of it, or make it)
             if (FillRoute(w, 0, out var vessel) && vessel != Ware.None) return Push(new HFrame { Kind = HFrameKind.Obtain, Ware = vessel, Count = 1 });
             foreach (var pr in Means.Producers(w))
@@ -1066,6 +1074,9 @@ namespace God.Sim.Unified
                             if (st == MotorStatus.Accepted || st == MotorStatus.Occupied) f.Placed = true;
                             else if (st == MotorStatus.BadSite) { if (LevelOf(f.Building) < f.Level) m.LevelBelief[f.Building] = f.Level; f.Level = 0; } // already at that level: re-planned next time
                         }
+                        break;
+                    case EffectKind.Plant: // D28 slice 1: a Grow frame is done once its crop is planted
+                        if (f.Kind == HFrameKind.Grow) { if (st == MotorStatus.Accepted) f.Worked = true; else if (st != MotorStatus.Busy) f.Clear = true; }
                         break;
                     case EffectKind.Install:
                         if (st == MotorStatus.Full || st == MotorStatus.NoInteraction || st == MotorStatus.Blocked) m.NoFixtureRoom[m.LastTargetId] = tick + 4000;

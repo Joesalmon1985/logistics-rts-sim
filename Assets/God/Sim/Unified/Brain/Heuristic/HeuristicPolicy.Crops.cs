@@ -49,7 +49,7 @@ namespace God.Sim.Unified
 
         private void AddCrops(int opportunity)
         {
-            if (!CropRoute || Means.Designs.Count == 0) return;
+            if (!CropRoute || ForageOnlyFood || Means.Designs.Count == 0) return; // D28 arm F: no crops
             long tick = _p.Tick;
             int hunger = Need(NeedChannel.Hunger);
             // on the Make scale (a food worth making): the crop's worth follows Hunger (capped), the work begun keeps a bonus
@@ -60,11 +60,18 @@ namespace God.Sim.Unified
             if (h >= 0) _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 2, Score = go - opportunity / 2 });
             // plant: a seed laid out goes in at once; else a carried seed is laid out while Hunger is a standing concern
             int p = CropField((i, d) => CropAt(_m.Memory[i].Id, 0) >= 0, out _);
+            bool hs = HungerStanding(hunger);
             if (p >= 0) _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 0, Score = go - opportunity / 2 });
-            else if (HungerStanding(hunger) && CropField((i, d) => CarriesCropInputs(d.Crop) && CropAt(_m.Memory[i].Id, 3) <= tick, out _) >= 0)
+            // D28 slice 1: a Grow frame lays out every crop input (fetched as any input) and plants; demand from a known recipe too
+            else if (GrowFrame)
+            {
+                if (Growing || CropField((i, d) => CropAt(_m.Memory[i].Id, 3) <= tick && CropTrigger(hs, d) && InputsKnown(d.Crop, 1), out _) >= 0)
+                    _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 5, Score = go - opportunity });
+            }
+            else if (CropField((i, d) => CarriesCropInputs(d.Crop) && CropAt(_m.Memory[i].Id, 3) <= tick && CropTrigger(hs, d), out _) >= 0)
                 _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 1, Score = go - opportunity });
             // R133: no seed in hand: fetch one first (an ordinary withdrawal from a store it may use, or wild seed at a seed plot)
-            else if (SeedFetch && HungerStanding(hunger) && CropField((i, d) => CropAt(_m.Memory[i].Id, 3) <= tick, out var fd) >= 0 && SeedStep(fd.Crop, out _))
+            else if (SeedFetch && CropField((i, d) => CropAt(_m.Memory[i].Id, 3) <= tick && CropTrigger(hs, d), out var fd) >= 0 && SeedStep(fd.Crop, out _))
                 _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 4, Score = go - opportunity });
             // tend: only when cheap (at the field already) and it has a crop growing there
             int t = CropField((i, d) => d.TendRow != null && CropAt(_m.Memory[i].Id, 2) > tick && CropAt(_m.Memory[i].Id, 1) <= tick && _g.Distance(_p.Node, _m.Memory[i].Node) <= 1, out _);
@@ -99,6 +106,7 @@ namespace God.Sim.Unified
                     if (k < 0 || !SeedStep(d.Crop, out step)) return false;
                     if (step.Kind == HStep.Take) _lastCropSeed = step.Source;
                     return true;
+                case 5: return PlanStack(HGoal.Crop, 5, out step); // D28 slice 1: the Grow frame
                 case 3:
                     k = CropField((i, dd) => dd.TendRow != null && CropAt(_m.Memory[i].Id, 2) > tick && CropAt(_m.Memory[i].Id, 1) <= tick && _g.Distance(_p.Node, _m.Memory[i].Node) <= 1, out d);
                     if (k < 0) return false;
@@ -159,7 +167,7 @@ namespace God.Sim.Unified
                 else if (st != MotorStatus.Busy) m.TakeMiss[HeuristicMind.StoreKey(m.LastTargetId, _lastCropSeed)] = tick + 1500;
             }
             _lastCropSeed = Ware.None;
-            if (!CropRoute || m.LastControl != Prim.Use || m.LastTargetKind != TargetKind.Building || m.LastRow == null || m.LastRow.Effects.Count == 0) return;
+            if (!(CropRoute || CropChains || GrowFrame) || m.LastControl != Prim.Use || m.LastTargetKind != TargetKind.Building || m.LastRow == null || m.LastRow.Effects.Count == 0) return;
             var eff = m.LastRow.Effects[0].Kind;
             if (eff != EffectKind.WorkInput && eff != EffectKind.Plant && eff != EffectKind.Tend && eff != EffectKind.Harvest) return;
             int i = m.FindMem(TargetKind.Building, m.LastTargetId);
@@ -167,11 +175,12 @@ namespace God.Sim.Unified
             var d = Means.Design((ushort)m.Memory[i].Class);
             if (d == null || d.Crop == null) return;
             int b = m.LastTargetId * 4;
+            if (st != MotorStatus.Accepted) NoteCropRefused(eff, st); // D28 diagnostics (not state)
             long day = DayTicksI;
             switch (eff)
             {
                 case EffectKind.WorkInput:
-                    if (st == MotorStatus.Accepted && m.LastSource == d.Crop.Inputs[0].Ware) m.Crop[b] = tick;
+                    if (st == MotorStatus.Accepted && m.LastSource == d.Crop.Inputs[0].Ware && !(GrowFrame && GrowAt(m.LastTargetId))) m.Crop[b] = tick; // D28: a Grow frame plants itself
                     else if (st != MotorStatus.Accepted && st != MotorStatus.Busy) m.Crop[b + 3] = tick + day / 2;
                     break;
                 case EffectKind.Plant:
