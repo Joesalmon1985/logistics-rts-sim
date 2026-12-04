@@ -971,3 +971,9 @@ D28.14 **(A6) Final benchmark.** At the final checkpoint, benchmark the integrat
 D28.15 **(A7) Architecture question.** Record whether event-driven processing or mathematically exact batching is a worthwhile next architectural improvement.
 
 D28.16 **Addendum closing direction.** Continue the optimisation, long-duration and planner workstreams. Keep neural training paused, preserve all regression thresholds, continue towards a competent reference economy, and finish the existing work before expanding scope.
+
+## D29: Food-chain physics, set C from R139 (owner, 4 Dec 2026)
+
+D29.1 **Set C from R139 chosen.** The owner's answer to R139 (food-chain physics) was "Set C". Set C is: bread nutrition 800 (was 400), tended wheat 6 a plot (was 3), recipe labour halved. Which rows "recipe labour halved" covers is recorded with the change in LEAD_RULINGS R139 and `D28_PHASE3_RESULTS.md` ("Set C").
+
+D29.2 **Not answered.** The owner did not answer R139's side questions (should portions compound; 8 field plots for about 225 founders) or the carry-sized TAKE ruling. They stay open with their defaults. The runner default of 6 portions per made-food unit (R108, D19.12) stays.
