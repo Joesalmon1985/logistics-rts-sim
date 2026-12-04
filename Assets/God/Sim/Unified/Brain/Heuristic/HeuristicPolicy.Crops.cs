@@ -74,7 +74,7 @@ namespace God.Sim.Unified
             else if (SeedFetch && CropField((i, d) => CropAt(_m.Memory[i].Id, 3) <= tick && CropTrigger(hs, d), out var fd) >= 0 && SeedStep(fd.Crop, out _))
                 _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 4, Score = go - opportunity });
             // tend: only when cheap (at the field already) and it has a crop growing there
-            int t = CropField((i, d) => d.TendRow != null && CropAt(_m.Memory[i].Id, 2) > tick && CropAt(_m.Memory[i].Id, 1) <= tick && _g.Distance(_p.Node, _m.Memory[i].Node) <= 1, out _);
+            int t = CropField((i, d) => d.TendRow != null && CropAt(_m.Memory[i].Id, 2) > tick && CropAt(_m.Memory[i].Id, 1) <= tick && (_g.Distance(_p.Node, _m.Memory[i].Node) <= 1 || TendWorth && TendWorthIt(i, d)), out _, TendWorth ? 2 * CropRange : 0); // D28 TendWorth: or worth the walk
             if (t >= 0) _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 3, Score = go - opportunity / 2 });
         }
 
@@ -88,12 +88,12 @@ namespace God.Sim.Unified
                 case 2:
                     k = CropField((i, dd) => dd.HarvestRow != null && CropAt(_m.Memory[i].Id, 2) >= 0 && CropAt(_m.Memory[i].Id, 2) <= tick, out d, 2 * CropRange);
                     if (k < 0) return false;
-                    step = UseOf(k, d.HarvestRow, Ware.None, _g.Distance(_p.Node, _m.Memory[k].Node) * 7 + d.HarvestRow.Ticks, 1, "harvest " + CatId.Code(d.Design));
+                    step = ToolUse(k, d.HarvestRow, d.Design, d.Crop != null ? d.Crop.Id : (ushort)0, _g.Distance(_p.Node, _m.Memory[k].Node) * 7, d.HarvestRow.Ticks, 1, "harvest " + CatId.Code(d.Design));
                     return true;
                 case 0:
                     k = CropField((i, dd) => CropAt(_m.Memory[i].Id, 0) >= 0, out d);
                     if (k < 0) return false;
-                    step = UseOf(k, d.PlantRow, Ware.None, _g.Distance(_p.Node, _m.Memory[k].Node) * 7 + d.Crop.LabourTicks, 1, "plant " + CatId.Code(d.Design));
+                    step = ToolUse(k, d.PlantRow, d.Design, d.Crop.Id, _g.Distance(_p.Node, _m.Memory[k].Node) * 7, d.Crop.LabourTicks, 1, "plant " + CatId.Code(d.Design));
                     return true;
                 case 1:
                     k = CropField((i, dd) => CarriesCropInputs(dd.Crop) && CropAt(_m.Memory[i].Id, 3) <= tick, out d);
@@ -108,9 +108,9 @@ namespace God.Sim.Unified
                     return true;
                 case 5: return PlanStack(HGoal.Crop, 5, out step); // D28 slice 1: the Grow frame
                 case 3:
-                    k = CropField((i, dd) => dd.TendRow != null && CropAt(_m.Memory[i].Id, 2) > tick && CropAt(_m.Memory[i].Id, 1) <= tick && _g.Distance(_p.Node, _m.Memory[i].Node) <= 1, out d);
+                    k = CropField((i, dd) => dd.TendRow != null && CropAt(_m.Memory[i].Id, 2) > tick && CropAt(_m.Memory[i].Id, 1) <= tick && (_g.Distance(_p.Node, _m.Memory[i].Node) <= 1 || TendWorth && TendWorthIt(i, dd)), out d, TendWorth ? 2 * CropRange : 0);
                     if (k < 0) return false;
-                    step = UseOf(k, d.TendRow, Ware.None, d.TendRow.Ticks, 1, "tend " + CatId.Code(d.Design));
+                    step = UseOf(k, d.TendRow, Ware.None, _g.Distance(_p.Node, _m.Memory[k].Node) * 7 + d.TendRow.Ticks, 1, "tend " + CatId.Code(d.Design));
                     return true;
             }
             return false;
@@ -192,6 +192,7 @@ namespace God.Sim.Unified
                         if (CropAt(m.LastTargetId, 2) < 0 || CropAt(m.LastTargetId, 2) > ripe) m.Crop[b + 2] = ripe;
                         m.Crop[b + 1] = tick + day; // the field takes at most one tend a day, the first a day after planting
                     }
+                    else if (PlotOccupied && st == MotorStatus.Full) m.Crop[b + 3] = tick + d.Crop.GrowTicks; // D28 (R133 fix): its plots hold others' crops: not before a growing time (or its own harvest there)
                     else m.Crop[b + 3] = tick + day / 2; // full or refused: not before half a day
                     break;
                 case EffectKind.Tend:
@@ -199,7 +200,14 @@ namespace God.Sim.Unified
                     m.Crop[b + 1] = tick + (st == MotorStatus.Accepted ? day : day / 4);
                     break;
                 case EffectKind.Harvest:
-                    if (st == MotorStatus.Accepted) { CropsHarvested++; break; } // keeps the belief: another plot may be ripe too
+                    if (st == MotorStatus.Accepted)
+                    {
+                        CropsHarvested++;
+                        HarvestSeen(i, d.Crop, tick); // D28 slice 4: its outputs lie in the field's output bin (what it did, remembered)
+                        if (PlotOccupied) m.Crop.Remove(b + 3); // a plot it emptied: the field is no longer believed full
+                        if (RipeCleared) { m.Crop.Remove(b + 2); m.Crop.Remove(b + 1); } // D28 (R132 fix): the crop it believed ripe is taken
+                        break; // (off: keeps the belief: another plot may be ripe too)
+                    }
                     if (st == MotorStatus.NotEnough) m.Crop[b + 2] = tick + day / 4; // still growing
                     else { m.Crop.Remove(b + 2); m.Crop.Remove(b + 1); } // no crop there (taken or rotted)
                     break;

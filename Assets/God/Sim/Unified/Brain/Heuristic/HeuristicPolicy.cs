@@ -1093,9 +1093,11 @@ namespace God.Sim.Unified
                         int c = rawCost * 7 + pr.Row.Ticks;
                         // S2: a carried tool that shortens this row is used (the axe on wood)
                         var tr = Means.ToolFor(pr.Kind, pr.Cat, pr.Row.Effects[0].Kind);
+                        int tpm = tr != null ? tr.Permille : 1000;
+                        if (ToolSelect) { var bt = BestCarriedTool(pr.Kind, pr.Cat, pr.Row.Effects[0].Kind, 0, out int bpm); if (bt != null) { tr = bt; tpm = bpm; } } // D28 slice 5
                         if (tr != null && Carried(tr.Tool) > 0 && Room(w) >= pr.Units)
                         {
-                            c = rawCost * 7 + pr.Row.Ticks * tr.Permille / 1000;
+                            c = rawCost * 7 + pr.Row.Ticks * tpm / 1000;
                             if (c < bestCost) { step = UseOf(rawBest, tr.Row, tr.Tool, c, depth, "collect " + w + " with " + tr.Tool); bestCost = c; found = true; }
                         }
                         else if (c < bestCost) { step = UseOf(rawBest, pr.Row, Ware.None, c, depth, "collect " + w); bestCost = c; found = true; }
@@ -1129,7 +1131,7 @@ namespace God.Sim.Unified
             {
                 if (pr.Effect != EffectKind.Fill || Known(pr.Kind, pr.Cat) < 0) continue;
                 if (Carried(pr.Vessel) > 0) { vessel = Ware.None; return true; }
-                if (!any && depth < 2 && WareKnown(pr.Vessel, depth + 1)) { vessel = pr.Vessel; any = true; }
+                if (!any && depth < 2 && WareKnown(pr.Vessel, VesselDepth(depth))) { vessel = pr.Vessel; any = true; } // D28 slice 6: a vessel at the water's depth
             }
             return any;
         }
@@ -1179,7 +1181,7 @@ namespace God.Sim.Unified
                 var d = Means.Design((ushort)x.Class);
                 if (d == null || d.DepositRow == null || d.Storage <= 0) continue;
                 if (KnownFull(x.Id, w)) continue; // D19 WP3 (a): refused full for this ware lately: another store with room
-                int c = _g.Distance(_p.Node, x.Node) * 7 + (d.Collects == w ? 0 : 40);
+                int c = _g.Distance(_p.Node, x.Node) * 7 + (d.Collects == w ? 0 : 40) + HidePenalty(in x, w, _p.Tick); // D28 slice 4: where it stays in sight
                 if (c < bc) { bc = c; best = i; }
             }
             if (best < 0) return false;
