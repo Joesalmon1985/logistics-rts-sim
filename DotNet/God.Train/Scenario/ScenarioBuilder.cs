@@ -366,6 +366,7 @@ namespace God.Train.Scenario
                 }
             // D27 WP3: full:1 places one building of every other active design per faction (site rules unchanged, refusals reported)
             if (sc.Full != 0) PlaceRemaining(s, rep);
+            if (sc.Farms > 0) PlaceMoreFarms(s, rep, sc.Farms); // D28 batch 3 (R140): land for the food chain
             // 5. founders: each developed faction's founders in id order, 15 per settlement, spread on free nodes near the hall
             for (int f = 0; f < sc.Dev; f++)
             {
@@ -447,6 +448,31 @@ namespace God.Train.Scenario
 
         /// <summary>P2-3 (D22.6): per developed faction, one completed farm inside one of its settlements where the site rule (Terrain Fields) allows (as <see cref="PlaceMetal"/>).</summary>
         public static void PlaceFarm(GodState s, ScenarioReport rep) => PlaceEach(s, rep, FarmDesigns, rep.FarmBuildings);
+
+        /// <summary>D28 batch 3 (R140, <c>farms:N</c>): N more completed farms per developed faction, each in the settlement with the fewest
+        /// farms so far (then the fewest buildings, then the lower index) where the site rule allows; a farm with no room is reported.</summary>
+        public static void PlaceMoreFarms(GodState s, ScenarioReport rep, int n)
+        {
+            foreach (var cat in FarmDesigns)
+            {
+                if (Catalogue.Building(cat) == null) continue;
+                for (int f = 0; f < rep.Spec.Dev; f++)
+                    for (int k = 0; k < n; k++)
+                    {
+                        bool done = false;
+                        foreach (var x in rep.Settlements.Where(q => q.Faction == f && q.HallId != 0).OrderBy(q => q.Buildings.Count(b => b.cat == cat)).ThenBy(q => q.Buildings.Count).ThenBy(q => q.Index).ToList())
+                        {
+                            int before = x.Buildings.Count;
+                            if (!PlaceInside(s, rep, x, cat, overflow: true)) continue;
+                            var b = x.Buildings[before];
+                            rep.FarmBuildings.Add((f, cat, b.node, b.id));
+                            done = true;
+                            break;
+                        }
+                        if (!done) { rep.Problems.Add("farms: no room for farm " + (k + 1) + " of " + n + " in faction " + f); break; }
+                    }
+            }
+        }
 
         private static void PlaceEach(GodState s, ScenarioReport rep, ushort[] designs, List<(int faction, ushort cat, int node, int id)> placed)
         {
