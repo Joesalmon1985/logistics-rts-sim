@@ -320,6 +320,10 @@ namespace God.Sim.Unified
         public readonly Dictionary<int, long> NoFixtureRoom = new Dictionary<int, long>();
         /// <summary>Per ware: until when making it is given up (a plan failed); per <see cref="StoreKey"/> (store id, ware): until when a take there did not give the ware.</summary>
         public readonly Dictionary<int, long> MakeGaveUp = new Dictionary<int, long>();
+        /// <summary>D28 batch 3 (<c>ChainOdds</c>): food intentions it started and completed, by key (a made food's ware, -1 growing); hashed only when non-empty.</summary>
+        public readonly Dictionary<int, int> ChainTried = new Dictionary<int, int>(), ChainDone = new Dictionary<int, int>();
+        /// <summary>D28 batch 3 (<c>FieldBinTake</c>): fields whose harvest it saw refused Full (the output bin holds untaken outputs), and when; hashed only when non-empty.</summary>
+        public readonly Dictionary<int, long> FieldFull = new Dictionary<int, long>();
         /// <summary>R132 (D27.5): its own crop beliefs per field building id * 4 + k: 0 seed laid out (tick), 1 next tend try, 2 believed ripe at, 3 next plant try.</summary>
         public readonly Dictionary<int, long> Crop = new Dictionary<int, long>();
         public readonly Dictionary<long, long> TakeMiss = new Dictionary<long, long>();
@@ -467,6 +471,8 @@ namespace God.Sim.Unified
             }
             h.Add((int)StackGoal); h.Add(StackArg); h.Add(LastFrame); h.Add((int)LastSource); h.Add(LastSourceCount); h.Add(CatalogueRefConverter.IndexOf(LastRow));
             AddMap(ref h, ToolableUses); AddMap(ref h, LevelBelief); AddMap(ref h, NoFixtureRoom); AddMap(ref h, MakeGaveUp); AddMap(ref h, TakeMiss);
+            if (ChainTried.Count > 0) { AddMap(ref h, ChainTried); AddMap(ref h, ChainDone); } // D28 batch 3: only when used
+            if (FieldFull.Count > 0) AddMap(ref h, FieldFull);
             if (Crop.Count > 0) AddMap(ref h, Crop); // R132: hashed only when it holds a belief (no field, no change)
             AddMap(ref h, BenchAvoided); AddMap(ref h, Grudge); h.Add(OutsiderHostility); AddSet(ref h, MyStores); h.Add(Refusals);
             AddMap(ref h, SiteSearch); AddMap(ref h, GaveUpUntil);

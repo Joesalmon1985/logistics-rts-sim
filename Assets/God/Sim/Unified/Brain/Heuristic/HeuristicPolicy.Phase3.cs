@@ -11,14 +11,14 @@ namespace God.Sim.Unified
     {
         /// <summary>D28 bits of the <c>--p3</c> mask, in this order (bit 0 first).</summary>
         public static readonly ReadOnlyArray<string> P3Names = new ReadOnlyArray<string>("CropRoute", "SeedFetch", "NestedMakes", "BetterTools", "CropDemand", "GrowFrame", "CropChains", "FoodAhead",
-            "WaterCarry", "StoreVisible", "ToolSelect", "RipeCleared", "PlotOccupied", "TendWorth", "FieldReach");
+            "WaterCarry", "StoreVisible", "ToolSelect", "RipeCleared", "PlotOccupied", "TendWorth", "FieldReach", "ChainOdds", "FieldBinTake", "ToldStations", "PartialTake", "ToolLife");
 
         /// <summary>The switches as a mask (bit i = <see cref="P3Names"/>[i]).</summary>
         public int P3Mask
         {
             get
             {
-                bool[] v = { CropRoute, SeedFetch, NestedMakes, BetterTools, CropDemand, GrowFrame, CropChains, FoodAhead, WaterCarry, StoreVisible, ToolSelect, RipeCleared, PlotOccupied, TendWorth, FieldReach };
+                bool[] v = { CropRoute, SeedFetch, NestedMakes, BetterTools, CropDemand, GrowFrame, CropChains, FoodAhead, WaterCarry, StoreVisible, ToolSelect, RipeCleared, PlotOccupied, TendWorth, FieldReach, ChainOdds, FieldBinTake, ToldStations, PartialTake, ToolLife };
                 int m = 0;
                 for (int i = 0; i < v.Length; i++) if (v[i]) m |= 1 << i;
                 return m;
@@ -28,7 +28,7 @@ namespace God.Sim.Unified
                 CropRoute = (value & 1) != 0; SeedFetch = (value & 2) != 0; NestedMakes = (value & 4) != 0; BetterTools = (value & 8) != 0;
                 CropDemand = (value & 16) != 0; GrowFrame = (value & 32) != 0; CropChains = (value & 64) != 0; FoodAhead = (value & 128) != 0;
                 WaterCarry = (value & 256) != 0; StoreVisible = (value & 512) != 0; ToolSelect = (value & 1024) != 0; RipeCleared = (value & 2048) != 0;
-                PlotOccupied = (value & 4096) != 0; TendWorth = (value & 8192) != 0; FieldReach = (value & 16384) != 0;
+                PlotOccupied = (value & 4096) != 0; TendWorth = (value & 8192) != 0; FieldReach = (value & 16384) != 0; ChainOdds = (value & 32768) != 0; FieldBinTake = (value & 65536) != 0; ToldStations = (value & 131072) != 0; PartialTake = (value & 262144) != 0; ToolLife = (value & 524288) != 0;
             }
         }
 
@@ -56,6 +56,65 @@ namespace God.Sim.Unified
         /// <summary>D28 batch 2: a remembered field grows its output for chain planning up to <see cref="FieldReachRange"/> nodes away (not only <c>CropRange</c>).</summary>
         public bool FieldReach;
         public int FieldReachRange = 36;
+        /// <summary>D28 batch 3: a food chain is valued by its own odds of completion: each Make intention for a made food (and each Grow
+        /// intention) it starts and each it completes are counted in its own experience, and the food's worth is scaled by
+        /// (completed + 1) / (started + 1), the one in progress not counted against itself.</summary>
+        public bool ChainOdds;
+        /// <summary>D28 batch 3: a harvest refused Full (the field's output bin holds untaken outputs) is learned from: its next harvest
+        /// there first takes the crop's outputs out of the bin (into the hand, then stored as any carried ware), then harvests.</summary>
+        public bool FieldBinTake;
+        /// <summary>D28 batch 3: a station it was told of (a building place heard from another person) counts as reachable for a recipe;
+        /// the plan walks to the told place to see it (seeing confirms it into memory, or refutes it) instead of building one.</summary>
+        public bool ToldStations;
+        /// <summary>D28 batch 3: a TAKE from a building with a count is submitted when in reach even if the legality mask (which probes a
+        /// whole-lot take) does not allow TAKE: same-ware lots merge in a bin and soon weigh more than a carry, while a part of the lot is a
+        /// take the motor accepts. The motor still decides; a refusal is learned from as any.</summary>
+        public bool PartialTake;
+        /// <summary>D28 batch 3, slice 7: a tool is worth the work it saves over its life at the person's own rate of use: per use the row's
+        /// ticks (a recipe row: the station's least recipe labour) times the saving over the best tool carried, times the uses it expects
+        /// (its own count of uses the tool would have shortened so far, at most the tool's catalogue uses), as value
+        /// (<see cref="LabourPerValue"/>).</summary>
+        public bool ToolLife;
+
+        /// <summary>D28 batch 3 (<see cref="ToolLife"/>): the value of the work a tool saves over its expected life (see there).</summary>
+        private int ToolLifeValue(Ware w, ToolRow tr, int overPermille, int uses)
+        {
+            int baseTicks = tr.Row != null && tr.Row.Ticks > 0 ? tr.Row.Ticks : 0;
+            if (baseTicks == 0 && tr.Effect == EffectKind.RecipeWork)
+            {
+                var bd = Catalogue.Building(tr.Cat);
+                if (bd != null) foreach (var r in bd.Recipes) if (!r.Crop && r.LabourTicks > 0 && (baseTicks == 0 || r.LabourTicks < baseTicks)) baseTicks = r.LabourTicks;
+            }
+            if (baseTicks <= 0) return 0;
+            var o = InteractionBook.Default.OfWare(w);
+            int life = o != null && o.Uses > 0 ? o.Uses : 300, expect = uses < life ? uses : life;
+            int lpv = LabourPerValue > 0 ? LabourPerValue : 1;
+            long saved = (long)baseTicks * (overPermille - tr.Permille) / 1000 * expect;
+            long v = saved / lpv;
+            return v > 100000 ? 100000 : (int)v;
+        }
+
+        /// <summary>D28 batch 3 (<see cref="ToldStations"/>): the nearest told place of this building design, or -1.</summary>
+        private int ToldOf(ushort design)
+        {
+            int best = -1, bd = int.MaxValue;
+            for (int i = 0; i < _m.Told.Count; i++)
+                if (_m.Told[i].Class == design) { int d = _g.Distance(_p.Node, _m.Told[i].Node); if (d < bd) { bd = d; best = i; } }
+            return best;
+        }
+
+        /// <summary>D28 batch 3 (<see cref="ChainOdds"/>): the key of an intention in <see cref="HeuristicMind.ChainTried"/>: a made food's ware, or -1 for growing.</summary>
+        private int ChainKey(HGoal goal, int arg) => !ChainOdds ? 0 : goal == HGoal.Make && MadeFood((Ware)arg) ? arg : goal == HGoal.Crop ? -1 : 0;
+
+        /// <summary>D28 batch 3: the worth <paramref name="v"/> scaled by its own completion odds for <paramref name="key"/> (the intention in progress excluded).</summary>
+        private int ChainScaled(int v, int key, bool inProgress)
+        {
+            if (key == 0) return v;
+            _m.ChainTried.TryGetValue(key, out int tried); _m.ChainDone.TryGetValue(key, out int done);
+            if (inProgress && tried > 0) tried--;
+            if (done > tried) done = tried;
+            return (int)((long)v * (done + 1) / (tried + 1));
+        }
 
         /// <summary>D28 arm F (lead ruling D): no Make intention for a food that some recipe makes and no crop intention; foraging, drinking,
         /// building, collecting and making anything else are unchanged. Off (false) in every default run.</summary>

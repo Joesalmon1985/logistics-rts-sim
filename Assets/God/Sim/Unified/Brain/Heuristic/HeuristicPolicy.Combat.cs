@@ -252,7 +252,10 @@ namespace God.Sim.Unified
             int e = EntityOf(s.TargetKind, s.TargetId);
             int dist = _g.Distance(_p.Node, s.Node);
             int reach = s.TargetKind == TargetKind.Building ? Reach.Store : Reach.Touch;
-            if (e >= 0 && dist <= reach && ActMask.Allows(mask.Control, (int)Prim.Take))
+            // D28 batch 3 (PartialTake): the legality mask probes a whole-lot TAKE; a part of a lot too heavy whole is still a TAKE the
+            // motor accepts, so a store take with a count is submitted and the motor decides (a refusal is learned from as any)
+            bool partial = PartialTake && s.TargetKind == TargetKind.Building && s.Count > 0 && s.Count < 1000;
+            if (e >= 0 && dist <= reach && (ActMask.Allows(mask.Control, (int)Prim.Take) || partial))
             {
                 var c = BrainChoice.Of(Prim.Take); c.Target = e; c.Quantity = QuantityOption(s.Count); // S2b: the largest bucket not above the count (a count above 6 once took the whole lot)
                 // S2b / R95 (d): reach for the wanted ware where it is seen lying in the store (TAKE slot = its place among the wares seen)

@@ -66,7 +66,7 @@ namespace God.Sim.Unified
             else if (GrowFrame)
             {
                 if (Growing || CropField((i, d) => CropAt(_m.Memory[i].Id, 3) <= tick && CropTrigger(hs, d) && InputsKnown(d.Crop, 1), out _) >= 0)
-                    _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 5, Score = go - opportunity });
+                    _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 5, Score = (ChainOdds ? ChainScaled(go, -1, _m.StackGoal == HGoal.Crop && _m.Stack.Count > 0) : go) - opportunity });
             }
             else if (CropField((i, d) => CarriesCropInputs(d.Crop) && CropAt(_m.Memory[i].Id, 3) <= tick && CropTrigger(hs, d), out _) >= 0)
                 _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 1, Score = go - opportunity });
@@ -88,6 +88,18 @@ namespace God.Sim.Unified
                 case 2:
                     k = CropField((i, dd) => dd.HarvestRow != null && CropAt(_m.Memory[i].Id, 2) >= 0 && CropAt(_m.Memory[i].Id, 2) <= tick, out d, 2 * CropRange);
                     if (k < 0) return false;
+                    if (FieldBinTake && _m.FieldFull.ContainsKey(_m.Memory[k].Id))
+                    {
+                        // D28 batch 3: its harvest there was refused Full: first take the crop's outputs out of the field's bin
+                        var ow = CropOutput(d.Crop);
+                        if (ow != Ware.None && Room(ow) > 0)
+                        {
+                            step = new HPlanStep { Kind = HStep.Take, TargetKind = TargetKind.Building, TargetId = _m.Memory[k].Id, Node = _m.Memory[k].Node, Mem = k, Source = ow,
+                                Count = Room(ow), Cost = _g.Distance(_p.Node, _m.Memory[k].Node) * 7 + 10, Depth = 1, Why = "take " + ow + " out of a full field bin" };
+                            return true;
+                        }
+                        _m.FieldFull.Remove(_m.Memory[k].Id); // no room: harvest as before
+                    }
                     step = ToolUse(k, d.HarvestRow, d.Design, d.Crop != null ? d.Crop.Id : (ushort)0, _g.Distance(_p.Node, _m.Memory[k].Node) * 7, d.HarvestRow.Ticks, 1, "harvest " + CatId.Code(d.Design));
                     return true;
                 case 0:
@@ -156,6 +168,19 @@ namespace God.Sim.Unified
             return found;
         }
 
+        /// <summary>D28 batch 3: a crop recipe's first output that is not one of its inputs (the seed handed back), or None.</summary>
+        private static Ware CropOutput(RecipeDef crop)
+        {
+            if (crop == null) return Ware.None;
+            foreach (var o in crop.Outputs)
+            {
+                bool input = false;
+                foreach (var i in crop.Inputs) if (i.Ware == o.Ware) { input = true; break; }
+                if (!input) return o.Ware;
+            }
+            return Ware.None;
+        }
+
         /// <summary>R132: the field's answer to its last crop use updates its own crop beliefs.</summary>
         private void JudgeCrops(MotorStatus st, long tick)
         {
@@ -167,6 +192,7 @@ namespace God.Sim.Unified
                 else if (st != MotorStatus.Busy) m.TakeMiss[HeuristicMind.StoreKey(m.LastTargetId, _lastCropSeed)] = tick + 1500;
             }
             _lastCropSeed = Ware.None;
+            if (FieldBinTake && m.LastControl == Prim.Take && m.LastTargetKind == TargetKind.Building && st != MotorStatus.Busy && m.FieldFull.Remove(m.LastTargetId) && st == MotorStatus.Accepted) FieldBinTakes++; // D28 batch 3
             if (!(CropRoute || CropChains || GrowFrame) || m.LastControl != Prim.Use || m.LastTargetKind != TargetKind.Building || m.LastRow == null || m.LastRow.Effects.Count == 0) return;
             var eff = m.LastRow.Effects[0].Kind;
             if (eff != EffectKind.WorkInput && eff != EffectKind.Plant && eff != EffectKind.Tend && eff != EffectKind.Harvest) return;
@@ -208,6 +234,7 @@ namespace God.Sim.Unified
                         if (RipeCleared) { m.Crop.Remove(b + 2); m.Crop.Remove(b + 1); } // D28 (R132 fix): the crop it believed ripe is taken
                         break; // (off: keeps the belief: another plot may be ripe too)
                     }
+                    if (FieldBinTake && st == MotorStatus.Full) { m.FieldFull[m.LastTargetId] = tick; m.Crop[b + 2] = tick; break; } // D28 batch 3: the bin is full: empty it, then harvest
                     if (st == MotorStatus.NotEnough) m.Crop[b + 2] = tick + day / 4; // still growing
                     else { m.Crop.Remove(b + 2); m.Crop.Remove(b + 1); } // no crop there (taken or rotted)
                     break;

@@ -193,6 +193,7 @@ namespace God.Sim.Unified
                             var e = m.Memory[i];
                             int rest = st == MotorStatus.Full ? 900 : st == MotorStatus.NotEnough ? 400 : st == MotorStatus.Blocked ? 900 : st == MotorStatus.Occupied ? 200
                                 : st == MotorStatus.NoRoom ? 300 : st == MotorStatus.OutOfReach ? 0 : 600;
+                            if (FieldBinTake && st == MotorStatus.Full && m.LastEffect == EffectKind.Harvest) rest = 0; // D28 batch 3: the remedy is at the field itself (take out of its bin)
                             if (m.LastTargetKind == TargetKind.ForagePlace && st == MotorStatus.NotEnough) { e.Empty = true; rest = BareRestTicks; } // D18.2: picked bare
                             e.AvoidUntil = tick + rest; e.LastRefusal = (byte)st;
                             if (st == MotorStatus.Invalid) m.Memory.RemoveAt(i); else m.Memory[i] = e;
