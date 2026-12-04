@@ -22,6 +22,7 @@ Every run is labelled with its build. Runs from different builds are never poole
 | **B2** | bfe88de (d28-longrun = unity/poc a0e48ba + WP5 runner additions) | `435ef2b63ec7456f7f1339f629a79c74` | Everything in B1, plus perf batch 2 (sparse mind maps, run-folding mind hash, living roster, binary-search lookups, path stamps, indexed tell topics, gesture attention); planner batch 2 (`--p3` bits 8-14, default off); chain-bound; the Phase 3 and time-budget observers in the research runner (`--phase3-obs`, `--time-budget`); `research-compare`. Release of the dead is **not** included: the dead are retained (about 0.08 MB each with sparse mind maps). The overlay learner is active. | `out/d28/frozen-bfe88de` (`dotnet publish -c Release`) |
 | **B3** | 3efa102 (d28-longrun = unity/poc 2963c6b + WP5 runner additions) | `fdc4c74e66c305ad39472595bbcf55b5` | Everything in B2, plus perf batch 3: `--release-dead` and `--overlay`. These are the research defaults for fresh runs. **Dead released after 1 day, overlay off.** It does not have the tend-cost fix e46a56b. | `out/d28/frozen-3efa102` |
 | **B4** | 566f91c (d28-longrun = unity/poc f396e3c + WP5 runner additions) | `a8f6333048a3a418d89ba2f81350c5c2` | Everything in B3, plus the planner's final batch (all Phase 3 switches default off; `HeuristicPolicy.P3Kept` = `0x3bfccf`; `farms:N`) and the Phase 3 observer's building-use counters (`obs.p3.bld_use.*`). **Dead released after 1 day, overlay off.** It does not have the tend-cost fix e46a56b. | `out/d28/frozen-566f91c` |
+| **B5** | fe37b5e (d28-longrun = unity/poc fe37b5e) | `1c3c9f61b054e4f7de194bf1ec7aa7e2` | unity/poc at the owner's **set C food physics** (D29), with the tend-cost fix and the research-export command. **Dead released after 1 day, overlay off.** Section 6. | `out/d28/frozen-fe37b5e` |
 
 The `git_commit` field in `run.json` is the HEAD of the working tree at process start, not the build. The `code_hash` field identifies the build. Every published directory holds a `FROZEN.txt` with the sha256 of `God.Sim.dll` and `god-train.dll`.
 
@@ -591,6 +592,62 @@ This is an estimate from rates measured on a loaded, shared machine. The lead's 
 | B3 or later (dead released after 1 day) | 23-50 h (2.7 s/day at about 230 living; 5-6 s/day at about 400) | about 55-60 MB, flat | about 200 MB | about 9 MB | memory is no constraint; wall time is set by the living population alone |
 
 With release on, a 30,000-day run is a question of time only. It should be run on a build with the tend-cost fix (unity/poc b93a5c8 or later), checkpointed, so it can be paused for other work.
+
+## 6. B5: set C food physics (build B5)
+
+**What changed.** Build B5 is unity/poc fe37b5e: the owner's set C food physics (D29.1: bread nutrition 800 instead of 400, tended wheat 6 a plot instead of 3, recipe labour halved), plus everything since B4 (the tend-cost fix e46a56b among it). It was published once (`dotnet publish -c Release`) to `out/d28/frozen-fe37b5e`. Every run below ran from that folder.
+- Code hash `1c3c9f61b054e4f7de194bf1ec7aa7e2`.
+- God.Sim.dll sha256 `ac9ce79b…69c65dc`, god-train.dll sha256 `49a6d33e…c2c22da9` (full values in `FROZEN.txt`).
+
+**Runs.** These are research mode with its defaults (dead released after 1 day, overlay off), `--phase3-obs 1`, `--stop-extinct 1`, stats every 10 days, hashes every 25 days. The options match the "before" run of the same seed:
+- **C2 seed 900002**, against the B3 run `wp5-b3like/runs/C2-s900002` (section 3; B3 = fdc4c74e). Output: `out/d28/b5-setc/C2-s900002`.
+- **C1 seed 900001**, against the B4 default run `wp5-p3arm/runs/C1-default-s900001` (section 4; B4 = a8f63330). Output: `out/d28/b5-setc/C1-s900001`.
+
+The only differences from the "before" runs are the checkpoint interval (C2: 50 days instead of 100), which does not change the simulation, and the build. The builds also differ in the tend-cost fix, which never changed an output file (Builds). So the before/after difference is set C plus anything else that landed on unity/poc between B3/B4 and fe37b5e.
+
+Both 300-day runs finished; neither population died out. They were then resumed from their day-300 checkpoints towards 1,000 days, and stopped for time (both ran at once, at most two processes):
+- **C2** reached day 806; last checkpoint day 800: 470 living, deepest generation 32, 137 of 225 founder lines.
+- **C1** reached day 702; last checkpoint day 700: 378 living, deepest generation 29, 184 of 225 founder lines.
+- In both, no crop was planted after day 300 and still no flour or bread was made by days 800 and 700.
+- The checkpoints are left in `checkpoints/`. To continue: `out/d28/frozen-fe37b5e/god-train.exe research --resume <dir>/checkpoints/<last> --days 1000 --out <dir>`. The resume truncates the output files back to the checkpoint.
+
+**Before and after, days 1-300.** Crafted goods are all `made.*` units per living person per 10 days, in 100-day blocks. The made-food share is of the nutrition produced (cooked, butchered and baked food against foraged), from the Phase 3 observer.
+
+| measure | C2 s900002, **B3** (before) | C2 s900002, **B5 set C** | C1 s900001, **B4** (before) | C1 s900001, **B5 set C** |
+|---|---|---|---|---|
+| living, day 100 / 200 / 300 | 539 / 365 / 437 | 548 / 471 / 464 | 651 / 510 / 442 | 736 / 544 / 466 |
+| births | 1,983 | 2,247 | 2,332 | 2,447 |
+| deaths | 1,771 | 2,008 | 2,115 | 2,206 |
+| of which old age / starvation / wound | 1,493 / 14 / 250 | 1,725 / 12 / 245 | 2,052 / 41 / 2 | 2,139 / 45 / 2 |
+| of which childbirth / disease / exposure | 9 / 3 / 2 | 17 / 2 / 7 | 18 / 2 / 0 | 15 / 2 / 3 |
+| deepest generation, day 300 | 14 | 13 | 14 | 14 |
+| founder lines with a living descendant | 138 of 225 | 137 of 225 | 177 of 225 | 186 of 225 |
+| crafted per person per 10 days, days 1-100 / 101-200 / 201-300 | 0.116 / 0.066 / 0.024 | 0.104 / 0.023 / 0.013 | 0.236 / 0.050 / 0.020 | 0.162 / 0.076 / 0.040 |
+| kinds of goods made, same blocks | 24 / 7 / 4 | 24 / 8 / 3 | 22 / 11 / 7 | 25 / 8 / 7 |
+| made-food share of nutrition produced, days 1-100 / 101-200 / 201-300 | 0.5% / 0.2% / 0.0% | 0.5% / 0.0% / 0.0% | 0.9% / 0.0% / 0.0% | 0.5% / 0.2% / 0.0% |
+| made-food share, days 1-300 (produced / eaten) | 0.3% / 0.2% | 0.2% / 0.1% | 0.3% / 0.2% | 0.3% / 0.2% |
+| crops planted / harvested (wheat) | 18 / 14 | 8 / 6 | 19 / 11 | 8 / 4 |
+| wheat units harvested / crop units rotted | 33 / 16 | 22 / 14 | 30 / 32 | 22 / 28 |
+| bread made / flour made | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| cooked fish / meat / rations made | 192 / 174 / 60 | 210 / 66 / 66 | 150 / 264 / 168 | 180 / 288 / 66 |
+| tool uses | 76 | 47 | 369 | 192 |
+| territory, day 300: HQs / buildings / roads | 15 / 337 / 24 | 15 / 323 / 24 | 15 / 357 / 27 | 15 / 347 / 27 |
+| mean s/day (wall) | 6.1 | 4.7 | 6.8 | 6.4 |
+| peak working set / live heap at day 300 | 183 MB / 53.5 MB | 189 MB / 55.2 MB | 195 MB / 54.5 MB | 202 MB / 56.3 MB |
+
+Wall time and memory were measured while other agents ran simulations on the same machine. They are not benchmarks.
+
+**What this shows.**
+- **Set C did not start a bread economy in these runs.** No flour and no bread were made in either run, before or after. Set C's bread value (800) never entered the result because no bread existed. Wheat was planted less often on B5 (8 plantings against 18-19) and harvested less (22 units against 30-33), and much of it rotted in the field.
+- **Made food stays below 1% of the nutrition produced** before and after, as in sections 1-4. Foraging feeds both worlds.
+- **Population, births and deaths** are a little higher on B5 in both presets (464-466 living at day 300 against 437-442). Starvation stays rare (12-45 deaths in 300 days). The causes of death are otherwise the same pattern: old age dominates; wounds matter only in C2, where archetypes include fighters.
+- **Crafting** falls after the founders' first 100 days in every run, as before. The two presets move in opposite directions in days 101-300 (C2 lower on B5, C1 higher), so there is no consistent set C effect on crafting here.
+
+**What cannot be concluded.** There is one seed per preset, and each "before" is a different build that also lacks other unity/poc changes since B3/B4. The same seed stops being the same world as soon as one decision changes, so a difference of tens of persons, a few crop plantings or a few hundredths of a crafted good per person is within what another seed could show. The table cannot say that set C raises population, lowers crop planting or changes crafting. It can say that, in both worlds, set C did not on its own make anyone bake bread within 300 days, and that made food stayed under 1% of nutrition. Whether bread appears needs a cause found in the planner (why nobody mills the harvested wheat), or more seeds and longer runs.
+
+**History tab.** The two runs are exported (`research-export` from B5) to `LocalData/demo_2026-12-04/history/c2_900002_300d_b5.json` and `c1_900001_300d_b5.json` and listed in the manifest as "B5 (set C)". Each names its like-for-like "before" run, which the History tab's new "compare with" control preselects. The compared run is drawn dashed, with its build in the legend, on the population, made-food share and crafted-goods panels. The extended runs are listed too (C2 to day 800, C1 to day 700). Their "before" runs are the B3 1,000-day C2 run and the B2 1,000-day C1 run (output files identical to B3/B4 defaults, Builds).
+
+The Long runs row has one B5 era replay, "Day 801-805: set C (B5)". It is recorded with B5 from the C2 run's latest checkpoint (day 800), with lineage, and passes `check-trace`. It is about 26 MB, several times larger than the B2 eras; the reason was not looked into.
 
 
 ## Appendix A: batch 300 comparison tables (generated)
