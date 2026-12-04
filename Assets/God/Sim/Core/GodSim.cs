@@ -195,27 +195,31 @@ namespace God.Sim
         /// With a grace of one day (the default) it is the same for a run with release of the dead on or off, as long as no rule reads
         /// what release drops (the D28 release tests). Not a replacement for the state hash: a diagnostic of equivalence.
         /// </summary>
-        public ulong LiveHash(long graceTicks = -1)
+        public ulong LiveHash(long graceTicks = -1, bool withoutOverlays = false)
         {
             var s = State;
             if (s.Population == null) return StateHash();
             if (graceTicks < 0) graceTicks = s.Setup.TicksPerDay;
             var omit = new List<int>();
-            long upTo = s.Tick - graceTicks;
+            long upTo = graceTicks >= s.Tick + 1 ? long.MinValue : s.Tick - graceTicks;
             foreach (var n in s.Population.Npcs) if (!n.Alive && n.DiedTick <= upTo) omit.Add(n.Id); // Npcs is sorted by id
             var ids = omit.ToArray();
             try
             {
                 s.Population.HashOmit = ids;
-                if (s.Unification != null) s.Unification.HashOmit = ids;
+                if (s.Unification != null) { s.Unification.HashOmit = ids; s.Unification.HashNoOverlays = withoutOverlays; }
                 return Fold(PartsOf(s, _pending));
             }
             finally
             {
                 s.Population.HashOmit = null;
-                if (s.Unification != null) s.Unification.HashOmit = null;
+                if (s.Unification != null) { s.Unification.HashOmit = null; s.Unification.HashNoOverlays = false; }
             }
         }
+
+        /// <summary>D28 A2: the state hash with only the UN6 overlay stores left out (the list hashed as empty, each brain's overlay
+        /// id as 0): equal for overlay on and off when the overlay is behaviour-neutral.</summary>
+        public ulong HashWithoutOverlays() => LiveHash(long.MaxValue, true);
 
         /// <summary>The hash of a state alone (no command queue: as if it were empty).</summary>
         public static ulong StateHashOf(GodState s) => Fold(PartsOf(s, null));

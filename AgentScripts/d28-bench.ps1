@@ -1,11 +1,14 @@
 # D28 WP1: the performance baseline matrix of `god-train bench`, one process at a time (never parallel).
 # Usage (from the repo root):
 #   powershell -NoProfile -ExecutionPolicy Bypass -File AgentScripts/d28-bench.ps1 -Set baseline [-Out out/d28/baseline] [-NoBuild]
-# Sets: smoke (seconds), baseline (sizes x modes), variance (seeds 900002/900003 + repeats), memory (30/120-day growth), summary (CSV only).
+# Sets: smoke (seconds), baseline (sizes x modes), variance (seeds 900002/900003 + repeats), memory (30/120-day growth), summary (CSV only),
+#   final (D28 batch 3, the lead's formal rerun on an idle machine: minimal at all six sizes; the research configuration
+#   --release-dead 1 --overlay 0 at 72/450/600/1200; the history probe: p72 research configuration with 0/100k/300k padded
+#   tombstones; then docs/unification/experiments/d28/estimate_30k.py writes estimate_30k.md from summary.csv).
 # Each run writes one JSON (see DotNet/God.Train/Bench/BenchCommand.cs); the set ends with summary.csv and phases.csv in -Out.
 # Run nothing else CPU-heavy meanwhile: the numbers are wall-clock throughput.
 param(
-    [ValidateSet('smoke', 'baseline', 'variance', 'memory', 'summary')][string]$Set = 'smoke',
+    [ValidateSet('smoke', 'baseline', 'variance', 'memory', 'summary', 'final')][string]$Set = 'smoke',
     [string]$Out = '',
     [switch]$NoBuild
 )
@@ -53,6 +56,11 @@ switch ($Set) {
         foreach ($sz in @('12', '72', '225')) { foreach ($sd in @(900002, 900003)) { Invoke-Bench ("p" + $sz) 'minimal' $sz $days[$sz] $sd @() } }
         foreach ($sz in @('72', '450')) { Invoke-Bench ("p" + $sz + "r2") 'minimal' $sz $days[$sz] 900001 @() } # run-to-run repeat of the same seed
     }
+    'final' {
+        foreach ($sz in $sizes.Keys) { Invoke-Bench ("p" + $sz) 'minimal' $sz $days[$sz] 900001 @() }
+        foreach ($sz in @('72', '450', '600', '1200')) { Invoke-Bench ("p" + $sz + "rel") 'minimal' $sz $days[$sz] 900001 @('--release-dead', '1', '--overlay', '0') }
+        foreach ($k in @(0, 100000, 300000)) { Invoke-Bench ("h72pad" + $k) 'minimal' '72' 3 900001 @('--release-dead', '1', '--overlay', '0', '--pad-tombs', "$k") }
+    }
     'memory' {
         Invoke-Bench 'm72' 'minimal' '72' 120 900001 @('--live-every', '10')
         Invoke-Bench 'm450' 'minimal' '450' 30 900001 @('--live-every', '5')
@@ -84,3 +92,6 @@ foreach ($f in Get-ChildItem $Out -Filter '*.json' | Sort-Object Name) {
 $rows | Export-Csv -NoTypeInformation -Encoding UTF8 (Join-Path $Out 'summary.csv')
 if ($phases.Count -gt 0) { $phases | Export-Csv -NoTypeInformation -Encoding UTF8 (Join-Path $Out 'phases.csv') }
 Write-Host ("summary: {0} runs -> {1}" -f $rows.Count, (Join-Path $Out 'summary.csv'))
+if ($Set -eq 'final') {
+    & python -I (Join-Path $root 'docs/unification/experiments/d28/estimate_30k.py') (Join-Path $Out 'summary.csv') (Join-Path $Out 'estimate_30k.md') | Out-Host
+}

@@ -45,7 +45,7 @@ namespace God.Train.Research
         // ---------------- options ----------------
         public string Out;
         public int Days, CheckpointEvery, Keep = 3, StatsEvery = 10, HashEvery, RingSize = 256, SampleSize = 4, LiveEvery;
-        /// <summary>D28 W3-5: <c>--live-hash-every N</c> writes <c>live_hashes.csv</c> (day, tick, <c>GodSim.LiveHash</c>, state hash, and the wall-clock ms of each) every N days
+        /// <summary>D28 W3-5: <c>--live-hash-every N</c> writes <c>live_hashes.csv</c> (day, tick, <c>GodSim.LiveHash</c> without the long dead and without overlay stores, state hash, and the wall-clock ms of each) every N days
         /// (0 = no file): the evidence that a run with <c>--release-dead</c> keeps the live state of the run without it.</summary>
         public int LiveHashEvery;
         public long MemWarnMb = 16000;
@@ -104,6 +104,11 @@ namespace God.Train.Research
             }
             else
             {
+                // D28 A1/A2 (owner direction 4 Dec): long-duration research releases the long dead and runs without the UN6 overlay
+                // (heuristic-only brain) unless told otherwise; the defaults go into the run spec, so run.json and every checkpoint
+                // record them. --release-dead 0 --overlay 1 gives the old runs. A resume keeps its checkpoint's spec as it was.
+                if (!spec.ContainsKey("release-dead")) spec["release-dead"] = "1";
+                if (!spec.ContainsKey("overlay")) spec["overlay"] = "0";
                 r.SpecArgs = new SortedDictionary<string, string>(spec, StringComparer.Ordinal);
                 r.Seed = a.TryGetValue("seed", out var sv) ? long.Parse(sv, ci) : 900001;
                 r.Out = a.TryGetValue("out", out var od) ? od : "out/research";
@@ -390,7 +395,7 @@ namespace God.Train.Research
             }
             if (LiveHashEvery > 0 && day % LiveHashEvery == 0)
             {
-                var sw = Stopwatch.StartNew(); string lh = Sim.LiveHash().ToString("x16"); double ms = sw.Elapsed.TotalMilliseconds;
+                var sw = Stopwatch.StartNew(); string lh = Sim.LiveHash(-1, true).ToString("x16"); double ms = sw.Elapsed.TotalMilliseconds; // the long dead and the overlay stores left out (A1, A2)
                 var ci = CultureInfo.InvariantCulture;
                 sw.Restart(); string sh = Sim.StateHash().ToString("x16"); double sms = sw.Elapsed.TotalMilliseconds;
                 _files[LiveHashFile].Write(day.ToString(ci) + "," + s.Tick.ToString(ci) + "," + lh + "," + sh + "," + ms.ToString("0.0", ci) + "," + sms.ToString("0.0", ci) + "\n");

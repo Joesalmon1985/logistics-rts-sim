@@ -32,7 +32,7 @@ namespace God.Train.Research
         {
             var sim = SimBuilder.FromSave(save, attachAi: false).Sim;
             HeuristicRun.ApplyBrain(spec, sim.State.Unification?.BrainRuntime?.Policy as HeuristicPolicy);
-            HeuristicRun.ApplyRelease(spec, sim.State); // D28 W3-5: run configuration, applied again
+            HeuristicRun.ApplyRunConfig(spec, sim.State); // D28 W3-5: run configuration, applied again
             if (save.Extras.TryGetValue(Counters.Key, out var c)) Counters.Load(sim, c);
             return sim;
         }
