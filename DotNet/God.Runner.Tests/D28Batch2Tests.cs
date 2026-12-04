@@ -68,7 +68,7 @@ namespace God.Runner.Tests
             Assert.AreEqual(0, off.bread);
         }
 
-        static (long cand, int bread, int drawn) WaterRun(bool on)
+        static (long cand, int bread, int drawn) WaterRun(bool on, System.Action<HeuristicPolicy, HeuristicMind> setup = null, int after = 0)
         {
             var f0 = PrimitiveFixture.Create(61, 2, t => t.Unification.Brain.Kind = BrainKind.Heuristic);
             int s0 = -1;
@@ -87,6 +87,7 @@ namespace God.Runner.Tests
             f.Place(a, s);
             for (int k = 0; k < 300; k++) { Calm(f, a); f.Step(); }
             f.Place(a, s);
+            setup?.Invoke(pol, pol.MindOf(a.Id)); // after the warm-up: the mind exists
             EmptyHands(f, a);
             Give(f, a, Ware.Wheat, 2);
             pol.MakeProbe.Clear();
@@ -97,11 +98,68 @@ namespace God.Runner.Tests
                 f.Step();
                 bread = f.Of<Produced>().Count(e => e.Ware == Ware.Bread && e.Reason == ProduceReason.Crafted);
             }
+            for (int k = 0; k < after; k++) { Calm(f, a, 0); f.Step(); } // time to finish the intention (take the bread)
             Assert.IsEmpty(Bad(f));
             int drawn = f.Of<Produced>().Where(e => e.Ware == Ware.Water).Sum(e => e.Count);
             long cand = pol.MakeProbe.TryGetValue("candidate", out long c) ? c : 0;
             TestContext.WriteLine((on ? "on" : "off") + ": candidate " + cand + " bread " + bread + " water drawn " + drawn + " at t" + f.S.Tick + " | " + string.Join(", ", pol.MakeProbe.Where(kv => !kv.Key.Contains("vessel r")).Select(kv => kv.Key + " " + kv.Value)));
             return (cand, bread, drawn);
+        }
+
+        // ---------------------------------------------------------------- batch 3: ChainOdds
+
+        [Test]
+        public void D28_ChainOdds_AChainItNeverFinishes_IsNotStarted()
+        {
+            // the bread world of the WaterCarry fixture: with ChainOdds a person counts the bread intentions it starts and completes; one
+            // whose own experience is 40 bread intentions started and none completed values bread at 1/41 and does not start it, while
+            // the same history with ChainOdds off changes nothing
+            HeuristicMind fresh = null;
+            var clean = WaterRun(true, (p, m) => { p.ChainOdds = true; fresh = m; }, 600);
+            Assert.GreaterOrEqual(clean.bread, 1, "no history: bread made");
+            Assert.GreaterOrEqual(fresh.ChainTried.TryGetValue((int)Ware.Bread, out int t) ? t : 0, 1, "the intention counted as started");
+            Assert.GreaterOrEqual(fresh.ChainDone.TryGetValue((int)Ware.Bread, out int d) ? d : 0, 1, "and as completed");
+            var on = WaterRun(true, (p, m) => { p.ChainOdds = true; m.ChainTried[(int)Ware.Bread] = 40; });
+            Assert.AreEqual(0, on.bread, "on: a chain it never completed is not started");
+            var off = WaterRun(true, (p, m) => { p.ChainOdds = false; m.ChainTried[(int)Ware.Bread] = 40; });
+            Assert.GreaterOrEqual(off.bread, 1, "off: the history is ignored");
+        }
+
+        [Test]
+        public void D28_ToldStations_GoesToSeeAToldHearth()
+        {
+            // raw meat and a log in hand, meat worth making, no hearth seen; another person told it of a hearth 24 nodes away: with
+            // ToldStations it walks there to make the meat (and the hearth becomes a memory); without, the told hearth is not a station
+            var on = ToldRun(true); var off = ToldRun(false);
+            Assert.GreaterOrEqual(on.walks, 1, "on: walks to the told hearth");
+            Assert.IsTrue(on.seen, "on: the hearth seen and remembered");
+            Assert.AreEqual(0, off.walks, "off: no walk to a told station");
+            Assert.IsFalse(off.seen, "off: the far hearth is not found in the same time");
+        }
+
+        static (long walks, bool seen) ToldRun(bool on)
+        {
+            var (f, a, pol, v) = World();
+            int far = At(f, v, 24);
+            var hh = Build(f, Hearth, far);
+            pol.ToldStations = on;
+            for (int k = 0; k < 120; k++) { Calm(f, a); f.Step(); }
+            f.Place(a, v);
+            var m = pol.MindOf(a.Id);
+            for (int i = m.Memory.Count - 1; i >= 0; i--) if (m.Memory[i].Kind == God.Sim.Unified.TargetKind.Building && m.Memory[i].Id == hh.Id) m.Memory.RemoveAt(i); // setup: never seen
+            m.Told.Add(new HTold { Node = hh.Node, Class = Hearth, From = f.Person(1).Id, Tick = f.S.Tick });
+            EmptyHands(f, a);
+            Give(f, a, Ware.RawMeat, 1); Give(f, a, Ware.Log, 1);
+            bool seen = false;
+            for (int k = 0; k < 1500 && !seen; k++)
+            {
+                Calm(f, a, 0);
+                f.Step();
+                seen = m.FindMem(God.Sim.Unified.TargetKind.Building, hh.Id) >= 0;
+            }
+            Assert.IsEmpty(Bad(f));
+            TestContext.WriteLine((on ? "on" : "off") + ": told-station walks " + pol.ToldStationWalks + ", hearth seen " + seen + " at t" + f.S.Tick);
+            return (pol.ToldStationWalks, seen);
         }
 
         // ---------------------------------------------------------------- slice 4: StoreVisible
@@ -247,6 +305,58 @@ namespace God.Runner.Tests
         }
 
         [Test]
+        public void D28_FieldBinTake_FullBinEmptiedThenHarvested()
+        {
+            // a person plants by its farm (R132: Hunger stands, a seed in hand); while the crop grows the field's output bin is filled with
+            // others' wheat: its ripe harvest is refused Full. With FieldBinTake it takes the wheat out of the bin, then harvests its crop;
+            // without, it gives the crop up as gone
+            var on = BinRun(true); var off = BinRun(false);
+            Assert.GreaterOrEqual(on.full, 1, "on: the harvest was refused Full first"); Assert.GreaterOrEqual(off.full, 1);
+            Assert.GreaterOrEqual(on.harvested, 1, "on: the bin emptied, the crop harvested");
+            Assert.AreEqual(0, off.harvested, "off: the crop is given up");
+        }
+
+        [Test]
+        public void D28_PartialTake_PartOfAHeavyLotTaken()
+        {
+            // the same full field bin (its wheat merged into one lot heavier than a carry): with FieldBinTake but not PartialTake the
+            // whole-lot legality probe forbids the take, so the crop is not harvested; with both it is
+            var with = BinRun(true); var without = BinRun(true, false);
+            Assert.GreaterOrEqual(with.harvested, 1, "partial take: the bin emptied enough to harvest");
+            Assert.AreEqual(0, without.harvested, "whole-lot only: the take never starts");
+        }
+
+        static (int harvested, long full) BinRun(bool on, bool partial = true)
+        {
+            var (f, a, pol, v) = World();
+            var b = Build(f, Farm, v);
+            pol.FieldBinTake = on; pol.PartialTake = partial; // the bin's merged wheat lot weighs more than a carry: a part of it is taken
+            for (int k = 0; k < 120; k++) { Calm(f, a); f.Step(); }
+            f.Place(a, f.Grid.Neighbour(v, 0));
+            EmptyHands(f, a);
+            Give(f, a, Ware.WheatSeed, 1);
+            bool filled = false; int harvested = 0;
+            for (int k = 0; k < 12000 && harvested == 0; k++)
+            {
+                Calm(f, a, 0);
+                f.Step();
+                if (!filled && f.Of<CropPlanted>().Any(e => e.Building == b.Id))
+                {
+                    filled = true; // setup: others' wheat fills the field's output bin (as many as it takes)
+                    int cap = f.S.Tuning.Unification.UN3.WorkOutCap - Buildings.Units(f.S, b.WorkOut);
+                    while (cap > 0) { int n = cap < 3 ? cap : 3; GiveBin(f, Workstations.OutputBin(b), Ware.Wheat, n); cap -= n; } // in harvest-sized lots
+                    f.U.Index.MarkDirty();
+                }
+                harvested = f.Of<CropHarvested>().Count(e => e.Building == b.Id && e.Actor == a.Id);
+            }
+            Assert.IsTrue(filled, "planted");
+            Assert.IsEmpty(Bad(f));
+            long full = pol.CropRefused.TryGetValue("Harvest:Full", out long x) ? x : 0;
+            TestContext.WriteLine((on ? "on" : "off") + ": harvested " + harvested + ", Harvest refused Full " + full + ", bin takes " + pol.FieldBinTakes + " at t" + f.S.Tick);
+            return (harvested, full);
+        }
+
+        [Test]
         public void D28_PlotOccupied_FullFieldRemembered()
         {
             // every plot of the farm holds another's crop; the person (Hunger standing, a seed in hand) lays it out and is refused Full: with
@@ -314,11 +424,11 @@ namespace God.Runner.Tests
         [Test]
         public void D28_MemoCrossCheck_Batch2SwitchesOn_EqualsUnchecked()
         {
-            // D28 WP2 rule for Phase 3 code: with every D28 switch on (--p3 0x7fff) the planner memos stay exact and the checked run has
+            // D28 WP2 rule for Phase 3 code: with every D28 switch on (--p3 0x7fffff, batch 3 included) the planner memos stay exact and the checked run has
             // the unchecked run's hash
             (HRunResult r, HeuristicPolicy pol) Run(bool check)
             {
-                var a = new Dictionary<string, string> { ["scenario"] = "developed3,stock:2", ["days"] = "2", ["p3"] = "0x7fff" };
+                var a = new Dictionary<string, string> { ["scenario"] = "developed3,stock:2", ["days"] = "2", ["p3"] = "0x7fffff" };
                 if (check) a["memo-check"] = "1";
                 var spec = HeuristicRun.FromArgs(a, 900001, "heuristic");
                 GodSim sim = null;
@@ -330,6 +440,190 @@ namespace God.Runner.Tests
             TestContext.WriteLine("checks " + on.pol.MemoChecks + " hash " + on.r.Hash);
             Assert.Greater(on.pol.MemoChecks, 100000, "the cross-check ran");
             Assert.AreEqual(off.r.Hash, on.r.Hash, "the check does not change the run");
+        }
+
+        [Test]
+        public void D28_ToolLife_ToolValuedByWorkSavedOverItsLife()
+        {
+            // D28 batch 3 slice 7: a tool used often enough is worth the labour it saves over its expected life at the person's own rate;
+            // off: the fixed R132 saving value. Every catalogue tool, at 5 and 60 counted uses, nothing carried.
+            var (f, a, pol, v) = World();
+            for (int k = 0; k < 300; k++) { Calm(f, a); f.Step(); }
+            var m = pol.MindOf(a.Id);
+            Assert.IsNotNull(m);
+            EmptyHands(f, a);
+            var fm = typeof(HeuristicPolicy).GetField("_m", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var gv = typeof(HeuristicPolicy).GetMethod("GoodValueCore", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            fm.SetValue(pol, m);
+            int Val(Ware w, int uses, bool on) { pol.ToolLife = on; m.ToolableUses[(int)w] = uses; return (int)gv.Invoke(pol, new object[] { w }); }
+            int higher = 0, lower = 0;
+            foreach (var w in pol.Means.ToolRows.Select(t => t.Tool).Distinct().OrderBy(w => (int)w))
+            {
+                int off5 = Val(w, 5, false), on5 = Val(w, 5, true), off60 = Val(w, 60, false), on60 = Val(w, 60, true);
+                TestContext.WriteLine($"{w}: 5 uses {off5} -> {on5}; 60 uses {off60} -> {on60}");
+                Assert.GreaterOrEqual(on5, off5); Assert.GreaterOrEqual(on60, off60);
+                Assert.GreaterOrEqual(on60, on5, w + ": more own use, more worth");
+                if (on60 > off60) higher++;
+                m.ToolableUses.Remove((int)w);
+            }
+            pol.ToolLife = false; fm.SetValue(pol, null);
+            Assert.Greater(higher, 0, "some tool is worth more over its life than its fixed saving");
+        }
+
+
+        [Test]
+        public void D28_LevelPlans_StrongBeerBrewedAtALevelTwoBrewery()
+        {
+            // D28 batch 3 slice 8: beside a fresh water point a brewery at level 2, a pottery and a hearth, logs and clay in a warehouse it saw,
+            // 3 wheat in hand and no food: with LevelPlans (and WaterCarry for the jug) the level-2 strong beer is planned and brewed there,
+            // the level learned from the work being accepted; off, a level recipe is no means and none is brewed. (The level-2 snack and
+            // level-3 meal use up more nutrition than they give at 6 portions and are rightly not made; the axes have no value here.)
+            var on = LevelRun(true);
+            Assert.GreaterOrEqual(on.brewed, 1, "strong beer brewed at the level-2 brewery");
+            Assert.GreaterOrEqual(on.made, 1, "the level learned from the accepted work");
+            Assert.AreEqual(0, LevelRun(false).brewed, "off: level-2 recipes are not planned");
+        }
+
+        static (int brewed, long made) LevelRun(bool on)
+        {
+            var f0 = PrimitiveFixture.Create(61, 2, t => t.Unification.Brain.Kind = BrainKind.Heuristic);
+            int s0 = -1;
+            foreach (var w in f0.U.WaterPoints.Where(x => x.Fresh))
+                for (int n = 0; n < f0.Grid.Count && s0 < 0; n++)
+                    if (f0.Grid.IsLand(n) && f0.Grid.Distance(n, w.Node) == 1 && Interior(f0, n, 3) && Motor.Passable(f0.S, n)) s0 = n;
+            Assert.GreaterOrEqual(s0, 0, "an inland stand beside a fresh water point");
+            var (f, a, pol, v) = World(s0);
+            int s = s0;
+            var br = Build(f, 2018, At(f, s, 2), 2);
+            var pt = Build(f, Pottery, At(f, s, 2, br.Node));
+            var hh = Build(f, Hearth, At(f, s, 2, br.Node, pt.Node));
+            var wh = Build(f, Warehouse, At(f, s, 1, br.Node, pt.Node, hh.Node));
+            GiveBin(f, wh.Storage, Ware.Log, 6); GiveBin(f, wh.Storage, Ware.Clay, 2);
+            pol.WaterCarry = true; pol.LevelPlans = on;
+            f.Place(a, s);
+            for (int k = 0; k < 300; k++) { Calm(f, a); f.Step(); }
+            f.Place(a, s);
+            EmptyHands(f, a);
+            Give(f, a, Ware.Wheat, 3);
+            var m = pol.MindOf(a.Id);
+            foreach (var w in pol.Means.Made) if (w != Ware.StrongBeer && w != Ware.WaterJug) m.MakeGaveUp[(int)w] = long.MaxValue; // fixture memory: only the beer (and its jug) is wanted
+            int brewed = 0;
+            for (int k = 0; k < 9000 && brewed == 0; k++)
+            {
+                Calm(f, a, 0);
+                f.Step();
+                brewed = f.Of<Produced>().Count(e => e.Ware == Ware.StrongBeer && e.Reason == ProduceReason.Crafted);
+            }
+            for (int k = 0; k < 60; k++) { Calm(f, a, 0); f.Step(); } // the work judged at the next decision
+            TestContext.WriteLine($"on {on}: strong beer {brewed}, level makes {pol.LevelMakes}, refusals {pol.LevelRefusals}");
+            Assert.IsEmpty(Bad(f));
+            return (brewed, pol.LevelMakes);
+        }
+
+        [Test]
+        public void D28_DepositTold_GoesToSeeAToldMineForOre()
+        {
+            // D28 batch 3 slice 9: beside a smelting works and a metal workshop, carrying charcoal and a log, a person who has felled by hand
+            // often (a felling axe pays back) needs iron ore it has no remembered deposit of; a mine it was told of stands 24 nodes away:
+            // with DepositTold it goes straight to see the told mine (where the deposit is worked); off it only looks around (and finds it later)
+            var on = DepositRun(true);
+            Assert.Greater(on.walks, 0, "on: walks to the told mine for ore");
+            Assert.IsTrue(on.seen, "on: the mine seen (now a memory)");
+            var off = DepositRun(false);
+            Assert.AreEqual(0, off.walks);
+            Assert.Less(on.at, off.at, "on: the mine found sooner than by looking around");
+        }
+
+        static (long walks, bool seen, long at) DepositRun(bool on)
+        {
+            var (f, a, pol, v) = World();
+            Build(f, 2021, At(f, v, 2)); Build(f, 2017, At(f, v, 2));
+            var mine = Build(f, 2043, At(f, v, 24));
+            pol.DepositTold = on;
+            for (int k = 0; k < 120; k++) { Calm(f, a); f.Step(); }
+            f.Place(a, v);
+            var m = pol.MindOf(a.Id);
+            for (int i = m.Memory.Count - 1; i >= 0; i--) if (m.Memory[i].Kind == God.Sim.Unified.TargetKind.Building && m.Memory[i].Id == mine.Id) m.Memory.RemoveAt(i); // setup: never seen
+            m.Told.Add(new HTold { Node = mine.Node, Class = 2043, From = f.Person(1).Id, Tick = f.S.Tick });
+            m.ToolableUses[(int)Ware.FellingAxe] = 20; // its past felling by hand (fixture memory)
+            EmptyHands(f, a);
+            Give(f, a, Ware.Charcoal, 1); Give(f, a, Ware.Log, 1);
+            bool seen = false;
+            for (int k = 0; k < 2000 && !seen; k++)
+            {
+                Calm(f, a);
+                m.ToolableUses[(int)Ware.FellingAxe] = 20;
+                f.Step();
+                seen = m.FindMem(God.Sim.Unified.TargetKind.Building, mine.Id) >= 0;
+            }
+            Assert.IsEmpty(Bad(f));
+            TestContext.WriteLine((on ? "on" : "off") + ": deposit walks " + pol.DepositWalks + ", mine seen " + seen + " at t" + f.S.Tick);
+            return (pol.DepositWalks, seen, f.S.Tick);
+        }
+
+        [Test]
+        public void D28_DepositFood_IronMineFedThenOreCollected()
+        {
+            // D28 batch 3 slice 9: a person beside an iron deposit worked by an iron mine whose store holds no food (the catalogue deposit
+            // needs one food lot per 3 units), carrying 2 mushrooms, charcoal and a log, a smelting works and a metal workshop near, and a
+            // felling axe that pays back: with DepositFood the refused collection teaches it to put a mushroom in the mine's store, and the
+            // ore is collected; off, it is refused NotEnough and the deposit avoided
+            var on = DepositFoodRun(true);
+            Assert.Greater(on.feeds, 0, "on: the mine fed");
+            Assert.Greater(on.ore, 0, "on: iron ore collected");
+            Assert.AreEqual(0, DepositFoodRun(false).ore, "off: no ore collected");
+        }
+
+        static (long feeds, int ore) DepositFoodRun(bool on)
+        {
+            for (ulong seed = 61; seed < 90; seed++)
+            {
+                var f = PrimitiveFixture.Create(seed, 2, t => { t.Unification.Brain.Kind = BrainKind.Heuristic; t.Population.CarryWeight = 40; t.Unification.UN5.CarryStrength = 40; });
+                var def = God.Sim.Unified.Catalogue.Building(2043);
+                RawNode raw = null; int site = -1, stand = -1;
+                foreach (var r in f.U.RawNodes.Where(r => r.Kind != 0 && r.Design == 2043).OrderBy(r => r.Id))
+                {
+                    for (int n = 0; n < f.Grid.Count && site < 0; n++)
+                    {
+                        if (f.Grid.Distance(n, r.Node) > def.Levels[0].CollectRadius || n == r.Node) continue;
+                        if (!God.Sim.Unified.World.RuleFits(f.S, def, n) || Sites.SiteStatus(f.S, 2043, n) != MotorStatus.Accepted) continue;
+                        for (int d = 0; d < 6 && stand < 0; d++) { int w = f.Grid.Neighbour(r.Node, d); if (w >= 0 && w != n && f.Grid.IsLand(w) && Motor.Passable(f.S, w)) stand = w; }
+                        if (stand >= 0) site = n;
+                    }
+                    if (site >= 0) { raw = r; break; }
+                }
+                if (raw == null) continue;
+                Rest(f);
+                var a = f.Person(0);
+                SendAway(f, stand, a);
+                f.Place(a, stand);
+                UnifiedLife.KnowAllRecipes(f.Rec(a).Brain);
+                f.S.Tuning.Unification.UN6.Decide = 1;
+                var pol = (HeuristicPolicy)f.S.Unification.BrainRuntime.Policy;
+                pol.DepositFood = on;
+                var tr = System.Environment.GetEnvironmentVariable("D28TRACE");
+                if (tr == "2") { int n = 0; pol.Trace = (id, line) => { if (id == a.Id && n++ < 3000 && !line.Contains("CHOOSE Explore")) TestContext.WriteLine(line.Length > 300 ? line.Substring(0, 300) : line); }; }
+                Build(f, 2043, site);
+                Build(f, 2021, At(f, stand, 2, site)); Build(f, 2017, At(f, stand, 3, site));
+                for (int k = 0; k < 60; k++) { Calm(f, a); f.Step(); }
+                f.Place(a, stand);
+                EmptyHands(f, a);
+                Give(f, a, Ware.Mushroom, 2); Give(f, a, Ware.Charcoal, 1); Give(f, a, Ware.Log, 1);
+                var m = pol.MindOf(a.Id);
+                int ore = 0;
+                for (int k = 0; k < 3000 && ore == 0; k++)
+                {
+                    Calm(f, a);
+                    m.ToolableUses[(int)Ware.FellingAxe] = 20; // its past felling by hand (fixture memory)
+                    f.Step();
+                    ore = f.Of<Produced>().Count(e => e.Ware == Ware.IronOre && e.Reason == ProduceReason.Collected);
+                }
+                Assert.IsEmpty(Bad(f));
+                TestContext.WriteLine($"seed {seed} {(on ? "on" : "off")}: feeds {pol.DepositFeeds}, ore {ore} at t{f.S.Tick}");
+                return (pol.DepositFeeds, ore);
+            }
+            Assert.Fail("no seed with an iron deposit and a mine site");
+            return (0, 0);
         }
     }
 }

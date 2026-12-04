@@ -352,12 +352,12 @@ namespace God.Train.Bound
         public sealed class Geometry { public readonly Dictionary<string, List<int>> D = new Dictionary<string, List<int>>(); public void Add(string k, int v) { if (v < 0) return; if (!D.TryGetValue(k, out var l)) D[k] = l = new List<int>(); l.Add(v); } }
 
         /// <summary>Nearest-neighbour distances between the chain's places in developed3 (stock:2) on the given seeds.</summary>
-        public static Geometry Measure(IEnumerable<long> seeds)
+        public static Geometry Measure(IEnumerable<long> seeds, string scenario = "dev:3,full:1,stock:2")
         {
             var geo = new Geometry();
             foreach (long seed in seeds)
             {
-                ScenarioCheck.Build(seed, ScenarioSpec.Parse("dev:3,full:1,stock:2"), 12, out var s);
+                ScenarioCheck.Build(seed, ScenarioSpec.Parse(scenario), 12, out var s);
                 var g = s.Territory.Grid; var u = s.Unification;
                 int Near(int node, params int[] bl) { var bs = u.Buildings.Where(b => bl.Contains(b.Cat)).ToList(); return bs.Count == 0 ? -1 : bs.Min(b => g.Distance(node, b.Node)); }
                 int Water(int node) { var ws = u.WaterPoints.Where(w => w.Fresh).ToList(); return ws.Count == 0 ? -1 : ws.Min(w => g.Distance(node, w.Node)); }
@@ -369,7 +369,7 @@ namespace God.Train.Bound
                 geo.Add("ForageTicksMean", u.ForagePlaces.Count == 0 ? 0 : (int)u.ForagePlaces.Average(x => x.Ticks));
                 foreach (var b in u.Buildings)
                 {
-                    if (b.Cat == B(33)) { geo.Add("HomeField", Near(b.Node, B(1))); geo.Add("FieldMill", Near(b.Node, B(57))); geo.Add("FieldBakery", Near(b.Node, B(11))); geo.Add("FieldBrewery", Near(b.Node, B(18))); }
+                    if (b.Cat == B(33)) { geo.Add("Fields", 1); geo.Add("HomeField", Near(b.Node, B(1))); geo.Add("FieldMill", Near(b.Node, B(57))); geo.Add("FieldBakery", Near(b.Node, B(11))); geo.Add("FieldBrewery", Near(b.Node, B(18))); }
                     if (b.Cat == B(57)) geo.Add("MillBakery", Near(b.Node, B(11)));
                     if (b.Cat == B(11)) { geo.Add("BakeryWater", Water(b.Node)); geo.Add("BakeryWood", Raw(b.Node, Ware.Log)); geo.Add("BakeryHearth", Near(b.Node, B(54), B(14))); geo.Add("BakeryTavern", Near(b.Node, B(22))); }
                     if (b.Cat == B(4)) { geo.Add("HutWood", Raw(b.Node, Ware.Log)); geo.Add("HerdHut", Raw(b.Node, Ware.Cattle)); geo.Add("HutHearth", Near(b.Node, B(54), B(14))); }
@@ -409,8 +409,9 @@ namespace God.Train.Bound
             double fm = a.TryGetValue("forage-measured", out var fv) ? double.Parse(fv, System.Globalization.CultureInfo.InvariantCulture) : 2.24;
             double ff = a.TryGetValue("forage-finite", out var fq) ? double.Parse(fq, System.Globalization.CultureInfo.InvariantCulture) : double.NaN;
             int horizon = a.TryGetValue("horizon", out var hv) ? int.Parse(hv) : 30, work = a.TryGetValue("work", out var wv) ? int.Parse(wv) : 600;
-            var geo = Measure(seeds);
-            o.WriteLine("## Geometry (developed3, stock:2; nearest-neighbour lattice nodes; seeds " + string.Join(",", seeds) + ")");
+            string scen = a.TryGetValue("scenario", out var scv) ? scv : "dev:3,full:1,stock:2";
+            var geo = Measure(seeds, scen);
+            o.WriteLine("## Geometry (" + scen + "; nearest-neighbour lattice nodes; seeds " + string.Join(",", seeds) + ")");
             o.WriteLine("| distance | n | min | median | max |"); o.WriteLine("|---|---|---|---|---|");
             foreach (var kv in geo.D.OrderBy(k => k.Key)) { var l = kv.Value.OrderBy(x => x).ToList(); o.WriteLine($"| {kv.Key} | {l.Count} | {l[0]} | {l[l.Count / 2]} | {l[l.Count - 1]} |"); }
             o.WriteLine();

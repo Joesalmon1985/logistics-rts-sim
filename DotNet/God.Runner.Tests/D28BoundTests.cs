@@ -124,5 +124,20 @@ namespace God.Runner.Tests
             Assert.AreEqual(6 * c.Nutrition, six.Nutrition, "portions scale the made food");
             Assert.Greater(ChainBound.BreadFlour(new BoundParams { Portions = 6 }).Marginal, six.Marginal * 0.9, "flour bread is within reach of direct bread");
         }
+
+        [Test]
+        public void D28_Scenario_FarmsN_AddsFarms_LeavesTheRestUnchanged()
+        {
+            // R140: farms:N places N more farms per developed faction after every other building; everything else is placed as without it
+            God.Train.Scenario.ScenarioCheck.Build(900001, God.Train.Scenario.ScenarioSpec.Parse("developed3,stock:2"), 12, out var s0);
+            God.Train.Scenario.ScenarioCheck.Build(900001, God.Train.Scenario.ScenarioSpec.Parse("developed3,stock:2,farms:2"), 12, out var s2);
+            var b0 = s0.Unification.Buildings.Select(b => (b.Cat, b.Node)).ToList();
+            var b2 = s2.Unification.Buildings.Select(b => (b.Cat, b.Node)).ToList();
+            CollectionAssert.IsSubsetOf(b0, b2, "every building of the plain scenario is placed the same");
+            int farms0 = b0.Count(b => b.Cat == Farm), farms2 = b2.Count(b => b.Cat == Farm);
+            Assert.Greater(farms2, farms0, "more farms");
+            Assert.LessOrEqual(farms2 - farms0, 2 * 3, "at most 2 more per developed faction");
+            Assert.IsTrue(b2.Skip(b0.Count).All(b => b.Cat == Farm), "only farms are added");
+        }
     }
 }

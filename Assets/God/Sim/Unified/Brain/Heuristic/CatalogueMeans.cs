@@ -105,6 +105,11 @@ namespace God.Sim.Unified
         public readonly List<ToolRow> ToolRows = new List<ToolRow>();
         /// <summary>S2: wares some recipe produces (catalogue order).</summary>
         public readonly List<Ware> Made = new List<Ware>();
+        /// <summary>D28 batch 3 (LevelPlans): the recipes that run only at a building's higher level (MinLevel &gt; 1, not crops), by output
+        /// ware, and the wares they make; kept apart from <see cref="Producers"/> so that nothing reads them unless the switch is on.</summary>
+        public readonly Dictionary<int, List<WareMeans>> LevelByWare = new Dictionary<int, List<WareMeans>>();
+        public readonly List<Ware> LevelMade = new List<Ware>();
+        public List<WareMeans> LevelProducers(Ware w) => LevelByWare.TryGetValue((int)w, out var l) ? l : Empty;
         /// <summary>S3: per food ware, its row for USE on another person (feeding), by ware.</summary>
         public readonly Dictionary<int, InteractionDef> FeedRows = new Dictionary<int, InteractionDef>();
         /// <summary>E1: goods used on oneself for a need (a Self row with the ware as its source: NeedRelief, Play, Treat), ware -> reliefs.</summary>
@@ -173,6 +178,13 @@ namespace God.Sim.Unified
                 {
                     // P2-3: a crop is planted, tended and harvested over days, not worked at a bench; P2-3c: an upgrade's recipe needs a
                     // level the planner does not build for. Neither is a one-visit RecipeWork means (no minimal step yet: recorded gap)
+                    if (!rc.Crop && rc.MinLevel > 1)
+                        foreach (var w in rc.Outputs)
+                        {
+                            if (!LevelByWare.TryGetValue((int)w.Ware, out var ll)) { ll = new List<WareMeans>(); LevelByWare[(int)w.Ware] = ll; }
+                            ll.Add(new WareMeans { Ware = w.Ware, Units = w.Count, Effect = EffectKind.RecipeWork, Kind = TargetKind.Building, Cat = b.CatId, Recipe = rc });
+                            if (!LevelMade.Contains(w.Ware)) LevelMade.Add(w.Ware);
+                        }
                     if (rc.Crop || rc.MinLevel > 1) continue;
                     foreach (var w in rc.Outputs)
                     {

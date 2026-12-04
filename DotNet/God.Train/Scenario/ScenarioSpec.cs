@@ -34,6 +34,10 @@ namespace God.Train.Scenario
         /// <see cref="FoundersPerSettlement"/> (0 = the default 15; absent = today's scenario, byte-identical). For scale measurements:
         /// the settlements' buildings are not scaled with it.</summary>
         public int Founders;
+        /// <summary>D28 batch 3 (R140): <c>farms:N</c> = N more completed farms per developed faction, spread over its settlements (the one with
+        /// the fewest farms first) by the same placement rule, after every other building (absent or 0 = today's scenario, byte-identical).
+        /// A scenario option to isolate the food chain (land), not a physical rule.</summary>
+        public int Farms;
         public int FoundersEach => Founders > 0 ? Founders : FoundersPerSettlement;
         public bool DepositsOn => Deposits != 0 || Full != 0;
         public bool MetalOn => Metal != 0 || Full != 0;
@@ -53,7 +57,7 @@ namespace God.Train.Scenario
         public int Total => Dev + Prim;
         public int FoundersPerDevFaction => SettlementsPerFaction * FoundersEach;
 
-        public override string ToString() => "dev:" + Dev + (Prim > 0 ? ",prim:" + Prim : "") + (Deposits != 0 ? ",deposits:" + Deposits : "") + (Metal != 0 ? ",metal:" + Metal : "") + (Pottery != 0 ? ",pottery:" + Pottery : "") + (Farm != 0 ? ",farm:" + Farm : "") + (Full != 0 ? ",full:" + Full : "") + (Stock != 0 ? ",stock:" + Stock : "") + (Founders != 0 ? ",founders:" + Founders : "");
+        public override string ToString() => "dev:" + Dev + (Prim > 0 ? ",prim:" + Prim : "") + (Deposits != 0 ? ",deposits:" + Deposits : "") + (Metal != 0 ? ",metal:" + Metal : "") + (Pottery != 0 ? ",pottery:" + Pottery : "") + (Farm != 0 ? ",farm:" + Farm : "") + (Full != 0 ? ",full:" + Full : "") + (Stock != 0 ? ",stock:" + Stock : "") + (Founders != 0 ? ",founders:" + Founders : "") + (Farms != 0 ? ",farms:" + Farms : "");
 
         /// <summary>Parses <c>dev:N[,prim:M]</c> and the options (any order; a preset name expands in place); null or empty text = no scenario (null).</summary>
         public static ScenarioSpec Parse(string text)
@@ -76,7 +80,8 @@ namespace God.Train.Scenario
                     case "full": sc.Full = v; break;
                     case "stock": sc.Stock = v; break;
                     case "founders": sc.Founders = v; break;
-                    default: throw new ArgumentException("--scenario: dev:N[,prim:M][,deposits:1,metal:1,pottery:1,farm:1,full:1,stock:N,founders:N] or developed|developed3|developed2");
+                    case "farms": sc.Farms = v; break;
+                    default: throw new ArgumentException("--scenario: dev:N[,prim:M][,deposits:1,metal:1,pottery:1,farm:1,full:1,stock:N,founders:N,farms:N] or developed|developed3|developed2");
                 }
             }
             if (sc.Total < 1 || sc.Total > 6) throw new ArgumentException("--scenario: 1 to 6 factions in all");

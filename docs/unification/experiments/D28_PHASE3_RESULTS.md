@@ -1,3 +1,353 @@
+# D28 WP4 batch 3 (per-switch runs, execution blockers, land, slices 7-9): results and handover
+
+Branch `d28-phase3`, 4 Dec 2026. Raw JSON and scripts are scratch (not committed). The runner default of 6 portions stays in force everywhere. Runs: `god-train heuristic --scenario developed3,stock:2 [--scenario ...,farms:4] --time-budget 1 --phase3-obs 1 --workers 4`, at most 4 sim processes at a time. Finite forage (f) adds `--forage-stock 10 --forage-regen 6 --lean-days 3 --lean-regen 250`; infinite forage is (i).
+
+## 0. Summary
+
+- **Per-switch runs** (each D28 switch alone on top of the default 0xf, 5 seeds x 15 days, both regimes): six switches cost births or survival alone and are retired (left in code, default off): CropDemand, GrowFrame, WaterCarry, StoreVisible, PartialTake, DepositFood. The rest form **P' = `--p3 0x3bfccf`** (`HeuristicPolicy.P3Kept`).
+- **Why P spent more food-work time for less nutrition:** GrowFrame. Alone it raises chain-work ticks by 78% (i) / 72% (f) and halves made nutrition per chain tick (0.61 -> 0.31). WaterCarry adds 8-10% chain ticks at lower yield. ChainOdds (a chain valued by the person's own finished/started ratio) cuts chain ticks 35% (i) and raises nutrition per food-work tick from 1.85 to 1.97.
+- **Generic execution blocker found:** the legality mask probes TAKE for the whole lot; merged lots in a bin soon weigh more than one carry, so a TAKE that the motor would accept as a partial take is masked. This is why harvests stayed in field bins. `PartialTake` fixes it brain-side (the motor still decides), but alone it cost births in (i) on 4 of 5 seeds and is retired by the rule.
+- **Land (R140):** `farms:N`, sized from the bound; `farms:4` gives about 0.19 plots per person.
+- **Slices 7-9** landed behind their own switches with on/off fixtures: ToolLife (19), LevelPlans (20), DepositTold (21), DepositFood (22).
+- **Smelting:** autonomous smelts and iron tools on 3 of the 5 iron-mine seeds with every switch on (B: 1 of 5), from endowed ore. Ore was first collected personally only with DepositFood (the mine's store needs operating food). Remaining blocker: see section 5.
+- **Bread:** none baked autonomously in any 15-day per-switch run; 30-day figures in section 6.
+- **Defaults and pins:** nothing becomes default-on and no pin moves (section 7).
+
+## 1. Per-switch paired runs (item 1)
+
+`--seeds 900001-900005 --days 15`, each switch alone: `--p3 0xf|1<<bit`; B = `--p3 0xf`. "births<B seeds" counts seeds where the switch had fewer births than B on the same seed. Bits 15-22 ran with a later build (their own code; B's hash is unchanged because every new switch is off in B).
+
+**Rule applied:** a switch is retired when, in either regime, its mean births or alive is more than 2% below B and lower on 3 or more of the 5 seeds.
+
+**Infinite forage (i)**, 5 seeds x 15 days, B = 0xf:
+
+| arm | alive | births | births<B seeds | alive<B seeds | food-work ticks | nutrition/food-work tick | made nut/chain tick | made share | chain ticks | bread |
+|---|---|---|---|---|---|---|---|---|---|---|
+| B | 346.4 | 128.0 | 0/5 | 0/5 | 1167067 | 1.848 | 0.607 | 0.048 | 226833 | 0.0 |
+| CropDemand (4) | 343.2 | 123.0 | 5/5 | 4/5 | 1172076 | 1.834 | 0.608 | 0.047 | 232010 | 0.0 |
+| GrowFrame (5) | 342.0 | 123.8 | 3/5 | 3/5 | 1310696 | 1.632 | 0.312 | 0.043 | 404588 | 0.0 |
+| CropChains (6) | 345.0 | 126.6 | 1/5 | 1/5 | 1167113 | 1.846 | 0.598 | 0.046 | 226117 | 0.0 |
+| FoodAhead (7) | 348.0 | 128.6 | 2/5 | 2/5 | 1185027 | 1.834 | 0.535 | 0.044 | 229377 | 0.0 |
+| WaterCarry (8) | 342.8 | 122.4 | 4/5 | 3/5 | 1188013 | 1.808 | 0.479 | 0.039 | 244647 | 0.0 |
+| StoreVisible (9) | 343.4 | 121.8 | 3/5 | 2/5 | 1169758 | 1.846 | 0.575 | 0.048 | 229034 | 0.0 |
+| ToolSelect (10) | 346.2 | 127.8 | 1/5 | 1/5 | 1167368 | 1.846 | 0.596 | 0.048 | 227251 | 0.0 |
+| RipeCleared (11) | 347.0 | 127.8 | 2/5 | 1/5 | 1170969 | 1.840 | 0.573 | 0.043 | 225457 | 0.0 |
+| PlotOccupied (12) | 348.2 | 128.0 | 0/5 | 0/5 | 1170650 | 1.846 | 0.595 | 0.047 | 226986 | 0.0 |
+| TendWorth (13) | 348.8 | 130.2 | 1/5 | 2/5 | 1176115 | 1.851 | 0.622 | 0.046 | 227796 | 0.0 |
+| FieldReach (14) | 346.4 | 128.0 | 0/5 | 0/5 | 1167067 | 1.848 | 0.607 | 0.048 | 226833 | 0.0 |
+| ChainOdds (15) | 350.0 | 129.0 | 2/5 | 2/5 | 1104486 | 1.973 | 0.695 | 0.035 | 146383 | 0.0 |
+| FieldBinTake (16) | 346.4 | 128.0 | 0/5 | 0/5 | 1166986 | 1.847 | 0.596 | 0.048 | 226583 | 0.0 |
+| ToldStations (17) | 347.8 | 129.4 | 1/5 | 1/5 | 1169105 | 1.843 | 0.578 | 0.047 | 226904 | 0.0 |
+| PartialTake (18) | 345.8 | 125.0 | 4/5 | 3/5 | 1158619 | 1.874 | 0.685 | 0.051 | 217384 | 0.0 |
+| ToolLife (19) | 346.4 | 128.0 | 0/5 | 0/5 | 1167067 | 1.848 | 0.607 | 0.048 | 226833 | 0.0 |
+| LevelPlans (20) | 346.0 | 124.8 | 2/5 | 1/5 | 1161270 | 1.862 | 0.688 | 0.057 | 227908 | 0.0 |
+| DepositTold (21) | 346.4 | 128.0 | 0/5 | 0/5 | 1167314 | 1.845 | 0.583 | 0.048 | 226529 | 0.0 |
+| DepositFood (22) | 344.4 | 122.8 | 3/5 | 3/5 | 1163670 | 1.862 | 0.653 | 0.050 | 221352 | 0.0 |
+
+**C3 finite forage (f)**, 5 seeds x 15 days, B = 0xf:
+
+| arm | alive | births | births<B seeds | alive<B seeds | food-work ticks | nutrition/food-work tick | made nut/chain tick | made share | chain ticks | bread |
+|---|---|---|---|---|---|---|---|---|---|---|
+| B | 242.4 | 72.4 | 0/5 | 0/5 | 1522367 | 0.849 | 0.572 | 0.041 | 135729 | 0.0 |
+| CropDemand (4) | 245.0 | 75.0 | 1/5 | 2/5 | 1530368 | 0.840 | 0.564 | 0.040 | 133340 | 0.0 |
+| GrowFrame (5) | 228.4 | 74.0 | 2/5 | 4/5 | 1583180 | 0.806 | 0.347 | 0.047 | 234096 | 0.0 |
+| CropChains (6) | 242.4 | 72.4 | 0/5 | 0/5 | 1522367 | 0.849 | 0.572 | 0.041 | 135729 | 0.0 |
+| FoodAhead (7) | 240.6 | 78.2 | 0/5 | 2/5 | 1557139 | 0.830 | 0.521 | 0.037 | 131853 | 0.0 |
+| WaterCarry (8) | 239.2 | 72.6 | 1/5 | 3/5 | 1537678 | 0.834 | 0.540 | 0.046 | 149180 | 0.0 |
+| StoreVisible (9) | 247.2 | 75.6 | 0/5 | 1/5 | 1539275 | 0.847 | 0.650 | 0.060 | 151633 | 0.0 |
+| ToolSelect (10) | 242.4 | 72.4 | 0/5 | 0/5 | 1522367 | 0.849 | 0.572 | 0.041 | 135729 | 0.0 |
+| RipeCleared (11) | 242.4 | 72.4 | 2/5 | 2/5 | 1516741 | 0.854 | 0.592 | 0.043 | 136610 | 0.0 |
+| PlotOccupied (12) | 242.4 | 72.4 | 0/5 | 0/5 | 1522367 | 0.849 | 0.572 | 0.041 | 135729 | 0.0 |
+| TendWorth (13) | 243.4 | 72.6 | 1/5 | 1/5 | 1521221 | 0.858 | 0.629 | 0.046 | 138370 | 0.0 |
+| FieldReach (14) | 242.4 | 72.4 | 0/5 | 0/5 | 1522367 | 0.849 | 0.572 | 0.041 | 135729 | 0.0 |
+| ChainOdds (15) | 238.0 | 72.0 | 3/5 | 4/5 | 1510588 | 0.843 | 0.576 | 0.034 | 104155 | 0.0 |
+| FieldBinTake (16) | 242.4 | 72.4 | 0/5 | 0/5 | 1522367 | 0.849 | 0.572 | 0.041 | 135729 | 0.0 |
+| ToldStations (17) | 242.4 | 72.4 | 0/5 | 0/5 | 1522367 | 0.849 | 0.572 | 0.041 | 135729 | 0.0 |
+| PartialTake (18) | 245.4 | 77.4 | 1/5 | 2/5 | 1534517 | 0.848 | 0.581 | 0.046 | 142268 | 0.0 |
+| ToolLife (19) | 242.4 | 72.4 | 0/5 | 0/5 | 1522367 | 0.849 | 0.572 | 0.041 | 135729 | 0.0 |
+| LevelPlans (20) | 243.6 | 75.4 | 1/5 | 3/5 | 1536683 | 0.836 | 0.618 | 0.045 | 140881 | 0.0 |
+| DepositTold (21) | 242.0 | 72.4 | 0/5 | 1/5 | 1521857 | 0.849 | 0.575 | 0.042 | 135643 | 0.0 |
+| DepositFood (22) | 240.4 | 72.8 | 2/5 | 3/5 | 1540070 | 0.845 | 0.621 | 0.042 | 139395 | 0.0 |
+
+| switch (bit) | decision | why |
+|---|---|---|
+| CropDemand (4) | **retired** | (i) births -5.0, lower on 5/5 seeds |
+| GrowFrame (5) | **retired** | (i) births -4.2 (3/5); (f) alive -14 (4/5); chain ticks +72-78% at half the made nutrition per chain tick |
+| CropChains (6) | kept | within noise (-1.4 births, 1/5) |
+| FoodAhead (7) | kept | (f) births +5.8; alive -1.8 under the bar |
+| WaterCarry (8) | **retired** | (i) births -5.6 (4/5) |
+| StoreVisible (9) | **retired** | (i) births -6.2 (3/5) |
+| ToolSelect (10), RipeCleared (11), PlotOccupied (12), TendWorth (13) | kept | within noise or better |
+| FieldReach (14), FieldBinTake (16), ToolLife (19) | kept | no effect alone (FieldBinTake needs PartialTake to take a merged lot; FieldReach needs a grown crop) |
+| ChainOdds (15) | kept | (i) alive +3.6, nutrition per food-work tick 1.85 -> 1.97, chain ticks -35%; (f) alive -4.4 (4/5), under the 2% bar (4.8) |
+| ToldStations (17), DepositTold (21) | kept | within noise |
+| PartialTake (18) | **retired** | (i) births -3.0 (4/5); (f) births +5.0. Mixed, but the rule is per regime |
+| LevelPlans (20) | kept | (i) births -3.2 but on 2/5 seeds only; (f) births +3.0 |
+| DepositFood (22) | **retired** | (i) births -5.2 (3/5) |
+
+**Why P spent more food-work time for less nutrition** (the coordinator's question): GrowFrame. Alone it starts crop chains it does not finish. Chain-work ticks rise from 227k to 405k (i) and from 136k to 234k (f), made nutrition per chain tick halves, and nutrition per food-work tick falls 1.85 -> 1.63 (i). WaterCarry does the same on a smaller scale (+8% chain ticks, made nutrition per chain tick 0.61 -> 0.48). ChainOdds is the coordinator's proposed remedy: a chain is valued by the person's own finished/started ratio, so a chain it never finishes stops being started (fixture `D28_ChainOdds_AChainItNeverFinishes_IsNotStarted`). It cuts chain ticks 35% and raises nutrition per food-work tick 7% in (i). Expected nutrition per tick including travel is not modelled beyond that ratio.
+
+## 2. Generic execution blockers (item 2)
+
+| blocker | finding | remedy (switch, fixture) | outcome |
+|---|---|---|---|
+| Plot contention (Plant:Full 461) | land, not planning: 2 farms of 4 plots for about 225 founders | R140 `farms:N` (section 3) | see section 6 |
+| Field bins left full (Harvest:Full 80) | the harvest is not taken out: the legality mask probes TAKE with the whole lot; merged wheat lots weigh more than a carry (12; wheat 2), so TAKE is masked although a partial take is legal | FieldBinTake (16): a full field bin is emptied before harvesting again (`D28_FieldBinTake_FullBinEmptiedThenHarvested`); PartialTake (18): a building take of a count is not refused by the whole-lot probe; the motor decides (`D28_PartialTake_PartOfAHeavyLotTaken`) | PartialTake retired by the rule, so FieldBinTake has no effect in P'. **The mask probe is the blocker to fix first next run** (in the motor's legality mask, probing a carry-sized take, which needs a lead ruling: it is not a physics change but it is a gate) |
+| Wheat out of reach of non-harvesters | wheat lies in field bins nobody else sees as stock | FieldBinTake + PartialTake move it into hands and stores; no percept change | not in P' (see above) |
+| Where bakeries and fields are | told places held only needs and forage | ToldStations (17): a told place of any building kind counts as a reachable station; the planner walks to see it (`D28_ToldStations_GoesToSeeAToldHearth`: on 22 walks, seen at t282; off never) | kept; within noise alone |
+
+## 3. Land (item 3, R140)
+
+`farms:N` (`ScenarioSpec.Farms`, `ScenarioBuilder.PlaceMoreFarms`): N more farms per developed faction after every other building; absent = unchanged (fixture `D28_Scenario_FarmsN_AddsFarms_LeavesTheRestUnchanged`), so no pin moves. Sized from the bound: 0.14-0.21 plots per person at 6 portions against about 0.035 today. `farms:4` gives 32 farms instead of 7 on seeds 900001-900003 (43 plots per seed, about 0.19 per person). Every result using it is labelled `farms:4`.
+
+## 4. Slices 7-9 (item 4)
+
+| slice | switch (bit) | what | fixture (on / off) |
+|---|---|---|---|
+| 7 | ToolLife (19) | a tool is worth the labour it saves over its expected life: per use the row's ticks (a recipe row: the station's least recipe labour) x the saving over the best tool carried, x min(own counted uses, catalogue uses), / LabourPerValue | `D28_ToolLife_ToolValuedByWorkSavedOverItsLife`: never lower than the fixed R132 value; higher at 60 uses for wood tongs (200 -> 240), bread paddle (250 -> 370), fire tongs (400 -> 720), pick and scythe (500 -> 600) |
+| 8 | LevelPlans (20) | MinLevel recipes indexed apart from Producers; plannable at a remembered station not believed below the level; level learned from the station's answer (worked: at least; NoInteraction: below); an upgrade is also worth the best net value it unlocks | `D28_LevelPlans_StrongBeerBrewedAtALevelTwoBrewery`: on 1 strong beer at a level-2 brewery, level learned; off none |
+| 9 | DepositTold (21) | ore whose deposit is not remembered beside its mine is sought at a told mine | `D28_DepositTold_GoesToSeeAToldMineForOre`: on 21 walks, mine seen at t234; off found by looking around at t967 |
+| 9 | DepositFood (22) | a deposit needing operating food (catalogue FoodPerUnits) that refused collection NotEnough is fed a carried food lot in its building's store, then collected; no feeding while food is seen there | `D28_DepositFood_IronMineFedThenOreCollected`: on fed once, ore collected at t219; off no ore |
+
+**ToolLife finding:** the scythe, shovel, paddle and grinding stone were never carried, but not because of their value. At 5 own uses their fixed value is already 200-250. They are never intended because (a) the scythe, shovel and iron paddle need iron bars (smelting), and (b) the rows the paddle and grinding stone shorten (baking, milling) are done by too few people for any one to count 3 uses. ToolLife changes nothing alone in the runs (identical to B).
+
+**Level recipes found:** of the 11 MinLevel recipes, the level-2 snack and level-3 meal use up more nutrition than they give (snack value 424 against input cost 490-515), so they are rightly not made; the axes have no value without combat demand; only strong beer pays (value 174, cost 20).
+
+## 5. Smelting (item 4, acceptance)
+
+Seeds 900002, 900005, 900011, 900016, 900020, 30 days, developed3,stock:2. Iron bars made / iron tools made (felling axe, hammer) / iron ore collected by a person:
+
+| arm | 900002 | 900005 | 900011 | 900016 | 900020 |
+|---|---|---|---|---|---|
+| B (`0xf`) | 2 / 2 / 0 | 0 / 0 / 0 | 0 | 0 | 0 |
+| every switch to bit 20 (`0x1fffff`) | 2 / 2 / 0 | 5 / 2 / 0 | 0 | 0 | 2 / 2 / 0 |
+| + DepositTold (`0x3fffff`) | 2 / 2 / 0 | 5 / 3 / 0 | 0 | 0 | 2 / 2 / 0 |
+| + DepositFood (`0x7fffff`, before the no-overfeeding fix) | 2 / 2 / **2** | 3 / 3 / 0 | 0 | 0 | 0 |
+
+**Acceptance:** met on 3 of 5 seeds (an autonomous smelt and at least one iron tool, 30 days). The ore smelted is the `stock:2` endowment; personally collected ore appears only with DepositFood.
+
+**Exact remaining blockers:**
+1. Ore collection needs operating food in the mine's store (P2-1, `CollectRawHandler`: `FoodPerUnits` 3 for iron). Without DepositFood nobody puts food there, and collection is refused NotEnough. DepositFood fixes it, but it is retired by the births rule.
+2. Before the no-overfeeding fix, feeding filled mine stores with food, and collection was then refused Full (`Use:Full:CollectRaw` 222-1500 a seed). The fix (no feeding while food is seen in the store) passes its fixture but was not re-measured on these seeds.
+3. On 900011 and 900016, nobody intends an iron tool from the endowment in a way that completes. 52-91 adults remember an ore deposit, 24-79 beside a mine, but the people whose felling-axe or hammer chains need ore are not those people; "Make: frame Obtain IronOre failed" is the recorded finding. DepositTold sends them to a told mine (1218 and 84 walks), but collection then hits blocker 1.
+
+## 6. Final measurement F / B / P' (item 5)
+
+Arms: F `--food-mode forage`; B `--p3 0xf` (defaults); **P' `--p3 0x3bfccf`** (CropRoute, SeedFetch, NestedMakes, BetterTools, CropChains, FoodAhead, ToolSelect, RipeCleared, PlotOccupied, TendWorth, FieldReach, ChainOdds, FieldBinTake, ToldStations, ToolLife, LevelPlans, DepositTold). 10 seeds x 30 days, identical seeds, built at 787a902 (before the unity/poc merge; the merge brought no brain change that moves these arms, section 8). "P'>B seeds" counts seeds where P' is strictly greater. Time-budget rows are shares of all person-ticks. Nutrition is catalogue nutrition x 6 portions for made food.
+
+#### developed3,stock:2, infinite forage (i), seeds 900001-900010, 30 days
+| metric | F | B | P' | P'>B seeds |
+|---|---|---|---|---|
+| alive end | 526.6 | 507.9 | 523.5 | 8/10 |
+| births | 312.8 | 297.1 | 309.9 | 7/10 |
+| deaths | 11.2 | 14.2 | 11.4 | 2/10 |
+| food-work share of awake | 0.243 | 0.283 | 0.265 | 0/10 |
+| nutrition / food-work tick | 2.241 | 1.942 | 2.061 | 9/10 |
+| forage nutrition / forage tick | 2.241 | 2.193 | 2.196 | 5/10 |
+| made nutrition / chain tick | 0.000 | 0.554 | 0.602 | 4/10 |
+| made share of eaten | 0.000 | 0.036 | 0.022 | 1/10 |
+| tb food & water | 0.137 | 0.132 | 0.134 | 8/10 |
+| tb extraction | 0.007 | 0.009 | 0.008 | 0/10 |
+| tb manufacturing | 0.001 | 0.002 | 0.002 | 0/10 |
+| tb construction | 0.003 | 0.003 | 0.003 | 2/10 |
+| tb travel | 0.172 | 0.191 | 0.183 | 2/10 |
+| tb waiting/discretionary | 0.173 | 0.169 | 0.171 | 6/10 |
+| water drawn units | 0.0 | 0.0 | 0.0 | 0/10 |
+| tools made | 8.2 | 5.2 | 6.5 | 4/10 |
+| tool uses | 99.4 | 111.2 | 118.6 | 5/10 |
+| tools worn out | 0.0 | 0.0 | 0.0 | 0/10 |
+| upgrades | 2.8 | 2.0 | 2.4 | 5/10 |
+| level makes | 0.0 | 0.0 | 0.0 | 0/10 |
+| iron bars (smelts) | 0.0 | 0.4 | 0.5 | 2/10 |
+| iron ore collected | 0.0 | 0.2 | 0.0 | 0/10 |
+| wheat harvested units | 0.0 | 27.1 | 42.5 | 6/10 |
+| bread made | 0.0 | 0.0 | 0.0 | 0/10 |
+| flour made | 0.0 | 0.0 | 0.0 | 0/10 |
+| logs collected | 386.5 | 417.1 | 400.2 | 4/10 |
+| stone collected | 200.4 | 201.0 | 205.7 | 6/10 |
+
+#### developed3,stock:2, C3 finite forage (f)
+| metric | F | B | P' | P'>B seeds |
+|---|---|---|---|---|
+| alive end | 97.7 | 99.0 | 91.5 | 0/10 |
+| births | 96.9 | 93.9 | 90.5 | 5/10 |
+| deaths | 224.2 | 219.9 | 224.0 | 7/10 |
+| food-work share of awake | 0.395 | 0.431 | 0.423 | 1/10 |
+| nutrition / food-work tick | 0.964 | 0.921 | 0.920 | 4/10 |
+| forage nutrition / forage tick | 0.963 | 0.941 | 0.939 | 3/10 |
+| made nutrition / chain tick | 0.000 | 0.658 | 0.551 | 2/10 |
+| made share of eaten | 0.000 | 0.035 | 0.023 | 1/10 |
+| tb food & water | 0.150 | 0.148 | 0.149 | 6/10 |
+| tb extraction | 0.006 | 0.007 | 0.006 | 4/10 |
+| tb manufacturing | 0.001 | 0.002 | 0.002 | 0/10 |
+| tb construction | 0.004 | 0.004 | 0.004 | 6/10 |
+| tb travel | 0.241 | 0.255 | 0.251 | 4/10 |
+| tb waiting/discretionary | 0.145 | 0.143 | 0.143 | 5/10 |
+| water drawn units | 0.0 | 2.1 | 0.9 | 1/10 |
+| tools made | 2.4 | 1.3 | 1.0 | 3/10 |
+| tool uses | 38.8 | 48.5 | 48.4 | 5/10 |
+| tools worn out | 0.0 | 0.0 | 0.0 | 0/10 |
+| upgrades | 1.3 | 0.8 | 1.0 | 2/10 |
+| level makes | 0.0 | 0.0 | 0.0 | 0/10 |
+| iron bars (smelts) | 0.0 | 0.2 | 0.1 | 0/10 |
+| iron ore collected | 0.0 | 0.0 | 0.0 | 0/10 |
+| wheat harvested units | 0.0 | 15.3 | 19.1 | 3/10 |
+| bread made | 0.0 | 0.0 | 0.0 | 0/10 |
+| flour made | 0.0 | 0.0 | 0.0 | 0/10 |
+| logs collected | 139.0 | 164.1 | 162.2 | 3/10 |
+| stone collected | 98.0 | 96.0 | 92.0 | 4/10 |
+
+#### `farms:4` (developed3,stock:2,farms:4), infinite forage (i)
+| metric | F | B | P' | P'>B seeds |
+|---|---|---|---|---|
+| alive end | 522.8 | 510.7 | 513.9 | 5/10 |
+| births | 310.0 | 297.2 | 302.4 | 7/10 |
+| deaths | 12.2 | 11.5 | 13.5 | 7/10 |
+| food-work share of awake | 0.242 | 0.293 | 0.274 | 0/10 |
+| nutrition / food-work tick | 2.241 | 1.881 | 1.985 | 10/10 |
+| forage nutrition / forage tick | 2.240 | 2.199 | 2.204 | 5/10 |
+| made nutrition / chain tick | 0.000 | 0.440 | 0.428 | 3/10 |
+| made share of eaten | 0.000 | 0.035 | 0.020 | 0/10 |
+| tb food & water | 0.137 | 0.132 | 0.134 | 8/10 |
+| tb extraction | 0.007 | 0.010 | 0.008 | 2/10 |
+| tb manufacturing | 0.001 | 0.002 | 0.002 | 0/10 |
+| tb construction | 0.003 | 0.003 | 0.003 | 6/10 |
+| tb travel | 0.174 | 0.198 | 0.189 | 1/10 |
+| tb waiting/discretionary | 0.172 | 0.165 | 0.171 | 6/10 |
+| water drawn units | 0.0 | 1.2 | 0.6 | 1/10 |
+| tools made | 7.4 | 5.6 | 6.0 | 4/10 |
+| tool uses | 95.9 | 112.4 | 115.2 | 7/10 |
+| tools worn out | 0.0 | 0.0 | 0.0 | 0/10 |
+| upgrades | 2.3 | 2.1 | 2.8 | 6/10 |
+| level makes | 0.0 | 0.0 | 0.0 | 0/10 |
+| iron bars (smelts) | 0.0 | 0.9 | 0.5 | 2/10 |
+| iron ore collected | 0.0 | 0.5 | 0.0 | 0/10 |
+| wheat harvested units | 0.0 | 142.5 | 149.8 | 5/10 |
+| bread made | 0.0 | 1.2 | 0.0 | 0/10 |
+| flour made | 0.0 | 0.0 | 0.0 | 0/10 |
+| logs collected | 396.2 | 430.8 | 401.3 | 2/10 |
+| stone collected | 206.7 | 206.8 | 215.5 | 5/10 |
+
+#### `farms:4`, C3 finite forage (f)
+| metric | F | B | P' | P'>B seeds |
+|---|---|---|---|---|
+| alive end | 92.3 | 98.0 | 92.9 | 5/10 |
+| births | 99.1 | 94.2 | 92.1 | 6/10 |
+| deaths | 231.8 | 221.2 | 224.2 | 7/10 |
+| food-work share of awake | 0.398 | 0.437 | 0.429 | 4/10 |
+| nutrition / food-work tick | 0.951 | 0.908 | 0.913 | 7/10 |
+| forage nutrition / forage tick | 0.951 | 0.935 | 0.942 | 6/10 |
+| made nutrition / chain tick | 0.000 | 0.590 | 0.482 | 4/10 |
+| made share of eaten | 0.000 | 0.039 | 0.023 | 3/10 |
+| tb food & water | 0.150 | 0.148 | 0.149 | 8/10 |
+| tb extraction | 0.006 | 0.007 | 0.007 | 3/10 |
+| tb manufacturing | 0.001 | 0.002 | 0.002 | 2/10 |
+| tb construction | 0.004 | 0.004 | 0.004 | 4/10 |
+| tb travel | 0.241 | 0.256 | 0.254 | 3/10 |
+| tb waiting/discretionary | 0.145 | 0.143 | 0.143 | 6/10 |
+| water drawn units | 0.0 | 0.0 | 0.0 | 0/10 |
+| tools made | 2.0 | 1.5 | 2.2 | 5/10 |
+| tool uses | 43.9 | 44.2 | 43.9 | 5/10 |
+| tools worn out | 0.0 | 0.0 | 0.0 | 0/10 |
+| upgrades | 1.0 | 0.9 | 0.9 | 2/10 |
+| level makes | 0.0 | 0.0 | 0.0 | 0/10 |
+| iron bars (smelts) | 0.0 | 0.0 | 0.0 | 0/10 |
+| iron ore collected | 0.0 | 0.0 | 0.0 | 0/10 |
+| wheat harvested units | 0.0 | 73.0 | 52.2 | 2/10 |
+| bread made | 0.0 | 0.0 | 0.0 | 0/10 |
+| flour made | 0.0 | 0.0 | 0.0 | 0/10 |
+| logs collected | 139.1 | 160.9 | 150.9 | 5/10 |
+| stone collected | 90.4 | 94.0 | 88.2 | 6/10 |
+
+
+**Against the bound** (R139, 6 portions): a perfectly executed bread chain gives 5.8 nutrition per labour tick (marginal), 4.5 amortised; 1 portion gives 1.27.
+- Measured made nutrition per chain tick: P' 0.60 (i) / 0.55 (f), about 10% of the bound. B: 0.55 / 0.66.
+- The made food is still meat, cooked fish and rations. **No bread was baked in any P' run.** B with `farms:4` baked bread on some seeds in (i) (1.2 a seed); that is the only autonomous bread of the batch.
+- Trajectory of made nutrition per chain tick (P arm): batch 2 0.19 (i) / 0.32 (f), now 0.60 / 0.55. Most of that rise comes from ChainOdds dropping chains that never finish, not from finishing more of them: the made share of eating fell from 0.036 to 0.022.
+- Nutrition per food-work tick: P' beats B on 9-10 of 10 seeds in infinite forage (2.06 against 1.94; `farms:4` 1.99 against 1.88). It is still below foraging alone (F 2.24). In finite forage P' equals B (0.92).
+
+**Survival and births:**
+- Infinite forage: P' has more people alive (523.5 against 507.9, higher on 8 of 10 seeds) and more births (+12.8).
+- **Finite forage: P' loses survival on every seed.** Alive is 91.5 against 99.0; per seed it is equal or lower on 10 of 10. Births are -3.4. With `farms:4`: 92.9 against 98.0.
+- The bundle therefore fails the default bar, although no switch failed it alone. ChainOdds is the first suspect: alone in (f) it cost 4.4 alive, under the bar.
+
+**1 portion:** not run (not cheap). The bound gives 1.27 per tick at 1 portion, below infinite forage.
+
+**Water:** water drawn into vessels is 0-1.2 units a seed (WaterCarry is retired), so drinking stays at water points.
+
+**Tools:**
+- Made: 5-6.5 a seed (stone hammers, stone picks, axes; iron felling axes and hammers on smelting seeds).
+- Tool uses: 111-119 a seed.
+- No tool wore out in 30 days, so output per tool life cannot be measured yet.
+
+**Upgrades:** 2-3 a seed. No MinLevel recipe ran (`level_makes` 0): no remembered station was at level 2, and strong beer, the only level recipe that pays, needs a level-2 brewery that nobody upgrades to.
+
+**Smelts:** iron bars 0.4-0.9 a seed in B and P' alike, on 2 of 10 seeds, all from endowed ore.
+
+**Resources:** logs collected 400-430 and stone 200-215 a seed, alike in all arms.
+
+**60-day pair:** B against P', plain developed3,stock:2, infinite forage, seeds 900001-900010, 60 days.
+- **P' leads on 9 of 10 seeds**: alive 793.7 against 758.0, births 650.5 against 618.5, nutrition per food-work tick 2.04 against 1.94.
+- Wheat harvested: 78 against 43. Iron bars: 1.1 against 0.4. Tools made: 13.3 against 9.3.
+- No bread was baked, no tool wore out, and no MinLevel recipe ran. Made share of eating: 0.013 against 0.021.
+- The finite-forage 60-day pair was not run (the 30-day finite result already fails the default bar).
+
+### Coverage (goods made and building types used autonomously, summed over the 10 seeds)
+
+| scenario, regime | goods made B / P' | only in P' | only in B | building types used B / P' | only P' | only B |
+|---|---|---|---|---|---|---|
+| plain i | 29 / 27 | - | ClimbingFrame, FellingAxe | 36 / 36 | BLD-023 | BLD-011 (bakery) |
+| plain f | 28 / 27 | Stool, StrategyBoard | Blackwood, FellingAxe, Hammer | 36 / 35 | BLD-031 | BLD-013, BLD-023 |
+| farms:4 i | 30 / 27 | StonePick | Blackwood, Bread, Sheep, Wool | 38 / 37 | BLD-031 | BLD-011, BLD-058 |
+| farms:4 f | 23 / 25 | Bedding, StonePick | - | 34 / 31 | - | BLD-011, BLD-023, BLD-043 |
+
+"Used" means an accepted interaction targeting a building of that type (observer `bld_use`, new in this batch).
+
+**Never used in any final run** (7 of 46): BLD-010 Well, BLD-014 Charcoal Kiln, BLD-016 Lime Kiln, BLD-018 Micro Brewery, BLD-035 Helm Smithy, BLD-057 Stone workshop, BLD-063 Road.
+
+ROW_STATUS was regenerated from the B run (`god-train row-status --run B_plain_i.json`, the default arm): 39 objects and 15 buildings autonomous on some seed. The previous file, from the D27 C5 run, had 29 and 13. P' gives 37 and 13.
+
+## 7. Defaults and pins (item 6)
+
+**Nothing becomes default-on and no pin moves.**
+- The bundle P' loses survival in finite forage on 10 of 10 seeds (section 6).
+- Of the single switches, only PlotOccupied, FieldReach, FieldBinTake and ToolLife show no loss on any seed. Of these, only PlotOccupied changes anything alone: +1.8 alive in (i), nothing in (f). That is within noise and does not justify re-pinning the D18/D27 pins.
+- All D28 switches beyond 0xf stay off. The six retired switches are documented in `HeuristicPolicy.P3Kept`.
+
+## 8. Commits, verification, merge
+
+Commits on `d28-phase3` (no push):
+- 82df067 farms:N (R140)
+- ecf1884 ChainOdds / FieldBinTake / ToldStations / PartialTake / ToolLife
+- c51692f ToolLife fixture
+- 162f4e5 R140 ruling
+- 1cbc9e7 LevelPlans and coverage counters
+- 6b1d2fd DepositTold / DepositFood
+- 6e79143 no overfeeding
+- 787a902 P3Kept
+- 065279b merge of unity/poc 2963c6b (the D28 performance work; clean merge)
+- the doc and ROW_STATUS commit
+
+Verification after the merge: Release build of the solution (0 errors); `AgentScripts/check-game-compile.ps1` 0 errors; `dotnet test God.Runner.Tests` filtered to D18Tests, D27*, D28*, HeuristicBrainTests, Catalogue* (incl. CatalogueMechanics), DeterminismTests (incl. StaticAudit): **462/463**, the one failure the known `H1_H2_H3_TwelvePersons_ThreeDays_Survive_Build_Collect_Deposit`. Run hashes of B and P' (seed 900001, 2 days) are identical before and after the merge. The D28 set alone (49 tests, memo cross-check with every switch on, `--p3 0x7fffff`) passed before the merge. The full suite was not run (rule).
+
+## 9. Blocker list (handover)
+
+1. **The legality mask probes TAKE with the whole lot.** Merged lots in a bin weigh more than a carry, so a legal partial take is masked. Harvests stay in field bins, and nobody but the harvester gets wheat. Brain-side PartialTake retired by the births rule. The fix belongs in the mask: probe a carry-sized take. It needs a lead ruling; it is not physics.
+2. **Bread chain never completes in P'.** Wheat is harvested (42-150 units a seed), but the wheat -> bakery hand-off fails on blocker 1. The baker also needs water in a vessel (WaterCarry retired) and charcoal. B with `farms:4` baked a little.
+3. **Survival cost of the P' bundle in finite forage** (10/10 seeds). To bisect: ChainOdds first, then FoodAhead, then LevelPlans.
+4. **Ore collection needs operating food in the mine's store** (P2-1). DepositFood does it but is retired by the births rule (i: -5.2 births, 3/5). The no-overfeeding fix came after its paired run and was not re-measured.
+5. **Iron tools are intended by people who do not remember the deposit.** DepositTold sends them to a told mine, but blocker 4 follows.
+6. **Scythe, shovel and iron paddle need iron bars**, and the paddle and grinding stone shorten rows too few people do. ToolLife cannot help until smelting and baking happen.
+7. **Level recipes:** only strong beer pays. Snack and meal lose nutrition at 6 portions (an owner physics question if they should pay). Nobody upgrades a brewery for strong beer alone.
+8. **Never-used building types:** Well, Charcoal Kiln, Lime Kiln, Micro Brewery, Helm Smithy, Stone workshop, Road.
+9. **Tools never wear out within 30 days**, so output per tool life is unmeasured. A 60-day or longer run is needed.
+
+## 10. Recommended first three steps for the next run
+
+1. **Take legality:** ask the lead for a ruling to probe TAKE with a carry-sized count in the legality mask (generic, no physics change). Re-run FieldBinTake with it, then re-measure bread on `farms:4`.
+2. **Bisect the P' finite-forage survival loss** (ChainOdds first) with 10 seeds x 30 days in (f). Keep only the switches that hold survival there, then re-test the default bar.
+3. **Re-measure DepositFood with the no-overfeeding fix** on the 5 iron-mine seeds and 10 general seeds. If births hold, iron tools from personally mined ore become reachable and ToolLife can be judged on scythe and shovel.
+
 # D28 WP4 batch 2 (slices 4-6, the R132/R133 fixes, and the A3 upper bound): results
 
 Branch `d28-phase3` at a9c0824 (unity/poc 7f7887c merged in first), 4 Dec 2026. Raw JSON and scripts are scratch (not committed). Measurement runs: `god-train heuristic --seeds 900001-900010 --days 30 --scenario developed3,stock:2 --time-budget 1 --phase3-obs 1 --workers 4`, one process at a time. Arms: F `--food-mode forage`, B defaults, P `--p3 0x7fff` (every D28 switch). Finite forage adds the D27 C3 flags `--forage-stock 10 --forage-regen 6 --lean-days 3 --lean-regen 250`.
