@@ -12,7 +12,7 @@ namespace God.Runner.Tests
     /// stock:2, needmask FFF, seed 900001) except at the end of day 3. The cause was a state difference, not the hash: a9c0824
     /// (Phase 3 batch 2) costed the walk into the "tend" plan step even with TendWorth off, so one mind's recorded
     /// <c>Step.Cost</c> was 67 instead of 60 at tick 3600 (a field the next decision overwrites). The walk is now costed only with
-    /// TendWorth on. These tests pin the four day-end hashes to B1's, and check the run-folded mind-map hash against the plain
+    /// TendWorth on. These tests pinned the four day-end hashes to B1's (set C, D29, moved them; see the test), and check the run-folded mind-map hash against the plain
     /// walk over random maps (run lengths, values, page boundaries).
     /// </summary>
     public class D28Day3HashTests
@@ -24,8 +24,10 @@ namespace God.Runner.Tests
             var got = new List<string>();
             spec.AfterTick = (sim, t) => { if ((t + 1) % sim.State.Setup.TicksPerDay == 0) got.Add(sim.StateHash().ToString("x16")); };
             HeuristicRun.Run(spec);
-            // B1 (8942737) research --preset C1 --seed 900001 --hash-every 1
-            CollectionAssert.AreEqual(new[] { "97ff838c2d0a3db6", "cfd51207d9a9f5c2", "08e31a1e4be09a2a", "2afb1f0130956e95" }, got);
+            // Set C (owner D29, catalogue commit e4a291c: bread 800, wheat 6 a tended plot, labour halved on 1029/11029/1110/1051) moved
+            // all four from B1's values (8942737, research --preset C1 --seed 900001 --hash-every 1): 97ff838c2d0a3db6,
+            // cfd51207d9a9f5c2, 08e31a1e4be09a2a, 2afb1f0130956e95 -> the values below (re-pinned on d28-phase3 after e4a291c).
+            CollectionAssert.AreEqual(new[] { "a2ab29e805ab39b4", "9956381d589349c5", "b7de507663d7695d", "457a3e66c4c7296a" }, got);
         }
 
         [Test]

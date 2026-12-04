@@ -115,7 +115,7 @@ namespace God.Runner.Tests
             var r = farm.Recipes.Single();
             Assert.IsTrue(r.Crop);
             Assert.GreaterOrEqual(r.GrowTicks, SimCalendar.DefaultTicksPerDay * 3, "three days in the ground");
-            Assert.AreEqual(3, r.Outputs.Single(q => q.Ware == Ware.Wheat).Count);
+            Assert.AreEqual(6, r.Outputs.Single(q => q.Ware == Ware.Wheat).Count, "6 wheat a fully tended plot (D29 set C; 3 before)");
             Assert.AreEqual(1, r.Outputs.Single(q => q.Ware == Ware.WheatSeed).Count, "the seed comes back (workbook)");
             foreach (var (tool, kind) in new[] { (Ware.Scythe, EffectKind.Harvest), (Ware.Shovel, EffectKind.Plant) })
             {
