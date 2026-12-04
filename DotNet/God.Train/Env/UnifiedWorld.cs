@@ -386,21 +386,8 @@ namespace God.Train.Env
             return GodSim.Create(setup, tuning);
         }
 
-        /// <summary>
-        /// The body reading of a real person (UN1 needs): the five drives (Hunger, Energy = Fatigue, Warmth = Cold, Safety = Fear, Pain;
-        /// R86 mapping) as permille, the seven extension pressures, health permille, alive. Inactive channels read 0.
-        /// </summary>
-        public static void ReadBody(GodState s, int npc, BodyReading into)
-        {
-            var n = s.Population.Find(npc);
-            Array.Clear(into.Needs, 0, into.Needs.Length);
-            if (n == null) { into.Alive = false; into.Health = 0; return; }
-            into.Alive = n.Alive; into.Health = n.HealthPermille;
-            for (int c = 0; c < NeedChannels.FirstExtension; c++) if (Unified.NeedActive(s, (NeedChannel)c)) into.Needs[c] = (short)Math.Min(1000, n.DriveOf(Drives[c]));
-            for (int c = NeedChannels.FirstExtension; c < NeedChannels.Count; c++) if (Unified.NeedActive(s, (NeedChannel)c)) into.Needs[c] = (short)Needs.Pressure(s, npc, (NeedChannel)c);
-        }
-
-        private static readonly int[] Drives = { Drive.Hunger, Drive.Fatigue, Drive.Cold, Drive.Fear, Drive.Pain };
+        /// <summary>The body reading of a real person: moved to <see cref="BodyReader.Read"/> (God.World); kept as a forwarder.</summary>
+        public static void ReadBody(GodState s, int npc, BodyReading into) => BodyReader.Read(s, npc, into);
 
         /// <summary>
         /// Probes the merged simulation: builds a one-person unified world, observes, decodes and submits one WAIT. Null when every

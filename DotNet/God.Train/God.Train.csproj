@@ -15,6 +15,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../God.Sim/God.Sim.csproj" />
+    <ProjectReference Include="../God.World/God.World.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Curriculum/*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="Curriculum" />

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- D28 E5 stage 3: the world setup of a heuristic run (run spec, tuning, scenarios, founder start, presets) and the read-only
+       trace frame, shared by god-train and the Unity live view. Compiles Assets/God/World (source of truth); no UnityEngine. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>God.World</RootNamespace>
+    <AssemblyName>God.World</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/God/World/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../God.Sim/God.Sim.csproj" />
+  </ItemGroup>
+</Project>

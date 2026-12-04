@@ -61,32 +61,8 @@ namespace God.Train.Bench
 
         // ---------------- the sim exactly as HeuristicRun.Run builds it (setup part only) ----------------
 
-        /// <summary>The run's sim before tick 1: the same calls in the same order as <see cref="HeuristicRun.Run"/> (heuristic arm).</summary>
-        public static GodSim Build(HRunSpec spec)
-        {
-            var tuning = new SimTuning();
-            HeuristicRun.ApplyTuning(spec, tuning);
-            tuning.Unification.Brain.Kind = BrainKind.Heuristic;
-            int factions = Math.Max(2, spec.Tribes);
-            var setup = new GameSetup((ulong)spec.Seed, GameSetup.NoHuman, factions) { Population = true, StartNpcsPerFaction = spec.PerTribe, Victory = VictorySpec.SandboxOnly() };
-            if (spec.LifeScale > 0) setup.LifeScale = spec.LifeScale;
-            God.Train.Scenario.ScenarioBuilder.Configure(spec.Scenario, setup, spec.PerTribe);
-            var sim = GodSim.Create(setup, tuning);
-            var s = sim.State;
-            God.Train.Scenario.ScenarioBuilder.Apply(spec.Scenario, s);
-            var ids = new List<int>();
-            foreach (var n in s.Population.Npcs.ToArray())
-            {
-                if (!Bodies.IsLivingPerson(n) || s.Unification.PersonOf(n.Id) == null) continue;
-                if ((int)n.Faction < spec.Tribes || spec.Tribes >= factions) ids.Add(n.Id);
-                else PopulationModule.Kill(s, new EventBuffer(), n, DeathCause.None);
-            }
-            ids.Sort();
-            HeuristicRun.ApplyBrain(spec, s.Unification.BrainRuntime.Policy as HeuristicPolicy);
-            HeuristicRun.ApplyRunConfig(spec, s); // D28 W3-5 (0: off)
-            foreach (int id in ids) HeuristicRun.GrantStart(spec, s, id);
-            return sim;
-        }
+        /// <summary>The run's sim before tick 1: moved to <see cref="RunSetup.Build"/> (God.World, also the Unity live view's entry point); kept as a forwarder.</summary>
+        public static GodSim Build(HRunSpec spec) => RunSetup.Build(spec);
 
         private static void Minimal(HRunSpec spec, bool probe, int liveEvery, Dictionary<string, object> res, int padTombs = 0)
         {

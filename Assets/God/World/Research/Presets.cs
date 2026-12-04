@@ -45,7 +45,7 @@ namespace God.Train.Research
         public static SortedDictionary<string, string> Expand(string expr)
         {
             var d = new SortedDictionary<string, string>(StringComparer.Ordinal);
-            foreach (var name in (expr ?? "").Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            foreach (var name in (expr ?? "").Split('+').Select(x => x.Trim()).Where(x => x.Length > 0)) // netstandard2.1 (Unity): the same as RemoveEmptyEntries | TrimEntries
             {
                 if (Combined.TryGetValue(name, out var c)) { foreach (var kv in Expand(c)) d[kv.Key] = kv.Value; continue; }
                 if (!All.TryGetValue(name, out var p)) throw new ArgumentException("unknown preset '" + name + "' (known: " + string.Join(", ", All.Keys) + ")");
