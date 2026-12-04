@@ -219,6 +219,7 @@ namespace God.Train.Bench
             };
             if (s.Unification.Index is SimpleSpatialIndex ix) { d["spatial_rebuilds"] = ix.Rebuilds; d["spatial_cells_touched"] = ix.CellsTouched; d["spatial_entity_tests"] = ix.EntityTests; }
             d["heuristic_minds"] = s.Unification.HMinds?.Count ?? 0;
+            if (rt.Policy is HeuristicPolicy hp) { d["memo_hits"] = hp.MemoHits; d["memo_misses"] = hp.MemoMisses; d["memo_checks"] = hp.MemoChecks; d["memo_cross_check"] = hp.MemoCrossCheck; } // D28 WP2
             return d;
         }
 

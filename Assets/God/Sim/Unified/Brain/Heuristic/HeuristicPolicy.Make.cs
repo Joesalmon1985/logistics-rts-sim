@@ -106,7 +106,7 @@ namespace God.Sim.Unified
         }
 
         /// <summary>A station of the design is remembered, or the person knows the design and (for a settlement design) a settlement to put it in.</summary>
-        private bool StationReachable(ushort design)
+        private bool StationReachableCore(ushort design)
         {
             if (Known(TargetKind.Building, design) >= 0) return true;
             if (!Knowledge.KnowsDesign(_b, design)) return false;
@@ -125,7 +125,7 @@ namespace God.Sim.Unified
             return true;
         }
 
-        private bool WareKnown(Ware w, int depth)
+        private bool WareKnownCore(Ware w, int depth)
         {
             if (Carried(w) > 0) return true;
             int cls = CatalogueMeans.ClassOfWare(w);
@@ -150,7 +150,7 @@ namespace God.Sim.Unified
         private int FixturesAt(int node) { int n = 0; foreach (var x in _m.Memory) if (x.Kind == TargetKind.Fixture && x.Node == node) n++; return n; }
 
         /// <summary>The nearest remembered building that takes a furnishing and is believed to have a free fixture slot (-1 none).</summary>
-        private int InstallTarget()
+        private int InstallTargetCore()
         {
             int best = -1, bd = int.MaxValue; long tick = _p.Tick;
             var mem = _m.Memory;
@@ -219,7 +219,7 @@ namespace God.Sim.Unified
         // ================================================================ utility: what is worth making or upgrading
 
         /// <summary>Generic value of holding one more unit of a made ware (0: none now). Read from the catalogue rows only.</summary>
-        private int GoodValue(Ware w)
+        private int GoodValueCore(Ware w)
         {
             // S2b: a carried furnishing keeps its value while a slot to install it is believed free (its use is installing it)
             bool install = Means.Furnishing.ContainsKey((int)w) && InstallTarget() >= 0;
@@ -242,7 +242,7 @@ namespace God.Sim.Unified
                 if (food < want || hunger > 250 || FoodAhead && FoodShortAhead(w)) v = Max(v, o.Nutrition / 2 + hunger / 4 + FoodBase); // D28 slice 3: or kept food below a day's own use
             }
             v = Max(v, lean);
-            foreach (var tr in Means.ToolRows)
+            foreach (var tr in Means.ToolRowsOf(w)) // D28 WP2: the rows of this tool, indexed once (ToolRows order)
             {
                 if (tr.Tool != w) continue;
                 int uses = m.ToolableUses.TryGetValue((int)w, out int u) ? u : 0;
@@ -303,6 +303,13 @@ namespace God.Sim.Unified
             // (E1b: or with its inputs partly laid out there: the rest of the work is feasible though the inputs are no longer seen)
             // (R132: or an intermediate of its chain partly laid out: the iron bar under the axe, once the ore is in the smelter's bin)
             if (m.StackGoal == HGoal.Make && m.StackArg == (int)w) foreach (var f in m.Stack) if (f.Kind == HFrameKind.Make && (f.Ware == w || NestedMakes) && (f.Worked || f.Fed0 + f.Fed1 + f.Fed2 + f.Fed3 > 0)) return true;
+            return SeenInStore(w, tick);
+        }
+
+        /// <summary>S2b: it saw the ware lying in a store lately (a fresh sighting, no take missed there lately).</summary>
+        private bool SeenInStoreScan(Ware w, long tick)
+        {
+            var m = _m;
             foreach (var x in m.Memory)
                 if (x.Kind == TargetKind.Building && SeenSlot(in x, w, tick) > 0 && !(m.TakeMiss.TryGetValue(HeuristicMind.StoreKey(x.Id, w), out long mi) && mi > tick)) return true;
             return false;
@@ -318,15 +325,17 @@ namespace God.Sim.Unified
         public int RouteCostPerNode = 5;
         /// <summary>E1b: the share (permille) of a one-use fixture relief (a latrine, an ornament) a furnishing is worth: the body has its own means (outdoors, a carried ornament).</summary>
         public int FixtureOneShotPermille = 250;
-        private readonly int[] _costMemo = new int[Wares.PersonalCount]; private readonly long[] _costAt = new long[Wares.PersonalCount]; private int _costActor = -1;
+        // D28 WP2: the depth-0 memo is valid for one (actor, tick); a generation number per (actor, tick) replaces clearing the
+        // stamps whenever the actor changes (the same validity, without an 8 KB clear per decision)
+        private readonly int[] _costMemo = new int[Wares.PersonalCount]; private readonly long[] _costAt = new long[Wares.PersonalCount]; private int _costActor = -1; private long _costTick = -1, _costGen;
 
         /// <summary>E1b: the least that making one unit of the ware uses up over the recipes the person knows and can reach (0 when none):
         /// an edible input forgoes half its nutrition (the same scale as <see cref="GoodValue"/>), a made input its own cost, a collected
         /// one its fetching; an input the recipe hands back (shearing) is not used up; recipe labour counts by <see cref="LabourPerValue"/>.</summary>
-        private int InputCost(Ware w, int depth)
+        private int InputCostCore(Ware w, int depth)
         {
             int k = (int)w;
-            if (depth == 0 && _costActor == _p.Actor && _costAt[k] == _p.Tick + 1) return _costMemo[k];
+            if (depth == 0 && _costActor == _p.Actor && _costTick == _p.Tick && _costAt[k] == _costGen) return _costMemo[k];
             int best = int.MaxValue, any = int.MaxValue;
             foreach (var pr in Means.Producers(w))
             {
@@ -336,7 +345,7 @@ namespace God.Sim.Unified
                 if (c < best && StationReachable(pr.Cat)) best = c;
             }
             int r = best != int.MaxValue ? best : any != int.MaxValue ? any : 0;
-            if (depth == 0) { if (_costActor != _p.Actor) { _costActor = _p.Actor; System.Array.Clear(_costAt, 0, _costAt.Length); } _costMemo[k] = r; _costAt[k] = _p.Tick + 1; }
+            if (depth == 0) { if (_costActor != _p.Actor || _costTick != _p.Tick) { _costActor = _p.Actor; _costTick = _p.Tick; _costGen++; } _costMemo[k] = r; _costAt[k] = _costGen; }
             return r;
         }
 
@@ -976,8 +985,15 @@ namespace God.Sim.Unified
         private int CarriedToolPermille(ToolRow tr)
         {
             int best = 1000;
-            foreach (var t in Means.ToolRows)
-                if (t.Kind == tr.Kind && t.Cat == tr.Cat && t.Effect == tr.Effect && t.Tool != tr.Tool && t.Permille < best && Carried(t.Tool) > 0) best = t.Permille;
+            foreach (var t in Means.ToolPeers(tr)) // D28 WP2: the rows of the same target and effect with another tool, indexed once
+                if (t.Permille < best && Carried(t.Tool) > 0) best = t.Permille;
+            if (MemoCrossCheck)
+            {
+                MemoChecks++; int u = 1000;
+                foreach (var t in Means.ToolRows)
+                    if (t.Kind == tr.Kind && t.Cat == tr.Cat && t.Effect == tr.Effect && t.Tool != tr.Tool && t.Permille < u && Carried(t.Tool) > 0) u = t.Permille;
+                if (u != best) MemoMismatch("CarriedToolPermille " + tr.Tool + " " + best + " != " + u);
+            }
             return best;
         }
 

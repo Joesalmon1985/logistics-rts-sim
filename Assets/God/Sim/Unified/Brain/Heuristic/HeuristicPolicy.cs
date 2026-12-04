@@ -66,6 +66,7 @@ namespace God.Sim.Unified
         public override PrimitiveControl Decide(in Percept p, short[] obs, ref BrainState b, in ActMask m, ref Rng rng)
         {
             LastMacs = 0;
+            CloseScope(); // D28 WP2: no memo survives into another decision (a scope left open by an exception included)
             _p = p; _obs = obs; _b = b; _g = State.Territory.Grid;
             _m = Minds.MindOf(p.Actor);
             if (_m == null)
@@ -343,7 +344,7 @@ namespace God.Sim.Unified
         public int LeanReserve;
 
         /// <summary>D18: the extra portions it wants kept: <see cref="LeanReserve"/> while it remembers a bare forage place, else 0.</summary>
-        private int LeanForesight()
+        private int LeanForesightScan()
         {
             if (LeanReserve <= 0) return 0;
             var mem = _m.Memory;
@@ -352,7 +353,7 @@ namespace God.Sim.Unified
         }
 
         /// <summary>D18: portions of food that keeps it holds: carried, plus one per store where it saw such food lately.</summary>
-        private int KeptFood()
+        private int KeptFoodScan()
         {
             int n = 0; long tick = _p.Tick;
             foreach (var w in Means.Foods) if (HexTypes.ForageIndex(w) < 0) n += Carried(w);
@@ -438,6 +439,7 @@ namespace God.Sim.Unified
         {
             var m = _m; var P = m.P; long tick = _p.Tick;
             _cands.Clear();
+            OpenScope(); // D28 WP2: scoring reads and does not change what the memoised functions read (HeuristicPolicy.Memo.cs)
             int maxUrg = 0, survUrg = 0, bodyUrg = 0, firstAmenity = _cands.Count;
             bool night = PopulationSystem.TimeOf(SimCalendar.Of(State), tick) == TimeOfDay.Night;
             int health = _obs[OHealth];
@@ -557,6 +559,7 @@ namespace God.Sim.Unified
                     if (!WorkGoal(c.Goal) || c.Score <= bodyUrg + AmenityBelow) continue;
                     c.Score = bodyUrg + AmenityBelow; _cands[i] = c;
                 }
+            CloseScope(); // D28 WP2: planning changes the stack and memory
             _cands.Sort((a, b) => a.Score != b.Score ? b.Score.CompareTo(a.Score) : a.Goal != b.Goal ? a.Goal.CompareTo(b.Goal) : a.Arg.CompareTo(b.Arg));
             // ---- plan the best feasible intention ----
             _expansions = 0; PlanCalls++;
@@ -703,6 +706,21 @@ namespace God.Sim.Unified
 
         /// <summary>A ware is worth more when a known design asks for it at any level (investment value).</summary>
         private int MaterialValue(Ware w)
+        {
+            // D28 WP2: the catalogue's (design, levels asking for the ware) pairs, indexed once; the same sum as the scan below
+            var pairs = Means.MaterialDesigns(w);
+            if (pairs != null)
+            {
+                int s = 0;
+                for (int i = 0; i < pairs.Length; i += 2) if (Knowledge.KnowsDesign(_b, (ushort)pairs[i])) s += 15 * pairs[i + 1];
+                s = s > 60 ? 60 : s;
+                if (MemoCrossCheck) { MemoChecks++; int u = MaterialValueScan(w); if (u != s) MemoMismatch("MaterialValue " + w + " " + s + " != " + u); }
+                return s;
+            }
+            return MaterialValueScan(w);
+        }
+
+        private int MaterialValueScan(Ware w)
         {
             int v = 0;
             foreach (var b in Catalogue.Buildings)
@@ -1623,7 +1641,8 @@ namespace God.Sim.Unified
                     return Remember(Sidestep(in mask, ref rng));
                 }
                 if (found == from) return Remember(BrainChoice.Of(ActMask.Allows(mask.Control, (int)Prim.Wait) ? Prim.Wait : Prim.TurnRight));
-                for (int at = found; at != from; at = _prev[at]) m.Path.Insert(0, at);
+                for (int at = found; at != from; at = _prev[at]) m.Path.Add(at); // D28 WP2: appended backwards, then reversed (was Insert(0): quadratic)
+                m.Path.Reverse();
                 next = m.Path[0];
             }
             return StepTo(next, in mask, ref rng);
@@ -1703,7 +1722,8 @@ namespace God.Sim.Unified
                 return Remember(Sidestep(in mask, ref rng));
             }
             m.Path.Clear(); m.PathGoal = key;
-            for (int at = best; at != from; at = _prev[at]) m.Path.Insert(0, at);
+            for (int at = best; at != from; at = _prev[at]) m.Path.Add(at); // D28 WP2: appended backwards, then reversed (was Insert(0))
+            m.Path.Reverse();
             return StepTo(m.Path[0], in mask, ref rng);
         }
     }

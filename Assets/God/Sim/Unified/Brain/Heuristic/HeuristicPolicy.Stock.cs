@@ -54,7 +54,7 @@ namespace God.Sim.Unified
 
         /// <summary>(a) What it knows it holds of a ware: carried, plus <see cref="StockPerSeenStore"/> per store where it saw the ware
         /// lately (not missed there lately).</summary>
-        private int KnownStock(Ware w)
+        private int KnownStockScan(Ware w)
         {
             int n = Carried(w); long tick = _p.Tick;
             var mem = _m.Memory;
@@ -91,16 +91,7 @@ namespace God.Sim.Unified
             if (food) u += (int)((long)_m.Rate[(int)NeedChannel.Hunger] * ticks / 1000 / o.Nutrition);
             int sf = StackShortfall(w);
             if (sf > 0) u += sf;
-            if (recipes) foreach (var mw in Means.Made)
-            {
-                if (mw == w) continue;
-                foreach (var pr in Means.Producers(mw))
-                {
-                    if (pr.Effect != EffectKind.RecipeWork || !Takes(pr.Recipe, w) || !KnowsRecipe(pr.Recipe) || !Valued(mw)) continue;
-                    foreach (var q in pr.Recipe.Inputs) if (q.Ware == w) u += q.Count;
-                    break;
-                }
-            }
+            if (recipes) u += RecipeUse(w); // D28 WP2: over the recipes that take the ware only (HeuristicPolicy.Memo.cs)
             if (food && _m.Ward != 0 && _m.WardMine) u++;
             return u;
         }
