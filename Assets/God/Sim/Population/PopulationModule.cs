@@ -55,7 +55,7 @@ namespace God.Sim.Population
         {
             var p = s.Population;
             var tu = s.Tuning.Population;
-            int id = p.NextNpcId++;
+            int id = Ids.Next(ref p.NextNpcId, "npc");
             var root = s.Rng.Fork("npc", id);
             var npc = new Npc
             {
@@ -166,7 +166,7 @@ namespace God.Sim.Population
 
         /// <summary>Allocates a lot id: called only by <see cref="Goods.Produce"/> (a split in <see cref="Goods.Move"/> takes the next id the same way).</summary>
         public static ItemLot NewLot(GodState s, Ware w, int count, int spoilDay, int uses) =>
-            new ItemLot { Id = s.Population.NextLotId++, Ware = w, Count = count, SpoilDay = spoilDay, Uses = uses };
+            new ItemLot { Id = Ids.Next(ref s.Population.NextLotId, "lot"), Ware = w, Count = count, SpoilDay = spoilDay, Uses = uses };
 
         public static int Weight(Ware w)
         {

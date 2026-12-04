@@ -580,7 +580,7 @@ namespace God.Sim.Social
             if (c.Verb == SocialVerb.Seek || c.Verb == SocialVerb.HandOver) return true;
             if (c.Verb == SocialVerb.Give)
             {
-                int dealId = soc.NextDealId++;
+                int dealId = Ids.Next(ref soc.NextDealId, "deal");
                 int di = NewDealSlot(m, tick);
                 m.Deals[di] = new DealMemory
                 {
@@ -604,7 +604,7 @@ namespace God.Sim.Social
                     int di = m.FindDeal(dealOf);
                     if (dealOf == 0 || di < 0)
                     {
-                        dealOf = soc.NextDealId++;
+                        dealOf = Ids.Next(ref soc.NextDealId, "deal");
                         di = NewDealSlot(m, tick);
                         m.Deals[di] = new DealMemory { DealId = dealOf, OpenedTick = tick };
                         OpenTrace(s, ev, npc, p.Broadcast ? 0 : p.Handle, dealOf, get == Ware.None ? DealKind.Gift : DealKind.Spot, 0, give, p.Counter.Sub, get, p.Quantity);
@@ -644,7 +644,7 @@ namespace God.Sim.Social
                 }
                 case GestureAct.Cooperate:
                 {
-                    dealOf = soc.NextDealId++;
+                    dealOf = Ids.Next(ref soc.NextDealId, "deal");
                     int di = NewDealSlot(m, tick);
                     m.Deals[di] = new DealMemory
                     {
@@ -777,7 +777,7 @@ namespace God.Sim.Social
             var m = MindOf(giver);
             if (m == null) return false;
             int tick = (int)s.Tick;
-            int dealId = s.Social.NextDealId++;
+            int dealId = Ids.Next(ref s.Social.NextDealId, "deal");
             int di = NewDealSlot(m, tick);
             m.Deals[di] = new DealMemory
             {

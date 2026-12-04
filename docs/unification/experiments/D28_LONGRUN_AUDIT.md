@@ -210,3 +210,71 @@ Two more hash-neutral fixes:
 | T10 | Per-tick cost against E (bench machine, later) | Pad a world with 50k dead Npc/UnifiedNpc/HMind records at tick 0; ms/tick before and after W3-1. Hashes must equal the unpadded run's LiveHash. |
 | T11 | Legacy learner or overlay in heuristic runs (ushort days) | Assert `Learner.OpenTrace` is never called with Brain.Kind 3 over 10 days. |
 | T12 | Living mind map sizes | At day 60, the sum of `Trust`, `ToldTo`, `OfferedTo` and `ThreatenedAt` entries per living mind (finding 14). |
+
+## 7. Measured (WP3 batch 1, W3-0, 4 Dec)
+
+All runs below were made with `god-train longrun-probe` (DotNet/God.Train/Research/LongrunProbe.cs). The probe changes nothing in the sim: it steps the heuristic run's world (`ResearchWorld.Build`, hash-equal to `HeuristicRun.Run`) and logs at each day end. Setup: seed 900001, `--needmask FFF`, 30 days, Release, three processes in parallel on the shared machine, so the times are indicative only.
+
+- **developed3:** `--scenario developed3,stock:2`.
+- **wilderness:** `--tribes 6 --persons 75`.
+- **scarcity:** developed3 plus `--forage-stock 10 --forage-regen 6 --lean-days 3 --lean-regen 250`.
+
+Raw outputs (daily.csv, probe.json) are in out/d28lr/p-* and are not committed.
+
+| # | Result | Verdict |
+|---|---|---|
+| T1 lot ids | Per living person-day: 4.18 (developed3), 3.38 (wilderness), 2.96 (scarcity; 3.76 over the last third). At the day-30 rate (2,020 and 2,119 lots/day at 496 and 643 alive) `int` overflows at about **day 1.0-1.1 million**. At 350 alive, about day 1.5-1.9 million. Even 5,000 alive at 4.2 lots/person-day overflows only after about 100,000 days. | No ceiling before day 30,000. **W3-6 is not needed.** The allocator is now checked (`Ids.Next`: it throws at `int.MaxValue` and never wraps). |
+| T2 message ids (gestures) | Per living person-day: 1.65, 1.52 and 0.79. At the day-30 rate: overflow at about **day 2.7-3.2 million** (developed3, wilderness); about 61 million (scarcity). | No ceiling. Checked allocator. |
+| other ids | Npc ids: 0.01-0.03 per person-day. Bin ids: 0.002-0.02. Deal ids: 0 (no deals in unified runs). | No ceiling; all checked. |
+| T3 save size | Streamed save: 103 M chars at day 10 of developed3 (301 persons ever) and 176 M at day 30 (513). Wilderness: 222 M at day 30 (644). The **chars per person ever** are flat at 342-349K. Per record: a heuristic mind 313-334K chars (living or dead: the maps are written in full); an Npc 13.3-13.8K living, 2.5K dead; a dead UnifiedNpc 2.4-2.7K; a dead overlay 0.3-1.9K; a ground lot 101. | As estimated. The mind is 96% of a person's save. |
+| T3 failure point | `longrun-probe --tribes 1 --days 1 --pad-minds 4000` gives 4,012 minds (312K chars each). `ToJson` throws **OutOfMemoryException** after 17.8 s. The streaming writer counts 1,253,671,442 chars (over the 1,073,741,791 string limit) in 14.8 s. The gzip checkpoint is 23.7 MB, written in 27 s and read back in 28 s. The reloaded state hash equals the padded state's. Peak working set 7.0 GB, most of it the failed `ToJson`. | Confirmed: the string save fails at about 3,400 minds on this board. The streaming checkpoint passes. |
+| T4 nodes | 47,961 for the default board, developed (`developed,stock:2`, also with `founders:20`), developed3 and wilderness (`--tribes 6`). | One board for every runner scenario today. The 99,225-node board is not reachable from `god-train` scenarios. |
+| T5 growth (30 days, not 300) | Ground lots (days 1/10/20/30): developed3 91/481/645/807; wilderness 175/682/688/686; scarcity 92/367/352/382. Bins: 439→572, 40→93, 439→481. Buildings: 274→329, 16→31, 274→287. Sites: 17→45, 8→31, 17→33. `Origins` 580→1,674 (developed3). `MessageExt` stays under its cap of 4,096. Occupancy, Reservations and HoldOuts are small. | Ground lots plateau in the wilderness and in scarcity, but still grow in developed3 (+16/day at day 30). Only the developed world grows Buildings and Sites. The 300-day slope is left for the lead's W3-5 runs. |
+| T9 households | In all three unified scenarios, Partnerships, Unions, Care, Economic and Estates are **0 every day**. Households only shrink: 225→217 (developed3), 450 (wilderness), 225→75 (scarcity). | Bounded: births do not create households in unified runs. Nothing to release. |
+| T12 mind maps (day 30) | Entries per living mind (mean, max):<br>- ToldTo: 11.9 (58) developed3, 18.4 (93) wilderness, 6.0 (30) scarcity.<br>- Familiar: 12 (cap 12).<br>- Memory: 103-159 (cap 192).<br>- Trust: 0.2-0.7 (max 7).<br>- OfferedTo: 0.0-0.6 (max 11).<br>- ThreatenedAt: about 0 (max 4).<br>Over all minds, the sum of map entries is 72K (developed3) at day 30. Day 60: see §8. | ToldTo is the only unbounded per-person map that is material; it grows with acquaintances (finding 14). It is still small next to the 0.48 MB node maps. |
+| T10 | Not run: it waits for the lead's quiet machine. | |
+
+Not measured in this batch: T6, T7, T8 and T11 (they belong to W3-1 and W3-5).
+
+## 8. Research runner smoke (WP3 batch 1, W3-3/W3-4, 4 Dec)
+
+The run: `god-train research --scenario developed3,stock:2 --needmask FFF --seed 900001 --days 100 --checkpoint-every 10 --keep 20 --stats-every 10 --hash-every 1 --live-every 10`.
+
+- **Run A** went uninterrupted.
+- **Run B** was the same command with `--stop-at-tick 60000`. A fresh process then ran `god-train research --resume <B>/checkpoints/ckpt-t0000060000.json.gz`. Loading and verifying the hash took 8.1 s.
+- A and B ran in parallel with one other process of mine on the shared machine.
+
+**Equality.**
+- The state hash matches at all 100 day ends (`hashes.csv`). The final hash is `51c9a4d194e0e975`.
+- These files are byte-identical between A and B: `lineage.jsonl` (968 KB, 3,149 records), `stats.csv`, `stats_long.csv`, `events_daily.csv`, `hashes.csv` and `events_tail.jsonl`.
+
+**Population.** 225 → 748 alive (day 60) → 651 (day 100). 1,151 persons ever, 500 dead, 5 generations.
+
+**Cost.**
+- Wall time 2,552 s for A (25.5 s/day on average, 35 s/day near day 45).
+- That includes 174 s of daily state hashes, 57 s for 10 checkpoints (5-8 s each) and 0.1 s of statistics rows.
+
+**Memory.** Live heap after a full GC (MB) on days 10/20/.../100:
+
+| day | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| live heap (MB) | 159 | 209 | 269 | 328 | 378 | 424 | 460 | 508 | 545 | 580 |
+
+- That is 0.50 MB per person ever lived. The heap kept growing from day 60 to day 100 while the living count fell from 748 to 651: the dead are still held (finding 1, W3-5).
+- Peak working set 685 MB (A) and 714 MB (B).
+
+**Files.**
+- Gzip checkpoints: 9.3 MB at day 50 and 15.5 MB at day 100. The 10 checkpoints total 96 MB. The streamed JSON is about 345K chars per person ever, mostly zero-filled maps.
+- `stats_long.csv` 74 KB; `events_daily.csv` 106 KB.
+
+**T12 at day 60** (`longrun-probe --checkpoint` on A's day-60 checkpoint; 748 alive): entries per living mind, mean (max):
+- ToldTo: 19.2 (104);
+- Trust: 1.7 (11);
+- OfferedTo: 0.7 (20);
+- ThreatenedAt: 0.0 (4);
+- Familiar: 12 (cap);
+- Memory: 117 (cap 192).
+
+ToldTo grows slowly with acquaintances (11.9 at day 30). Other day-60 counts: ground lots 1,114, bins 611, Buildings 351, Sites 48. NextLotId was 120,131 (about 4.3 lots per living person-day over the run).
+
+**Summariser.** `god-train research-summary --run <A>` read the 1,151 persons and 225 founder lines. At day 100, 194 lines had living descendants. Generation 0 had a mean of 3.4 children; generation 1 had 1.96 (its members are still alive and reproducing).

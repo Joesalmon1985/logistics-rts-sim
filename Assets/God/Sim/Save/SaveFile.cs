@@ -107,6 +107,32 @@ namespace God.Sim
 
         public string ToJson() => JsonConvert.SerializeObject(this, Settings);
 
+        /// <summary>D28 WP3: the same JSON as <see cref="ToJson"/>, written straight to <paramref name="w"/> (no whole-save string,
+        /// so a save is not limited by the largest string). The caller owns and closes the writer.</summary>
+        public void WriteTo(System.IO.TextWriter w)
+        {
+            if (w == null) throw new ArgumentNullException(nameof(w));
+            var jw = new JsonTextWriter(w) { Formatting = Settings.Formatting, CloseOutput = false };
+            JsonSerializer.CreateDefault(Settings).Serialize(jw, this, typeof(SaveFile));
+            jw.Flush();
+        }
+
+        /// <summary>D28 WP3: reads a save from a stream of text (the streaming twin of <see cref="FromJson"/>, same checks, same
+        /// <see cref="SaveException"/>s). Reads to the end of the reader: a save is one JSON document.</summary>
+        public static SaveFile ReadFrom(System.IO.TextReader r)
+        {
+            if (r == null) throw new ArgumentNullException(nameof(r));
+            if (r.Peek() < 0) throw new SaveException("The save file is empty.");
+            SaveFile f;
+            try
+            {
+                var ser = JsonSerializer.CreateDefault(Settings); ser.CheckAdditionalContent = true;
+                using (var jr = new JsonTextReader(r) { CloseInput = false }) f = ser.Deserialize<SaveFile>(jr);
+            }
+            catch (Exception e) { throw new SaveException("The save file is damaged.", e); }
+            return Checked(f);
+        }
+
         /// <summary>Reads a save. Throws <see cref="SaveException"/> for anything that is not a whole, current save.</summary>
         public static SaveFile FromJson(string json)
         {
@@ -114,6 +140,11 @@ namespace God.Sim
             SaveFile f;
             try { f = JsonConvert.DeserializeObject<SaveFile>(json, Settings); }
             catch (Exception e) { throw new SaveException("The save file is damaged.", e); }
+            return Checked(f);
+        }
+
+        private static SaveFile Checked(SaveFile f)
+        {
             if (f == null) throw new SaveException("The save file is empty.");
             if (f.Version < CurrentVersion)
                 throw new SaveException("This save is from an older version of the game (save version " + f.Version + ", before stage 4) and cannot be loaded. Start a new game.");
