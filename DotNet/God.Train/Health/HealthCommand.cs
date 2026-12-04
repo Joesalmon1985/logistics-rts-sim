@@ -364,6 +364,8 @@ namespace God.Train.Health
 
         // ---------------------------------------------------------------- output
 
+        public const string OneTribeNote = "Note: worlds built with --tribes 1 fail the invariants on day 1 ('dead npc N has no cause'): the run harness removes the second faction at tick 0 without a death cause. The health worlds use two tribes; not fixed.";
+
         public static string Text(Report r)
         {
             var sb = new StringBuilder();
@@ -373,6 +375,8 @@ namespace God.Train.Health
             sb.AppendLine();
             sb.AppendLine("VITAL SIGNS");
             foreach (var l in r.VitalLines) sb.AppendLine("  " + l);
+            sb.AppendLine();
+            sb.AppendLine(OneTribeNote);
             return sb.ToString();
         }
 
@@ -390,6 +394,8 @@ namespace God.Train.Health
             sb.AppendLine("## Vital signs");
             sb.AppendLine();
             foreach (var l in r.VitalLines) sb.AppendLine("- " + l);
+            sb.AppendLine();
+            sb.AppendLine(OneTribeNote);
             return sb.ToString();
         }
     }

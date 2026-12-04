@@ -23,7 +23,7 @@ namespace God.Sim.Unified
             foreach (var h in u.Supply)
             {
                 if (h.IssuedEver != h.Pending + h.Wasted + h.MaterialisedEver) bad.Add("Geo-1: hex " + h.Hex + " issued " + h.IssuedEver + " != pending " + h.Pending + " + wasted " + h.Wasted + " + materialised " + h.MaterialisedEver);
-                int cap = t.AllowanceCap * AllowanceRules.FactorOf(k, h.Hex);
+                int cap = t.AllowanceCap * AllowanceRules.FactorOf(k, h.Hex); // caveat: k is read from the HQs now; if a completed HQ is ever lost or demoted, Pending granted under the old, larger k may lawfully exceed this until it materialises (no per-hex record of the k a grant used exists to make it exact)
                 if (h.Pending < 0 || h.Pending > cap) bad.Add("Geo-3: hex " + h.Hex + " pending " + h.Pending + " outside 0.." + cap);
                 mat += h.MaterialisedEver; taken += h.CollectedEver;
             }

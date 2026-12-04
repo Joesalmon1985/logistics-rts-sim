@@ -86,11 +86,14 @@ namespace God.Sim.Unified
                 if (site.Bin != 0 && (b == null || b.Kind != BinKind.Site)) bad.Add("U-C6: site " + site.Id + " bin " + site.Bin + " is not a site bin");
                 else if (b != null && b.WeightCap > 0 && b.Weight > b.WeightCap) bad.Add("U-C6: site " + site.Id + " holds more than its design takes");
                 var def = Catalogue.Building(site.Design);
-                if (b != null && def != null && site.Level < def.Levels.Count)
+                // levels count from 1: the requirement of a level-L site is row L-1, as Sites.LevelOf, Sites.Needed and Sites.TryComplete read it
+                // (an upgrade site to level 2 needs row 1; reading row L checked the next level's row and skipped the top level)
+                var row = def != null && site.Level >= 1 && site.Level <= def.Levels.Count ? def.Levels[site.Level - 1] : null;
+                if (b != null && row != null)
                     foreach (var l in b.Lots)
                     {
                         int need = 0;
-                        foreach (var m in def.Levels[site.Level].Materials) if (m.Ware == l.Ware) need += m.Count;
+                        foreach (var m in row.Materials) if (m.Ware == l.Ware) need += m.Count;
                         int have = 0;
                         foreach (var x in b.Lots) if (x.Ware == l.Ware) have += x.Count;
                         if (have > need) { bad.Add("U-C6: site " + site.Id + " holds " + have + " " + Wares.Name(l.Ware) + ", the design needs " + need); break; }
