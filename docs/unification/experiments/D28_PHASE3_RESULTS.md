@@ -1,3 +1,356 @@
+# D28 WP4 Set C (owner D29, 4 Dec): the first physical change of the run
+
+Branch `d28-phase3`, 4 Dec 2026, from `unity/poc` 1a63286. The owner answered R139 with "Set C" (D29). Nothing else changed:
+- the side questions of R139 (compounding portions; 8 plots for about 225 founders) and the carry-sized TAKE ruling stay open with their defaults;
+- the runner default of 6 portions stays;
+- no switch default flipped;
+- `Percept.StoreShows = 3`.
+
+Runs were taken on a shared machine (other agents ran 2-3 sim processes, a Unity import and a player build), so no timing here is formal.
+
+## S0. Summary
+
+- **Rows changed** (catalogue commit e4a291c, nothing else):
+  - Bread (OBJ-029): nutrition 400 -> 800.
+  - Farm wheat recipe 1040: 3 -> 6 wheat on a fully tended plot. The seed is still handed back, and fewer tends scale as before (2 / 4 / 6 wheat for 0 / 1 / 2 tends).
+  - Recipe labour halved on the four recipes of the bread chains the bound evaluates:
+    - 1029 bread at the bakery: 150 -> 75;
+    - 11029 bread from flour at the bakery: 150 -> 75;
+    - 1110 flour at the stone workshop: 90 -> 45;
+    - 1051 charcoal at the primitive hearth: 90 -> 45.
+- **Why only these labour rows.** "Recipe labour halved" was ambiguous: it could mean every recipe, or only the chain's. This is the narrowest reading that reproduces the reported set C ratios. Leaving charcoal out would give about 6.1x, not 6.3x.
+- **What this leaves out.** Meat nutrition is not changed, so the bound's set C meat column (13.69) is not reproduced; meat stays at 6.30. The charcoal kiln (11051), beer, ration and every other recipe are unchanged, as are crop labour, tends, carry and tools.
+- **Bound:** set C delivered the predicted ratios exactly. Bread via flour gives 14.00 nutrition per labour tick at 6 portions (6.25x infinite forage; predicted 6.25x) and 3.29 at 1 portion (1.47x; predicted 1.47x).
+- **Pins.** Four pins moved and were re-pinned once (section S2):
+  - `--hq 0`;
+  - the D27 dev3 pin;
+  - the four C1 day-end hashes;
+  - the P23 farm wheat count.
+
+  Five of the six bench hashes moved; p12 (wilderness, 1 tribe) did not. The D18 default and OldDefault pins did not move, and the legacy neutrality pins are unchanged.
+- **Verification:** see section S3. The full suite result is recorded there.
+- **Economy:** set C alone does **not** make the autonomous economy out-feed foraging, in either regime.
+  - **Almost no bread.** Plain developed3 made none in any arm, regime or seed in 30 days. With `farms:4` and infinite forage, one seed per arm baked: B on 900005 (72 units, 6 batches) and P' on 900001 (36 units). In the 60-day pair, P' baked once (900005, 12 units). No flour was ever milled.
+  - Wheat is harvested (B about 35 harvest units a seed in infinite forage), but almost none of it reaches a bakery. This is consistent with batch 3's blocker 1 (the whole-lot TAKE legality check keeps merged harvests in field bins); it was not re-traced in this batch. So doubling bread nutrition, wheat yield and chain labour reaches almost no one's plate.
+  - Made food is still about 3.5% of what B eats (made share 0.036 before, 0.035 after). It is almost all meat.
+- **B changed only within seed noise**, consistent with B rarely completing the chains whose rows set C touched (section S4):
+  - infinite forage: alive 507.9 -> 514.1 and births 297.1 -> 300.1 (6/10 seeds higher);
+  - finite forage: alive 99.0 -> 99.3 (5/10) and births 93.9 -> 90.3 (3/10).
+- **Coverage:** ROW_STATUS was regenerated from B after set C (`developed3,stock:2`, 10 seeds x 30 days): 40 objects and 14 buildings are autonomous on some seed (batch 3: 39 and 15).
+- **Default switches:** none flipped, and none qualifies on this evidence (section S5).
+
+## S1. Bound before and after (`god-train chain-bound --forage-measured 2.241 --forage-finite 0.963`, tools, median distances)
+
+The predicted ratios come from the batch 2 decision table (1d), set C row. The 1-portion case is part of the same output.
+
+| chain | portions | before: marginal (x inf) | predicted set C | after: marginal / amortised (x inf / x finite) |
+|---|---|---|---|---|
+| wheat -> flour -> bread (1110, 11029) | 6 | 5.78 (2.58x) | 14.00 (6.25x) | **14.00 / 11.01 (6.25x / 14.5x)** |
+| wheat -> flour -> bread (1110, 11029) | 1 | 1.27 (0.57x) | 3.29 (1.47x) | **3.29 / 2.58 (1.47x / 3.4x)** |
+| wheat -> bread (1029) | 6 | 5.12 (2.29x) | 12.53 | 12.53 / 10.19 (5.59x) |
+| wheat -> bread (1029) | 1 | 1.09 (0.48x) | 2.83 | 2.83 / 2.29 (1.26x) |
+| wheat -> beer (1003), hunger only | 6 / 1 | 2.37 / 0.54 | - | 2.68 / 0.64 (the wheat is cheaper) |
+| wheat -> bread -> ration (1030) | 6 / 1 | 11.62 / 1.12 | - | 12.30 / 1.38 (ration nutrition unchanged: a ration is now worth less than the bread it is made from) |
+| wild cattle -> meat | 6 / 1 | 6.30 / 1.37 | 13.69 / 3.06 (meat nutrition x2 in the bound's set) | 6.30 / 1.37 (meat not changed) |
+
+- Land: plots per person at 6 portions 0.14 -> 0.03 (flour bread; direct bread 0.21 -> 0.05), so developed3's 8 plots could now feed about 160-270 people on bread instead of 40-57.
+- Amortised flour bread is 11.01 against the predicted 10.92. The bound's labour factor did not reach the amortised material costs; halving charcoal now does.
+- **Cross-check fixture** `D28_Bound_PerfectBreadChain_MatchesTheCalculator`: the scripted chain now plants one plot. One plot gives the 6 wheat the three batches use; it was two plots of 3 before. The fixture measures 798 busy ticks against the calculator's 797 (36.09 against 36.14 nutrition per tick). It measured 1468 / 1468 before. The 10% tolerance is unchanged.
+- **Adjustment-set table:** `chain-bound`'s set rows are now factors over the catalogue in force, which is set C. Its "0 today" row is set C.
+
+## S2. Pins: old -> new (re-pinned once, commit d629b47)
+
+| pin | where | old | new |
+|---|---|---|---|
+| default 2d | `D18Tests.PinnedDefault2dValue` | 453a14c7106517c2 | **unchanged** |
+| OldDefault | `D18Tests.PinnedOldDefault2dValue` | 188b2c4c66ba0317 | **unchanged** |
+| `--hq 0` (D20) | `D18Tests.PinnedPreHq2dValue` | 06e584cac7e20814 | c352e90da4dfe433 |
+| D27 dev3 scenario, 2 days | `D27ScenarioTests.PinnedDev3FullStock2d` | 14975895960816317890 | 11049080434491345349 |
+| C1 day-end hashes, days 1-4 | `D28Day3HashTests` (pinned to build B1 8942737) | 97ff838c2d0a3db6, cfd51207d9a9f5c2, 08e31a1e4be09a2a, 2afb1f0130956e95 | a2ab29e805ab39b4, 9956381d589349c5, b7de507663d7695d, 457a3e66c4c7296a |
+| farm recipe wheat count | `P23CatalogueTests.Farm_IsAField_...` | 3 | 6 |
+| CatalogueHash | `Catalogue.Index.g.cs` (generated; no test pins its value) | 6b33c03a... | 022dd47b... |
+
+Notes on the pins:
+- **Legacy neutrality pins** (M4LifeCycle, M5Neutrality, F1Neutrality, Demog*) passed unchanged.
+- **Thresholds and gates:** none was lowered and none would have had to be.
+- **Default pins:** the default 2-day wilderness worlds (6 tribes) never reach a bakery, farm or the changed recipes in 2 days, so the default and OldDefault pins stand.
+- **Why `--hq 0` moved:** its world places differently and does reach a changed row.
+
+**Bench exactness references** (`docs/unification/experiments/d28/setc_bench_hashes.csv`):
+- What was run: `god-train bench --mode minimal --seed 900001`, at the six sizes of `d28-bench.ps1 -Set final`.
+- What moved: five of six final hashes. Only p12 (wilderness, 1 tribe) is unchanged.
+- Cause check: the pre-set-C build (1a63286) reproduced the A6 hashes for p72 and p225, so set C alone moved them.
+- Timings: taken on a shared machine and not comparable.
+
+| size | A6 (before set C) | after set C |
+|---|---|---|
+| p12 | e030785f76c2849c | e030785f76c2849c |
+| p72 | 00d3017102bc24ee | 0f5224f416ea5c89 |
+| p225 | 2202decc9684adee | f0f2780b4cf3a6d7 |
+| p450 | f7d69ec2dc97295d | 5db4904b807d2aff |
+| p600 | 3381efbf7f9373bd | 9aa7584a3bf77ada |
+| p1200 | df91015064cd95d5 | 7bec4c9f5378f8e1 |
+
+## S3. Verification (rule R152)
+
+| check | result |
+|---|---|
+| Release build (`DotNet/God.sln`) | 0 errors |
+| `AgentScripts/check-game-compile.ps1` | 0 errors |
+| Targeted God.Runner: Catalogue* (incl. CatalogueMechanics, source/sink audits), E1, D18, D19*, D20, D27*, D28*, WP3, WP4, Determinism, HeuristicBrain, Static*, Brain_Budget, P22*, P23* | 533/536 before the last re-pins. The 3 failures were `D20_Hq0` (the `--hq 0` pin), the P23 wheat count, and `H1_H2_H3` (known). After re-pinning, the 18 pin and catalogue tests pass. |
+| Targeted God.Sim: UN0Foundation, FloatingPointStability, Rng, Save, Hash, Static* | 113/113 |
+| `--memo-check 1`, developed3,stock:2, `--p3 0x7fffff`, seed 900001, 3 days | exit 0 (no memo, index or hash difference) |
+| **Full suite** at d629b47, `dotnet test DotNet/God.sln -c Release` (`out/suite_setC.txt`, 38 min) | **God.Sim 684/684; God.Runner 1,007 passed, 1 skipped, 1 failed**. The failure is `HeuristicBrainTests.H1_H2_H3` ("Expected >= 2, was 1"), the same result as before set C, so set C does not change it either way. `Motor_Scale_NoAllPairs`, `World_Scale_NoAllPairs` and `LabAll_UnderSixtySecondsOnOneCore` passed. |
+
+- The suite ran on a machine shared with other agents' processes, and with my own re-measurement during its first minutes.
+- Unity EditMode was not run.
+
+## S4. Re-measurement (same seeds and arms as batch 3 item 5)
+
+Method:
+- Runs: `god-train heuristic --seeds 900001-900010 --days 30 --time-budget 1 --phase3-obs 1 --workers 4`, at most 4 of these processes at a time.
+- Arms: F = `--food-mode forage`; B = `--p3 0xf` (default switches); P' = `--p3 0x3bfccf`.
+- Scenarios: `developed3,stock:2` and `developed3,stock:2,farms:4`.
+- Forage regimes: infinite (i), and finite (f) with the C3 flags `--forage-stock 10 --forage-regen 6 --lean-days 3 --lean-regen 250`.
+- Builds: "after" is the set C build (e4a291c); "before" is batch 3.
+- The batch 3 runs are valid as "before": the pre-set-C build at 1a63286 reproduced batch 3's B per-seed run hashes on 10/10 seeds in both regimes (`Bbefore` runs), so code merged since batch 3 changed nothing.
+
+Reading the tables:
+- "x>y" counts the seeds where x is higher.
+- Food-work ticks are forage work plus chain work; nutrition per food-work tick is split by source.
+- Time-budget rows are shares of all person-ticks.
+
+**Against the new bound.** Bread via flour is 14.00 per labour tick at 6 portions and 3.29 at 1 portion; forage measures 2.24 (infinite) and 0.96 (finite). What the economy achieved:
+
+| scenario, regime | made nutrition per chain tick, B | made nutrition per chain tick, P' | share of the bound |
+|---|---|---|---|
+| plain, infinite | 0.57 | 0.66 | about 4-5% |
+| plain, finite | 0.70 | 0.62 | about 4-5% |
+
+Batch 3 was 0.55 / 0.60 (i) and 0.66 / 0.55 (f), about 10% of the old bound. The economy did not move; the bound did.
+
+**B before vs after set C (default switches, same seeds):**
+
+| scenario | alive before -> after | births | goods made (units) | made share of eaten | made nutrition/chain tick | B>Bold seeds (alive / births) |
+|---|---|---|---|---|---|---|
+| plain i | 507.9 -> 514.1 | 297.1 -> 300.1 | 809.6 -> 834.1 | 0.036 -> 0.035 | 0.554 -> 0.572 | 6/10, 6/10 |
+| plain f | 99.0 -> 99.3 | 93.9 -> 90.3 | 391.0 -> 445.9 | 0.035 -> 0.044 | 0.658 -> 0.698 | 5/10, 3/10 |
+| farms:4 i | 510.7 -> 509.9 | 297.2 -> 296.7 | 916.9 -> 951.3 | 0.035 -> 0.039 | 0.440 -> 0.478 | 4/10, 5/10 |
+| farms:4 f | 98.0 -> 100.6 | 94.2 -> 93.8 | 491.2 -> 526.8 | 0.039 -> 0.043 | 0.590 -> 0.657 | 4/10, 4/10 |
+| 60 days plain i | 758.0 -> 776.3 | 618.5 -> 634.7 | 1348.1 -> 1347.0 | 0.021 -> 0.020 | 0.444 -> 0.450 | 7/10, 7/10 |
+
+What changed for B:
+- Every hash changed.
+- Survival and births moved within seed noise: no direction on 7 or more of 10 seeds, except the 60-day pair (7/10 up).
+- Production rose a little (charcoal, meat). Made share of eating stays at 2-4%.
+
+**F changed too**, though F eats no made food:
+- Plain i: alive 526.6 -> 515.8 (higher on only 1/10 seeds); births 312.8 -> 304.3.
+- Plain f: alive 97.7 -> 98.8.
+- Activity is near-identical (collections, crafts, forage counts within a few %).
+- Likely cause, not traced: set C changes what the brain values (bread at 800, cheaper charcoal), and the chaotic divergence that follows. The infinite-forage F drop on 9/10 seeds is larger than its spread suggests and is open.
+
+
+### plain, i, after set C: 10 seeds
+| metric | F | B | P | P>F | P>B | B>F |
+|---|---|---|---|---|---|---|
+| alive end | 515.8 | 514.1 | 513.0 | 6/10 | 7/10 | 4/10 |
+| births | 304.3 | 300.1 | 299.5 | 5/10 | 6/10 | 2/10 |
+| deaths | 13.5 | 11.0 | 11.5 | 4/10 | 4/10 | 4/10 |
+| food-work share of awake | 0.243 | 0.283 | 0.264 | 10/10 | 0/10 | 10/10 |
+| nutrition / food-work tick (all) | 2.228 | 1.945 | 2.075 | 0/10 | 10/10 | 0/10 |
+|   forage nutrition / food-work tick | 2.228 | 1.860 | 2.018 | 0/10 | 10/10 | 0/10 |
+|   made nutrition / food-work tick | 0.000 | 0.085 | 0.057 | 10/10 | 0/10 | 10/10 |
+| forage nutrition / forage tick | 2.228 | 2.187 | 2.207 | 1/10 | 7/10 | 1/10 |
+| made nutrition / chain tick | 0.000 | 0.572 | 0.664 | 10/10 | 7/10 | 10/10 |
+| chain ticks | 0.0 | 440469.3 | 230990.4 | 10/10 | 0/10 | 10/10 |
+| made nutrition produced | 0.0 | 247080.0 | 153570.0 | 10/10 | 0/10 | 10/10 |
+| made share of eaten | 0.000 | 0.035 | 0.021 | 10/10 | 0/10 | 10/10 |
+| tb food & water | 0.137 | 0.133 | 0.135 | 1/10 | 10/10 | 0/10 |
+| tb extraction | 0.007 | 0.009 | 0.008 | 6/10 | 1/10 | 9/10 |
+| tb manufacturing | 0.001 | 0.002 | 0.002 | 9/10 | 0/10 | 10/10 |
+| tb construction | 0.003 | 0.003 | 0.003 | 6/10 | 5/10 | 4/10 |
+| tb travel | 0.174 | 0.192 | 0.183 | 8/10 | 0/10 | 10/10 |
+| tb waiting/discretionary | 0.172 | 0.168 | 0.172 | 4/10 | 6/10 | 2/10 |
+| tools made | 7.0 | 4.8 | 8.4 | 4/10 | 8/10 | 3/10 |
+| iron bars | 0.0 | 0.3 | 0.3 | 2/10 | 2/10 | 2/10 |
+| wheat harvested units | 0.0 | 35.1 | 41.0 | 7/10 | 5/10 | 9/10 |
+| bread made | 0.0 | 0.0 | 0.0 | 0/10 | 0/10 | 0/10 |
+| flour made | 0.0 | 0.0 | 0.0 | 0/10 | 0/10 | 0/10 |
+| charcoal made | 0.1 | 3.1 | 1.6 | 6/10 | 1/10 | 9/10 |
+| meat made | 0.0 | 146.4 | 90.6 | 10/10 | 1/10 | 10/10 |
+| goods made (units) | 198.2 | 834.1 | 608.4 | 10/10 | 0/10 | 10/10 |
+| logs collected | 406.2 | 454.3 | 429.0 | 6/10 | 5/10 | 9/10 |
+
+### plain, f, after set C: 10 seeds
+| metric | F | B | P | P>F | P>B | B>F |
+|---|---|---|---|---|---|---|
+| alive end | 98.8 | 99.3 | 99.9 | 6/10 | 6/10 | 3/10 |
+| births | 100.8 | 90.3 | 94.5 | 3/10 | 5/10 | 1/10 |
+| deaths | 227.0 | 216.0 | 219.6 | 2/10 | 7/10 | 0/10 |
+| food-work share of awake | 0.396 | 0.433 | 0.422 | 10/10 | 2/10 | 10/10 |
+| nutrition / food-work tick (all) | 0.957 | 0.920 | 0.930 | 2/10 | 7/10 | 1/10 |
+|   forage nutrition / food-work tick | 0.957 | 0.863 | 0.896 | 0/10 | 10/10 | 0/10 |
+|   made nutrition / food-work tick | 0.000 | 0.057 | 0.034 | 10/10 | 0/10 | 10/10 |
+| forage nutrition / forage tick | 0.956 | 0.935 | 0.946 | 4/10 | 7/10 | 3/10 |
+| made nutrition / chain tick | 0.000 | 0.698 | 0.620 | 10/10 | 4/10 | 10/10 |
+| chain ticks | 0.0 | 188749.3 | 124104.8 | 10/10 | 0/10 | 10/10 |
+| made nutrition produced | 0.0 | 140040.0 | 81540.0 | 10/10 | 0/10 | 10/10 |
+| made share of eaten | 0.000 | 0.044 | 0.026 | 10/10 | 1/10 | 10/10 |
+| tb food & water | 0.150 | 0.148 | 0.149 | 2/10 | 8/10 | 2/10 |
+| tb extraction | 0.006 | 0.007 | 0.006 | 9/10 | 2/10 | 9/10 |
+| tb manufacturing | 0.001 | 0.002 | 0.002 | 9/10 | 2/10 | 10/10 |
+| tb construction | 0.004 | 0.004 | 0.004 | 5/10 | 4/10 | 5/10 |
+| tb travel | 0.240 | 0.257 | 0.251 | 10/10 | 3/10 | 10/10 |
+| tb waiting/discretionary | 0.146 | 0.142 | 0.144 | 1/10 | 6/10 | 1/10 |
+| tools made | 2.5 | 0.9 | 1.2 | 1/10 | 4/10 | 0/10 |
+| iron bars | 0.0 | 0.0 | 0.0 | 0/10 | 0/10 | 0/10 |
+| wheat harvested units | 0.0 | 12.8 | 18.9 | 7/10 | 6/10 | 5/10 |
+| bread made | 0.0 | 0.0 | 0.0 | 0/10 | 0/10 | 0/10 |
+| flour made | 0.0 | 0.0 | 0.0 | 0/10 | 0/10 | 0/10 |
+| charcoal made | 0.0 | 2.2 | 0.3 | 2/10 | 1/10 | 6/10 |
+| meat made | 0.0 | 64.8 | 37.2 | 9/10 | 2/10 | 10/10 |
+| goods made (units) | 101.6 | 445.9 | 317.2 | 10/10 | 2/10 | 10/10 |
+| logs collected | 160.7 | 184.7 | 165.8 | 6/10 | 2/10 | 7/10 |
+
+### farms:4, i: after set C (F, B, P) and batch 3 before (Bold, Pold): 10 seeds
+| metric | F | B | P | Bold | Pold | P>F | P>B | B>F | B>Bold | P>Pold |
+|---|---|---|---|---|---|---|---|---|---|---|
+| alive end | 522.0 | 509.9 | 510.7 | 510.7 | 513.9 | 2/10 | 4/10 | 3/10 | 4/10 | 4/10 |
+| births | 307.3 | 296.7 | 298.2 | 297.2 | 302.4 | 2/10 | 4/10 | 3/10 | 5/10 | 3/10 |
+| deaths | 10.3 | 11.8 | 12.5 | 11.5 | 13.5 | 5/10 | 6/10 | 7/10 | 6/10 | 3/10 |
+| food-work share of awake | 0.244 | 0.293 | 0.274 | 0.293 | 0.274 | 10/10 | 0/10 | 10/10 | 7/10 | 4/10 |
+| nutrition / food-work tick (all) | 2.234 | 1.883 | 1.982 | 1.881 | 1.985 | 0/10 | 9/10 | 0/10 | 6/10 | 5/10 |
+|   forage nutrition / food-work tick | 2.234 | 1.793 | 1.933 | 1.799 | 1.934 | 0/10 | 9/10 | 0/10 | 5/10 | 5/10 |
+|   made nutrition / food-work tick | 0.000 | 0.091 | 0.049 | 0.083 | 0.051 | 10/10 | 0/10 | 10/10 | 6/10 | 5/10 |
+| forage nutrition / forage tick | 2.234 | 2.194 | 2.201 | 2.199 | 2.204 | 3/10 | 6/10 | 1/10 | 5/10 | 5/10 |
+| made nutrition / chain tick | 0.000 | 0.478 | 0.422 | 0.440 | 0.428 | 10/10 | 2/10 | 10/10 | 6/10 | 4/10 |
+| chain ticks | 0.0 | 545819.4 | 340780.1 | 545878.1 | 345230.7 | 10/10 | 0/10 | 10/10 | 5/10 | 5/10 |
+| made nutrition produced | 0.0 | 268650.0 | 136140.0 | 247170.0 | 144480.0 | 10/10 | 0/10 | 10/10 | 6/10 | 5/10 |
+| made share of eaten | 0.000 | 0.039 | 0.019 | 0.035 | 0.020 | 10/10 | 0/10 | 10/10 | 7/10 | 4/10 |
+| tb food & water | 0.138 | 0.132 | 0.134 | 0.132 | 0.134 | 0/10 | 7/10 | 0/10 | 6/10 | 4/10 |
+| tb extraction | 0.007 | 0.010 | 0.008 | 0.010 | 0.008 | 10/10 | 1/10 | 10/10 | 3/10 | 2/10 |
+| tb manufacturing | 0.001 | 0.002 | 0.002 | 0.002 | 0.002 | 10/10 | 0/10 | 10/10 | 4/10 | 4/10 |
+| tb construction | 0.003 | 0.003 | 0.003 | 0.003 | 0.003 | 4/10 | 4/10 | 3/10 | 5/10 | 4/10 |
+| tb travel | 0.176 | 0.197 | 0.188 | 0.198 | 0.189 | 9/10 | 1/10 | 10/10 | 4/10 | 5/10 |
+| tb waiting/discretionary | 0.170 | 0.165 | 0.172 | 0.165 | 0.171 | 5/10 | 8/10 | 2/10 | 7/10 | 5/10 |
+| tools made | 7.6 | 5.3 | 8.4 | 5.6 | 6.0 | 4/10 | 7/10 | 4/10 | 4/10 | 7/10 |
+| iron bars | 0.0 | 0.4 | 0.6 | 0.9 | 0.5 | 4/10 | 2/10 | 2/10 | 0/10 | 3/10 |
+| wheat harvested units | 0.0 | 129.2 | 176.6 | 142.5 | 149.8 | 10/10 | 9/10 | 10/10 | 3/10 | 7/10 |
+| bread made | 0.0 | 7.2 | 3.6 | 1.2 | 0.0 | 1/10 | 1/10 | 1/10 | 1/10 | 1/10 |
+| flour made | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0/10 | 0/10 | 0/10 | 0/10 | 0/10 |
+| charcoal made | 0.0 | 4.2 | 2.2 | 3.7 | 0.9 | 9/10 | 2/10 | 9/10 | 4/10 | 5/10 |
+| meat made | 0.0 | 126.6 | 66.0 | 118.2 | 67.2 | 10/10 | 2/10 | 10/10 | 4/10 | 5/10 |
+| goods made (units) | 215.1 | 951.3 | 698.1 | 916.9 | 676.0 | 10/10 | 0/10 | 10/10 | 6/10 | 6/10 |
+| logs collected | 410.2 | 445.9 | 437.8 | 430.8 | 401.3 | 8/10 | 5/10 | 7/10 | 6/10 | 8/10 |
+
+### farms:4, f: after set C (F, B, P) and batch 3 before (Bold, Pold): 10 seeds
+| metric | F | B | P | Bold | Pold | P>F | P>B | B>F | B>Bold | P>Pold |
+|---|---|---|---|---|---|---|---|---|---|---|
+| alive end | 96.7 | 100.6 | 91.3 | 98.0 | 92.9 | 4/10 | 1/10 | 6/10 | 4/10 | 5/10 |
+| births | 101.1 | 93.8 | 91.8 | 94.2 | 92.1 | 0/10 | 4/10 | 1/10 | 4/10 | 5/10 |
+| deaths | 229.4 | 218.2 | 225.5 | 221.2 | 224.2 | 2/10 | 10/10 | 2/10 | 3/10 | 5/10 |
+| food-work share of awake | 0.397 | 0.435 | 0.424 | 0.437 | 0.429 | 10/10 | 1/10 | 10/10 | 5/10 | 3/10 |
+| nutrition / food-work tick (all) | 0.957 | 0.917 | 0.920 | 0.908 | 0.913 | 2/10 | 5/10 | 1/10 | 5/10 | 7/10 |
+|   forage nutrition / food-work tick | 0.957 | 0.858 | 0.891 | 0.854 | 0.881 | 0/10 | 10/10 | 0/10 | 6/10 | 6/10 |
+|   made nutrition / food-work tick | 0.000 | 0.059 | 0.028 | 0.053 | 0.032 | 10/10 | 1/10 | 10/10 | 5/10 | 3/10 |
+| forage nutrition / forage tick | 0.956 | 0.939 | 0.951 | 0.935 | 0.942 | 4/10 | 7/10 | 1/10 | 7/10 | 5/10 |
+| made nutrition / chain tick | 0.000 | 0.657 | 0.452 | 0.590 | 0.482 | 10/10 | 2/10 | 10/10 | 5/10 | 3/10 |
+| chain ticks | 0.0 | 208556.2 | 145863.7 | 209521.0 | 150905.9 | 10/10 | 0/10 | 10/10 | 3/10 | 5/10 |
+| made nutrition produced | 0.0 | 143940.0 | 65970.0 | 131280.0 | 74070.0 | 10/10 | 1/10 | 10/10 | 5/10 | 4/10 |
+| made share of eaten | 0.000 | 0.043 | 0.021 | 0.039 | 0.023 | 10/10 | 1/10 | 10/10 | 5/10 | 5/10 |
+| tb food & water | 0.150 | 0.148 | 0.149 | 0.148 | 0.149 | 5/10 | 6/10 | 4/10 | 4/10 | 5/10 |
+| tb extraction | 0.005 | 0.007 | 0.007 | 0.007 | 0.007 | 10/10 | 2/10 | 10/10 | 5/10 | 4/10 |
+| tb manufacturing | 0.001 | 0.002 | 0.002 | 0.002 | 0.002 | 9/10 | 2/10 | 8/10 | 5/10 | 6/10 |
+| tb construction | 0.004 | 0.004 | 0.004 | 0.004 | 0.004 | 8/10 | 7/10 | 4/10 | 3/10 | 7/10 |
+| tb travel | 0.241 | 0.256 | 0.252 | 0.256 | 0.254 | 10/10 | 2/10 | 10/10 | 5/10 | 3/10 |
+| tb waiting/discretionary | 0.146 | 0.143 | 0.143 | 0.143 | 0.143 | 1/10 | 7/10 | 1/10 | 5/10 | 4/10 |
+| tools made | 2.7 | 1.1 | 1.8 | 1.5 | 2.2 | 3/10 | 4/10 | 1/10 | 3/10 | 2/10 |
+| iron bars | 0.0 | 0.2 | 0.0 | 0.0 | 0.0 | 0/10 | 0/10 | 2/10 | 2/10 | 0/10 |
+| wheat harvested units | 0.0 | 86.3 | 90.0 | 73.0 | 52.2 | 10/10 | 6/10 | 10/10 | 6/10 | 8/10 |
+| bread made | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0/10 | 0/10 | 0/10 | 0/10 | 0/10 |
+| flour made | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0/10 | 0/10 | 0/10 | 0/10 | 0/10 |
+| charcoal made | 0.0 | 1.9 | 0.9 | 0.9 | 0.2 | 6/10 | 2/10 | 6/10 | 4/10 | 5/10 |
+| meat made | 0.0 | 52.8 | 36.6 | 67.2 | 45.0 | 10/10 | 3/10 | 10/10 | 5/10 | 4/10 |
+| goods made (units) | 102.2 | 526.8 | 349.4 | 491.2 | 329.0 | 10/10 | 1/10 | 10/10 | 5/10 | 7/10 |
+| logs collected | 143.3 | 165.8 | 150.5 | 160.9 | 150.9 | 7/10 | 3/10 | 6/10 | 6/10 | 6/10 |
+
+### 60 days, plain, infinite forage: after set C (B, P) and batch 3 before (Bold, Pold): 10 seeds
+| metric | B | P | Bold | Pold | P>B | B>Bold | P>Pold |
+|---|---|---|---|---|---|---|---|
+| alive end | 776.3 | 776.2 | 758.0 | 793.7 | 5/10 | 7/10 | 4/10 |
+| births | 634.7 | 632.0 | 618.5 | 650.5 | 5/10 | 7/10 | 3/10 |
+| deaths | 83.4 | 80.8 | 85.5 | 81.8 | 1/10 | 3/10 | 3/10 |
+| food-work share of awake | 0.285 | 0.268 | 0.285 | 0.269 | 0/10 | 5/10 | 4/10 |
+| nutrition / food-work tick (all) | 1.941 | 2.057 | 1.943 | 2.040 | 10/10 | 6/10 | 8/10 |
+|   forage nutrition / food-work tick | 1.892 | 2.022 | 1.892 | 2.008 | 10/10 | 4/10 | 6/10 |
+|   made nutrition / food-work tick | 0.048 | 0.036 | 0.050 | 0.031 | 1/10 | 6/10 | 5/10 |
+| forage nutrition / forage tick | 2.129 | 2.155 | 2.137 | 2.146 | 9/10 | 4/10 | 7/10 |
+| made nutrition / chain tick | 0.450 | 0.577 | 0.444 | 0.462 | 8/10 | 6/10 | 6/10 |
+| chain ticks | 944293.8 | 479095.0 | 946605.0 | 514208.8 | 0/10 | 5/10 | 2/10 |
+| made nutrition produced | 406560.0 | 274410.0 | 414060.0 | 248850.0 | 1/10 | 6/10 | 5/10 |
+| made share of eaten | 0.020 | 0.014 | 0.021 | 0.013 | 1/10 | 6/10 | 5/10 |
+| tb food & water | 0.128 | 0.129 | 0.129 | 0.129 | 7/10 | 4/10 | 4/10 |
+| tb extraction | 0.005 | 0.004 | 0.005 | 0.004 | 1/10 | 2/10 | 5/10 |
+| tb manufacturing | 0.001 | 0.001 | 0.001 | 0.001 | 0/10 | 4/10 | 5/10 |
+| tb construction | 0.002 | 0.002 | 0.002 | 0.002 | 3/10 | 3/10 | 3/10 |
+| tb travel | 0.205 | 0.196 | 0.204 | 0.197 | 0/10 | 6/10 | 4/10 |
+| tb waiting/discretionary | 0.156 | 0.160 | 0.156 | 0.159 | 7/10 | 6/10 | 6/10 |
+| tools made | 9.2 | 12.8 | 9.3 | 13.3 | 7/10 | 7/10 | 4/10 |
+| iron bars | 0.6 | 0.6 | 0.4 | 1.1 | 4/10 | 2/10 | 3/10 |
+| wheat harvested units | 39.7 | 77.3 | 43.2 | 77.7 | 7/10 | 3/10 | 3/10 |
+| bread made | 0.0 | 1.2 | 0.0 | 0.0 | 1/10 | 0/10 | 1/10 |
+| flour made | 0.0 | 0.0 | 0.0 | 0.0 | 0/10 | 0/10 | 0/10 |
+| charcoal made | 5.3 | 3.5 | 3.5 | 2.3 | 1/10 | 7/10 | 5/10 |
+| meat made | 230.4 | 173.4 | 219.6 | 124.2 | 2/10 | 6/10 | 6/10 |
+| goods made (units) | 1347.0 | 1065.8 | 1348.1 | 996.5 | 1/10 | 5/10 | 5/10 |
+| logs collected | 722.2 | 664.0 | 665.3 | 641.3 | 3/10 | 6/10 | 6/10 |
+
+## S5. Does set C make the economy out-feed foraging? No
+
+**Infinite forage.** F gets 2.23 nutrition per food-work tick:
+- B gets 1.95 and P' 2.08 (plain); the order is F > P' > B on every seed (P'>F 0/10, B>F 0/10).
+- Survival is a tie with F (plain: F 515.8, B 514.1, P' 513.0).
+
+**Finite forage** (plain).
+
+| arm | nutrition per food-work tick | alive | births |
+|---|---|---|---|
+| F | 0.96 | 98.8 | 100.8 |
+| B | 0.92 | 99.3 | 90.3 |
+| P' | 0.93 | 99.9 | 94.5 |
+
+Forage stays 95-97% of what everyone eats.
+
+**Why it does not out-feed foraging:**
+- The chain almost never completes. No flour was milled, and bread appeared on 3 of 140 seed-runs (section S0).
+- Made food is still meat (unchanged physics).
+- The bound now says a completed bread chain would give 6x infinite forage. The measured economy is limited by execution, not by physics.
+
+**Default-on bar (reported, nothing flipped):**
+- No switch qualifies on this evidence.
+- Bundle P' against B:
+  - plain i: alive -1.1 (P'>B 7/10), births -0.6 (6/10);
+  - plain f: +0.6 (6/10), births +4.2 (5/10);
+  - farms:4 i: about level (4/10);
+  - farms:4 f: **-9.3 alive (P'>B on 1/10)**.
+- P''s batch 3 lead in infinite forage (+15.6 alive, 8/10) is gone; its batch 3 finite loss is gone on plain but present on farms:4.
+- The per-switch runs were not repeated under set C, so no single switch can be judged.
+
+**What still blocks** (batch 3 list, re-ranked by this batch):
+1. The whole-lot TAKE legality check (wheat stays in field bins; owner/lead ruling pending, R139 side and question 2).
+2. Bread is never planned through flour: 0 flour in every run, although flour bread is the best chain in the bound.
+3. Ration (1030) now destroys value: a ration's nutrition is unchanged while bread doubled. This is not in set C. It is a provisional value for the owner if rations matter.
+4. Mine operating food, ore knowledge, iron tools, level recipes, never-used buildings, no tool wear: unchanged from batch 3.
+
+## S6. Recommended next
+
+1. **The TAKE ruling (open question 2) is now the gating item.** With set C the physics pays 6x infinite forage, but wheat does not leave the field. If it is allowed, re-run FieldBinTake / PartialTake per switch under set C and measure bread on `farms:4`.
+2. **Repeat the per-switch paired runs under set C** (5 seeds x 15 days, both regimes). Batch 3's retirements and P' were chosen under the old physics. P' no longer beats B in infinite forage, and it loses on farms:4 finite.
+3. **A flour route.** Find why no one mills (Stone workshop never used; 1110 never a candidate), with the batch 2 `ProbeWare` diagnostics, before more physics.
+
+---
+
 # D28 WP4 batch 3 (per-switch runs, execution blockers, land, slices 7-9): results and handover
 
 Branch `d28-phase3`, 4 Dec 2026. Raw JSON and scripts are scratch (not committed). The runner default of 6 portions stays in force everywhere. Runs: `god-train heuristic --scenario developed3,stock:2 [--scenario ...,farms:4] --time-budget 1 --phase3-obs 1 --workers 4`, at most 4 sim processes at a time. Finite forage (f) adds `--forage-stock 10 --forage-regen 6 --lean-days 3 --lean-regen 250`; infinite forage is (i).

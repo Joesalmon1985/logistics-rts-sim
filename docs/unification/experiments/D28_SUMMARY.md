@@ -20,6 +20,24 @@ The brain in every run is the hand-written heuristic reference brain. Nothing he
 | WP6 | Audit genetics, learning and culture | Done (`D28_EVOLUTION_AUDIT.md`). Heritable variation that reaches behaviour is almost only fertility, health, lifespan and curiosity; the Hawk/Dove label is redrawn for every newborn; a trait-scale mismatch keeps the genetic share of personality near 1-2%. Most readiness gates for neural work are not met. Neural training stayed paused. | met (audit) |
 | Acceptance | Final full suite | At 575d72e, run alone (`wt-lrs-d28-perf/out/suite_final2.txt`): God.Sim 684/684; God.Runner 1,006 passed, 1 skipped, 2 failed: the known gate `H1_H2_H3` and the machine-sensitive `Motor_Scale_NoAllPairs` (ratio 2.3005 against 2.3; fails the same way on the WP1 binary; R153). Neither weakened. Re-checked at 311edfc. No pin moved. | **met with two recorded exceptions**, not clean |
 
+## Set C (owner D29, late 4 Dec; `D28_PHASE3_RESULTS.md` "Set C")
+
+**What changed:**
+- Bread nutrition 400 -> 800.
+- Wheat 3 -> 6 a tended plot.
+- Labour halved on the bread chain's four recipes: bread, bread from flour, flour and charcoal.
+
+**Bound:** a perfect flour-bread chain now gives 14.0 nutrition per labour tick at 6 portions (6.25x infinite forage) and 3.29 at 1 portion (1.47x), as predicted.
+
+**What did not change:** the economy. The autonomous economy still does not out-feed foraging in either forage regime.
+- Bread was baked on 3 of 140 seed-runs; flour never.
+- Made food stays 2-4% of eating.
+- The default brain's survival and births moved within seed noise.
+
+**What blocks it:** wheat not leaving the field (the carry-sized TAKE ruling, question 2) and no one milling.
+
+**Pins:** one recorded re-pin; nothing else changed.
+
 ## Headline numbers
 
 - **Speed, like for like on an idle machine** (steady s/day, final code against the WP1 binary rerun straight after; `D28_PERF_OPTIMISATION.md` A6): 72 people 2.342 -> 1.131 minimal (2.07x), 0.896 research (2.61x); 450 people 16.553 -> 5.506 (3.01x), 5.162 (3.21x); 600 people 20.642 -> 7.174 (2.88x), 6.746 (3.06x); 1,200 people 39.814 -> 14.352 (2.77x), 13.166 (3.02x). Final hashes equal WP1 at all six sizes.
@@ -47,7 +65,7 @@ The brain in every run is the hand-written heuristic reference brain. Nothing he
 
 The full numbered list (eleven questions) is in `docs/unification/NEXT_RUN_PROMPT.md` "State at hand-over (4 Dec)", "Owner questions to raise". The ones that unblock the most:
 
-1. **Food-chain physics (R139):** keep today's numbers (6 portions, set 0), or apply set A, B, C or D? The long runs make this central. *Default: nothing applied.*
+1. **Food-chain physics (R139): answered, set C (D29), applied late on 4 Dec** (see "Set C" below). Still open: should portions compound (bread -> ration; a ration is now worth less than its bread), and 8 plots for about 225 founders. *Default: unchanged.*
 2. **Take legality:** may the motor's legality mask test a carry-sized TAKE rather than the whole lot? *Default: unchanged.*
 3. **Release of the dead everywhere** (one re-pin batch), and **overlay off outside research mode**? *Default: research mode only.*
 4. **Trait scale and heritable personality:** fix the mismatch (moves every pin); then run experiment E1 (heritable heuristic temperament with a null control, 10 seeds x 1,000 days)? *Default: not fixed; E1 not run.*

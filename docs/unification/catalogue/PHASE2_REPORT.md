@@ -765,3 +765,22 @@ Cause: catalogue content (six new designs, the training stone and its recipe, ne
 **Phase 4 (neural Act encoding gaps):**
 - A person's practice, an occupied level's cover and vantage are not in the percept (vantage shows only as a larger sight).
 - Design head (32 options, R126): six more known designs; `PatchPlace` keeps the heuristic right, a neural policy cannot name designs past option 31.
+
+## D29 set C: food-chain physics (4 Dec; owner D29, R139)
+
+**Rows changed.** No row was added and no other row changed:
+- Bread (OBJ-029): nutrition 400 -> 800.
+- Farm (BLD-033) wheat recipe 1040: 3 -> 6 wheat on a fully tended plot. Tends scale as before: 2 / 4 / 6.
+- Recipe labour:
+  - bakery (BLD-011) recipe 1029: 150 -> 75;
+  - bakery recipe 11029: 150 -> 75;
+  - stone workshop (BLD-057) recipe 1110: 90 -> 45;
+  - primitive hearth (BLD-054) recipe 1051: 90 -> 45.
+
+**Checks.** `validate` passes: OK, 203 production steps. CatalogueHash 6b33c03a -> 022dd47b.
+
+**Pins.** One re-pin: `--hq 0`, the D27 dev3 pin, the C1 day-end hashes and the P23 wheat count. The D18 default and OldDefault pins are unchanged.
+
+**Coverage.** ROW_STATUS was regenerated from the default arm after set C (B, `developed3,stock:2`, 10 seeds x 30 days): 40 objects and 14 buildings are autonomous on some seed (39 and 15 before).
+
+Detail: `docs/unification/experiments/D28_PHASE3_RESULTS.md` "Set C".

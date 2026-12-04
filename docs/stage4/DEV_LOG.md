@@ -2270,3 +2270,23 @@ Paste the block in `docs/unification/NEXT_RUN_PROMPT.md` and start at WP0.
   - Status: met with two recorded exceptions (`H1_H2_H3`, `Motor_Scale_NoAllPairs`), not clean.
 - **Not done:** the planner residue optimisation; tombstone slimming; land turnover (R148); any physics change from the bound (R149); the take-legality ruling; neural work (R150).
 - **Resume here:** read "State at hand-over (4 Dec)" in `docs/unification/NEXT_RUN_PROMPT.md`; raise its owner questions (first: food-chain physics R139 and the carry-sized TAKE); then follow its recommended next steps (production-collapse hypotheses, the next 1,000-day matrix on a build from 311edfc or later). Every targeted test set includes all `Static*` audits and `Brain_Budget` (R152).
+
+### 4 Dec 2026, late: owner D29, set C applied (d28-phase3)
+
+- **Owner D29:** set C from R139. The side questions and the carry-sized TAKE ruling stay open.
+- **Catalogue** (e4a291c): Bread nutrition 400 -> 800; wheat 1040 3 -> 6 a tended plot; labour halved on 1029, 11029, 1110 and 1051. This is the narrowest reading that reproduces the set C ratios.
+- **Bound:** flour bread 14.00 per labour tick at 6 portions (6.25x infinite forage) and 3.29 at 1 portion (1.47x), as predicted. The bound fixture (now one plot) gives 798 ticks against the calculator's 797.
+- **Re-pin** (d629b47):
+  - `--hq 0` 06e584cac7e20814 -> c352e90da4dfe433;
+  - D27 dev3 pin 14975895960816317890 -> 11049080434491345349;
+  - C1 day-end hashes (4);
+  - P23 wheat count 3 -> 6.
+  - The D18 default and OldDefault pins, and the legacy pins, are unchanged.
+  - Five of six bench hashes moved (`d28/setc_bench_hashes.csv`).
+- **Verification:** full suite at d629b47 (`out/suite_setC.txt`, 38 min, on a shared machine): God.Sim 684/684; God.Runner 1,007 passed, 1 skipped, 1 failed, the known gate `H1_H2_H3` ("Expected >= 2, was 1", unchanged by set C). The machine-sensitive timing tests passed. Release build 0 errors, `check-game-compile.ps1` 0 errors, `--memo-check 1` (developed3, `--p3 0x7fffff`, 3 days) clean.
+- **Re-measurement** (F/B/P', 10 seeds x 30 days, plain and `farms:4`, both regimes, 60-day pair):
+  - The economy still does not out-feed foraging.
+  - Bread was baked on 3 of 140 seed-runs; flour never.
+  - B moved within noise.
+  - P' no longer beats B in infinite forage.
+- **Next:** the TAKE ruling, the per-switch runs under set C, and the flour route (`D28_PHASE3_RESULTS.md` "Set C").
