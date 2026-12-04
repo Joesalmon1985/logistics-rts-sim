@@ -182,11 +182,14 @@ namespace God.Train.Research
             foreach (var n in p.Npcs) if (!n.Alive && Bodies.IsPerson(n)) { deadPersons++; if (n.Carry != null) foreach (var l in n.Carry) if (!l.Empty) { deadLots++; deadUnits += l.Count; } }
             r["T7_dead_persons"] = deadPersons; r["T7_dead_carry_lots"] = deadLots; r["T7_dead_carry_units"] = deadUnits;
             // T11: legacy learner state (a heuristic run should never open a trace: entries, trace ring and open episodes all 0)
-            long le = 0, lr = 0, lo = 0; int stores = 0;
-            void Store(God.Sim.Learning.AssociationStore st) { if (st == null) return; stores++; le += st.Count; lr += st.RingCount; lo += st.OpenCount; }
-            foreach (var n in p.Npcs) Store(n.Mind?.Store);
-            foreach (var ov in s.Unification.Overlays) Store(ov.Store);
-            r["T11_learner_stores"] = stores; r["T11_learner_entries"] = le; r["T11_learner_traces"] = lr; r["T11_learner_open"] = lo;
+            foreach (var part in new[] { "mind", "overlay" })
+            {
+                long le = 0, lr = 0, lo = 0; int stores = 0; var h = new StateHasher(); // content hash of the founders' stores (born before tick 0)
+                void Store(God.Sim.Learning.AssociationStore st, bool founder) { if (st == null) return; stores++; le += st.Count; lr += st.RingCount; lo += st.OpenCount; if (founder) st.AddTo(ref h); }
+                if (part == "mind") foreach (var n in p.Npcs) Store(n.Mind?.Store, n.BornTick < 0);
+                else foreach (var ov in s.Unification.Overlays) Store(ov.Store, p.Find(ov.Npc)?.BornTick < 0);
+                r["T11_" + part + "_stores"] = stores; r["T11_" + part + "_entries"] = le; r["T11_" + part + "_traces"] = lr; r["T11_" + part + "_open"] = lo; r["T11_" + part + "_founders_hash"] = h.Value.ToString("x16");
+            }
             // T12: mind maps of living minds (sum and max), and of all minds
             var sum = new SortedDictionary<string, long>(StringComparer.Ordinal); var max = new SortedDictionary<string, int>(StringComparer.Ordinal); long all = 0;
             foreach (var m in s.Unification.HMinds)
