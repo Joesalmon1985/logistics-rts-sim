@@ -4,6 +4,7 @@
     "references": [
         "God.Sim",
         "God.Game",
+        "God.Recording",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
