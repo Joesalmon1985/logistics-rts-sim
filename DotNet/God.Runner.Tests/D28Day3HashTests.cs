@@ -1,0 +1,78 @@
+using System;
+using System.Collections.Generic;
+using God.Sim;
+using God.Sim.Unified;
+using God.Train.Heuristic;
+using NUnit.Framework;
+
+namespace God.Runner.Tests
+{
+    /// <summary>
+    /// D28 day-3 hash investigation. Build B1 (8942737) and build B2 (bfe88de) gave equal day-end hashes on preset C1 (developed3,
+    /// stock:2, needmask FFF, seed 900001) except at the end of day 3. The cause was a state difference, not the hash: a9c0824
+    /// (Phase 3 batch 2) costed the walk into the "tend" plan step even with TendWorth off, so one mind's recorded
+    /// <c>Step.Cost</c> was 67 instead of 60 at tick 3600 (a field the next decision overwrites). The walk is now costed only with
+    /// TendWorth on. These tests pin the four day-end hashes to B1's, and check the run-folded mind-map hash against the plain
+    /// walk over random maps (run lengths, values, page boundaries).
+    /// </summary>
+    public class D28Day3HashTests
+    {
+        [Test]
+        public void C1_DayEndHashes_EqualBuildB1_Day3Included()
+        {
+            var spec = HeuristicRun.FromArgs(new Dictionary<string, string> { ["scenario"] = "developed3,stock:2", ["needmask"] = "FFF", ["days"] = "4" }, 900001, "heuristic", 4);
+            var got = new List<string>();
+            spec.AfterTick = (sim, t) => { if ((t + 1) % sim.State.Setup.TicksPerDay == 0) got.Add(sim.StateHash().ToString("x16")); };
+            HeuristicRun.Run(spec);
+            // B1 (8942737) research --preset C1 --seed 900001 --hash-every 1
+            CollectionAssert.AreEqual(new[] { "97ff838c2d0a3db6", "cfd51207d9a9f5c2", "08e31a1e4be09a2a", "2afb1f0130956e95" }, got);
+        }
+
+        [Test]
+        public void FoldedMapHash_EqualsDenseWalk_Randomised()
+        {
+            var r = new Random(20261204);
+            int ps = NodeMap<int>.PageSize;
+            for (int trial = 0; trial < 300; trial++)
+            {
+                int count = r.Next(4) switch { 0 => r.Next(1, 3 * ps), 1 => ps * r.Next(1, 40) + r.Next(-1, 2), 2 => r.Next(1, 5000), _ => 47961 };
+                if (count < 1) count = 1;
+                var m = new HeuristicMind { Id = trial, P = new HeuristicPersonality() };
+                m.NewMaps(count);
+                var t = new sbyte[count]; var p = new byte[count]; var v = new long[count];
+                for (int i = 0; i < count; i++) t[i] = -1;
+                int writes = r.Next(0, 3) == 0 ? 0 : r.Next(1, Math.Min(count, 400) + 1);
+                for (int k = 0; k < writes; k++)
+                {
+                    // runs of writes (a page filled, a run ending on a page boundary), defaults written back, values other than 0 / -1
+                    int start = r.Next(count), len = r.Next(3) == 0 ? r.Next(1, 2 * ps + 2) : 1;
+                    for (int n = start; n < Math.Min(count, start + len); n++)
+                    {
+                        sbyte tv = (sbyte)(r.Next(4) == 0 ? -1 : r.Next(-2, 9));
+                        byte pv = (byte)(r.Next(4) == 0 ? 0 : r.Next(0, 3));
+                        long vv = r.Next(4) == 0 ? 0 : r.Next(3) == 0 ? -1 : r.Next(1, 1 << 20) * (long)r.Next(1, 4000);
+                        t[n] = tv; m.Terrain[n] = tv; p[n] = pv; m.Passable[n] = pv; v[n] = vv; m.Visited[n] = vv;
+                    }
+                }
+                var dense = new StateHasher(); dense.Add(trial);
+                foreach (var x in t) dense.Add(x); foreach (var x in p) dense.Add(x); foreach (var x in v) dense.Add(x);
+                var fast = new StateHasher(); fast.Add(trial); m.AddMaps(ref fast);
+                var slow = new StateHasher(); slow.Add(trial); m.AddMapsNodeByNode(ref slow);
+                Assert.AreEqual(dense.Value, slow.Value, "walk, trial " + trial + " count " + count);
+                Assert.AreEqual(dense.Value, fast.Value, "folded, trial " + trial + " count " + count);
+            }
+            // AddRepeat against Add for random values and run lengths, after random prefixes
+            for (int trial = 0; trial < 2000; trial++)
+            {
+                long val = r.Next(5) switch { 0 => 0, 1 => -1, 2 => r.Next(-3, 4), 3 => (long)r.Next() << r.Next(0, 32), _ => -(long)r.Next() };
+                long n = r.Next(3) == 0 ? r.Next(0, 5) : r.Next(0, 3000);
+                var a = new StateHasher(); var b = new StateHasher();
+                for (int i = r.Next(3); i > 0; i--) { long x = r.Next() - (long)r.Next(); a.Add(x); b.Add(x); }
+                for (long i = 0; i < n; i++) a.Add(val);
+                b.AddRepeat(val, n);
+                a.Add(trial); b.Add(trial);
+                Assert.AreEqual(a.Value, b.Value, "AddRepeat " + val + " x " + n);
+            }
+        }
+    }
+}
