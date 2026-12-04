@@ -32,18 +32,21 @@ namespace God.Train.Research
     /// </summary>
     public sealed class ResearchRunner
     {
-        public static readonly string[] RunnerKeys = { "out", "resume", "checkpoint-every", "checkpoint-ticks", "keep", "stats-every", "hash-every", "ring", "samples", "mem-warn-mb", "compress", "stop-at-tick", "live-every", "days", "allow-code-change", "quiet", "seed" };
+        public static readonly string[] RunnerKeys = { "out", "resume", "checkpoint-every", "checkpoint-ticks", "keep", "stats-every", "hash-every", "ring", "samples", "mem-warn-mb", "compress", "stop-at-tick", "live-every", "days", "allow-code-change", "quiet", "seed", "preset", "stop-extinct" };
         /// <summary>Runner options carried in the checkpoint envelope (a resume keeps them unless given again).</summary>
-        public static readonly string[] PersistentKeys = { "days", "checkpoint-every", "keep", "stats-every", "hash-every", "ring", "samples", "mem-warn-mb", "compress", "live-every", "quiet" };
+        public static readonly string[] PersistentKeys = { "days", "checkpoint-every", "keep", "stats-every", "hash-every", "ring", "samples", "mem-warn-mb", "compress", "live-every", "quiet", "preset", "stop-extinct" };
         public static readonly string[] Causes = { "none", "starvation", "wound", "disease", "old_age", "childbirth", "exposure", "violence", "accident" };
         public static readonly string[] Sources = { "own", "observed", "taught", "start", "told", "taught_kin", "told_kin" };
-        public static readonly string[] DeterministicFiles = { "lineage.jsonl", "stats.csv", "stats_long.csv", "events_daily.csv", "hashes.csv" };
+        public static readonly string[] DeterministicFiles = { "lineage.jsonl", "stats.csv", "stats_long.csv", "events_daily.csv", "hashes.csv", "population_daily.csv" };
+        /// <summary>Per-person observed behaviour tallied from events (the inputs of the D27 observed-strategy classifier the state does not keep).</summary>
+        public static readonly string[] BehNames = { "goods_made", "labour", "hand_overs_given", "teaches", "takes_from_persons" };
 
         // ---------------- options ----------------
         public string Out;
         public int Days, CheckpointEvery, Keep = 3, StatsEvery = 10, HashEvery, RingSize = 256, SampleSize = 4, LiveEvery;
         public long MemWarnMb = 16000;
-        public bool Compress = true, AllowCodeChange, Quiet;
+        public bool Compress = true, AllowCodeChange, Quiet, StopExtinct = true;
+        public string Preset;
         public long StopAtTick = -1;
         public HashSet<long> CheckpointTicks = new HashSet<long>();
         public HRunSpec Spec;
@@ -82,6 +85,7 @@ namespace God.Train.Research
         {
             var ci = CultureInfo.InvariantCulture;
             var r = new ResearchRunner();
+            a = Presets.Apply(a); // --preset a+b: its options, explicit options winning; the expansion is part of the run spec
             int I(string k, int def) => a.TryGetValue(k, out var v) ? int.Parse(v, ci) : def;
             var spec = new Dictionary<string, string>(a, StringComparer.Ordinal);
             foreach (var k in RunnerKeys) spec.Remove(k);
@@ -115,6 +119,7 @@ namespace God.Train.Research
             r.RingSize = Math.Max(1, I("ring", 256)); r.SampleSize = Math.Max(0, I("samples", 4)); r.LiveEvery = I("live-every", 0);
             r.MemWarnMb = a.TryGetValue("mem-warn-mb", out var mw) ? long.Parse(mw, ci) : 16000;
             r.Compress = I("compress", 1) != 0; r.AllowCodeChange = a.ContainsKey("allow-code-change"); r.Quiet = a.ContainsKey("quiet");
+            r.StopExtinct = I("stop-extinct", 1) != 0; r.Preset = a.TryGetValue("preset", out var pz) ? pz : null;
             r.StopAtTick = a.TryGetValue("stop-at-tick", out var st) ? long.Parse(st, ci) : -1;
             r.RunnerArgs = new SortedDictionary<string, string>(StringComparer.Ordinal);
             foreach (var k in PersistentKeys) if (a.TryGetValue(k, out var pv)) r.RunnerArgs[k] = pv;
@@ -161,9 +166,10 @@ namespace God.Train.Research
             WriteRunJson(resumes);
             if (ResumeFrom == null)
             {
-                foreach (var n in s.Population.Npcs) if (Bodies.IsLivingPerson(n) && s.Unification.PersonOf(n.Id) != null) { St.Founders.Add(n.Id); St.Know[n.Id] = new int[Sources.Length]; Lineage(Birth(s, n, null, true)); }
+                foreach (var n in s.Population.Npcs) if (Bodies.IsLivingPerson(n) && s.Unification.PersonOf(n.Id) != null) { St.Founders.Add(n.Id); St.Know[n.Id] = new int[Sources.Length]; St.Beh[n.Id] = new long[BehNames.Length]; Lineage(Birth(s, n, null, true)); }
                 St.Window.FromDay = 0;
                 Header("stats.csv", Stats.Columns); Header("events_daily.csv", "day,kind,count"); Header("hashes.csv", "day,tick,hash"); Header("stats_long.csv", "day,key,value");
+                Header("population_daily.csv", "day,alive,adults,children,infants,births,deaths");
                 Header("memory.csv", "day,alive,npcs,minds,wall_s,day_s,heap_mb,working_set_mb,live_heap_mb,alloc_mb,gc0,gc1,gc2,checkpoint_s");
             }
             long end = (long)Days * _tpd;
@@ -181,12 +187,13 @@ namespace God.Train.Research
                     int day = (int)(tick / _tpd);
                     DayEnd(s, day);
                     Memory(s, day, ckDay); ckDay = 0; // the checkpoint's own time goes on the next day's row
+                    if (St.ExtinctDay >= 0 && StopExtinct) { Log.WriteLine($"research: no living person at day {day}; the run ends (--stop-extinct 0 runs on)"); break; }
                     if (CheckpointEvery > 0 && day % CheckpointEvery == 0 || CheckpointTicks.Contains(tick)) ckDay += WriteCheckpoint();
                 }
                 else if (CheckpointTicks.Contains(tick)) ckDay += WriteCheckpoint();
                 if (tick == StopAtTick) { Log.WriteLine($"research: stopped at tick {tick} (--stop-at-tick)"); CloseAll(); return; }
             }
-            if (s.Tick >= end && !St.Finished)
+            if ((s.Tick >= end || St.ExtinctDay >= 0 && StopExtinct) && !St.Finished)
             {
                 foreach (var n in s.Population.Npcs) if (Bodies.IsLivingPerson(n) && St.Know.ContainsKey(n.Id)) Lineage(Death(s, n, "A"));
                 St.Finished = true;
@@ -217,7 +224,7 @@ namespace God.Train.Research
                     {
                         var n = s.Population.Find(b.Npc);
                         St.Window.Births++; St.Window.Newborn.Add(b.Npc);
-                        St.Know[b.Npc] = new int[Sources.Length];
+                        St.Know[b.Npc] = new int[Sources.Length]; St.Beh[b.Npc] = new long[BehNames.Length]; St.DayBirths++;
                         if (n != null) Lineage(Birth(s, n, b, false));
                         break;
                     }
@@ -227,7 +234,7 @@ namespace God.Train.Research
                         if (n == null || !St.Know.ContainsKey(d.Npc)) break; // not a person of this run
                         St.Window.Deaths++; St.Window.DeathsByCause[Math.Min((int)d.Cause, 8)]++;
                         Lineage(Death(s, n, "D", d));
-                        St.Know.Remove(d.Npc);
+                        St.Know.Remove(d.Npc); St.Beh.Remove(d.Npc); St.DayDeaths++;
                         break;
                     }
                 case NpcMatured m when m.To == LifeStage.Adult:
@@ -248,8 +255,17 @@ namespace God.Train.Research
                         St.Window.KnowBySource[key] = (St.Window.KnowBySource.TryGetValue(key, out var q) ? q : 0) + 1;
                     }
                     break;
+                case Produced pr when pr.Reason == ProduceReason.Crafted:
+                    { string wk = pr.Ware.ToString(); St.Window.Made[wk] = (St.Window.Made.TryGetValue(wk, out var mq) ? mq : 0) + pr.Count; Beh(pr.Npc, 0, pr.Count); }
+                    break;
+                case LabourContributed lc: Beh(lc.Actor, 1, 1); break;
+                case ItemMoved im when im.Reason == MoveReason.HandOver && im.FromKind == HolderKind.Carry && im.ToKind == HolderKind.Carry: Beh(im.FromId, 2, 1); break;
+                case TeachingGesture tg: Beh(tg.Actor, 3, 1); break;
+                case ControlApplied ca when ca.Control == Prim.Take && ca.TargetKind == God.Sim.Unified.TargetKind.Npc: Beh(ca.Actor, 4, 1); break;
             }
         }
+
+        private void Beh(int npc, int k, long v) { if (St.Beh.TryGetValue(npc, out var b)) b[k] += v; }
 
         private static string EventText(SimEvent ev) => "{\"k\":\"" + ev.GetType().Name + "\",\"e\":" + JsonConvert.SerializeObject(ev, SaveFile.Settings) + "}";
 
@@ -319,6 +335,16 @@ namespace God.Train.Research
                 d["known"] = new[] { Pop(u.Brain.Designs), Pop(u.Brain.Recipes), Pop(u.Brain.Interactions) };
             }
             if (St.Know.TryGetValue(n.Id, out var kn)) d["learned"] = kn;
+            if (St.Beh.TryGetValue(n.Id, out var bh))
+            {
+                // OBSERVED behaviour over the person's life (events and the mind's own counters), and the D27 observed-strategy class
+                // (FounderReport.Classify, arbitrary thresholds). Not the assigned archetype ("arch") and not the drawn personality ("pers").
+                var f = new Dictionary<string, object>();
+                for (int i = 0; i < BehNames.Length; i++) f[BehNames[i]] = bh[i];
+                f["threats_made"] = m?.ThreatsMade ?? 0; f["exchanges"] = m?.Exchanges ?? 0; f["promises_kept"] = m?.Kept ?? 0; f["strikes_given"] = u?.StrikesDealt ?? 0;
+                f["acq_coercive"] = bh[4]; // research approximation: takes from persons (D27 used its acquisition observer)
+                d["obs"] = f; d["observed_strategy"] = FounderReport.Classify(f);
+            }
             return d;
         }
 
@@ -340,6 +366,14 @@ namespace God.Train.Research
             var w = _files["events_daily.csv"];
             foreach (var kv in E.Today) { w.Write(day.ToString(CultureInfo.InvariantCulture) + "," + kv.Key + "," + kv.Value.ToString(CultureInfo.InvariantCulture) + "\n"); E.Total[kv.Key] = (E.Total.TryGetValue(kv.Key, out var c) ? c : 0) + kv.Value; }
             E.Today.Clear();
+            {
+                int pa = 0, pad = 0, pc = 0, pi = 0;
+                foreach (var n in s.Population.Npcs) if (Bodies.IsLivingPerson(n)) { pa++; if (n.Stage != LifeStage.Child) pad++; else if (UnifiedLife.Helpless(s, n)) pi++; else pc++; }
+                var ci = CultureInfo.InvariantCulture;
+                _files["population_daily.csv"].Write(string.Join(",", day.ToString(ci), pa.ToString(ci), pad.ToString(ci), pc.ToString(ci), pi.ToString(ci), St.DayBirths.ToString(ci), St.DayDeaths.ToString(ci)) + "\n");
+                St.DayBirths = St.DayDeaths = 0;
+                if (pa == 0 && St.ExtinctDay < 0) St.ExtinctDay = day;
+            }
             int alive = s.Population.AliveCount;
             if (alive < St.Window.AliveMin) St.Window.AliveMin = alive;
             if (alive > St.Window.AliveMax) St.Window.AliveMax = alive;
@@ -453,10 +487,12 @@ namespace God.Train.Research
                 ["personality_source"] = Spec.Personality.IsDefault ? "genetic+draw (0.6 x clamped trait + 0.4 x keyed draw)" : Spec.Personality.Archetypes == 1 ? "archetype (keyed draw per mind; offsets/spread after)" : "genetic+draw with offsets/spread",
                 ["checkpoint_every"] = CheckpointEvery, ["keep"] = Keep, ["stats_every"] = StatsEvery, ["hash_every"] = HashEvery, ["ring"] = RingSize, ["samples"] = SampleSize,
                 ["code_hash"] = ResearchWorld.CodeHash(), ["git_commit"] = ResearchWorld.GitCommit(), ["catalogue"] = ArtifactLoader.CurrentCatalogueHash(), ["save_version"] = SaveFile.CurrentVersion,
-                ["grid_nodes"] = Sim.State.Territory.Grid.Count, ["resumes"] = resumes, ["finished"] = done,
+                ["grid_nodes"] = Sim.State.Territory.Grid.Count, ["preset"] = Preset, ["preset_args"] = Preset != null ? Presets.Expand(Preset) : null, ["stop_extinct"] = StopExtinct,
+                ["beh"] = BehNames, ["observed_strategy_rule"] = FounderReport.ThresholdsDoc(), ["resumes"] = resumes, ["finished"] = done,
                 ["sources"] = Sources, ["causes"] = Causes, ["personality"] = PersonalityNames,
                 ["pheno"] = new[] { "strength", "endurance", "size", "health", "fertility", "lifespan", "perception", "features", "complexion", "build", "hunger_gain", "fear_gain", "social_gain", "nurture_gain", "learn_rate", "forget_rate", "curiosity" },
             };
+            doc["days_completed"] = (int)(Sim.State.Tick / Sim.State.Setup.TicksPerDay); doc["extinct_day"] = St.ExtinctDay;
             if (done) { doc["wall_seconds"] = Math.Round(_wall.Elapsed.TotalSeconds, 1); doc["checkpoints_written"] = Checkpoints; doc["checkpoint_seconds"] = Math.Round(CheckpointSeconds, 1); doc["hash_seconds"] = Math.Round(HashSeconds, 1); doc["stats_seconds"] = Math.Round(StatsSeconds, 1); doc["last_checkpoint"] = LastCheckpoint; doc["final_hash"] = Sim.StateHash().ToString("x16"); doc["peak_working_set_mb"] = Math.Round(Process.GetCurrentProcess().PeakWorkingSet64 / 1048576.0, 0); }
             File.WriteAllText(Path.Combine(Out, "run.json"), JsonConvert.SerializeObject(doc, Formatting.Indented));
         }
