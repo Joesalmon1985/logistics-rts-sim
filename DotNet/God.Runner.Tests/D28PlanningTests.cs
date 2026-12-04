@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using God.Runner.Tests.Support;
 using God.Sim;
@@ -5,6 +6,7 @@ using God.Sim.Population;
 using God.Sim.Learning;
 using God.Sim.Unified;
 using NUnit.Framework;
+using God.Train.Heuristic;
 using static God.Runner.Tests.Support.UN3bWorld;
 
 namespace God.Runner.Tests
@@ -172,6 +174,27 @@ namespace God.Runner.Tests
             }
             Assert.IsEmpty(Bad(f));
             return cooked;
+        }
+
+        [Test]
+        public void D28_MemoCrossCheck_AllPhase3SwitchesOn_EqualsUnchecked()
+        {
+            // D28 WP2 rule for Phase 3 code: with every D28 switch on (--p3 0xff) the planner memos stay exact (a mismatch throws) and
+            // the cross-checked run has the unchecked run's hash
+            (HRunResult r, HeuristicPolicy pol) Run(bool check)
+            {
+                var a = new Dictionary<string, string> { ["scenario"] = "developed3,stock:2", ["days"] = "2", ["p3"] = "0xff" };
+                if (check) a["memo-check"] = "1";
+                var spec = HeuristicRun.FromArgs(a, 900001, "heuristic");
+                GodSim sim = null;
+                spec.OnStart = x => sim = x;
+                var res = HeuristicRun.Run(spec);
+                return (res, sim.State.Unification.BrainRuntime.Policy as HeuristicPolicy);
+            }
+            var on = Run(true); var off = Run(false);
+            TestContext.WriteLine("checks " + on.pol.MemoChecks + " hash " + on.r.Hash + " grow frames " + on.pol.GrowFrames);
+            Assert.Greater(on.pol.MemoChecks, 100000, "the cross-check ran");
+            Assert.AreEqual(off.r.Hash, on.r.Hash, "the check does not change the run");
         }
 
         [Test]
