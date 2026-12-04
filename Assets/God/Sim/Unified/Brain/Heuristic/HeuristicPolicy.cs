@@ -76,6 +76,7 @@ namespace God.Sim.Unified
                 Minds.AddMind(_m);
             }
             _m.HashCheck = MemoCrossCheck;
+            if (MemoCrossCheck && State != null) { if (State.Population != null) State.Population.LivingCheck = true; if (State.Unification != null) State.Unification.LookupCheck = true; } // D28 W3-1 cross-checks
             ReadCarry();
             Judge(p.Tick);
             Perceive(p.Tick);
@@ -1594,6 +1595,17 @@ namespace God.Sim.Unified
         // ---- navigation over its own map (remembered passability; unknown is tried) ----
         private int[] _prev = new int[0];
         private int[] _queue = new int[0];
+        /// <summary>D28 WP2 (batch 2): a node is reached in the current search when its stamp equals the search's stamp. This
+        /// replaces the full clear of _prev to -2 on every search (48k to 99k writes). Exact: _prev is read only for reached nodes.</summary>
+        private int[] _reached = new int[0];
+        private int _search;
+
+        private void NewSearch(int n)
+        {
+            if (_prev.Length != n) { _prev = new int[n]; _queue = new int[n]; }
+            if (_reached.Length != n) { _reached = new int[n]; _search = 0; }
+            if (++_search == int.MaxValue) { System.Array.Clear(_reached, 0, _reached.Length); _search = 1; }
+        }
 
         /// <summary>
         /// One control towards standing within <paramref name="within"/> of <paramref name="goal"/> (at least <paramref name="minDist"/>
@@ -1617,10 +1629,9 @@ namespace God.Sim.Unified
                 pr?.Enter(SimPhase.Path);
                 m.Path.Clear(); m.PathGoal = key;
                 int n = _g.Count;
-                if (_prev.Length != n) { _prev = new int[n]; _queue = new int[n]; }
-                for (int i = 0; i < n; i++) _prev[i] = -2;
+                NewSearch(n); // D28 WP2: stamps, not a clear
                 int head = 0, tail = 0, found = -1;
-                _queue[tail++] = from; _prev[from] = -1;
+                _queue[tail++] = from; _prev[from] = -1; _reached[from] = _search;
                 while (head < tail)
                 {
                     int v = _queue[head++];
@@ -1630,8 +1641,8 @@ namespace God.Sim.Unified
                     for (int k = 0; k < 6; k++)
                     {
                         int nb = _g.Neighbour(v, k);
-                        if (nb < 0 || _prev[nb] != -2 || m.Passable[nb] == 2 || m.Terrain[nb] == 0) continue;
-                        _prev[nb] = v; _queue[tail++] = nb;
+                        if (nb < 0 || _reached[nb] == _search || m.Passable[nb] == 2 || m.Terrain[nb] == 0) continue;
+                        _prev[nb] = v; _reached[nb] = _search; _queue[tail++] = nb;
                     }
                 }
                 pr?.Exit(SimPhase.Path);
@@ -1694,11 +1705,10 @@ namespace God.Sim.Unified
             }
             var pr = State?.Probe; // D28 WP1: the host's phase probe (null outside the bench)
             pr?.Enter(SimPhase.Path);
-            if (_prev.Length != n) { _prev = new int[n]; _queue = new int[n]; }
+            NewSearch(n); // D28 WP2: stamps, not a clear
             if (_depth.Length != n) _depth = new int[n];
-            for (int i = 0; i < n; i++) _prev[i] = -2;
             int head = 0, tail = 0, best = -1;
-            _queue[tail++] = from; _prev[from] = -1; _depth[from] = 0;
+            _queue[tail++] = from; _prev[from] = -1; _reached[from] = _search; _depth[from] = 0;
             while (head < tail)
             {
                 int v = _queue[head++];
@@ -1708,8 +1718,8 @@ namespace God.Sim.Unified
                 for (int k = 0; k < 6; k++)
                 {
                     int nb = _g.Neighbour(v, k);
-                    if (nb < 0 || _prev[nb] != -2 || m.Passable[nb] == 2 || m.Terrain[nb] == 0) continue;
-                    _prev[nb] = v; _depth[nb] = _depth[v] + 1; _queue[tail++] = nb;
+                    if (nb < 0 || _reached[nb] == _search || m.Passable[nb] == 2 || m.Terrain[nb] == 0) continue;
+                    _prev[nb] = v; _reached[nb] = _search; _depth[nb] = _depth[v] + 1; _queue[tail++] = nb;
                 }
             }
             pr?.Exit(SimPhase.Path);
