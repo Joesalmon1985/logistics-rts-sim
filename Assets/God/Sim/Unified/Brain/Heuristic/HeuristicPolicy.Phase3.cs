@@ -11,14 +11,14 @@ namespace God.Sim.Unified
     {
         /// <summary>D28 bits of the <c>--p3</c> mask, in this order (bit 0 first).</summary>
         public static readonly ReadOnlyArray<string> P3Names = new ReadOnlyArray<string>("CropRoute", "SeedFetch", "NestedMakes", "BetterTools", "CropDemand", "GrowFrame", "CropChains", "FoodAhead",
-            "WaterCarry", "StoreVisible", "ToolSelect", "RipeCleared", "PlotOccupied", "TendWorth", "FieldReach", "ChainOdds", "FieldBinTake", "ToldStations", "PartialTake", "ToolLife");
+            "WaterCarry", "StoreVisible", "ToolSelect", "RipeCleared", "PlotOccupied", "TendWorth", "FieldReach", "ChainOdds", "FieldBinTake", "ToldStations", "PartialTake", "ToolLife", "LevelPlans");
 
         /// <summary>The switches as a mask (bit i = <see cref="P3Names"/>[i]).</summary>
         public int P3Mask
         {
             get
             {
-                bool[] v = { CropRoute, SeedFetch, NestedMakes, BetterTools, CropDemand, GrowFrame, CropChains, FoodAhead, WaterCarry, StoreVisible, ToolSelect, RipeCleared, PlotOccupied, TendWorth, FieldReach, ChainOdds, FieldBinTake, ToldStations, PartialTake, ToolLife };
+                bool[] v = { CropRoute, SeedFetch, NestedMakes, BetterTools, CropDemand, GrowFrame, CropChains, FoodAhead, WaterCarry, StoreVisible, ToolSelect, RipeCleared, PlotOccupied, TendWorth, FieldReach, ChainOdds, FieldBinTake, ToldStations, PartialTake, ToolLife, LevelPlans };
                 int m = 0;
                 for (int i = 0; i < v.Length; i++) if (v[i]) m |= 1 << i;
                 return m;
@@ -28,7 +28,7 @@ namespace God.Sim.Unified
                 CropRoute = (value & 1) != 0; SeedFetch = (value & 2) != 0; NestedMakes = (value & 4) != 0; BetterTools = (value & 8) != 0;
                 CropDemand = (value & 16) != 0; GrowFrame = (value & 32) != 0; CropChains = (value & 64) != 0; FoodAhead = (value & 128) != 0;
                 WaterCarry = (value & 256) != 0; StoreVisible = (value & 512) != 0; ToolSelect = (value & 1024) != 0; RipeCleared = (value & 2048) != 0;
-                PlotOccupied = (value & 4096) != 0; TendWorth = (value & 8192) != 0; FieldReach = (value & 16384) != 0; ChainOdds = (value & 32768) != 0; FieldBinTake = (value & 65536) != 0; ToldStations = (value & 131072) != 0; PartialTake = (value & 262144) != 0; ToolLife = (value & 524288) != 0;
+                PlotOccupied = (value & 4096) != 0; TendWorth = (value & 8192) != 0; FieldReach = (value & 16384) != 0; ChainOdds = (value & 32768) != 0; FieldBinTake = (value & 65536) != 0; ToldStations = (value & 131072) != 0; PartialTake = (value & 262144) != 0; ToolLife = (value & 524288) != 0; LevelPlans = (value & 1048576) != 0;
             }
         }
 
@@ -75,6 +75,41 @@ namespace God.Sim.Unified
         /// (its own count of uses the tool would have shortened so far, at most the tool's catalogue uses), as value
         /// (<see cref="LabourPerValue"/>).</summary>
         public bool ToolLife;
+        /// <summary>D28 batch 3, slice 8: a recipe that runs only at a higher level is plannable at a remembered station believed to be
+        /// at that level or whose level it has not yet learned; the level is learned from the station's answer (worked: at least that
+        /// level; refused NoInteraction: below it); a building's next level is also worth the best value of what it unlocks.</summary>
+        public bool LevelPlans;
+        public long LevelMakes, LevelRefusals;
+
+        /// <summary>D28 batch 3 (<see cref="LevelPlans"/>): the nearest remembered building of the design not believed below the level (-1 none).</summary>
+        private int LevelStation(ushort design, int level)
+        {
+            int best = -1, bd = int.MaxValue;
+            var mem = _m.Memory;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                var x = mem[i];
+                if (x.Kind != TargetKind.Building || x.Class != design || x.AvoidUntil > _p.Tick) continue;
+                if (_m.LevelBelief.TryGetValue(x.Id, out int lv) && lv < level) continue;
+                int d = _g.Distance(_p.Node, x.Node);
+                if (d < bd) { bd = d; best = i; }
+            }
+            return best;
+        }
+
+        /// <summary>D28 batch 3 (<see cref="LevelPlans"/>): the best net value (value less what making it uses up) of a known recipe the design's level unlocks (0 none).</summary>
+        private int UnlockValue(ushort design, int level)
+        {
+            var bd = Catalogue.Building(design);
+            if (bd == null) return 0;
+            int v = 0;
+            foreach (var r in bd.Recipes)
+            {
+                if (r.Crop || r.MinLevel != level || !KnowsRecipe(r)) continue;
+                foreach (var q in r.Outputs) { int c = RecipeCost(r, q.Ware, 0); int g = c == int.MaxValue ? 0 : GoodValue(q.Ware) - c; if (g > v) v = g; } // net of what making it uses up
+            }
+            return v;
+        }
 
         /// <summary>D28 batch 3 (<see cref="ToolLife"/>): the value of the work a tool saves over its expected life (see there).</summary>
         private int ToolLifeValue(Ware w, ToolRow tr, int overPermille, int uses)

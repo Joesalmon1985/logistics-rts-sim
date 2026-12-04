@@ -386,6 +386,8 @@ namespace God.Sim.Unified
             return InputCost(x, depth);
         }
 
+        private readonly System.Collections.Generic.HashSet<int> _levelSeen = new System.Collections.Generic.HashSet<int>(); // D28 batch 3 (LevelPlans): wares already candidates this decision
+
         private void AddMake(int opportunity, long tick)
         {
             var m = _m; var P = m.P;
@@ -395,6 +397,7 @@ namespace God.Sim.Unified
                 int ck = (int)m.Stack[0].Ware; m.ChainDone.TryGetValue(ck, out int n); m.ChainDone[ck] = n + 1;
                 m.Stack.Clear();
             }
+            if (LevelPlans) _levelSeen.Clear();
             foreach (var w in Means.Made)
             {
                 bool probe = ProbeWare != Ware.None && w == ProbeWare; // D28 batch 2 diagnostics (counts only)
@@ -417,7 +420,25 @@ namespace God.Sim.Unified
                 MakeCandidates++;
                 if (ChainOdds) v = ChainScaled(v, ChainKey(HGoal.Make, (int)w), m.StackGoal == HGoal.Make && m.StackArg == (int)w && m.Stack.Count > 0); // D28 batch 3
                 _cands.Add(new Cand { Goal = HGoal.Make, Arg = (int)w, Score = v * MakePermille / 1000 * (500 + P.Patience) / 1000 - opportunity });
+                if (LevelPlans) _levelSeen.Add((int)w);
             }
+            if (LevelPlans) // D28 batch 3 (slice 8): wares made only at a higher level
+                foreach (var w in Means.LevelMade)
+                {
+                    if (_levelSeen.Contains((int)w)) continue; // already a candidate by a level-1 recipe (the loop above)
+                    if (m.MakeGaveUp.TryGetValue((int)w, out long gu) && gu > tick) continue;
+                    if (ForageOnlyFood && MadeFood(w)) continue;
+                    int v = GoodValue(w);
+                    if (v <= 0) continue;
+                    if (NetValuation && Carried(w) == 0) { int ic = 0; foreach (var pr in Means.LevelProducers(w)) if (KnowsRecipe(pr.Recipe)) { int c = RecipeCost(pr.Recipe, w, 0); if (c != int.MaxValue && (ic == 0 || c < ic)) ic = c; } v -= ic; if (v <= 0) continue; }
+                    bool feasible = Carried(w) > 0 || m.StackGoal == HGoal.Make && m.StackArg == (int)w && m.Stack.Count > 0; // or under way (its inputs on the bench)
+                    if (!feasible) foreach (var pr in Means.LevelProducers(w))
+                        if (KnowsRecipe(pr.Recipe) && LevelStation(pr.Cat, pr.Recipe.MinLevel) >= 0 && InputsKnown(pr.Recipe, 0)) { feasible = true; break; }
+                    if (!feasible) continue;
+                    MakeCandidates++;
+                    if (ChainOdds) v = ChainScaled(v, ChainKey(HGoal.Make, (int)w), m.StackGoal == HGoal.Make && m.StackArg == (int)w && m.Stack.Count > 0);
+                    _cands.Add(new Cand { Goal = HGoal.Make, Arg = (int)w, Score = v * MakePermille / 1000 * (500 + P.Patience) / 1000 - opportunity });
+                }
             // ---- the next level of one remembered building (the nearest worth it) ----
             int best = -1, bv = 0;
             var mem = m.Memory;
@@ -437,7 +458,8 @@ namespace God.Sim.Unified
                 if (!can) continue;
                 bool full = x.LastRefusal == (byte)MotorStatus.Full || m.MyStores.Contains(x.Id);
                 int v = (next.Storage - now.Storage) * (full ? 8 : 3) + (next.FixtureSlots - now.FixtureSlots) * 40 - next.Materials.Count * 30 - _g.Distance(_p.Node, x.Node) * 5
-                    + (SleepDesign(d) ? PlacesValue(next.SleepSpots - now.SleepSpots, _housing) : 0); // S5: the places it adds, at its housing pressure
+                    + (SleepDesign(d) ? PlacesValue(next.SleepSpots - now.SleepSpots, _housing) : 0) // S5: the places it adds, at its housing pressure
+                    + (LevelPlans ? UnlockValue((ushort)x.Class, lv + 1) : 0); // D28 batch 3 (slice 8): what the level unlocks
                 if (v > bv) { bv = v; best = i; }
             }
             if (best >= 0)
@@ -592,7 +614,24 @@ namespace God.Sim.Unified
                     if (c != int.MaxValue && !InputsKnown(pr.Recipe, 1)) c += 1000; // D27 batch B: a route with an input it knows no means of (cattle before any herd is seen) ranks after one it can feed
                     if (c < bestCost) { bestCost = c; f.Recipe = pr.Recipe; f.Design = pr.Cat; }
                 }
+                if (LevelPlans) // D28 batch 3 (slice 8): a recipe of a higher level, at a station not believed below it
+                    foreach (var pr in Means.LevelProducers(w))
+                    {
+                        if (!KnowsRecipe(pr.Recipe)) continue;
+                        int k = LevelStation(pr.Cat, pr.Recipe.MinLevel);
+                        if (k < 0) continue;
+                        int c = _g.Distance(_p.Node, _m.Memory[k].Node);
+                        if (NetValuation) { int rc = RecipeCost(pr.Recipe, w, 1); c += rc == int.MaxValue ? 1000 : rc / RouteCostPerNode; }
+                        if (!InputsKnown(pr.Recipe, 1)) c += 1000;
+                        if (c < bestCost) { bestCost = c; f.Recipe = pr.Recipe; f.Design = pr.Cat; f.Building = _m.Memory[k].Id; }
+                    }
                 if (f.Recipe == null) return Ex.Failed;
+            }
+            if (f.Recipe.MinLevel > 1 && f.Building == 0) // D28 batch 3 (LevelPlans): the station must be at the level
+            {
+                int k = LevelStation(f.Design, f.Recipe.MinLevel);
+                if (k < 0) return Ex.Failed;
+                f.Building = _m.Memory[k].Id;
             }
             // the station: the one it used, else the nearest remembered one, else build one
             int sm = f.Building != 0 ? _m.FindMem(TargetKind.Building, f.Building) : -1;
@@ -1081,6 +1120,11 @@ namespace God.Sim.Unified
                         else if (st == MotorStatus.Invalid) { f.Building = 0; f.ResetFed(); }
                         break;
                     case EffectKind.RecipeWork:
+                        if (LevelPlans && f.Recipe != null && f.Recipe.MinLevel > 1 && f.Building != 0) // D28 batch 3 (slice 8): the level learned from the answer
+                        {
+                            if (st == MotorStatus.Accepted) { if (LevelOf(f.Building) < f.Recipe.MinLevel) m.LevelBelief[f.Building] = f.Recipe.MinLevel; LevelMakes++; }
+                            else if (st == MotorStatus.NoInteraction) { m.LevelBelief[f.Building] = f.Recipe.MinLevel - 1; LevelRefusals++; }
+                        }
                         if (st == MotorStatus.Accepted) { f.Worked = true; f.Hauled = false; }
                         else if (st == MotorStatus.Full && BinFlow && f.Steps <= ClearOutSteps) f.ClearOut = true; // D19 WP3 (c): clear the output bin, then work again
                         else if (st == MotorStatus.NotEnough || st == MotorStatus.NoInteraction || st == MotorStatus.Full)

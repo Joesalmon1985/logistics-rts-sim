@@ -97,8 +97,13 @@ namespace God.Train.Heuristic
                 case WaterUsed wu:
                     Inc(wu.Slot == 0 ? "water_point_drinks" : "water_point_washes");
                     break;
-                case InteractionCompleted ic when ic.Tool != Ware.None:
-                    Inc("tool_use " + ic.Effect + " " + ic.Tool);
+                case InteractionCompleted ic:
+                    if (ic.Tool != Ware.None) Inc("tool_use " + ic.Effect + " " + ic.Tool);
+                    if (ic.Status == MotorStatus.Accepted && ic.TargetKind == God.Sim.Unified.TargetKind.Building) // D28 batch 3: coverage of building types used
+                    {
+                        var b = Buildings.ById(_s.Unification, ic.Target);
+                        if (b != null) Inc("bld_use " + CatId.Code(b.Cat) + " " + ic.Effect);
+                    }
                     break;
                 case CropPlanted cp:
                     Inc("crop_planted " + cp.Recipe);
@@ -124,6 +129,11 @@ namespace God.Train.Heuristic
             d["forage_nutrition_per_forage_tick_permille"] = ft > 0 ? np * 1000 / ft : 0;
             d["made_nutrition_per_chain_tick_permille"] = ct > 0 ? nm * 1000 / ct : 0;
             if (heur != null) foreach (var kv in heur.CropRefused) d["crop_refused " + kv.Key] = kv.Value;
+            if (heur != null) // D28 batch 3 switch counters
+            {
+                d["told_station_walks"] = heur.ToldStationWalks; d["field_bin_takes"] = heur.FieldBinTakes;
+                d["level_makes"] = heur.LevelMakes; d["level_refusals"] = heur.LevelRefusals;
+            }
             return d;
         }
     }

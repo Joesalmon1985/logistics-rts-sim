@@ -424,11 +424,11 @@ namespace God.Runner.Tests
         [Test]
         public void D28_MemoCrossCheck_Batch2SwitchesOn_EqualsUnchecked()
         {
-            // D28 WP2 rule for Phase 3 code: with every D28 switch on (--p3 0x7ffff, batch 3 included) the planner memos stay exact and the checked run has
+            // D28 WP2 rule for Phase 3 code: with every D28 switch on (--p3 0x1fffff, batch 3 included) the planner memos stay exact and the checked run has
             // the unchecked run's hash
             (HRunResult r, HeuristicPolicy pol) Run(bool check)
             {
-                var a = new Dictionary<string, string> { ["scenario"] = "developed3,stock:2", ["days"] = "2", ["p3"] = "0x7ffff" };
+                var a = new Dictionary<string, string> { ["scenario"] = "developed3,stock:2", ["days"] = "2", ["p3"] = "0x1fffff" };
                 if (check) a["memo-check"] = "1";
                 var spec = HeuristicRun.FromArgs(a, 900001, "heuristic");
                 GodSim sim = null;
@@ -468,6 +468,56 @@ namespace God.Runner.Tests
             }
             pol.ToolLife = false; fm.SetValue(pol, null);
             Assert.Greater(higher, 0, "some tool is worth more over its life than its fixed saving");
+        }
+
+
+        [Test]
+        public void D28_LevelPlans_StrongBeerBrewedAtALevelTwoBrewery()
+        {
+            // D28 batch 3 slice 8: beside a fresh water point a brewery at level 2, a pottery and a hearth, logs and clay in a warehouse it saw,
+            // 3 wheat in hand and no food: with LevelPlans (and WaterCarry for the jug) the level-2 strong beer is planned and brewed there,
+            // the level learned from the work being accepted; off, a level recipe is no means and none is brewed. (The level-2 snack and
+            // level-3 meal use up more nutrition than they give at 6 portions and are rightly not made; the axes have no value here.)
+            var on = LevelRun(true);
+            Assert.GreaterOrEqual(on.brewed, 1, "strong beer brewed at the level-2 brewery");
+            Assert.GreaterOrEqual(on.made, 1, "the level learned from the accepted work");
+            Assert.AreEqual(0, LevelRun(false).brewed, "off: level-2 recipes are not planned");
+        }
+
+        static (int brewed, long made) LevelRun(bool on)
+        {
+            var f0 = PrimitiveFixture.Create(61, 2, t => t.Unification.Brain.Kind = BrainKind.Heuristic);
+            int s0 = -1;
+            foreach (var w in f0.U.WaterPoints.Where(x => x.Fresh))
+                for (int n = 0; n < f0.Grid.Count && s0 < 0; n++)
+                    if (f0.Grid.IsLand(n) && f0.Grid.Distance(n, w.Node) == 1 && Interior(f0, n, 3) && Motor.Passable(f0.S, n)) s0 = n;
+            Assert.GreaterOrEqual(s0, 0, "an inland stand beside a fresh water point");
+            var (f, a, pol, v) = World(s0);
+            int s = s0;
+            var br = Build(f, 2018, At(f, s, 2), 2);
+            var pt = Build(f, Pottery, At(f, s, 2, br.Node));
+            var hh = Build(f, Hearth, At(f, s, 2, br.Node, pt.Node));
+            var wh = Build(f, Warehouse, At(f, s, 1, br.Node, pt.Node, hh.Node));
+            GiveBin(f, wh.Storage, Ware.Log, 6); GiveBin(f, wh.Storage, Ware.Clay, 2);
+            pol.WaterCarry = true; pol.LevelPlans = on;
+            f.Place(a, s);
+            for (int k = 0; k < 300; k++) { Calm(f, a); f.Step(); }
+            f.Place(a, s);
+            EmptyHands(f, a);
+            Give(f, a, Ware.Wheat, 3);
+            var m = pol.MindOf(a.Id);
+            foreach (var w in pol.Means.Made) if (w != Ware.StrongBeer && w != Ware.WaterJug) m.MakeGaveUp[(int)w] = long.MaxValue; // fixture memory: only the beer (and its jug) is wanted
+            int brewed = 0;
+            for (int k = 0; k < 9000 && brewed == 0; k++)
+            {
+                Calm(f, a, 0);
+                f.Step();
+                brewed = f.Of<Produced>().Count(e => e.Ware == Ware.StrongBeer && e.Reason == ProduceReason.Crafted);
+            }
+            for (int k = 0; k < 60; k++) { Calm(f, a, 0); f.Step(); } // the work judged at the next decision
+            TestContext.WriteLine($"on {on}: strong beer {brewed}, level makes {pol.LevelMakes}, refusals {pol.LevelRefusals}");
+            Assert.IsEmpty(Bad(f));
+            return (brewed, pol.LevelMakes);
         }
     }
 }
