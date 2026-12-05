@@ -63,8 +63,9 @@ namespace God.Runner.Tests
             {
                 var w = CompetenceWorld.Build(c, Seed, 2);
                 var s = w.Sim.State;
-                var living = s.Population.Npcs.Where(Bodies.IsLivingPerson).ToList();
-                Assert.AreEqual(1, living.Count, c.Key + ": one person");
+                var living = s.Population.Npcs.Where(Bodies.IsLivingPerson).Where(n => n.Id != w.Second).ToList();
+                Assert.AreEqual(1, living.Count, c.Key + ": one person (besides a threat world's declared second adult)");
+                Assert.AreEqual(c.Threat, w.Second != 0, c.Key + ": a second adult only in a threat world");
                 Assert.AreEqual(w.Person, living[0].Id);
                 Assert.AreEqual(LifeStage.Adult, living[0].Stage, c.Key);
                 Assert.IsEmpty(w.Missing, c.Key + ": the world holds the chain (world seed " + w.WorldSeed + ")");
