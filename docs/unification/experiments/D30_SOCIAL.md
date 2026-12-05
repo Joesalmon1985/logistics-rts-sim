@@ -313,3 +313,116 @@ Reading:
   (harm recorded 0-31 per run).
 - Flight by estimate happens (13 per community run) and replaces some retaliation.
 - These numbers were measured before the next merge; re-measure them on my turn.
+
+## Checkpoint 2 (on unity/poc a9068d7c; merge 7f2365ad; code 27ae207e). Fresh measurements only
+
+### Batch 5: exchange route, reneging, witness cost, kin share return
+
+- **Exchange route** (`ExchangeRoute`, the hook in `HeuristicPolicy.Reference.cs`, body in `Social.cs`):
+  - When obtaining ware W, the person may offer a carried ware G for it, to an awake person it sees carrying W, if it does not distrust them.
+  - Condition: G's value to it is at least 100 below W's.
+  - Cost on the resolver's tick scale: walk ×7 + 10 + 2 × DealWait. The route is used only when cheaper than the other routes.
+  - The other party answers with its own valuation (`DealAction`). One open deal at a time.
+  - Stalls are not sought yet.
+- **Reneging** (`KeepWordWp4`): a person that took the other's goods on a promise brings its part only when what it would lose is at least what it would keep.
+  - What it keeps: the good's value to it.
+  - What it loses: cooperation with that person; its standing with untied witnesses (×WitnessCost, by reciprocity); the blow it may get back (the other's odds as it sees them, by risk aversion); reciprocity / 2.
+  - The victim of a broken promise (`ReneggedOnWp4`) records harm (the good's value to it), a theft grudge and coercion.
+- **Witness cost** (`SeenTakeCostWp4`, body in `Social.cs`): what being seen taking is expected to cost the taker. Each awake untied person within 4, and the carrier itself, adds:
+  - WitnessCost 40;
+  - the blow it may get (that person's visible arms and body, by risk aversion);
+  - the cooperation at stake;
+  - 20 per coercion seen from that person.
+  
+  An unwatched store or a weak lone carrier costs little. Hooks:
+  - **`HeuristicPolicy.cs` `StoredFood`** (brain agent's file): one line, marked "D30 WP4 (social agent)". It applies to stores it did not stock.
+  - **`Combat.cs`** (mine): stores and sleeping carriers in the take scoring.
+  - Not hooked: the store route in `Make.cs` `ExpandObtain` (non-food takes), because the ruling allowed one hook in `HeuristicPolicy.cs`.
+- **Kin share after a fetch:** the share needed the asker in sight and paid a -120 "last food in hand" penalty.
+  - Now a relative or helper who asked is brought the food at the place it asked (`kin_returns`).
+  - Food fetched for them is not counted as the provider's last reserve.
+
+### Pins (one re-pin; cause: blow by body, by age stage and health, is the runner default)
+
+- **OldDefault** (`HRunSpec.OldDefault()` and the parsed flags in WP4Tests) now keeps the historical flat blow (`BlowFlat = 1`). The legacy pin 7b1a76aef9be2349 is unchanged.
+- With the runner's blow rule switched off, all six pins below reproduce a9068d7c exactly. So nothing behind `--social 1` moves them.
+- R151: `--blow-by-body 0` reproduces a9068d7c on C1 and C6, 20 of 20 day hashes. Every output file is byte-identical except `memory.csv` and `run.json`.
+
+| pin | a9068d7c | now |
+|---|---|---|
+| D18 default 2d | 57693053d312d215 | f22dc021b8011923 |
+| D18 `--hq 0` (D20) | fd41d727e003f021 | 838cf1571a9e0413 |
+| D27 dev3 stock 2 (and D28_MemoCrossCheck) | 81238637793109645 | 2600098898453825264 |
+| D28 C1 day ends | a60a0da6…, 01209e1c…, 28260fea…, 8468b64d… | 22b20014…, 2415682c…, f3891ba9…, 8db7196c… |
+| OldDefault (legacy) | 7b1a76aef9be2349 | unchanged |
+
+### Assigned personality (the normal seeded spread; not set by the bench)
+
+Founders in the community worlds (p10/p50/p90):
+- aggression 33/213/338
+- risk aversion 622/815/938
+- forgiveness 51/193/360
+- reciprocity 39/219/375
+- patience 55/221/387 (horizon 3-6 days)
+- nurturing 52/199/372
+- sociability 41/214/374
+
+Founder traits are drawn in -100..100 and mixed 60/40 with a uniform draw, so most people are low on everything except risk aversion. The bench scenarios overwrite only aggression, risk aversion, forgiveness and reciprocity with the hawk/dove/retaliator values.
+
+### Community worlds, 12 days, 5 seeds, reference default (median (min-max))
+
+| world | arm | deaths | births | Gini nutrition | takes | shares kin | kin returns | harm recorded | deterrence flees | exchange routes | exchanges done | defends |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 15 plentiful | off | 0 (0-0) | 7 (5-8) | 0.27 | 184 | 0 (0-12) | - | - | - | - | 0 | 0 |
+| 15 plentiful | on | 0 (0-2) | 6 (5-10) | 0.29 | 238 | 8 (0-34) | 17 (0-218) | 8 (6-16) | 24 (0-56) | 1 (0-228) | 0 (0-1) | 0 |
+| 15 scarce | off | 3 (2-5) | 4 (1-6) | 0.38 | 127 | 0 (0-6) | - | - | - | - | 0 | 0 |
+| 15 scarce | on | 3 (0-5) | 3 (0-4) | 0.37 | 201 | 0 (0-8) | 1 (0-166) | 7 (3-55) | 2 (0-4) | 5 (0-6) | 0 | 0 |
+| 9 scarce | off | 2 (0-4) | 2 (1-5) | 0.37 | 85 | 0 | - | - | - | - | 0 | 0 |
+| 9 scarce | on | 1 (1-3) | 2 (1-4) | 0.30 | 96 | 0 (0-25) | 0 (0-27) | 1 (0-2) | 0 | 1 (0-15) | 0 (0-1) | 0 |
+
+By observed strategy (all seeds; alive share, nutrition, health, goods held at the end):
+
+| world, arm | giver | self-reliant | taker | violent |
+|---|---|---|---|---|
+| 15 plentiful, off | n 12: 1.00, 6141, 928, 2.3 | n 85: 1.00, 4446, 909, 1.5 | n 12: 1.00, 6060, 943, 2.2 | - |
+| 15 plentiful, on | n 10: 1.00, 6317, 981, 2.4 | n 91: 0.98, 4511, 903, 1.7 | n 7: 1.00, 7123, 993, 2.9 | - |
+| 15 scarce, off | n 8: 0.88, 4830, 765, 1.6 | n 76: 0.82, 2505, 337, 0.9 | n 8: 1.00, 4610, 786, 2.5 | - |
+| 15 scarce, on | n 9: 0.78, 5087, 574, 1.2 | n 63: 0.87, 3025, 455, 0.9 | n 10: 0.80, 4419, 564, 1.1 | n 2: 0.00, 630, 0, 0 |
+| 9 scarce, off | n 6: 0.83, 4553, 670, 1.5 | n 39: 0.79, 2707, 436, 0.9 | n 8: 1.00, 5041, 726, 2.0 | - |
+| 9 scarce, on | n 5: 1.00, 3282, 461, 1.6 | n 41: 0.83, 3305, 522, 1.0 | n 5: 1.00, 5058, 686, 1.4 | - |
+
+The full tables by assigned aggression class × inherited (founder, child at start, born in the run) × observed strategy are in `out/d30s/cp2_c15.txt`, `cp2_c15s.txt` and `cp2_c9s.txt` (`god-train social --community ...`).
+
+Bench scenarios, 12 days, 5 seeds: `out/d30s/cp2_bench.txt`. With `--social 1`:
+- **b-plenty:** retaliations 134 (0-234); quarrels 22 pairs, longest 7; harm recorded 46; deterrence flees 14; 1 death from wounds (0-2).
+- **c-hungry:** threats 2, yields 1, escalations 1; retaliations 4 (0-120).
+- **c-kin-ret:** retaliations 40 (0-70).
+- **d:** kin returns 0 (0-30); shares to kin 0 (0-5); deaths 3 as with social off.
+- **e:** nothing happens. The food holder has no use for logs, so it is still not a double coincidence.
+
+WP5 entries (reference policy, 5 seeds, the scenario's own 4-day smoke):
+- **acquisition:** cooperative PASS 5/5 with `--social 1` against 3/5 without (units handed over 1-10); aggressive 0/5 in both arms (no forced takes at all).
+- **exchange:** with `--social 1`, two worlds 1/5 and three worlds 2/5; with `--social 0`, 1/5 and 1/5. The plain and trade variants are identical.
+
+### Which behaviours occurred
+
+- **Occurred:**
+  - **Coercion** (threats: c-hungry 2 per run, b-plenty 0-2) and **yielding** (c-hungry 1).
+  - **Retaliation:** b-plenty 134, c-kin-ret 40, community 0-1.
+  - **Flight by estimate:** community 15: 24 (0-56); b-plenty 14.
+  - **Theft unseen:** takes from stores the taker did not stock. Ledger "units store non-kin" 99 (43-189) with social on, 75 (67-188) off; takes 238 vs 184.
+  - **Kin help after a fetch:** shares to kin 8 (0-34) vs 0 (0-12); kin returns 17.
+  - **Reneging decisions:** 462 renege and 317 keep among 779 promise estimates traced in 3 seeds.
+- **Rare:**
+  - **Completed exchange:** 0 (0-1) per community run; WP5 acquisition 1-2 per seed.
+  - **Partners finding they were reneged on:** 0-1. A reneged promise mostly lapses before the partner checks its carry.
+- **Never:**
+  - **Defence of another:** defends 0 everywhere. Traced over 3 seeds × 12 days: defence value p50 -103, p90 142, max 235, positive in 167 of 541, against everyday goals at 250-900. The deterrence term is p50 14, p90 102, max 279: harm is seldom repeated by the same person.
+  - **Stand-bys:** 0, because threats are rare.
+
+Other traced values:
+- Retaliation: deterrence p50 99, p90 221; score p50 108, p90 459.
+- Flee value: p50 -127, p90 -24, max 66.
+- Reneging: keep p50 551 (a good its plans need is worth +400), lose p50 495.
+
+Exchange routes fail mostly for lack of a holder showing the ware (`exch_no_holder` 1426 per run) or of something cheap enough to give (`exch_no_give` 2232).
