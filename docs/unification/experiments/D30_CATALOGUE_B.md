@@ -42,37 +42,108 @@ Branch `d30-catb` (from `unity/poc` dc439fc, merged with `unity/poc` 46a1d13). O
   - `Spec.cs`: kinds and arguments.
   - `Audits.cs`: a RawNode Capture row counts as a source, and reachability has a capture step (collector built, raw ware had, water and a vessel had).
 
+## Animal husbandry (owner WP1): what works end to end today
+
+**Rows in scope.**
+- The domestic animals in the catalogue are **sheep (OBJ-042)** and **cattle (OBJ-072)**.
+- The workbook has **no pig, goat, fowl, milk or egg-laying rows**. Wild eggs (OBJ-046) and rabbit (OBJ-047) are forage, not kept animals.
+- The living display fish (OBJ-087) is covered above.
+- Each function below lists what exists and its fixture tests. The tests are scripted fixtures, not autonomous behaviour.
+
+| Function | Sheep | Cattle | Fixture tests |
+|---|---|---|---|
+| Obtain | Herded alive on a lead from the pasture dice stock at a shepherd's shelter (BLD-052): Herd row, empty hands, one at a time. | Herded on a lead from a regenerating wild herd on pasture at a cattle farm (BLD-032): start 2, cap 2, 1 a day. | `P1e_Sheep_AreHerded_ByAUseRow_WeightUnchanged`, `P1e_Herd_LeadsOneSheep_WithEmptyHands_ItFollows_AndIsDeposited`, `D27CatalogueBTests.Cattle_HerdedFromAWildPastureHerd_AtTheCattleFarm`, `R96_LedAnimal_StepTakesLonger` |
+| Keep / pen | Deposited in a store: the shepherd's shelter store, or any store. The sheep pen BLD-058 is a workstation, not an enclosure. | The cattle farm's enclosure is its store (6). Any store also works. | the P1e deposit test; `D25_EndowMissing_SheepInTheHallBin_TakenAndLed` |
+| Feeding | **None.** No hunger. | **None** outside breeding, where 2 hay are put into the pen with the pair. | breeding test below |
+| Breeding | **None.** Sheep come only from the dice stock. | Crop mechanic: 2 cattle + 2 hay -> 3 cattle after 7200 ticks (6 days). | `CattleFarm_Breeds_TwoCattleAndTwoHay_ThreeCattleAfterDays_NothingBeforeRipe` |
+| Shearing / milking | Shearing at the sheep pen: 2 wool, 90 ticks. **D30: the same sheep comes back.** Its lot id is kept (`MoveReason.Returned = 31`); before, the sheep was consumed and a new one made. No milking row exists. | No milking row exists. | `D30CatalogueBTests.Fixture_Shearing_KeepsTheSameSheep_TwoWool_NoSheepConsumedOrMade`; generic `Recipe_InputsIn_OutputsOut` for 1056 |
+| Draught | — | A led animal is a plough (Plant x0.4 at the farm). | `Fixture_Draught_LedCattle_PloughsAFarmPlot_SowingTakesFewerTicks` |
+| Slaughter | Hunter's hut: 1 sheep -> 2 raw meat + 1 hide. | Hunter's hut: 1 cattle -> 4 raw meat + 2 hide. | `E1b_Slaughter_AtTheHuntersHut_ShearingAloneAtThePen`, `Slaughter_Storage_Barracks_Blocked`, `D30CatalogueBTests.Slaughter_StillConsumesTheAnimal_ByANamedReason` |
+| Death | **None:** no age, illness, hunger or predation. A led animal goes to the ground with its dead leader's carry (DeathSpill) and stays there. | Same as sheep. | — |
+
+**Conservation.** Every animal enters and leaves the ledger by a named reason:
+- Collected: herded.
+- ProcessInput: slaughtered, or put to breed.
+- Crafted: the bred animals and the calf.
+- Built: a sheep used as a hall material (D23).
+
+The breeding pair is consumed at the pen and comes back as 3 new lots. **Identity is not kept through breeding.** The crop keeps no lot while it grows, so keeping the adults' identity would need the pair held in a pen bin during the growth. That is a small, separate change if the owner wants it.
+
+**What the workbook says they should be, and the gap.**
+- What the workbook asks for:
+  - Sheep: "Herd, care or process through valid animal interaction; living identity".
+  - Cattle: "Breed existing animals; oxen are not wares spawned from food".
+  - Sheep pen and cattle farm furnishings: "Animal enclosure; water basin".
+- The workbook defines **no** feeding rate, water use, age, lifespan, illness or death for animals.
+- So today animals are **stocked living wares with no life cycle**. They are unique lots that keep their identity when led, stored, shorn or used as a plough, and are consumed only by slaughter, breeding or building.
+- **Decision needed (owner):** should kept animals eat and drink? If so, how much a day and from what: hay or pasture, and the enclosure's water basin. Should they age and die? Should sheep breed? With those numbers, a day-end rule like the fish's (`LiveAnimals.DayEnd`: an unfed animal dies as a carcass, ConsumeReason.Died / ProduceReason.Carcass) is a small change.
+
+## Water transport: passengers (D30, added after checkpoint 1)
+
+The workbook says "Operate / transport people or goods; needs operator". The model:
+- A moored ferry offers **4 places aboard**, a ship **10** (provisional). They use a "board" row: Fixture Occupy, slot 3, empty hand.
+- At the end of a voyage, everyone occupying the vessel crosses with it. They are still aboard, land on the operator's landing node, keep what they carry, and their occupancy moves to the destination berth.
+- A passenger leaves by stepping, as from any place.
+- A boarded vessel cannot be uninstalled (Occupied).
+- Test: `Fixture_Ferry_CarriesAPassengerAboard_TheOperatorWorksTheCrossing`.
+
 ## Limits (water transport, recorded)
 
-Water transport is the smallest model that is honest:
-
-- One person crosses per voyage; there are no passengers.
+- The operator works the crossing and is not counted as a passenger.
 - The operator stays at the departure berth until the crossing completes. An interruption, such as a collapse asleep, leaves everything where it was.
-- Anyone at a berth may load or unload a hold.
-- Vessels sail only between buildings with free fixture slots on coast nodes.
-- There is no sea state, no wreck and no travel time spent at sea by the body; the body is placed on arrival.
+- Anyone at a berth may load or unload a hold, and anyone may board.
+- Vessels sail only between buildings on coast nodes that have a free fixture slot.
+- There is no sea state, no wreck and no time spent at sea by the bodies: they are placed on arrival.
 
-## Outstanding (exact, with blockers)
+## Planner needs, per row (for the BRAIN agent)
 
-- **Draught "moving more" (hauling, carts):**
-  - There is no workbook land-vehicle row. A catalogue row must be tied to a workbook row, so an "Ox" or "Sledge" cannot be added.
-  - A pack-animal carry bonus would change the carry and TAKE legality rules, which the MECHANICS agent owns.
-  - The Transport handler has a land medium (A 0) reserved and refused.
-- **Planner (BRAIN agent):**
-  - Voyages need a movement edge between known berths with a moored vessel, costing ticks + steps x B.
-  - Cargo needs planning: deposit into the hold, sail, take out.
-  - Living fish need: capture with water carried, then stock a basin that holds water.
-  - The Act v1 head cannot name a Node target (a neural gap, not today's work).
-- **BLD-003 Gamekeeper's Hut, BLD-007 Ranger's Hut:**
-  - The workbook gives no physical effect: "no increase/depletion of infinite rabbit forage" and "maintain visible woodland; no extra dice allowance".
-  - Manifest correction E says these have no engine effect until one is defined.
-  - Blocker: an owner decision on what they physically do. Otherwise they are non-functional and must not be counted.
-- **OBJ-099 Sun marker:**
-  - Its effect is a "local daylight time cue". A person's observation has no time-of-day percept, and the controls are fixed at twelve.
-  - Blocker: a percept or knowledge design (BRAIN), or classing it with the information objects (batch A).
-- **Seasons and weather for crops:** not built. Night cold, exposure, shelter and the lean season exist. Blocker: an owner or design decision; there is no workbook row.
-- **ROW_STATUS.md / .json:** not regenerated here. `god-train row-status` needs a run file of the default arm; run without one, it would zero the autonomous columns. That is left to the WP6 audit.
-- **Autonomous use:** none of these rows is shown autonomously. Mechanically functional and reachable is all that is claimed.
+- **OBJ-072 cattle, draught:**
+  - Lead a cattle (Herd) and use it as the source of the farm's sow row (Plant).
+  - Its value is time saved per sowing (x0.4).
+- **OBJ-042 sheep / OBJ-072 cattle, husbandry:**
+  - Shear without losing the sheep: the sheep comes back, so wool is a renewable yield of one kept animal.
+  - Breeding is worth 1 calf per 2 hay and 6 days. The pair is out of use while it breeds.
+  - Slaughter is final.
+- **OBJ-073 ferry / OBJ-074 ship:**
+  - A movement edge between known berths with a vessel moored at the departure berth, costing row ticks + water steps x B.
+  - The destination needs a free slot.
+  - Cargo plans: deposit into the hold (Fixture slot 1), sail, TAKE out.
+  - Passenger plans: board (Fixture slot 3), wait, step off.
+  - Who owns the voyage (operator or passenger) is a social question.
+  - The Act v1 head cannot name a Node target, a neural gap.
+- **BLD-015 ferry yard / BLD-020 shipyard:** build the vessel (recipe), TAKE it (dragged), install it at a berth (slot 2).
+- **BLD-050 port:** a berth with 4 slots and storage 30. It is a destination worth reaching for its store.
+- **OBJ-087 living display fish:**
+  - Carry water in a vessel, then capture at the fish node near a fisher's shelter.
+  - Keep it in water before day end, or it becomes raw fish.
+- **OBJ-086 fish basin:**
+  - Make it at the pottery, install it, fill it with water and stock a living fish.
+  - Watching gives Fun 200 and needs no water. Keep its water topped up.
+
+## Outstanding, with blocker and the decision needed (questions for the owner)
+
+1. **Draught hauling and carts (land vehicles).**
+   - Blocker: there is no workbook land-vehicle row, and every catalogue row must be tied to a workbook row. A pack-animal carry bonus would change carry/TAKE legality, which the MECHANICS agent owns and which this batch must not touch.
+   - Decision needed: add a workbook row for a cart, sledge or pack animal, with capacity, speed and draught requirement. Or rule that draught means ploughing only.
+   - The Transport handler already has land medium A 0 reserved; it is refused today.
+2. **BLD-003 Gamekeeper's Hut.**
+   - Blocker: the workbook gives no physical effect ("manage animal habitats; no increase/depletion of infinite rabbit forage"). Correction E says it has no engine effect until one is defined.
+   - Decision needed: what it physically does. Options:
+     - raise the regrowth of rabbit forage, or a game deposit, within a radius;
+     - be the collector for a wild-game deposit;
+     - reject it as non-functional.
+3. **BLD-007 Ranger's Hut.**
+   - Blocker: as above ("maintain visible woodland; no extra dice allowance").
+   - Decision needed: a physical effect, such as replanting felled wood nodes or slowing their depletion within a radius. Or reject it.
+4. **OBJ-099 Sun marker.**
+   - Blocker: its effect is a "local daylight time cue", but no person perceives the time of day, and the twelve controls cannot read a clock.
+   - Decision needed: should a person read the time of day from an installed sun marker (a new percept, BRAIN)? Or is it a decoration (Room relief) and so not a mechanic? It could also belong with batch A's information objects.
+5. **Seasons and weather for crops.**
+   - Blocker: there is no workbook row. Night cold, exposure, shelter and the lean season exist.
+   - Decision needed: whether crops get a growing season or weather and, if so, the numbers.
+6. **Animal life cycle** (feeding, water, ageing, death, sheep breeding): see Animal husbandry above.
+7. **ROW_STATUS.md / .json:** not regenerated. The bench agent owns it.
+8. **Autonomous use:** none of these rows is shown autonomously. What is claimed is that they work mechanically and are reachable.
 
 ## Pins
 
@@ -98,6 +169,12 @@ Earlier re-pins, superseded and recorded for the history:
 Cause: the catalogue content (draught plough row, the seven new rows, 47 interaction rows) shifts the frozen row indexes, and the uninstall fix applies. CatalogueHash after the merge: 207ca7f6...
 
 Legacy neutrality pins (M4, M5, F1, Demog*): unchanged. They passed with no edit in both verification runs.
+
+**After commit 3394b057** (not yet re-pinned, by the merge order) these changes landed:
+- shearing keeps the same sheep (`Workstations.Run`: a living animal that is both an input and an output of a recipe is moved, not consumed and remade; `MoveReason.Returned = 31`);
+- the ferry and ship "board" rows and passengers (+2 catalogue rows, 712 in all).
+
+Shearing changes lot ids, and the board rows shift the frozen row indexes, so the pins will move. They are measured on "your turn".
 
 Merge notes:
 - Batch A's ranged combat landed first. It holds `EffectKind.Shoot = 27` and `MoveReason.Shot = 19`, so my `MoveReason.Transport` is **30** (the coordinator's numbering: move reasons from 30).

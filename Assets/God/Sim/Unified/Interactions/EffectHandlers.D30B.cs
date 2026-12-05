@@ -62,7 +62,9 @@ namespace God.Sim.Unified
     /// (<see cref="MoveReason.Transport"/>), its hold (the vessel's installed container) moves with it unchanged, and the operator, with
     /// their carry and a held infant, stands on the landing node. Capacity is the hold's (the vessel's Fixture Deposit row) and the
     /// operator's own carry. Nothing is created or destroyed; there is no new state (a vessel's place is its lot's bin).
-    /// <para>Limits (recorded): one person crosses per voyage (no passengers); the operator stays at the departure berth until the
+    /// <para>Passengers (D30, workbook "transport people or goods"): the people occupying the vessel (its "board" row, a Fixture Occupy
+    /// with the vessel's places) cross with it and land on the same node, still aboard; they leave by stepping, as from any place.</para>
+    /// <para>Limits (recorded): the operator is not a passenger (they work the crossing); the operator stays at the departure berth until the
     /// crossing completes (an interruption leaves everything where it was); the hold can be loaded and unloaded by anyone at a berth.</para>
     /// </summary>
     public sealed class TransportHandler : IEffectHandler
@@ -165,6 +167,21 @@ namespace God.Sim.Unified
             ev?.Add(new FixtureInstalled { Building = p.To.Id, Actor = p.Npc.Id, Lot = r.IntoLot != 0 ? r.IntoLot : p.Vessel, Ware = v.Ware, Slot = c.Control.Slot, Origin = c.Origin });
             var me = u.PersonOf(p.Npc.Id);
             if (me != null && me.Occupying != 0) Occupancy.Leave(s, ev, p.Npc.Id, c.Origin); // a place is not kept across the water
+            // D30: passengers are the people occupying the vessel (its Fixture Occupy row, "board"): they cross with it, still aboard
+            foreach (var o in u.Occupancy)
+            {
+                if (o.Fixture != p.Vessel || o.Building != p.From.Id) continue;
+                var who = s.Population.Find(o.Npc);
+                if (who == null || !who.Alive) continue;
+                p.From.Occupants.Remove(o.Npc);
+                int oi = 0;
+                while (oi < p.To.Occupants.Count && p.To.Occupants[oi] < o.Npc) oi++;
+                p.To.Occupants.Insert(oi, o.Npc);
+                o.Building = p.To.Id;
+                var op = u.PersonOf(o.Npc);
+                if (op != null) op.Occupying = p.To.Id;
+                who.Node = p.Arrive;
+            }
             p.Npc.Node = p.Arrive;
             s.Population.BodyMoved();
             s.Population.IndexDirty = true;

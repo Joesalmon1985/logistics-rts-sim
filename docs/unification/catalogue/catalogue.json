@@ -4813,7 +4813,7 @@
         "I: operation is a person choosing to act: whoever submits the voyage operates it; no assigned operator or post"
       ],
       "status": "implemented",
-      "reason": "D30 catalogue B: ferry yard 6 log + 3 cloth -> 1 (workbook) in 600 ticks; a vessel (weight 30: dragged on land, one at a time) installed at a berth (a port, ferry yard or shipyard fixture slot) is a hold of 24 units (load: deposit any lot; unload: take it); sail (USE, empty hand, the destination berth's node, slot 1) carries the operator, their carry and the hold over a water route to a berth with a free slot: 30 ticks + 6 per water node (walking speed); provisional numbers",
+      "reason": "D30 catalogue B: ferry yard 6 log + 3 cloth -> 1 (workbook) in 600 ticks; a vessel (weight 30: dragged on land, one at a time) installed at a berth (a port, ferry yard or shipyard fixture slot) is a hold of 24 units (load: deposit any lot; unload: take it); sail (USE, empty hand, the destination berth's node, slot 1) carries the operator, their carry and the hold over a water route to a berth with a free slot: 30 ticks + 6 per water node (walking speed); provisional numbers; D30 passengers: up to 4 people board it (USE empty hand on the moored vessel, slot 3: a place aboard) and cross with the operator (provisional)",
       "def": {
         "ware": "Ferry",
         "weight": 30,
@@ -4870,6 +4870,21 @@
                 "c": "OBJ-073"
               }
             ]
+          },
+          {
+            "name": "board",
+            "target": "Fixture",
+            "targetCat": "OBJ-073",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Occupy",
+                "a": 4
+              }
+            ]
           }
         ]
       },
@@ -4899,7 +4914,7 @@
         "I: operation is a person choosing to act: whoever submits the voyage operates it; no assigned operator or post"
       ],
       "status": "implemented",
-      "reason": "D30 catalogue B: shipyard 10 blackwood + 4 cloth + 2 log -> 1 (workbook) in 900 ticks; a vessel (weight 60, dragged on land) installed at a berth is a hold of 60 units; sail (slot 2) 40 ticks + 3 per water node (twice walking speed); otherwise as the ferry; provisional numbers",
+      "reason": "D30 catalogue B: shipyard 10 blackwood + 4 cloth + 2 log -> 1 (workbook) in 900 ticks; a vessel (weight 60, dragged on land) installed at a berth is a hold of 60 units; sail (slot 2) 40 ticks + 3 per water node (twice walking speed); otherwise as the ferry; provisional numbers; D30 passengers: up to 10 people board it (USE empty hand on the moored vessel, slot 3: a place aboard) and cross with the operator (provisional)",
       "def": {
         "ware": "Ship",
         "weight": 60,
@@ -4954,6 +4969,21 @@
                 "a": 1,
                 "b": 3,
                 "c": "OBJ-074"
+              }
+            ]
+          },
+          {
+            "name": "board",
+            "target": "Fixture",
+            "targetCat": "OBJ-074",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Occupy",
+                "a": 10
               }
             ]
           }

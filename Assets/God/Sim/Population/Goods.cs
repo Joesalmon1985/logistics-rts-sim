@@ -11,7 +11,9 @@ namespace God.Sim.Population
         Shot = 19,
 
         /// <summary>D30 (catalogue B): a vehicle and its hold arrive at another berth (the voyage moves them; no person reaches across).</summary>
-        Transport = 30 }
+        Transport = 30,
+        /// <summary>D30 (catalogue B): a living animal a recipe gives back (the shorn sheep) leaves the bench for the output as itself.</summary>
+        Returned = 31 }
 
     /// <summary>Who owns a moved lot at its destination. A lot on the ground is always ownerless, whatever the rule.</summary>
     public enum OwnerRule : byte { Keep = 0, ToReceiver = 1, ToBinOwner = 2, Set = 3 }

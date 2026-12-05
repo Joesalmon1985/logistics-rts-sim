@@ -636,7 +636,9 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Fixture, 1073, 2, SourceReq.EmptyHand, 0, 1, 15,
                             new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Node, 0, 1, SourceReq.EmptyHand, 0, 255, 30,
-                            new EffectDef(EffectKind.Transport, (short)1, (short)6, (short)1073))
+                            new EffectDef(EffectKind.Transport, (short)1, (short)6, (short)1073)),
+                        new InteractionDef(TargetKind.Fixture, 1073, 3, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.Occupy, (short)4, (short)0, (short)0))
                     }),
                 // OBJ-074 Ship
                 new ObjectDef(1074, Ware.Ship, true, 60, 0, 0, 0,
@@ -648,7 +650,9 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Fixture, 1074, 2, SourceReq.EmptyHand, 0, 1, 15,
                             new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Node, 0, 2, SourceReq.EmptyHand, 0, 255, 40,
-                            new EffectDef(EffectKind.Transport, (short)1, (short)3, (short)1074))
+                            new EffectDef(EffectKind.Transport, (short)1, (short)3, (short)1074)),
+                        new InteractionDef(TargetKind.Fixture, 1074, 3, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.Occupy, (short)10, (short)0, (short)0))
                     }),
                 // OBJ-075 Herbs
                 new ObjectDef(1075, Ware.Herbs, false, 1, 0, 0, 0,

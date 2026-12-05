@@ -417,5 +417,77 @@ namespace God.Runner.Tests
             Assert.AreEqual(stock - row.Effects[0].B, raw.Stock);
             Assert.IsEmpty(Bad(f));
         }
+    
+        // ---------------------------------------------------------------- husbandry: living identity
+
+        [Test]
+        public void Fixture_Shearing_KeepsTheSameSheep_TwoWool_NoSheepConsumedOrMade()
+        {
+            const ushort Pen = 2058;
+            var f = World();
+            int v = InteriorFree(f);
+            var pen = Build(f, Pen, v);
+            var a = f.Person(0);
+            SendAway(f, v, a);
+            f.Place(a, f.Grid.Neighbour(v, 0)); f.U.Index.MarkDirty();
+            int sheep = Give(f, a, Ware.Sheep, 1);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Building, pen.Id), sheep, 1), "lead the sheep onto the bench");
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Building, pen.Id), 0, 3), "shear");
+            var outBin = Goods.BinById(f.S.Population, Workstations.OutputBin(pen));
+            Assert.AreEqual(sheep, outBin.Lots.Single(l => !l.Empty && l.Ware == Ware.Sheep).Id, "the same animal (its lot id) comes back");
+            Assert.AreEqual(2, BinCount(f, outBin.Id, Ware.Wool));
+            var led = f.S.Population.Ledger;
+            Assert.AreEqual(0, led.ConsumedBy(ConsumeReason.ProcessInput, Ware.Sheep), "not consumed");
+            Assert.AreEqual(0, led.ProducedBy(ProduceReason.Crafted, Ware.Sheep), "not remade");
+            Assert.AreEqual(2, led.ProducedBy(ProduceReason.Crafted, Ware.Wool));
+            Assert.AreEqual(1, Workstations.Kept(Cat.Building(Pen).Recipes.Single(), Ware.Sheep));
+            // taken out again on its lead, and shorn a second time: still the same animal
+            Assert.AreEqual(MotorStatus.Accepted, Take(f, a, T(TargetKind.Lot, sheep)), "lead it out");
+            Assert.AreEqual(1, CarryCount(a, Ware.Sheep));
+            Assert.IsEmpty(Bad(f));
+        }
+
+        [Test]
+        public void Slaughter_StillConsumesTheAnimal_ByANamedReason()
+        {
+            var hut = Cat.Building(2004);
+            foreach (var r in hut.Recipes.Where(r => r.Inputs.Any(q => UnifiedGoods.Led(q.Ware))))
+                Assert.AreEqual(0, Workstations.Kept(r, r.Inputs.First(q => UnifiedGoods.Led(q.Ware)).Ware), r.Id + ": slaughter keeps nothing alive (ProcessInput)");
+        }
+    
+        [Test]
+        public void Fixture_Ferry_CarriesAPassengerAboard_TheOperatorWorksTheCrossing()
+        {
+            var f = World();
+            var g = f.Grid;
+            var (ya, pb) = Berths(f, 20);
+            var yard = Build(f, FerryYard, ya);
+            var port = Build(f, Port, pb);
+            var a = f.Person(0); var b = f.Person(1);
+            SendAway(f, ya, a, b);
+            int stand = Enumerable.Range(0, 6).Select(d => g.Neighbour(ya, d)).First(n => n >= 0 && Motor.Passable(f.S, n));
+            f.Place(a, stand); f.Place(b, stand); f.U.Index.MarkDirty();
+            int ferry = Give(f, a, Ware.Ferry, 1);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Building, yard.Id), ferry, 2), "moor it");
+            var board = Cat.Object(FerryCat).Interactions.Single(r => r.TargetKind == TargetKind.Fixture && r.Effects[0].Kind == EffectKind.Occupy);
+            Assert.AreEqual(4, board.Effects[0].A, "four places aboard (provisional)");
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, b, T(TargetKind.Fixture, ferry), 0, board.Slot), "the passenger boards");
+            Assert.AreEqual(yard.Id, Occupancy.Of(f.U, b.Id).Building);
+            int carried = Give(f, b, Ware.Stone, 2);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Node, pb), 0, 1), "the operator sails");
+            Assert.IsTrue(Fixtures.InstalledIn(f.S, port, ferry));
+            Assert.AreEqual(1, g.Distance(b.Node, pb), "the passenger landed beside the port");
+            Assert.AreEqual(a.Node, b.Node, "on the operator's landing node");
+            var rec = Occupancy.Of(f.U, b.Id);
+            Assert.IsNotNull(rec, "still aboard");
+            Assert.AreEqual(port.Id, rec.Building);
+            Assert.AreEqual(ferry, rec.Fixture);
+            Assert.IsTrue(port.Occupants.Contains(b.Id)); Assert.IsFalse(yard.Occupants.Contains(b.Id));
+            Assert.AreEqual(2, CarryCount(b, Ware.Stone), "with what they carry");
+            Assert.AreEqual(MotorStatus.Occupied, Use(f, a, T(TargetKind.Fixture, ferry), 0, 2), "a boarded vessel is not taken out of the water");
+            f.Step(1);
+            Assert.IsNotNull(Occupancy.Of(f.U, b.Id), "the next tick keeps them aboard (within touch of the berth)");
+            Assert.IsEmpty(Bad(f));
+        }
     }
 }
