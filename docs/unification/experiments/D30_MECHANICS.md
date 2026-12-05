@@ -88,3 +88,114 @@ mask (unified mode only) and were run unchanged (see the verification list).
   `UN2InterfaceTests.Motor_Scale_NoAllPairs` (machine-sensitive timing ratio 2.59 > 2.3 on a machine loaded by other agents' runs;
   listed as machine-sensitive in the brief; not a determinism or behaviour failure). M4/M5/F1/Demog neutrality pins unchanged and passing.
 - `AgentScripts/sim-health.ps1` (redirected to a file): PASS.
+
+## 2. Food accounting (checkpoint 2)
+
+### Rule before / after
+
+- **Before (historical, `--food-accounting legacy`):** a recipe output of a made food (a catalogue food no forage place yields)
+  gave `count x D18.MadeFoodPortions` units (runner default 6) on every recipe step, so food made from made food was multiplied
+  again (bread x6, then rations from that bread x6: 36 rations of 500 from 2 wheat's bread of 9,600 nutrition = 36,000). Made food
+  never spoiled (only the legacy fish wares had spoil days).
+- **After (runner default, `--food-accounting explicit`, `D18.FoodAccounting` 1):** every made-food recipe output states its
+  servings in the catalogue (`outputs[].servings`, generated into `WareQty.Servings`); the recipe gives exactly those servings.
+  No runner multiplier is applied (`--food-portions` has no effect under explicit), so nothing compounds. Non-food outputs are
+  their count, unchanged. A made food keeps the days its catalogue object states (`objects[].def.keepDays`, `ObjectDef.KeepDays`),
+  then spoils from carries, bins and the ground as `Consumed(Spoiled)` (the existing spoil path; a recorded sink in the goods
+  ledger and in `p3.nutrition_spoiled`).
+- **The ration rule (food -> food):** a recipe whose inputs include a made food gives
+  `max(1, floor(input nutrition / output nutrition per serving))` servings; inputs are unchanged. So a ration step never multiplies
+  food. Raw -> food rows carry the D18 x6 explicitly (bread 12, flour bread 18, beer 12, strong beer 12, cooked fish 6, meat 6,
+  infusion 6), so set C's bread chain is unchanged.
+- **Nutrition, consumption, storage:** eating consumes one unit and relieves its catalogue nutrition (unchanged); stores count units
+  against capacity (unchanged); the goods ledger balances units exactly (C1), so nutrition produced = eaten + spoiled + held,
+  ware by ware, in both modes.
+- Tuning default 0 = historical; `FoodAccounting` is omitted from the tuning JSON at 0 (`DefaultValueHandling.Ignore`), so a
+  legacy run's tuning record and state hash are those of dc439fc. The heuristic brain's belief of a recipe's yield follows the
+  servings (`CatalogueMeans.SetExplicitFood`, called by `RunSetup.ApplyBrain` under explicit; the only brain edit).
+
+### Servings and keeping times (catalogue, provisional where marked)
+
+| recipe | inputs (nutrition) | output | servings | out nutrition | historical x6 |
+|---|---|---|---|---|---|
+| 1029 | 2 Wheat + 1 Water + 1 Charcoal | Bread | 12 | 9,600 | 9,600 |
+| 11029 | 2 Flour + 1 Water + 1 Charcoal | Bread | 18 | 14,400 | 14,400 |
+| 1003 | 2 Wheat + 2 Water | Beer | 12 | 1,800 | 1,800 |
+| 1036 | 3 Wheat + 2 Water | StrongBeer | 12 | 2,400 | 2,400 |
+| 11054, 1054 | 1 Fish + 1 Log | CookedFish | 6 | 2,400 | 2,400 |
+| 1027 | 1 RawMeat + 1 Log | Meat | 6 | 2,700 | 2,700 |
+| 1101 | 1 Water + 1 Herbs + 1 Charcoal | HerbalInfusion | 6 | 1,800 | 1,800 |
+| 1030 | 1 Bread (800) | Ration | 1 | 500 | 3,000 |
+| 11030 | 1 CookedFish (400) | Ration | 1 | 500 | 3,000 |
+| 21030 | 1 Meat (450) | Ration | 1 | 500 | 3,000 |
+| 1035 | Bread + Beer + CookedFish (1,350) | Snack | 1 | 700 | 4,200 |
+| 11035 | Bread + Beer + Meat (1,400) | Snack | 2 | 1,400 | 4,200 |
+| 1026 | Bread + StrongBeer + CookedFish (1,400) | Meal | 1 | 1,000 | 6,000 |
+| 11026 | Bread + StrongBeer + Meat (1,450) | Meal | 1 | 1,000 | 6,000 |
+
+Keeping days (provisional, owner to confirm): Bread 4, Beer 10, StrongBeer 20, CookedFish 2, Meat 2, HerbalInfusion 1,
+Ration 30, Snack 3, Meal 2. Forage foods keep their UN1 days as before.
+
+Flag: the minimum of one serving lets a ration from cooked fish (400 -> 500) and from meat (450 -> 500) create 100 and 50
+nutrition. Exact conservation there would need input counts above one (5 fish -> 4 rations), which changes the brain's recipe reading;
+left for the owner.
+
+### Water and vessels (checked, no change)
+
+Water is already physical (P2-2): it exists only in carried vessels (Fill rows at fresh points, up to the vessel), is laid out and
+consumed as a recipe input (`ProcessInput`), drunk from a carried vessel one unit at a time (`Consumed(Drunk)`), poured when a vessel
+leaves or overflows (`Poured`); the jug never wears and is refilled (`P22WaterTests.Jug_Reusable_EmptiedThenRefilled_SameVessel`);
+the infusion pot is a tool of 200 uses. Drinking at a water point creates no lot (unchanged).
+
+### chain-bound (tools, median developed3 distances; nutrition per labour tick, marginal / amortised)
+
+| case | bread via flour | direct bread | beer | bread -> ration | wild-cattle meat |
+|---|---|---|---|---|---|
+| E (explicit servings) | 14.00 / 11.01 | 12.53 / 10.19 | 2.68 / 2.18 | 3.48 / 2.60 (6,000 nutrition a batch) | 6.30 / 5.93 |
+| P6 (historical) | 14.00 / 11.01 | 12.53 / 10.19 | 2.68 / 2.18 | 12.30 / 9.24 (36,000: the compounding) | 6.30 / 5.93 |
+| P1 (historical) | 3.29 / 2.58 | 2.83 / 2.29 | 0.64 / 0.52 | 1.38 / 1.03 | 1.37 / 1.29 |
+
+Set C is kept: bread via flour 14.0 per labour tick under explicit. `ChainBound` gains `BoundParams.Explicit` (servings) and prints
+an E case beside P6 and P1 in every table.
+
+### Evidence
+
+- `DotNet/God.Runner.Tests/D30FoodAccountingTests.cs`: the static audit (every made-food output states servings, the ration rule
+  holds on every food -> food row, every made food has keep days; the table above is its output); explicit ignores portions 1 and 6,
+  legacy keeps them; bread keeps 4 days explicit (legacy -1), is still carried after 3 days and gone after its day, booked
+  `Consumed(Spoiled)` 3, invariants clean.
+- `D28BoundTests`: `D30_Bound_PerfectBreadChain_Explicit_MatchesTheCalculator` (the scripted perfect chain under explicit: 3 batches
+  x 12 servings = 36 bread, 798 busy ticks, 36.09 per tick, calculator 36.14); `D30_Bound_Explicit_NoCompounding` (ration chain
+  nutrition = bread servings x 500 explicit, 2 x 6 x 6 x 500 historical). The historical tests are unchanged and pass.
+- **Historical configuration (R151):** `research --seed 900001 --days 6 --hash-every 1 --take-mask whole --food-accounting legacy`
+  on C1 and C3, this build (after the unity/poc merge) against dc439fc: 6/6 day-end hashes identical on both; every output file
+  byte-identical except `run.json` and `memory.csv`. bench p12 `--take-mask whole --food-accounting legacy`: `e030785f76c2849c` =
+  dc439fc. (A first attempt differed only in the tuning record, `"FoodAccounting":0` written inside the non-default D18 block; fixed
+  by omitting the field at 0.)
+- Explicit default, C1 6 days (seed 900001): 257 alive at day 6, 0 deaths (legacy: 255, 2 deaths). Not a measured comparison.
+### Re-pin (one batch, explicit food accounting as the runner default)
+
+| pin | old (checkpoint 1) | new | note |
+|---|---|---|---|
+| `D18Tests.PinnedDefault2dValue` (also D19 evidence counters) | `1e297072d98f6f75` | `458432b6f9d739db` | behaviour |
+| `D18Tests.PinnedPreHq2dValue` (`--hq 0`) | `f45b0998050998d0` | `7dc2411fc6aff4a6` | behaviour |
+| `D18Tests.PinnedOldDefault2dValue` (`OldDefault()`) | `d89ada54bc1c947f` | unchanged | `OldDefault()` now also sets `FoodAccounting = 1` (legacy; its `--food-portions 1` only means something there); `WP4Tests` parses `--food-accounting legacy` with the other off flags |
+| `D27ScenarioTests.PinnedDev3FullStock2d` | `11825726178623531762` | `319999168945632267` | behaviour |
+| `D28Day3HashTests` C1 day 1-4 | `eb0c6e022a763b64`, `a41d6b4dd7e4aaf2`, `3d937bbbee4093f9`, `805bd8ba219fa7df` | `79bdd834afeb041e`, `0470dd8c796cb40b`, `2d4237fa717c82df`, `db3999c977ca478d` | behaviour from day 1 |
+| bench p12 minimal (10 d) | `4612cffe612a6d3b` | `e9c8a31382e366a1` | |
+| bench p72 minimal (10 d) | `157ec4034e91e398` | `b7c8608de7d9e0ed` | |
+| bench p225 minimal (5 d) | `a8737acb63864959` | `9f7da5dd678d630b` | |
+
+`D18_FoodPortions_ARecipeBatchYieldsSeveralPortions` exercises `--food-portions`, which acts only under the historical accounting:
+it now passes `--food-accounting legacy` (its assertions unchanged). Legacy neutrality pins (M4, M5, F1, Demog) did not move.
+
+### Verification (checkpoint 2, build of this commit, after the unity/poc merge)
+
+- `dotnet build DotNet -c Release`: 0 errors. `check-game-compile.ps1`: 0 errors.
+- God.Sim.Tests `Static|Determinism|Save`: 54/54.
+- God.Runner.Tests, the checkpoint-1 filter plus `D30Food|CompetenceTests|P22WaterTests|P22CatalogueTests|P23CropTests`: 156 run; the
+  failures were the pins above (re-pinned, rerun: D18Tests, D19, D20 Hq0, D27 dev3, D28Day3Hash: 20/20; WP4Tests: 6/6) and
+  `Motor_Scale_NoAllPairs` (machine-sensitive: once an Encode steady-state allocation of 3,168 bytes over 272,216 encodes inside the
+  long batch, alone 0 bytes but the 2.3x timing ratio at 2.34 on the loaded machine).
+- `sim-health.ps1` (redirected to a file): PASS (89 s); food line: forage 1,254,620, made 31,500, spoiled 111,990 nutrition.
+- `god-train chain-bound`: the table above.

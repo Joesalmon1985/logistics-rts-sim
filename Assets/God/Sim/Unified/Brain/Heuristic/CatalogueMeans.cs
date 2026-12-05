@@ -358,8 +358,28 @@ namespace God.Sim.Unified
                         if (pr.Effect == EffectKind.RecipeWork) pr.Units *= k;
         }
 
-        /// <summary>D18: units a recipe output yields as the person believes it (portions of a processed food).</summary>
-        public int OutCount(WareQty q) => MadeFoodPortions > 1 && Workstations.IsMadeFood(q.Ware) ? q.Count * MadeFoodPortions : q.Count;
+        /// <summary>D30 WP1 (mechanics agent, minimal): the explicit food accounting (<c>D18Tuning.FoodAccounting</c> 1): a recipe's
+        /// food output yields the servings its catalogue row states (<see cref="Workstations.ExplicitOut"/>), no portions multiplier.
+        /// The person's belief of a recipe's yield follows the physics.</summary>
+        public bool ExplicitFood { get; private set; }
+
+        public void SetExplicitFood()
+        {
+            if (ExplicitFood) return;
+            ExplicitFood = true;
+            foreach (var w in Made)
+            {
+                if (!Workstations.IsMadeFood(w)) continue;
+                foreach (var pr in Producers(w)) if (pr.Effect == EffectKind.RecipeWork && pr.Recipe != null) pr.Units = ExplicitUnits(pr.Recipe, w);
+                if (LevelByWare.TryGetValue((int)w, out var ll)) foreach (var pr in ll) if (pr.Effect == EffectKind.RecipeWork && pr.Recipe != null) pr.Units = ExplicitUnits(pr.Recipe, w);
+            }
+        }
+
+        private static int ExplicitUnits(RecipeDef r, Ware w) { int n = 0; foreach (var q in r.Outputs) if (q.Ware == w) n += Workstations.ExplicitOut(q); return n; }
+
+        /// <summary>D18: units a recipe output yields as the person believes it (portions of a processed food; D30: the row's servings
+        /// under the explicit food accounting).</summary>
+        public int OutCount(WareQty q) => ExplicitFood ? Workstations.ExplicitOut(q) : MadeFoodPortions > 1 && Workstations.IsMadeFood(q.Ware) ? q.Count * MadeFoodPortions : q.Count;
 
         public List<WareMeans> Producers(Ware w) => ByWare.TryGetValue((int)w, out var l) ? l : Empty;
         private readonly List<WareMeans> Empty = new List<WareMeans>();

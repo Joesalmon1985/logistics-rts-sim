@@ -1001,6 +1001,7 @@ namespace God.Train.Heuristic
         {
             var d = D18DescribeBase(o);
             if (o.TakeMask != 0) d["take_mask"] = "whole"; // D30 WP1 (omitted at the default: unchanged meta)
+            if (o.FoodAccounting != 0) d["food_accounting"] = "legacy"; // D30 WP1 (omitted at the default)
             return d;
         }
 

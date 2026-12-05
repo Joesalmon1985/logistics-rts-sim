@@ -43,6 +43,8 @@ namespace God.Train.Heuristic
             if (spec.D26 == 0) tuning.Unification.D26 = God.Sim.Unified.D26Tuning.Off(); // D26 (R123): primitive relief off
             if (spec.TakeMask < 0 || spec.TakeMask > 1) throw new ArgumentException("--take-mask carry|whole");
             if (spec.TakeMask == 0) tuning.Unification.UN2.TakeMaskCarry = 1; // D30 WP1: the carry-sized TAKE mask (runner default); --take-mask whole keeps the tuning default (historical)
+            if (spec.FoodAccounting < 0 || spec.FoodAccounting > 1) throw new ArgumentException("--food-accounting explicit|legacy");
+            if (spec.FoodAccounting == 0) tuning.Unification.D18.FoodAccounting = 1; // D30 WP1: explicit food accounting (runner default); legacy keeps the tuning default
             if (spec.EndowMissing != 0) tuning.Unification.D20.StartEndowMissing = spec.EndowMissing; // D25.9 / WP2.2 arm 1; D26.2 diagnostic arm 2 (all four wares); 0: today
         }
 
@@ -62,6 +64,7 @@ namespace God.Train.Heuristic
             if (heur != null && spec.Provision != 0) heur.Provision = true; // D18 storage arm
             if (heur != null) heur.Means.ScaleMadeFood(spec.MadeFood); // D18: the belief follows the physics (1000: no change)
             if (heur != null) heur.Means.SetMadeFoodPortions(spec.FoodPortions); // D18: the belief of a recipe's yield follows the physics (1: no change)
+            if (heur != null && spec.FoodAccounting == 0) heur.Means.SetExplicitFood(); // D30 WP1: the belief follows the explicit servings (legacy: unchanged)
             if (heur != null) heur.LeanReserve = spec.LeanReserve; // D18 lean foresight arm (0: off)
             if (spec.MateHome < 0) throw new ArgumentException("D18: --mate-home >= 0");
             if (heur != null) heur.MateHome = spec.MateHome; // D18 prosperity to children arm (0: off)
@@ -149,6 +152,7 @@ namespace God.Train.Heuristic
             if (a.TryGetValue("gear-wares", out var gw)) o.GearWares = gw;
             if (a.TryGetValue("p3", out var p3v)) o.P3 = Convert.ToInt32(p3v.StartsWith("0x") ? p3v.Substring(2) : p3v, 16); // D28 WP4
             if (a.TryGetValue("take-mask", out var tmv)) { if (tmv == "whole") o.TakeMask = 1; else if (tmv == "carry") o.TakeMask = 0; else throw new ArgumentException("--take-mask carry|whole"); } // D30 WP1
+            if (a.TryGetValue("food-accounting", out var fav)) { if (fav == "legacy") o.FoodAccounting = 1; else if (fav == "explicit") o.FoodAccounting = 0; else throw new ArgumentException("--food-accounting explicit|legacy"); } // D30 WP1
             if (a.TryGetValue("food-mode", out var fmv)) { if (fmv == "forage") o.FoodMode = 1; else if (fmv == "produce") o.FoodMode = 0; else throw new ArgumentException("--food-mode forage|produce"); }
             o.Phase3Obs = a.ContainsKey("phase3-obs") ? a["phase3-obs"] != "0" : a.ContainsKey("time-budget") && a["time-budget"] != "0";
             GearList(o.GearWares);

@@ -29,8 +29,10 @@ namespace God.Runner.Tests
             // all four from B1's values (8942737, research --preset C1 --seed 900001 --hash-every 1): 97ff838c2d0a3db6,
             // cfd51207d9a9f5c2, 08e31a1e4be09a2a, 2afb1f0130956e95 -> the values below (re-pinned on d28-phase3 after e4a291c).
             // D30 WP1 carry-sized TAKE mask (runner default) moved all four: a2ab29e805ab39b4, 9956381d589349c5, b7de507663d7695d,
-            // 457a3e66c4c7296a -> the values below; --take-mask whole reproduces the set C values (R151, D30_MECHANICS.md).
-            CollectionAssert.AreEqual(new[] { "eb0c6e022a763b64", "a41d6b4dd7e4aaf2", "3d937bbbee4093f9", "805bd8ba219fa7df" }, got);
+            // 457a3e66c4c7296a -> eb0c6e022a763b64, a41d6b4dd7e4aaf2, 3d937bbbee4093f9, 805bd8ba219fa7df; D30 WP1 explicit food
+            // accounting (runner default) moved all four again -> the values below; --take-mask whole --food-accounting legacy
+            // reproduces the set C values (R151, D30_MECHANICS.md).
+            CollectionAssert.AreEqual(new[] { "79bdd834afeb041e", "0470dd8c796cb40b", "2d4237fa717c82df", "db3999c977ca478d" }, got);
         }
 
         [Test]
