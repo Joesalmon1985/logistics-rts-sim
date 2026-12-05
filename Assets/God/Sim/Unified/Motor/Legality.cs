@@ -63,12 +63,17 @@ namespace God.Sim.Unified
                 int to = StepNode(grid, npc.Node, u.Facing, st);
                 if (to >= 0 && Passable(s, to)) c = ActMask.With(c, (int)st);
             }
-            // TAKE: any perceived person, lot or building the motor would act on (a resisted attempt is a legal attempt)
+            // TAKE: any perceived person, lot or building the motor would act on (a resisted attempt is a legal attempt).
+            // D30 WP1: the probe is a one-unit take, so the bit is set iff the motor would move at least one unit for some quantity
+            // option (carry weight, slots, haul, vessel room and reach are monotone in the count) when UN2.TakeMaskCarry is 1 (the
+            // runner default); 0 keeps the historical whole-lot probe (quantity 0), which masked a merged lot heavier than a carry
+            // although the motor takes a part of it.
+            short probeQty = s.Tuning.Unification.UN2.TakeMaskCarry != 0 ? (short)1 : (short)0;
             for (int e = 0; e < p.EntityCount && !ActMask.Allows(c, (int)Prim.Take); e++)
             {
                 var k = p.EntityKind[e];
                 if (k != SpatialKind.Npc && k != SpatialKind.Lot && k != SpatialKind.Building) continue;
-                var probe = new PrimitiveControl { Control = Prim.Take, Actor = actor, Target = Percept.TargetOf(in p, e) };
+                var probe = new PrimitiveControl { Control = Prim.Take, Actor = actor, Target = Percept.TargetOf(in p, e), Quantity = probeQty };
                 var r = Check(s, in probe);
                 if (r == MotorStatus.Accepted || r == MotorStatus.Resisted) c = ActMask.With(c, (int)Prim.Take);
             }

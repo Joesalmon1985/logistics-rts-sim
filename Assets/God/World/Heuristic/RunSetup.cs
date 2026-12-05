@@ -41,6 +41,8 @@ namespace God.Train.Heuristic
             if (spec.HqRadius > 0) tuning.Unification.D20.HqDevRadius = spec.HqRadius; // D23: an explicit radius (tests)
             if (spec.EndowMissing < 0 || spec.EndowMissing > 2) throw new ArgumentException("--endow-missing 0|1|2");
             if (spec.D26 == 0) tuning.Unification.D26 = God.Sim.Unified.D26Tuning.Off(); // D26 (R123): primitive relief off
+            if (spec.TakeMask < 0 || spec.TakeMask > 1) throw new ArgumentException("--take-mask carry|whole");
+            if (spec.TakeMask == 0) tuning.Unification.UN2.TakeMaskCarry = 1; // D30 WP1: the carry-sized TAKE mask (runner default); --take-mask whole keeps the tuning default (historical)
             if (spec.EndowMissing != 0) tuning.Unification.D20.StartEndowMissing = spec.EndowMissing; // D25.9 / WP2.2 arm 1; D26.2 diagnostic arm 2 (all four wares); 0: today
         }
 
@@ -73,6 +75,7 @@ namespace God.Train.Heuristic
             if (heur != null && spec.LegacyPolicy) heur.UseLegacy(); // D30 (R160): --policy legacy, the planner before D30
             if (heur != null && spec.P3 >= 0) heur.P3Mask = spec.P3; // D28 WP4 (-1: the policy defaults)
             if (heur != null) heur.ForageOnlyFood = spec.FoodMode == 1; // D28 WP4 arm F (0: today)
+            if (heur != null && spec.Social != 0) heur.SocialWP4 = true; // D30 WP4 (0: today)
             if (heur != null) heur.Personality = spec.Personality; // D18.6: default none (minds are seeded at their first decision, after this)
             if (heur != null) heur.MemoCrossCheck = spec.MemoCheck; // D28 WP2 cross-check (diagnostics; off by default)
         }
@@ -148,7 +151,10 @@ namespace God.Train.Heuristic
             if (a.TryGetValue("gear-wares", out var gw)) o.GearWares = gw;
             if (a.TryGetValue("policy", out var pol)) { if (pol == "legacy") o.LegacyPolicy = true; else if (pol == "reference") o.LegacyPolicy = false; else throw new ArgumentException("--policy reference|legacy"); } // D30
             if (a.TryGetValue("p3", out var p3v)) o.P3 = Convert.ToInt32(p3v.StartsWith("0x") ? p3v.Substring(2) : p3v, 16); // D28 WP4
+            if (a.TryGetValue("take-mask", out var tmv)) { if (tmv == "whole") o.TakeMask = 1; else if (tmv == "carry") o.TakeMask = 0; else throw new ArgumentException("--take-mask carry|whole"); } // D30 WP1
             if (a.TryGetValue("food-mode", out var fmv)) { if (fmv == "forage") o.FoodMode = 1; else if (fmv == "produce") o.FoodMode = 0; else throw new ArgumentException("--food-mode forage|produce"); }
+            o.Social = I("social", 0); // D30 WP4
+            if (o.Social != 0 && o.Social != 1) throw new ArgumentException("--social 0|1");
             o.Phase3Obs = a.ContainsKey("phase3-obs") ? a["phase3-obs"] != "0" : a.ContainsKey("time-budget") && a["time-budget"] != "0";
             GearList(o.GearWares);
             if (a.TryGetValue("know-what", out var kw)) o.KnowWhat = kw;

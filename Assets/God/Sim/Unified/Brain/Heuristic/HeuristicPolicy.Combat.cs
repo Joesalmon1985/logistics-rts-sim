@@ -27,6 +27,7 @@ namespace God.Sim.Unified
             int trust = id != 0 && m.Trust.TryGetValue(id, out int tv) && tv > 0 ? tv : 0;
             int fam = id != 0 && m.Familiar.TryGetValue(id, out int fv) ? (fv > TakeFamiliarCap ? TakeFamiliarCap : fv) : 0;
             int c = trust * TakeTrustWeight / 1000 * (500 + P.Reciprocity) / 1000 + fam / 4 * (500 + P.Sociability) / 1000;
+            if (SocialWP4) c = trust * TakeTrustWeight / 1000 * (500 + P.Reciprocity) / 1000 + (Get(m.Helped, id) * 60 + fam / 16) * (500 + P.Sociability) / 1000; // D30 WP4: the cooperation it would lose (as a demand weighs it)
             int back = (sleeper ? TakeRetaliation : 0) + defenders * TakeWitness;
             c += back * (400 + P.RiskAversion) / 1000;
             if (id != 0 && m.Grudge.TryGetValue(id, out int gv) && gv > 0) c /= 2; // it took or struck first
@@ -124,7 +125,7 @@ namespace God.Sim.Unified
                 if (ag > 0)
                 {
                     int g = m.Grudge.TryGetValue(id, out int old) ? old : 0;
-                    if (ag > g) { m.Grudge[id] = ag; m.GrudgeWhy[id] = StrikeWhy.Blow; } // S5: the reason is remembered
+                    if (ag > g) { m.Grudge[id] = ag; m.GrudgeWhy[id] = StrikeWhy.Blow; if (SocialWP4 && g == 0) m.ArmsUse++; } // S5: the reason is remembered (D30 WP4: a blow felt is conflict experienced)
                     if (EntField(e, FKin) == 0 && ag / 2 > m.OutsiderHostility) m.OutsiderHostility = ag / 2;
                 }
                 int d = EntField(e, FDist);
@@ -176,14 +177,31 @@ namespace God.Sim.Unified
             for (int e = 0; e < _p.EntityCount; e++)
             {
                 int bits = EntField(e, FBits), id = _p.EntityId[e];
-                bool sleeperCarry = IsNpc(e) && !Awake(e) && (bits & Percept.Bits.Carrying) != 0 && EntField(e, FKin) == 0;
+                bool sleeperCarry = IsNpc(e) && !Awake(e) && (bits & Percept.Bits.Carrying) != 0 && (SocialWP4 ? !Tied(id) && (Look(e) & Percept.Look.Infant) == 0 : EntField(e, FKin) == 0); // D30 WP4: any unrelated sleeper
                 bool store = _p.EntityKind[e] == SpatialKind.Building && (bits & Percept.Bits.StoreHolds) != 0 && !m.MyStores.Contains(id);
                 if (!sleeperCarry && !store) continue;
                 Count(_p.EntityNode[e], 2, IsNpc(e) ? id : 0, out int allies, out int defenders);
+                if (SocialWP4 && sleeperCarry && EntField(e, FKin) != 0) { int t = allies; allies = 0; defenders += t; } // D30 WP4: inside its group, the awake around are witnesses, not allies
                 if (store && defenders == 0) continue; // a store no outsider stands by is taken to be its own people's (or no one's)
                 int odds = Odds(allies, myAttack, defenders);
                 int risk = (1000 - odds) / 2 + injury / 2;
-                int score = value * odds / 1000 * aggr / 1000 - risk * P.RiskAversion / 1000 - opportunity / 2 - EntField(e, FDist) * 20;
+                int tv = value;
+                if (SocialWP4)
+                {
+                    // D30 WP4: what it sees there is worth to it, net of getting it by its own means (as a demand weighs it)
+                    tv = 0;
+                    if (_p.EntityShows != null)
+                        for (int k = 0; k < Percept.StoreShows; k++)
+                        {
+                            var sw = _p.EntityShows[e * Percept.StoreShows + k];
+                            if (sw == Ware.None || Room(sw) <= 0) continue;
+                            if (Means.Foods.Contains(sw) && Need(NeedChannel.Hunger) < 300 && FoodInHand() >= 1 + P.RiskAversion / 400) continue;
+                            if (!Means.Foods.Contains(sw) && StackShortfall(sw) <= 0) continue;
+                            int g = DisputeGain(sw); if (g > tv) tv = g;
+                        }
+                    if (tv <= 0) continue;
+                }
+                int score = tv * odds / 1000 * aggr / 1000 - risk * P.RiskAversion / 1000 - opportunity / 2 - EntField(e, FDist) * 20;
                 if (TakeCostOn && score > 0)
                 {
                     // S6: what a take costs it, by its own beliefs: the trust and familiarity it would spend, and the blow it may get back
@@ -193,6 +211,7 @@ namespace God.Sim.Unified
                     score -= cost;
                 }
                 if (score > 0) TakeCandidates++;
+                if (score > 0 && SocialWP4 && sleeperCarry && EntField(e, FKin) != 0) Wp4InGroupTakes++;
                 if (score > 0) _cands.Add(new Cand { Goal = sleeperCarry ? HGoal.TakeCarry : HGoal.TakeStore, Arg = id, Score = score });
             }
         }

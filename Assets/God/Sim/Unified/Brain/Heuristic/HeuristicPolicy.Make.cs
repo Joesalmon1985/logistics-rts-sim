@@ -272,8 +272,9 @@ namespace God.Sim.Unified
                 f = f / 2 + FoodBase;
                 v = Max(v, f);
             }
-            if (PreserveSpoiling) { int pv = PreserveValue(w); if (pv > v) { v = pv; PreserveChosen++; } } // D19 WP3 (b)
-            if (Reference) v = Max(v, PurposeValue(w, 0)); // D30: the value of a feasible purpose (an input or a vessel of something valued)
+            if (SocialWP4) v = Max(v, ArmsValue(w)); // D30 WP4 (social agent): a weapon is worth its owner's experience of conflict
+            if (PreserveSpoiling) { int pv = PreserveValue(w); if (pv > v) { v = pv; if (_purposeOff == 0) PreserveChosen++; } } // D19 WP3 (b) (counted for its own value only)
+            if (Reference) v = Max(v, PurposeValue(w, 0)); // D30: the value of a feasible purpose (a vessel of something valued)
             return v;
         }
 

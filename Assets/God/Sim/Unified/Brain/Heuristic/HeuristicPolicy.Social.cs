@@ -32,6 +32,8 @@ namespace God.Sim.Unified
         /// cooldown; promise deadline; share base; hunger from which a person asks for food.</summary>
         public int TellBase = 140, TellCooldown = 240, ToldTicks = 6000, VisitBase = 80, DealWait = 40, OfferCooldown = 600, PromiseTicks = 2400, ShareBase = 120, AskFoodFrom = 420;
         public long TellsTeach, TellsPlace, HeardPlaces, ToldConfirmed, ToldWrong, ToldUsed, VisitsChosen;
+        /// <summary>D30 WP4 counters: food shares planned to a person it believes related, and to anyone else.</summary>
+        public long SharesToKin, SharesToOther;
         public long OffersMade, OffersAccepted, OffersPromised, OffersRefused, RefusedForBroken, ExchangesDone, PromisesKept, PromisesBroken, PromisesDropped, Accusations, SharesPlanned, FoodAsked, HandOversTaken;
 
         // ---- the gesture patch (an S4 control names its referents directly) ----
@@ -188,6 +190,7 @@ namespace God.Sim.Unified
                     var d = m.Deals[i];
                     if (d.Partner != m.LastTargetId || d.Received || d.Stage == 0 || d.Stage == 3) continue;
                     d.Received = true; HandOversTaken++;
+                    if (SocialWP4) Bump(m.Helped, d.Partner, 1); // D30 WP4: what this person gave it (reciprocity)
                     if (d.Role == 1) AddTrust(d.Partner, 60);
                     m.Deals[i] = d;
                     break;
@@ -299,7 +302,10 @@ namespace God.Sim.Unified
                 case HGoal.Tell: step = _tellStep; TellChosen(); return true;
                 case HGoal.Visit: step = _visitStep; VisitsChosen++; return true;
                 case HGoal.Trade: step = _tradeStep; return true;
-                case HGoal.Share: step = _shareStep; return true;
+                case HGoal.Share:
+                    step = _shareStep;
+                    if (step.Kind == HStep.UseEntity) { if (KinData.RHat(State.Population.Find(_p.Actor)?.Mind, step.TargetId) > 0) SharesToKin++; else SharesToOther++; } // D30 WP4 counters (observer only)
+                    return true;
                 case HGoal.Fulfil: return PlanFulfil(arg, out step);
             }
             return false;
@@ -706,6 +712,15 @@ namespace God.Sim.Unified
                 int look = Look(e);
                 int bond = m.ShareTo == m.Bond ? 150 : 0, kin = (look & Percept.Look.Kin) != 0 ? 150 : 0;
                 int fam = m.Familiar.TryGetValue(m.ShareTo, out int fv) ? (fv > 300 ? 100 : fv / 3) : 0;
+                if (SocialWP4)
+                {
+                    // D30 WP4: help by its own belief of relatedness (r-hat, by nurturing), by what that person gave it before (by
+                    // reciprocity), and by its trust (a coercer it saw is helped less)
+                    kin = Related(m.ShareTo) * (500 + P.Nurturing) / 1000;
+                    int back = Get(m.Helped, m.ShareTo) * 40; if (back > 200) back = 200;
+                    kin += back * P.Reciprocity / 1000 + TrustOf(m.ShareTo) / 5 - Get(m.Coercer, m.ShareTo) * 30;
+                    if (Related(m.ShareTo) > 0) Wp4KinShares++;
+                }
                 score = ShareBase + P.Nurturing / 4 + P.Sociability / 5 + bond + kin + fam - Need(NeedChannel.Hunger) * 2 / 3 - (foodHeld <= 1 ? 120 : 0) - opportunity;
                 if (score <= 0) return false;
                 var row = Means.FeedRows[(int)food];

@@ -46,6 +46,7 @@ namespace God.Sim.Unified
         private void PerceiveConflict(long tick)
         {
             var m = _m; var p = _p;
+            if (SocialWP4) SelfMind(); // D30 WP4
             if (p.EntityStruck == null) return;
             for (int e = 0; e < p.EntityCount; e++)
             {
@@ -64,6 +65,13 @@ namespace God.Sim.Unified
                 int ve = NpcSlot(victim);
                 bool vkin = victim == m.Bond || victim == m.Ward || ve >= 0 && (EntField(ve, FKin) != 0 || (Look(ve) & (Percept.Look.Kin | Percept.Look.MyChild)) != 0);
                 bool akin = EntField(e, FKin) != 0;
+                if (SocialWP4)
+                {
+                    // D30 WP4: kin is its own belief of relatedness (and its company, its ward); its group is one tie among others
+                    bool vgroup = ve >= 0 && EntField(ve, FKin) != 0;
+                    vkin = victim == m.Bond || victim == m.Ward || Related(victim) >= 125;
+                    akin = Tied(id) || akin && !vgroup; // an attacker of its group on an outsider: not its quarrel
+                }
                 int fam = m.Familiar.TryGetValue(victim, out int fv) ? fv : 0;
                 if (akin && !vkin) continue; // its own kin struck an outsider: not its quarrel
                 if (!vkin && fam < 50 && (ve < 0 || EntField(ve, FKin) == 0)) continue; // a stranger struck a stranger
@@ -87,6 +95,7 @@ namespace God.Sim.Unified
         private void HearConflict(in HeardMsg h, long tick)
         {
             var m = _m;
+            if (SocialWP4 && !h.ToMe && h.Act == (byte)GestureAct.Threaten) { HearThreatWp4(in h, tick); return; } // D30 WP4: a witness
             if (!h.ToMe) return;
             switch ((GestureAct)h.Act)
             {
@@ -95,7 +104,7 @@ namespace God.Sim.Unified
                     m.ThreatBy = h.Speaker; m.ThreatNode = h.SpeakerNode; m.ThreatWare = (Ware)h.R2.Ware; m.ThreatAt = tick; m.ThreatCorr = h.Corr; m.ThreatAnswered = false;
                     break;
                 case GestureAct.Surrender:
-                    if (m.DispWith == h.Speaker && h.Corr != 0 && h.Corr == m.DispCorr) { m.DispStage = 2; m.DispSince = tick; }
+                    if (m.DispWith == h.Speaker && h.Corr != 0 && h.Corr == m.DispCorr) { m.DispStage = 2; m.DispSince = tick; if (SocialWP4) Bump(m.Yielded, h.Speaker, 1); }
                     break;
                 case GestureAct.Refuse:
                     if (m.DispWith == h.Speaker && h.Corr != 0 && h.Corr == m.DispCorr && m.DispStage == 1) { m.DispStage = 3; m.DispSince = tick; }
@@ -116,7 +125,7 @@ namespace God.Sim.Unified
                 var w = _p.EntityShows[e * Percept.StoreShows + k];
                 if (w == Ware.None) continue;
                 bool food = Means.Foods.Contains(w);
-                if (food && Need(NeedChannel.Hunger) < 300) continue; // not hungry: no food is worth a quarrel
+                if (food && Need(NeedChannel.Hunger) < 300 && !(SocialWP4 && FoodInHand() < 1 + _m.P.RiskAversion / 400)) continue; // not hungry: no food is worth a quarrel (WP4: unless its hand reserve is short)
                 if (!food && StackShortfall(w) <= 0) continue;       // a material only when a plan of its own needs more than it carries
                 if (Room(w) <= 0) continue;
                 if (ValueOf(w) <= value) continue;                   // the gain is never above the value
@@ -162,6 +171,7 @@ namespace God.Sim.Unified
                 if (pr.Effect == EffectKind.Forage)
                 {
                     int k = Known(pr.Kind, pr.Cat);
+                    if (k >= 0 && SocialWP4 && mem[k].AvoidUntil > tick) k = -1; // D30 WP4: a place it found bare (or refused) is no cheap means now
                     if (k >= 0) { int c = RawInputCost + (_g.Distance(_p.Node, mem[k].Node) * 7 + pr.Row.Ticks) / lpv; if (c < best) best = c; }
                 }
                 else if (pr.Effect == EffectKind.CollectRaw)
@@ -186,6 +196,7 @@ namespace God.Sim.Unified
         private void AddConflict(int opportunity, long tick, int myAttack, int injury, int aggr)
         {
             var m = _m; var P = m.P;
+            if (SocialWP4) SelfMind(); // D30 WP4: relatedness from its own kin beliefs
             // ---- answer a threat addressed to it (keep or yield) ----
             if (m.ThreatBy != 0 && !m.ThreatAnswered && tick - m.ThreatAt <= DisputeWait && NpcSlot(m.ThreatBy) >= 0)
                 _cands.Add(new Cand { Goal = HGoal.Dispute, Arg = -m.ThreatBy, Score = 600 + P.Patience / 10 });
@@ -213,8 +224,10 @@ namespace God.Sim.Unified
                     if (v > 0) _cands.Add(new Cand { Goal = HGoal.Defend, Arg = m.DefendAgainst, Score = v });
                 }
             }
+            if (SocialWP4) AddStandByWp4(opportunity, tick, myAttack, injury); // D30 WP4
             // ---- start a dispute over a good another visibly carries ----
             if (m.DispWith != 0 || Need(NeedChannel.Pain) >= State.Tuning.Unification.UN8.PainBreaksOff) return;
+            if (SocialWP4) { AddDemandWp4(opportunity, tick, myAttack, injury, aggr); return; } // D30 WP4
             int bestId = 0, bestScore = 0; var bestWare = Ware.None;
             for (int e = 0; e < _p.EntityCount; e++)
             {
@@ -259,6 +272,15 @@ namespace God.Sim.Unified
         {
             step = default;
             var m = _m; var P = m.P; long tick = _p.Tick;
+            if (goal == HGoal.Defend && arg < 0)
+            {
+                // D30 WP4: stand by a person threatened
+                int ve = NpcSlot(-arg);
+                if (ve < 0) return false;
+                Wp4StandBys++;
+                step = new HPlanStep { Kind = HStep.Follow, Node = _p.EntityNode[ve], Mem = -1, Cost = _g.Distance(_p.Node, _p.EntityNode[ve]) * 7, Why = "stand by a person threatened" };
+                return true;
+            }
             if (goal == HGoal.Defend)
             {
                 int e = NpcSlot(arg);
@@ -275,6 +297,7 @@ namespace God.Sim.Unified
                 // ---- it was threatened: yield (hold the lot out) or refuse, by its own weighing ----
                 int by = -arg, e = NpcSlot(by);
                 if (e < 0) return false;
+                if (SocialWP4) return AnswerThreatWp4(by, e, out step); // D30 WP4
                 var w = m.ThreatWare;
                 int slot = CarrySlotOf(w);
                 Count(_p.Node, 2, by, out int kinNear, out int othersNear);
@@ -307,6 +330,7 @@ namespace God.Sim.Unified
                 m.DispWith = arg; m.DispWare = _disputeWare; m.DispStage = 1; m.DispSince = tick; m.DispCorr = NewCorr();
                 m.ThreatenedAt[arg] = tick;
                 Threats++; m.ThreatsMade++;
+                if (SocialWP4) { Wp4Demands++; if (EntField(te, FKin) != 0) Wp4DemandsInGroup++; m.ArmsUse++; } // D30 WP4
                 DisputeStartsByWare[(int)m.DispWare]++;
                 DisputeStartsByGoal[StackNeeds(m.DispWare) ? ((int)m.StackGoal & 31) * 16 + (m.StackGoal == HGoal.Relieve ? m.StackArg & 15 : 0) : 0]++;
                 step = GestureStep(GestureAct.Threaten, arg, _p.EntityNode[te], new Referent { Kind = ReferentKind.Person, Id = arg }, new Referent { Kind = ReferentKind.Ware, Ware = (short)m.DispWare }, 0, m.DispCorr, 2, "threaten for " + m.DispWare);
@@ -327,6 +351,7 @@ namespace God.Sim.Unified
                 return true;
             }
             // refused, or no answer: back off or escalate, weighed again from what it sees now
+            if (SocialWP4) return EscalateWp4(arg, te, out step); // D30 WP4
             Count(_p.EntityNode[te], 2, arg, out int al, out int df);
             int od = Odds(al, BestStrike(out _), df + 1);
             int value = DisputeGain(m.DispWare);
@@ -354,5 +379,253 @@ namespace God.Sim.Unified
         }
 
         private void SetWhy(int target, int why) { _m.StrikeWhyTarget = target; _m.StrikeWhyCode = why; }
+
+        // ================================================================ D30 WP4: social and economic opportunism (SocialWP4)
+
+        /// <summary>
+        /// D30 WP4 (one policy option, off by default while it is developed; the reference policy includes it): the person's social choices
+        /// become estimates of material gain and risk from what it knows, and kinship is its own belief of relatedness (r-hat from its kin
+        /// beliefs), not membership of a faction. Off: every path below is skipped and the run is byte-identical.
+        /// <list type="bullet">
+        /// <item><b>Demand</b> (THREATEN naming a good another carries): worth trying when the good's worth to it (net of getting it itself),
+        /// weighted by the chance the other yields, exceeds the expected cost: a fight if it refuses (the odds from the arms it sees and the
+        /// people near who would take either side), the trust and familiarity it spends, and its standing with those who see it. The chance of
+        /// a yield comes from those odds and from how this person answered it before. Anyone not related to it may be the target, of its own
+        /// group or not; its own group near counts on its side only against an outsider.</item>
+        /// <item><b>Answer</b>: yield (hold the good out), refuse, or refuse and walk away, by what each is expected to cost: yielding loses the
+        /// good (less to a relative), refusing risks the good and a wound as far as the demander is likely to strike (its odds, and how often
+        /// it was seen to coerce). A yield leaves a grudge by the person's forgiveness and reciprocity.</item>
+        /// <item><b>Witnesses</b>: a threat overheard lowers trust in the one who made it and is remembered; a person tied to the one threatened
+        /// (relatives, company, a familiar) may go and stand by them, so the demander's odds fall; a blow then calls for the existing defence.</item>
+        /// <item><b>Takes</b> from a sleeper's carry: any unrelated sleeper, with the cost of trust, familiarity and those awake who see it.</item>
+        /// <item><b>Arms</b>: a weapon better than the one it holds is worth as much as its own experience of conflict (threats made or met,
+        /// blows dealt or felt) and its aggression make it (<see cref="ArmsValue"/>, read by the goods valuation).</item>
+        /// </list>
+        /// Integers only (Brain_Budget). Personality weights these estimates; nothing is scripted.
+        /// </summary>
+        public bool SocialWP4;
+        /// <summary>WP4 weights (lead defaults): the standing a witness costs a demander, the chance of a yield per remembered answer,
+        /// the base value of standing by a person threatened, the trust a witnessed threat costs, how far a witness counts.</summary>
+        public int WitnessCost = 40, YieldMemory = 120, StandByBase = 220, WitnessTrust = 60, WitnessRange = 4;
+        /// <summary>WP4 counters (policy side).</summary>
+        public long Wp4DemandNear, Wp4DemandWanted, Wp4DemandPositive, Wp4Demands, Wp4DemandsInGroup, Wp4Flees, Wp4StandBys, Wp4ThreatsWitnessed, Wp4YieldGrudges, Wp4InGroupTakes, Wp4KinShares;
+
+        private God.Sim.Cognition.NpcMind _selfMind;
+        private void SelfMind() { var self = State.Population.Find(_p.Actor); _selfMind = self?.Mind; }
+
+        /// <summary>Its own belief of relatedness to a person (0..500: parent, child, full sibling 500 ... cousin 125), from its kin beliefs.</summary>
+        private int Related(int id) => id == 0 ? 0 : KinData.RHat(_selfMind, id);
+        private bool Tied(int id) => id == _m.Bond || Related(id) >= 125;
+
+        private static void Bump(System.Collections.Generic.Dictionary<int, int> d, int id, int by)
+        {
+            if (id == 0) return;
+            if (d.TryGetValue(id, out int v)) { v += by; d[id] = v < -20 ? -20 : v > 20 ? 20 : v; return; }
+            if (d.Count >= HeuristicMind.SocialCap)
+            {
+                int low = 0, lv = int.MaxValue;
+                foreach (var kv in d) { int a = kv.Value < 0 ? -kv.Value : kv.Value; if (a < lv || a == lv && kv.Key > low) { lv = a; low = kv.Key; } } // weakest, then highest id (order-free)
+                d.Remove(low);
+            }
+            d[id] = by < -20 ? -20 : by > 20 ? 20 : by;
+        }
+        private static int Get(System.Collections.Generic.Dictionary<int, int> d, int id) => d.TryGetValue(id, out int v) ? v : 0;
+
+        /// <summary>The best strike a perceived person visibly holds (its carried wares in sight, within 2); the empty hand otherwise.</summary>
+        private int VisibleAttack(int e)
+        {
+            int best = Catalogue.EmptyHandStrikeAttack;
+            if (_p.EntityShows == null) return best;
+            var book = InteractionBook.Default;
+            for (int k = 0; k < Percept.StoreShows; k++)
+            {
+                var w = _p.EntityShows[e * Percept.StoreShows + k];
+                if (w == Ware.None) continue;
+                var o = book.OfWare(w);
+                if (o != null && o.StrikeAttack > best && StrikeRow(w) != null) best = o.StrikeAttack;
+            }
+            return best;
+        }
+
+        /// <summary>Its odds (permille) in a quarrel with the person in slot <paramref name="e"/>: its own strike and those near the other
+        /// who are on its side (its relatives and company; its own group against an outsider) against the other's visible arms and those near
+        /// it who would side with it (its own group, or, inside one group, half of the unrelated bystanders). Witnesses: awake people within
+        /// <see cref="WitnessRange"/> of the other, not tied to it.</summary>
+        private int QuarrelOdds(int e, int myAttack, out int witnesses)
+        {
+            witnesses = 0;
+            int id = _p.EntityId[e], node = _p.EntityNode[e];
+            bool outsider = EntField(e, FKin) == 0;
+            long ours = myAttack * 2L, theirs = VisibleAttack(e) * 2L;
+            for (int f = 0; f < _p.EntityCount; f++)
+            {
+                if (!IsNpc(f) || !Awake(f) || f == e) continue;
+                if ((Look(f) & Percept.Look.Infant) != 0) continue;
+                int fid = _p.EntityId[f], d = _g.Distance(node, _p.EntityNode[f]);
+                if (d > WitnessRange) continue;
+                bool mine = Tied(fid);
+                if (!mine) witnesses++;
+                if (d > 2) continue;
+                int a = VisibleAttack(f) * 2;
+                bool group = EntField(f, FKin) != 0;
+                if (mine || outsider && group) ours += a;
+                else if (!outsider && group) theirs += a / 2;
+                else theirs += a;
+            }
+            return (int)(ours * 1000 / (ours + theirs));
+        }
+
+        /// <summary>WP4: the chance (permille) that the person yields, as it estimates it: its odds, moved by how this person answered it before.</summary>
+        private int YieldChance(int id, int odds)
+        {
+            int p = odds + Get(_m.Yielded, id) * YieldMemory;
+            return p < 50 ? 50 : p > 950 ? 950 : p;
+        }
+
+        private int FoodInHand() { int n = 0; foreach (var f in Means.Foods) n += Carried(f); return n; }
+
+        /// <summary>WP4: start a demand over a good another visibly carries (see <see cref="SocialWP4"/>).</summary>
+        private void AddDemandWp4(int opportunity, long tick, int myAttack, int injury, int aggr)
+        {
+            var m = _m; var P = m.P;
+            int bestId = 0, bestScore = 0; var bestWare = Ware.None;
+            for (int e = 0; e < _p.EntityCount; e++)
+            {
+                if (!IsNpc(e) || !Awake(e) || EntField(e, FDist) > 2) continue;
+                int id = _p.EntityId[e];
+                if ((Look(e) & Percept.Look.Infant) != 0 || Tied(id)) continue; // its relatives and company are asked (S4), not threatened
+                if (m.ThreatenedAt.TryGetValue(id, out long last) && tick - last < ThreatCooldown) continue;
+                Wp4DemandNear++;
+                var w = WantedFrom(e, out int value);
+                if (w == Ware.None) continue;
+                Wp4DemandWanted++;
+                int odds = QuarrelOdds(e, myAttack, out int witnesses);
+                int py = YieldChance(id, odds);
+                int trust = TrustOf(id);
+                int fam = m.Familiar.TryGetValue(id, out int fv) ? (fv > TakeFamiliarCap ? TakeFamiliarCap : fv) : 0;
+                // expected gain: the good, as far as it expects a yield, by its aggression; expected cost: a fight if refused (lost odds, a
+                // wound), the cooperation it would lose with this person (what that person gave it, its trust, a little for familiarity),
+                // its standing with those who see it, its own sense of fairness
+                int gain = value * py / 1000 * aggr / 1000;
+                int fight = (1000 - py) * ((1000 - odds) / 2 + injury / 2) / 1000 * P.RiskAversion / 1000;
+                int coop = (Get(m.Helped, id) * 60 + (trust > 0 ? trust / 2 : 0) + fam / 16) * (500 + P.Sociability) / 1000;
+                int cost = fight + coop + witnesses * WitnessCost * (500 + P.Sociability) / 1000 + P.Reciprocity / 4;
+                int score = gain - cost - opportunity / 2;
+                if (score > 0) Wp4DemandPositive++;
+                if (Trace != null) Trace(_p.Actor, "t" + tick + " WP4 demand " + id + " " + w + " value " + value + " odds " + odds + " py " + py + " gain " + gain + " fight " + fight + " coop " + coop + " wit " + witnesses + " opp " + opportunity + " score " + score);
+                if (score > bestScore) { bestScore = score; bestId = id; bestWare = w; }
+            }
+            if (bestId != 0) { _disputeWare = bestWare; _cands.Add(new Cand { Goal = HGoal.Dispute, Arg = bestId, Score = bestScore }); }
+        }
+
+        /// <summary>WP4: stand by a person tied to it who was threatened (the demander's odds fall when it is near).</summary>
+        private void AddStandByWp4(int opportunity, long tick, int myAttack, int injury)
+        {
+            var m = _m; var P = m.P;
+            if (m.StandAgainst == 0) return;
+            if (tick - m.StandSeen >= DefendTicks) { m.StandAgainst = 0; m.StandVictim = 0; return; }
+            int ve = NpcSlot(m.StandVictim), ae = NpcSlot(m.StandAgainst);
+            if (ve < 0 || ae < 0 || EntField(ve, FDist) <= 1) return;
+            int r = Related(m.StandVictim), fam = m.Familiar.TryGetValue(m.StandVictim, out int fv) ? (fv > 400 ? 200 : fv / 2) : 0;
+            int tie = r + (m.StandVictim == m.Bond ? 250 : 0) + fam;
+            int odds = QuarrelOdds(ae, myAttack, out _);
+            int v = (StandByBase + tie) * (500 + P.Nurturing / 2 + P.Reciprocity / 2) / 1000 - ((1000 - odds) / 2 + injury / 2) * P.RiskAversion / 1000 - EntField(ve, FDist) * 15;
+            v -= opportunity / 2;
+            if (v > 0) _cands.Add(new Cand { Goal = HGoal.Defend, Arg = -m.StandVictim, Score = v });
+        }
+
+        /// <summary>WP4: a threat overheard (not addressed to it): less trust in the one who made it, remembered; stand by one tied to it.</summary>
+        private void HearThreatWp4(in HeardMsg h, long tick)
+        {
+            var m = _m;
+            int victim = h.R1.Kind == ReferentKind.Person ? h.R1.Id : 0;
+            if (victim == 0 || victim == _p.Actor || h.Speaker == victim) return;
+            Wp4ThreatsWitnessed++;
+            if (!Tied(h.Speaker)) { AddTrust(h.Speaker, -WitnessTrust); Bump(m.Coercer, h.Speaker, 1); }
+            bool tied = Tied(victim) || m.Familiar.TryGetValue(victim, out int fv) && fv >= 50;
+            if (tied && !Tied(h.Speaker)) { m.StandAgainst = h.Speaker; m.StandVictim = victim; m.StandSeen = tick; }
+        }
+
+        /// <summary>WP4: the answer to a threat (yield, refuse, or refuse and walk away), by the expected cost of each.</summary>
+        private bool AnswerThreatWp4(int by, int e, out HPlanStep step)
+        {
+            var m = _m; var P = m.P;
+            var w = m.ThreatWare;
+            int slot = CarrySlotOf(w);
+            int my = BestStrike(out _);
+            // its odds against the demander: QuarrelOdds sees the quarrel from its own side
+            int odds = QuarrelOdds(e, my, out _);
+            int keep = slot >= 0 ? DisputeGain(w) + 100 : 0;
+            // how likely the demander strikes if refused: its own odds, and how often it was seen or felt to coerce
+            int pEsc = (1000 - odds) * 7 / 10 + Get(m.Coercer, by) * 60;
+            if (pEsc > 950) pEsc = 950;
+            int wound = ((1000 - odds) / 2 + _obs[OInjury] / 2) * (300 + P.RiskAversion) / 1000;
+            int refuseCost = pEsc * ((1000 - odds) * keep / 1000 + wound) / 1000 - TrustOf(by) / 8;
+            int r = Related(by);
+            // a yield loses the good (less so to a relative: it still feeds its kin), and invites the next demand (reciprocity weighs that)
+            int yieldCost = keep * (1000 - r) / 1000 + keep * P.Reciprocity / 2000 + P.Aggression / 8;
+            m.ThreatAnswered = true;
+            Bump(m.Coercer, by, 1); m.ArmsUse++;
+            if (slot >= 0 && yieldCost < refuseCost)
+            {
+                Yields++;
+                step = GestureStep(GestureAct.Surrender, by, _p.EntityNode[e], LotRef(w), new Referent { Kind = ReferentKind.Ware, Ware = (short)w }, Carried(w), m.ThreatCorr, 2, "yield " + w);
+                AddTrust(by, -200);
+                if (r < 125)
+                {
+                    // the grudge a yield leaves, by its own forgiveness and reciprocity
+                    int g = (200 + keep / 2) * (1000 - P.Forgiveness) / 1000 * (400 + P.Reciprocity) / 1000;
+                    int old = m.Grudge.TryGetValue(by, out int gv) ? gv : 0;
+                    if (g > old) { m.Grudge[by] = g; m.GrudgeWhy[by] = StrikeWhy.Theft; Wp4YieldGrudges++; }
+                }
+                return true;
+            }
+            Refusals5++;
+            step = GestureStep(GestureAct.Refuse, by, _p.EntityNode[e], default, new Referent { Kind = ReferentKind.Ware, Ware = (short)w }, 0, m.ThreatCorr, 3, "refuse a threat");
+            AddTrust(by, -300);
+            if (odds < 500 && slot >= 0)
+            {
+                // refuse and walk away: keep away from the demander for a while (the retreat intention)
+                m.RetreatFrom = by; m.RetreatUntil = _p.Tick + RetreatTicks; Wp4Flees++;
+            }
+            return true;
+        }
+
+        /// <summary>WP4: after a refusal (or no answer), escalate or back off, weighed again from what it sees now (bystanders included).</summary>
+        private bool EscalateWp4(int arg, int te, out HPlanStep step)
+        {
+            step = default;
+            var m = _m; var P = m.P;
+            int od = QuarrelOdds(te, BestStrike(out _), out int witnesses);
+            int value = DisputeGain(m.DispWare);
+            int risk = (1000 - od) / 2 + _obs[OInjury] / 2;
+            // a refusal is remembered (the next demand weighs it); escalating also shows the bystanders what it is
+            if (m.DispStage == 3) Bump(m.Yielded, arg, -1);
+            int esc = value * od / 1000 * (600 + 2 * P.Aggression) / 1000 - risk * P.RiskAversion / 1000 - P.Forgiveness / 5 - P.Reciprocity / 5 - witnesses * WitnessCost / 2;
+            if (Trace != null) Trace(_p.Actor, "WP4 escalate? " + arg + " value " + value + " odds " + od + " risk " + risk + " wit " + witnesses + " esc " + esc + " bar " + EscalateBar);
+            if (esc <= EscalateBar) { EndDispute(false); return false; }
+            if (!StrikeAt(arg, te, out step)) { EndDispute(false); return false; }
+            Escalations++;
+            EscalationsByWare[(int)m.DispWare]++;
+            SetWhy(arg, StrikeWhy.Dispute);
+            m.Grudge[arg] = (m.Grudge.TryGetValue(arg, out int g0) ? g0 : 0) + 200; m.GrudgeWhy[arg] = StrikeWhy.Dispute;
+            m.DispWith = 0; m.DispStage = 0; m.DispCorr = 0;
+            m.ArmsUse++;
+            step.Why = "escalate a dispute";
+            return true;
+        }
+
+        /// <summary>WP4: what a weapon better than the one it holds is worth to it (0 when the option is off, it holds one as good, or it has
+        /// no experience of conflict): its conflicts so far, by its aggression, as far as the weapon adds to its strike.</summary>
+        private int ArmsValue(Ware w)
+        {
+            if (!SocialWP4 || _m == null || _m.ArmsUse <= 0) return 0;
+            var o = InteractionBook.Default.OfWare(w);
+            if (o == null || o.StrikeAttack <= 0 || StrikeRow(w) == null) return 0;
+            int my = BestStrike(out _);
+            if (o.StrikeAttack <= my) return 0;
+            int use = _m.ArmsUse > 20 ? 20 : _m.ArmsUse;
+            return use * 20 * (o.StrikeAttack - my) / o.StrikeAttack * (500 + _m.P.Aggression) / 1000;
+        }
     }
 }
