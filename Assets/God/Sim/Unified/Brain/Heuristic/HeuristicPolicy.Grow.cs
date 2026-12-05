@@ -94,11 +94,11 @@ namespace God.Sim.Unified
             var crop = d.Crop;
             if (crop == null || d.PlantRow == null) return false;
             long cropNut = 0, cropLab = (d.PlantRow?.Ticks ?? 0) + (d.HarvestRow?.Ticks ?? 0) + (d.TendRow?.Ticks ?? 0) + crop.LabourTicks;
-            int dist = -1;
+            // judged at the field (forage walked to and back from it): measured from where it happens to stand, the comparison
+            // flipped as it walked (at the seed plot, beside a forage place, the crop no longer paid and the walk was abandoned)
             int k = Known(TargetKind.Building, d.Design);
-            if (k >= 0) dist = _g.Distance(_p.Node, _m.Memory[k].Node);
-            if (dist < 0) return false;
-            cropLab += 2L * dist * 7;
+            if (k < 0) return false;
+            int from = _m.Memory[k].Node;
             foreach (var o in crop.Outputs)
             {
                 int n = o.Count;
@@ -119,7 +119,7 @@ namespace God.Sim.Unified
                     if (pr.Effect != EffectKind.Forage || pr.Row == null) continue;
                     int fk = Known(pr.Kind, pr.Cat);
                     if (fk < 0) continue;
-                    long nut = (long)o.Nutrition * pr.Units, lab = pr.Row.Ticks + 2L * _g.Distance(_p.Node, _m.Memory[fk].Node) * 7;
+                    long nut = (long)o.Nutrition * pr.Units, lab = pr.Row.Ticks + 2L * _g.Distance(from, _m.Memory[fk].Node) * 7;
                     if (lab <= 0) lab = 1;
                     if (nut * forLab > forNut * lab) { forNut = nut; forLab = lab; }
                 }

@@ -166,6 +166,18 @@ namespace God.Runner.Tests
             Assert.AreEqual(Hash(false), Hash(true), "the cross-check changes nothing");
         }
 
+        /// <summary>Diagnostics (explicit): the health world's crop decisions (scenario developed3,stock:2, 2 days): every traced line
+        /// matching D30GREP (default "Crop") of any person.</summary>
+        [Test, Explicit]
+        public void D30_Diagnostics_HealthCrops()
+        {
+            var spec = God.Train.Heuristic.HeuristicRun.FromArgs(new Dictionary<string, string> { ["scenario"] = "developed3,stock:2", ["days"] = "2" }, 900001, "heuristic");
+            var grep = (System.Environment.GetEnvironmentVariable("D30GREP") ?? "Crop").Split('|');
+            int n = 0, who = int.TryParse(System.Environment.GetEnvironmentVariable("D30ACTOR"), out int wa) ? wa : -1;
+            spec.OnStart = sim => { var pol = (HeuristicPolicy)sim.State.Unification.BrainRuntime.Policy; pol.Trace = (id, line) => { if ((who < 0 || id == who) && grep.Any(line.Contains) && n++ < 4000) TestContext.WriteLine(id + " " + (line.Length > 240 ? line.Substring(0, 240) : line)); }; };
+            God.Train.Heuristic.HeuristicRun.Run(spec);
+        }
+
         [Test]
         public void D30_Diagnostics_BreadFromField()
         {
