@@ -165,8 +165,8 @@ namespace God.Runner.Tests
         public void WP4_OldDefault_StillReproducesThePreviousPin()
         {
             var a = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 2 }.OldDefault());
-            Assert.That(a.Hash, Is.EqualTo(D18Tests.PinnedOldDefault2dValue), "--econ 0 --provision 0 --food-portions 1 --lean-reserve 0 --paternity 0 --nurse 0");
-            var o = HeuristicRun.D18Options(new Dictionary<string, string> { ["econ"] = "0", ["provision"] = "0", ["food-portions"] = "1", ["lean-reserve"] = "0", ["paternity"] = "0", ["nurse"] = "0", ["hq"] = "0", ["policy"] = "legacy" }); // D30: the planner before D30 too
+            Assert.That(a.Hash, Is.EqualTo(D18Tests.PinnedOldDefault2dValue), "--econ 0 --provision 0 --food-portions 1 --lean-reserve 0 --paternity 0 --nurse 0 --food-accounting legacy");
+            var o = HeuristicRun.D18Options(new Dictionary<string, string> { ["econ"] = "0", ["provision"] = "0", ["food-portions"] = "1", ["lean-reserve"] = "0", ["paternity"] = "0", ["nurse"] = "0", ["hq"] = "0", ["policy"] = "legacy", ["food-accounting"] = "legacy" }); // D30: the planner before D30 too, and the historical food accounting (portions 1)
             Assert.IsFalse(o.D18Default);
             var b = HeuristicRun.Run(new HRunSpec { Seed = 900001, Tribes = 6, Days = 2 }.WorldFrom(o));
             Assert.That(b.Hash, Is.EqualTo(D18Tests.PinnedOldDefault2dValue), "the parsed off flags");

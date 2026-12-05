@@ -94,6 +94,8 @@ namespace God.Train.Heuristic
         public List<Dictionary<string, object>> Territory = new List<Dictionary<string, object>>();
         /// <summary>D28 WP4 slice 0 (--phase3-obs 1, or with --time-budget 1): the Phase 3 measurement fields (<see cref="Phase3Observer"/>).</summary>
         public Dictionary<string, object> Phase3;
+        /// <summary>D30 WP5 (--community-obs 1): the competence tiers' measures of this run, founders split from the later-born; absent otherwise.</summary>
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)] public God.Train.Competence.CommunityCommand.Arm Community;
     }
 
     /// <summary>
@@ -231,6 +233,7 @@ namespace God.Train.Heuristic
             var found25 = s.Tuning.Unification.D20.HqMode != 0 ? new FoundingObserver(s, spec.Seed) : null; // D25 WP2.2 (observer only)
             var tb24 = spec.TimeBudget ? new TimeBudgetObserver(s) : null; // D24 (observer only)
             var p3o = spec.Phase3Obs ? new Phase3Observer(s) : null; // D28 WP4 (observer only)
+            var cobs = spec.CommunityObs ? new God.Train.Competence.CommunityObserver(s, scen != null ? scen.Settlements.Where(x => x.HallId != 0).Select(x => (x.Hall, x.Faction, x.Index)).ToList() : God.Train.Competence.CommunityObserver.HallsOf(s), null, founders) : null; // D30 WP5 (observer only)
             long allowWasted = 0, allowWastedUnits = 0, cropRotted = 0, cropRottedUnits = 0; // D27 WP5 (observer only)
             void SampleTerritory(int day)
             {
@@ -243,13 +246,13 @@ namespace God.Train.Heuristic
             for (long t = 0; t < end; t++)
             {
                 sim.Step(1);
-                tb24?.Tick(heur); p3o?.Tick(heur);
+                tb24?.Tick(heur); p3o?.Tick(heur); cobs?.Tick(heur);
                 if (s.Tick % (10L * tpd) == 0) SampleTerritory((int)(s.Tick / tpd));
                 events.Clear(); sim.DrainInto(events);
                 found25?.Tick(s, heur, ids);
                 foreach (var e in events)
                 {
-                    found25?.OnEvent(e, s); p3o?.OnEvent(e);
+                    found25?.OnEvent(e, s); p3o?.OnEvent(e); cobs?.OnEvent(e);
                     acq.OnEvent(e, s.Tick); evid.OnEvent(e, s.Tick); food.OnEvent(e, s.Tick); kin.OnEvent(e, ParentsOf);
                     // ---- E1: per-ware books of every ware (row status): foraged, consumed by reason, takes by ware and source, equipped ----
                     if (e is AllowanceWasted aw0) { allowWasted++; allowWastedUnits += aw0.Amount; }
@@ -674,6 +677,7 @@ namespace God.Train.Heuristic
             res.Ledger = FounderReport.LedgerOf(s, allowWasted, allowWastedUnits, cropRotted, cropRottedUnits);
             if (tb24 != null) res.TimeBudget = FounderReport.TimeBudgetOf(tb24, founders, res.Founders);
             if (p3o != null) res.Phase3 = p3o.Summary(heur);
+            if (cobs != null) { var fset = new HashSet<int>(founders); res.Community = God.Train.Competence.CommunityCommand.MakeArm(sim, founders, new List<int>(), spec.FoodMode == 1, cobs, spec.Days, ids.Where(i => !fset.Contains(i)).ToList()); }
             SampleTerritory((int)(s.Tick / tpd));
             for (int fq = 0; fq < s.FactionCount; fq++) res.Family["roads_faction_" + fq] = s.Territory.Roads.Count(rd => (int)rd.Faction == fq);
             // D18 prosperity to children, pooled over every child born in the run: by whether a parent made goods (lifetime, at the end)
@@ -1006,6 +1010,7 @@ namespace God.Train.Heuristic
             var d = D18DescribeBase(o);
             if (o.TakeMask != 0) d["take_mask"] = "whole"; // D30 WP1 (omitted at the default: unchanged meta)
             if (o.BlowFlat != 0) d["blow_by_body"] = 0; // D30 WP4 (omitted at the default)
+            if (o.FoodAccounting != 0) d["food_accounting"] = "legacy"; // D30 WP1 (omitted at the default)
             return d;
         }
 

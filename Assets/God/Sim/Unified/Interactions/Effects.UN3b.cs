@@ -27,6 +27,11 @@ namespace God.Sim.Unified
             r.Register(EffectKind.Plant, new PlantHandler());     // P2-3: crops over days (EffectHandlers.P23.cs)
             r.Register(EffectKind.Tend, new TendHandler());
             r.Register(EffectKind.Harvest, new HarvestHandler());
+            r.Register(EffectKind.Inscribe, new InscribeHandler());     // D30 WP2: records on tokens (EffectHandlers.D30b.cs)
+            r.Register(EffectKind.ReadRecord, new ReadRecordHandler());
+            r.Register(EffectKind.Sound, new SoundHandler());           // D30 WP2: the rattle alarm
+            r.Register(EffectKind.Transport, new TransportHandler()); // D30 catalogue B (EffectHandlers.D30CatB.cs)
+            r.Register(EffectKind.Capture, new CaptureHandler()); // D30 catalogue B (EffectHandlers.D30CatB.cs)
         }
     }
 
@@ -80,6 +85,7 @@ namespace God.Sim.Unified
         public static int KeepDays(GodState s, Ware w, bool foraged)
         {
             if (foraged) { int idx = HexTypes.ForageIndex(w); return idx >= 0 ? s.Tuning.Unification.UN1.ForageSpoilDays[idx] : 3; }
+            if (s.Tuning.Unification.D18.FoodAccounting != 0) { var o = s.Unification?.Book?.OfWare(w); if (o != null && o.KeepDays > 0) return o.KeepDays; } // D30 WP1: the catalogue's keeping time of a made food
             return Wares.IsFood(w) ? PopulationModule.SpoilDays(s.Tuning.Ecology, w) : -1;
         }
 
@@ -364,7 +370,7 @@ namespace God.Sim.Unified
             foreach (var o in u.Occupancy) if (o.Building == b.Id && o.Fixture == f.Id) return MotorStatus.Occupied;
             var box = Fixtures.ContainerOf(u, f.Id);
             if (box != null && Buildings.Units(s, box.Bin) > 0) return MotorStatus.Blocked;
-            if (PopulationModule.Room(s, npc, f.Ware) < f.Count) return MotorStatus.NoRoom;
+            if (UnifiedGoods.Hauled(s, f.Ware) ? !UnifiedGoods.HaulFits(npc, f.Count) : PopulationModule.Room(s, npc, f.Ware) < f.Count) return MotorStatus.NoRoom; // D30: a furnishing heavier than the strength is dragged away (empty hands), as TAKE moves it
             lot = f.Id;
             return MotorStatus.Accepted;
         }

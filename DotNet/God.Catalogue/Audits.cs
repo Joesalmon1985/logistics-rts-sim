@@ -46,8 +46,25 @@ namespace God.Catalogue
                 var okStage = new[] { "UA-initial", "UB", "Later", "Superseded" };
                 if (!okStage.Contains(r.Stage)) e.Add(r.Id + ": stage " + r.Stage);
             }
+            // D30 WP6: every retired row names the one row that survives it, and only a retired row may
+            foreach (var r in d.Objects.Cast<RowBase>().Concat(d.Buildings))
+            {
+                if (r.Status == "rejected" && string.IsNullOrEmpty(r.AliasOf)) e.Add(r.Id + " " + r.Name + ": a rejected row names the row that survives it (aliasOf)");
+                if (r.AliasOf == null) continue;
+                if (r.Status != "rejected") e.Add(r.Id + " " + r.Name + ": an alias (aliasOf " + r.AliasOf + ") is rejected, never a row of its own");
+                var t = Canonical(d, r.AliasOf);
+                if (t == null) e.Add(r.Id + ": aliasOf " + r.AliasOf + " is no row");
+                else if (t.GetType() != r.GetType()) e.Add(r.Id + ": aliasOf " + r.AliasOf + " is another kind of row");
+                else if (t.AliasOf != null || t.Status == "rejected") e.Add(r.Id + ": aliasOf " + r.AliasOf + ", itself retired (name the surviving row)");
+            }
             return e;
         }
+
+        /// <summary>D30 WP6: the object or building row with this id (null when none).</summary>
+        public static RowBase Canonical(CatalogueDoc d, string id) => d.Objects.Cast<RowBase>().Concat(d.Buildings).FirstOrDefault(x => x.Id == id);
+
+        /// <summary>D30 WP6: the rows that count on their own: every object and building row that is not an alias.</summary>
+        public static IEnumerable<RowBase> Distinct(CatalogueDoc d) => d.Objects.Cast<RowBase>().Concat(d.Buildings).Where(r => r.AliasOf == null);
 
         static void Expect(List<string> e, string what, int got, int want) { if (got != want) e.Add(what + " " + got + " != " + want); }
 
@@ -317,6 +334,35 @@ namespace God.Catalogue
         /// one), at a station whose RecipeWork rows can carry the design (a row with A 0, or a row whose A names that recipe). A bench
         /// that names no recipe still makes the first exact match in catalogue order, or nothing (S2 <c>ByInputs</c>).
         /// </summary>
+        /// <summary>
+        /// D30 WP1 (explicit food accounting): every recipe output of a food (an object with nutrition) states its servings, and a
+        /// recipe with a food among its inputs never outputs more nutrition than those inputs contain:
+        /// <c>sum(servings x output nutrition) &lt;= sum(input count x input nutrition)</c>.
+        /// </summary>
+        public static List<string> FoodServings(CatalogueDoc d)
+        {
+            var e = new List<string>();
+            var nut = new Dictionary<string, int>();
+            foreach (var o in Rows.ActiveObjects(d)) if (!string.IsNullOrEmpty(o.Def.Ware) && o.Def.Nutrition > 0) nut[o.Def.Ware] = o.Def.Nutrition;
+            int N(string w) => w != null && nut.TryGetValue(w, out int v) ? v : 0;
+            foreach (var b in Rows.ActiveBuildings(d))
+                foreach (var r in b.Def.Recipes)
+                {
+                    string at = b.Id + ": recipe " + r.Name + " (" + r.Id + ")";
+                    long outNut = 0; bool foodOut = false;
+                    foreach (var q in r.Outputs)
+                    {
+                        if (N(q.Ware) <= 0) continue;
+                        foodOut = true;
+                        if (!q.Servings.HasValue || q.Servings.Value <= 0) { e.Add(at + ": food output " + q.Ware + " states no servings"); continue; }
+                        outNut += (long)q.Servings.Value * N(q.Ware);
+                    }
+                    long inNut = r.Inputs.Sum(i => (long)i.Count * N(i.Ware));
+                    if (foodOut && inNut > 0 && outNut > inNut) e.Add(at + ": outputs " + outNut + " nutrition from food inputs of " + inNut + " (servings x nutrition must not exceed the inputs')");
+                }
+            return e;
+        }
+
         public static List<string> RecipesSelectableById(CatalogueDoc d)
         {
             var e = new List<string>();
@@ -342,7 +388,7 @@ namespace God.Catalogue
         static int ArgInt(object a) => Spec.Resolve(a, ArgType.Int, null, null, out int v, out _) ? v : -1;
 
         static readonly HashSet<string> SourceKinds = new HashSet<string> { "CollectRaw", "Herd", "Forage", "DrinkWash" };
-        static readonly HashSet<string> UseKinds = new HashSet<string> { "Eat", "Treat", "Equip", "Play", "NeedRelief", "Occupy", "Relieve", "Strike", "Deposit", "DrinkWash", "Fill", "Shoot" }; // P2-2: a vessel's use is to hold water; D30: a launcher shoots
+        static readonly HashSet<string> UseKinds = new HashSet<string> { "Eat", "Treat", "Equip", "Play", "NeedRelief", "Occupy", "Relieve", "Strike", "Deposit", "DrinkWash", "Fill", "Shoot", "Inscribe", "ReadRecord", "Sound" }; // P2-2: a vessel's use is to hold water; D30: a launcher shoots, a token records, an alarm sounds
 
         /// <summary>P2-2: an object with a Fill row of its own (Source Tool = itself) is a vessel: it may be a Tool source without a multiplier.</summary>
         static bool IsVessel(ObjectDefData d) => d.Interactions.Any(i => i.Source == "Tool" && i.Effects.Any(x => x.Kind == "Fill"));
@@ -371,7 +417,8 @@ namespace God.Catalogue
             {
                 var od = o.Def;
                 bool src = outs.Contains(od.Ware) || od.ByproductOf != null || od.EndowmentOnly || endow.Contains(od.Ware) || endow.Contains(o.Id)
-                           || od.Interactions.Any(i => i.Effects.Count > 0 && SourceKinds.Contains(i.Effects[0].Kind));
+                           || od.Interactions.Any(i => i.Effects.Count > 0 && SourceKinds.Contains(i.Effects[0].Kind))
+                           || od.Interactions.Any(i => i.Target == "RawNode" && i.Effects.Any(x => x.Kind == "Capture")); // D30: captured alive from a raw node
                 bool use = ins.Contains(od.Ware) || od.ToolMultipliers.Count > 0
                            || od.Interactions.Any(i => i.Effects.Any(x => UseKinds.Contains(x.Kind)));
                 if (!src) e.Add(o.Id + " " + o.Name + ": active but nothing makes, collects or yields it");
@@ -513,6 +560,18 @@ namespace God.Catalogue
                     var parent = d.Objects.First(p => p.Id == o.Def.ByproductOf);
                     if (have.Contains(parent.Def.Ware)) { var w = o.Def.Ware; texts.Add("by-product " + o.Id + " " + o.Name + " (of " + parent.Id + " " + parent.Name + ")"); add.Add(() => have.Add(w)); }
                 }
+                // D30 catalogue B: a living animal captured alive (a Capture row on a RawNode) from a raw node of a had ware, at a built collector, with water
+                // in a carried vessel
+                bool vessel = have.Contains("Water") && Rows.ActiveObjects(d).Any(v => IsVessel(v.Def) && have.Contains(v.Def.Ware));
+                foreach (var o in Rows.ActiveObjects(d).Where(o => !have.Contains(o.Def.Ware)))
+                    foreach (var i in o.Def.Interactions.Where(i => i.Target == "RawNode"))
+                        foreach (var x in i.Effects.Where(x => x.Kind == "Capture"))
+                        {
+                            var raw = d.Objects.FirstOrDefault(r => r.Id == i.TargetCat);
+                            string at = Generator.Str(x.C);
+                            if (!vessel || raw?.Def == null || !have.Contains(raw.Def.Ware) || at == null || !built.ContainsKey(at)) continue;
+                            var w = o.Def.Ware; texts.Add("capture " + o.Id + " " + o.Name + " alive at " + at + " (from " + raw.Id + ", water in a vessel)"); add.Add(() => have.Add(w));
+                        }
                 if (add.Count == 0) break;
                 foreach (var t in texts.Distinct()) order.Add(new Step { Round = round, Text = t });
                 foreach (var a in add) a();

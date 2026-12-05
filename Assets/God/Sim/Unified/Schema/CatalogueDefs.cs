@@ -19,7 +19,7 @@ namespace God.Sim.Unified
     }
 
     /// <summary>
-    /// UN0 (contracts 23.7): the physics effect kinds a catalogue interaction row may name. Append-only; 28-63 reserved (D30: 27 Shoot).
+    /// UN0 (contracts 23.7): the physics effect kinds a catalogue interaction row may name. Append-only; 31-39 and 42-63 reserved (D30: 27 Shoot, 28 Inscribe, 29 ReadRecord, 30 Sound, 40 Transport, 41 Capture).
     /// Owners: UN1 (1, 2), UN3b (3-11, 19, 20), UN4 (12-14), UN7 (15), UN8a (16-18). Dispatch: <see cref="EffectRegistry"/>.
     /// </summary>
     public enum EffectKind : byte
@@ -45,6 +45,20 @@ namespace God.Sim.Unified
         /// target's node (moved, never destroyed: it can be picked up again), and the target takes a blow of the launcher's
         /// <c>StrikeAttack</c> (plus strike practice), less its worn armour, cover and evasion, as a melee blow does.</summary>
         Shoot = 27,
+        /// <summary>D30 WP2 (UN3b): mark a record on a carried token: A 0 the place at a node (its node and the class of what stands there), 1 a lot (its node, ware, count).</summary>
+        Inscribe = 28,
+        /// <summary>D30 WP2 (UN3b): read a carried token: the reader's place memory takes its record.</summary>
+        ReadRecord = 29,
+        /// <summary>D30 WP2 (UN3b): a physical alarm: everyone within A nodes is woken, gains B Safety pressure and remembers the alarm's place.</summary>
+        Sound = 30,
+        /// <summary>D30 catalogue B: a vessel carries its operator, their carry and its hold to another berth over water (A medium: 1 water;
+        /// B ticks per water node; C the vessel's object CatId; target: the destination berth's node). Numbered 40 (not 27) so a
+        /// parallel catalogue batch's new kinds cannot collide; <see cref="TransportHandler"/>.</summary>
+        Transport = 40,
+        /// <summary>D30 catalogue B: a living animal (A its ware). On a RawNode target it is captured alive (B units of the node's stock,
+        /// C the collector building as CollectRaw) with water in a carried vessel; on a Fixture target the row needs that animal kept in
+        /// the fixture's container with water (B 0, C 0); <see cref="CaptureHandler"/>, <see cref="LiveAnimals"/>.</summary>
+        Capture = 41,
     }
 
     /// <summary>UN0 (contracts 23.7): what the actor must hold to use an interaction row.</summary>
@@ -88,8 +102,12 @@ namespace God.Sim.Unified
     {
         public readonly Ware Ware;
         public readonly short Count;
+        /// <summary>D30 WP1 (food accounting): on a recipe output of a food, the servings (units) one batch yields under the explicit
+        /// food accounting (<c>D18.FoodAccounting</c> 1); 0 elsewhere. The historical accounting ignores it (count x the runner's portions).</summary>
+        public readonly short Servings;
 
-        public WareQty(Ware ware, short count) { Ware = ware; Count = count; }
+        public WareQty(Ware ware, short count) { Ware = ware; Count = count; Servings = 0; }
+        public WareQty(Ware ware, short count, short servings) { Ware = ware; Count = count; Servings = servings; }
     }
 
     /// <summary>
@@ -120,14 +138,17 @@ namespace God.Sim.Unified
         public readonly ReadOnlyArray<InteractionDef> Interactions;
         /// <summary>P2-4b (D25.19): the uses a made unit of this tool lasts (0: it never wears). A use whose tool multiplier applied costs one.</summary>
         public readonly short Uses;
+        /// <summary>D30 WP1 (food accounting): the days a made unit of this food keeps once produced, under the explicit food accounting
+        /// (<c>D18.FoodAccounting</c> 1; 0: the historical rule of <c>PhysFx.KeepDays</c>). Provisional values in the catalogue.</summary>
+        public readonly short KeepDays;
 
         public ObjectDef(ushort catId, Ware ware, bool unique, short weight, short nutrition, short strikeAttack, short defence,
-            ToolMul[] toolMultiplier, InteractionDef[] interactions, short uses = 0)
+            ToolMul[] toolMultiplier, InteractionDef[] interactions, short uses = 0, short keepDays = 0)
         {
             CatId = catId; Ware = ware; Unique = unique; Weight = weight; Nutrition = nutrition; StrikeAttack = strikeAttack; Defence = defence;
             ToolMultiplier = new ReadOnlyArray<ToolMul>(toolMultiplier ?? new ToolMul[0]);
             Interactions = new ReadOnlyArray<InteractionDef>(interactions ?? new InteractionDef[0]);
-            Uses = uses;
+            Uses = uses; KeepDays = keepDays;
         }
     }
 

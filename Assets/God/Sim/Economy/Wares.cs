@@ -196,6 +196,13 @@ namespace God.Sim
         TrainingStone = 135,  // OBJ-135 (u; R88 id)
         // ---- D30 WP1 supplement rows (not workbook rows; God.Catalogue next-ware Prehistoric) ----
         Arrow = 163,          // OBJ-139 (prehistoric): bow ammunition
+        RattleAlarm = 110,    // OBJ-096 (u; R88 id): D30 WP2
+        FireWatch = 164,      // OBJ-128 (prehistoric) (u): D30 WP2, the fire warning station
+        // ---- D30 catalogue B (water transport, live fish): ids 200-203, not next-ware's lowest free, so a parallel batch's ids cannot collide ----
+        Ferry = 200,          // OBJ-073 (prehistoric) (u)
+        Ship = 201,           // OBJ-074 (prehistoric) (u)
+        FishBasin = 202,      // OBJ-086 (prehistoric) (u)
+        LiveFish = 203,       // OBJ-087 (prehistoric) (u)
     }
 
     /// <summary>How urgently a consumer wants one input ware. Stop means it asks for none.</summary>
@@ -270,6 +277,8 @@ namespace God.Sim
                 case Ware.Scythe: case Ware.Shovel:
                 case Ware.Cattle: case Ware.WaterFeature: case Ware.PottedPlant: case Ware.BathingPool:
                 case Ware.TrainingStone:
+                case Ware.RattleAlarm: case Ware.FireWatch: // D30 WP2
+                case Ware.Ferry: case Ware.Ship: case Ware.FishBasin: case Ware.LiveFish:
                     return true;
                 default: return false;
             }
@@ -441,6 +450,12 @@ namespace God.Sim
                 case Ware.BathingPool: return "bathing pool";
                 case Ware.TrainingStone: return "training stone";
                 case Ware.Arrow: return "arrow";
+                case Ware.RattleAlarm: return "rattle alarm";
+                case Ware.FireWatch: return "fire warning station";
+                case Ware.Ferry: return "ferry";
+                case Ware.Ship: return "ship";
+                case Ware.FishBasin: return "fish basin";
+                case Ware.LiveFish: return "living display fish";
                 default: return "none";
             }
         }

@@ -34,9 +34,9 @@ namespace God.Runner.Tests
             // a41d6b4dd7e4aaf2, 3d937bbbee4093f9, 805bd8ba219fa7df -> the values below.
             // D30 WP2 reference policy default (R160) moved all four: 0470941b2539cdb1, cbf6d93ffe4424a5, dd551b4a0be0c33f, 6bd607df04afc328
             // -> the values below (on f88ffc8 the same step was eb0c6e022a763b64.. -> 62390f17ce7affc9..); --policy legacy keeps the old run.
-            // D30 WP4 blow by body (runner default) moved all four: 27627f04e898899b, 8b8c46995b0235e9, 18cdac4604b3eb48, 42ec446737eb1410 ->
-            // the values below; --blow-by-body 0 reproduces them (R151 on C1 and C6, D30_SOCIAL.md).
-            CollectionAssert.AreEqual(new[] { "9727ec961d9c9d6e", "db1727a9ab02a281", "4ca6e87913aa74b1", "b9168a9f8f45e046" }, got);
+            // D30 WP1 explicit food accounting (runner default) and the R161 ration batch (11030, 21030: 2 inputs) moved all four:
+            // 27627f04e898899b, 8b8c46995b0235e9, 18cdac4604b3eb48, 42ec446737eb1410 -> the values below (D30_MECHANICS.md).
+            CollectionAssert.AreEqual(new[] { "a60a0da6a73a31aa", "01209e1c53b1e68d", "28260fea281ae144", "8468b64d03bf2534" }, got); // D30 BRAIN checkpoint 3 on b3b80c04 (reference policy: CropPays, made food first, SpoilSaving, deposit food at the seed plot, crop cover; --policy legacy and OldDefault unchanged): f478c2a6ed0a0dc1, 817e72cc4784020a, d11c9de664523f41, 20e9349b1c2251a6 -> a60a0da6a73a31aa, 01209e1c53b1e68d, 28260fea281ae144, 8468b64d03bf2534; D30 catalogue B merged on a56d117b (ferry, ship, port, ferry yard, shipyard, fish basin, living fish rows and recipes 1073/1074/1086; the cattle draught row at the farm; passengers; shearing keeps the sheep): 931e068418decda4, 5c95575c7776111d, 71c4ff2255220918, 5802b5bde05cd41a -> f478c2a6ed0a0dc1, 817e72cc4784020a, d11c9de664523f41, 20e9349b1c2251a6; D30 catalogue A merged on 54e1e72e (batches 2-4 and the hunting spear forage tool row): 8939ec8a48a15bf5, 92ff42fc85a70ceb, 7f88402b519430c9, eb325b5f64e9ccb9 -> these
         }
 
         [Test]

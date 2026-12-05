@@ -66,7 +66,7 @@
     },
     {
       "key": "Occupy",
-      "text": "A sleeping or seating places offered (0 = the building's SleepSpots)"
+      "text": "A sleeping or seating places offered (0 = the building's SleepSpots); B extra sight (nodes) while a body occupies the installed fixture (D30, provisional)"
     },
     {
       "key": "WorkInput",
@@ -853,7 +853,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 10
       },
       "workbook": {
         "type": "Drink",
@@ -1773,7 +1774,7 @@
         "E: tools only change durations (P2-4 multiplier with catalogue targets; never a gate)"
       ],
       "status": "implemented",
-      "reason": "QW-C: metal workshop 1 iron + 1 wood -> 1 (workbook; the iron tools share this input set, selected by recipe id); game handling x0.7: recipe labour at the hunter's hut; wears out after 300 uses; strike attack 3",
+      "reason": "QW-C: metal workshop 1 iron + 1 wood -> 1 (workbook; the iron tools share this input set, selected by recipe id); game handling x0.7: recipe labour at the hunter's hut; wears out after 300 uses; strike attack 3. D30 (hunting; the workbook's use is hunting and handling game): the game of the workbook is the rabbit (OBJ-047, pasture forage); with the spear in hand catching one takes x0.7 the time (provisional, the generated tool row)",
       "def": {
         "ware": "HuntingSpear",
         "weight": 2,
@@ -1788,6 +1789,13 @@
             "permille": 700,
             "targets": [
               "BLD-004"
+            ]
+          },
+          {
+            "effect": "Forage",
+            "permille": 700,
+            "targets": [
+              "OBJ-047"
             ]
           }
         ],
@@ -2137,7 +2145,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 2
       },
       "workbook": {
         "type": "Food",
@@ -2206,7 +2215,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 2
       },
       "workbook": {
         "type": "Food",
@@ -2342,7 +2352,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 4
       },
       "workbook": {
         "type": "Food",
@@ -2411,7 +2422,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 30
       },
       "workbook": {
         "type": "Food",
@@ -2729,7 +2741,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 3
       },
       "workbook": {
         "type": "Food",
@@ -2782,7 +2795,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 20
       },
       "workbook": {
         "type": "Drink",
@@ -3989,7 +4003,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 2
       },
       "workbook": {
         "type": "Food",
@@ -4749,7 +4764,7 @@
         "F: the workbook's two sources as one deposit (wild population) and one breeding recipe (existing adults); no spawning from food"
       ],
       "status": "implemented",
-      "reason": "D27 WP2 batch B: a live animal (unique, never merged): herded on a lead (empty hands, one at a time) from a regenerating wild cattle population on pasture at a cattle farm; bred there (2 cattle + 2 hay -> 3 cattle after 6 days); slaughtered at the hunter's hut (1 -> 4 raw meat + 2 hide); \"train ox\" is blocked (no draught mechanic)",
+      "reason": "D27 WP2 batch B: a live animal (unique, never merged): herded on a lead (empty hands, one at a time) from a regenerating wild cattle population on pasture at a cattle farm; bred there (2 cattle + 2 hay -> 3 cattle after 6 days); slaughtered at the hunter's hut (1 -> 4 raw meat + 2 hide); D30 draught (catalogue B): a led animal pulls the plough at a farm: sowing (Plant) x0.4 at BLD-033 (ploughing the plot) while the person leads it (the cattle lot is the USE source, as any tool; it never wears); \"train ox\" is the act of yoking a led animal, not a separate good (the workbook has no ox object); provisional numbers; tending cannot take a tool row (slot 2 is shared with the farm's Any input row)",
       "def": {
         "ware": "Cattle",
         "weight": 10,
@@ -4758,7 +4773,15 @@
         "defence": 0,
         "role": "raw",
         "endowmentOnly": false,
-        "toolMultipliers": [],
+        "toolMultipliers": [
+          {
+            "effect": "Plant",
+            "permille": 400,
+            "targets": [
+              "BLD-033"
+            ]
+          }
+        ],
         "interactions": [
           {
             "name": "herd",
@@ -4798,10 +4821,89 @@
       "fix": [
         "I"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs cloth (outside the UA closure); corrections I to apply before activation",
+      "fixApplied": [
+        "I"
+      ],
+      "corrections": [
+        "I: operation is a person choosing to act: whoever submits the voyage operates it; no assigned operator or post"
+      ],
+      "status": "implemented",
+      "reason": "D30 catalogue B: ferry yard 6 log + 3 cloth -> 1 (workbook) in 600 ticks; a vessel (weight 30: dragged on land, one at a time) installed at a berth (a port, ferry yard or shipyard fixture slot) is a hold of 24 units (load: deposit any lot; unload: take it); sail (USE, empty hand, the destination berth's node, slot 1) carries the operator, their carry and the hold over a water route to a berth with a free slot: 30 ticks + 6 per water node (walking speed); provisional numbers; D30 passengers: up to 4 people board it (USE empty hand on the moored vessel, slot 3: a place aboard) and cross with the operator (provisional)",
+      "def": {
+        "ware": "Ferry",
+        "weight": 30,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "load",
+            "target": "Fixture",
+            "targetCat": "OBJ-073",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": 0,
+                "b": 24
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-073",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          },
+          {
+            "name": "sail",
+            "target": "Node",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 255,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Transport",
+                "a": 1,
+                "b": 6,
+                "c": "OBJ-073"
+              }
+            ]
+          },
+          {
+            "name": "board",
+            "target": "Fixture",
+            "targetCat": "OBJ-073",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Occupy",
+                "a": 4,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Vehicle",
         "source": "Ferry Yard: 6 wood + 3 cloth → 1",
@@ -4821,10 +4923,89 @@
       "fix": [
         "I"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs blackwood, cloth (outside the UA closure); corrections I to apply before activation",
+      "fixApplied": [
+        "I"
+      ],
+      "corrections": [
+        "I: operation is a person choosing to act: whoever submits the voyage operates it; no assigned operator or post"
+      ],
+      "status": "implemented",
+      "reason": "D30 catalogue B: shipyard 10 blackwood + 4 cloth + 2 log -> 1 (workbook) in 900 ticks; a vessel (weight 60, dragged on land) installed at a berth is a hold of 60 units; sail (slot 2) 40 ticks + 3 per water node (twice walking speed); otherwise as the ferry; provisional numbers; D30 passengers: up to 10 people board it (USE empty hand on the moored vessel, slot 3: a place aboard) and cross with the operator (provisional)",
+      "def": {
+        "ware": "Ship",
+        "weight": 60,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "load",
+            "target": "Fixture",
+            "targetCat": "OBJ-074",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": 0,
+                "b": 60
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-074",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          },
+          {
+            "name": "sail",
+            "target": "Node",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 255,
+            "ticks": 40,
+            "effects": [
+              {
+                "kind": "Transport",
+                "a": 1,
+                "b": 3,
+                "c": "OBJ-074"
+              }
+            ]
+          },
+          {
+            "name": "board",
+            "target": "Fixture",
+            "targetCat": "OBJ-074",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Occupy",
+                "a": 10,
+                "b": 0
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Vehicle",
         "source": "Shipyard: 10 blackwood + 4 cloth + 2 wood → 1",
@@ -5460,7 +5641,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 1
+                "a": 1,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -5583,8 +5765,96 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs charcoal (outside the UA closure)",
+      "status": "implemented",
+      "reason": "D30 catalogue B: pottery 3 clay + 1 charcoal -> 1 (workbook; selected by recipe id); installed, it is one container of 8 units: up to 6 units of delivered water (a P2-2 water container) and living display fish (stocking one relieves Room 40); watching it relieves Fun 200 only while a living fish is kept in its water (a Capture row on the fixture; NotEnough otherwise) and spends no water; a fish left in a basin without water dies at the day's end; provisional numbers",
+      "def": {
+        "ware": "FishBasin",
+        "weight": 4,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "fill-basin",
+            "target": "Fixture",
+            "targetCat": "OBJ-086",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Water",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": "Water",
+                "b": 6
+              }
+            ]
+          },
+          {
+            "name": "stock",
+            "target": "Fixture",
+            "targetCat": "OBJ-086",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "LiveFish",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": "LiveFish",
+                "b": 8
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Room",
+                "b": 40
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-086",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          },
+          {
+            "name": "watch",
+            "target": "Fixture",
+            "targetCat": "OBJ-086",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 60,
+            "effects": [
+              {
+                "kind": "Capture",
+                "a": "LiveFish",
+                "b": 0,
+                "c": 0
+              },
+              {
+                "kind": "NeedRelief",
+                "a": "Fun",
+                "b": 200
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Furnishing",
         "source": "Pottery: 3 clay + 1 charcoal → 1",
@@ -5604,10 +5874,43 @@
       "fix": [
         "F"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: cost TBD stays inactive until set (F); corrections F to apply before activation",
+      "fixApplied": [
+        "F"
+      ],
+      "corrections": [
+        "F: the capture route and cost are set (D30): a capture at the fisher's shelter's fish node with water in a carried vessel; 90 ticks, 1 unit of the node's stock (provisional)"
+      ],
+      "status": "implemented",
+      "reason": "D30 catalogue B: the capture route is set (F): USE with an empty hand on a fish raw node within a fisher's shelter's collection radius (the CollectRaw gate, BLD-002), with water in a carried vessel, takes 1 unit of the node's stock alive (Capture, 90 ticks); a living fish is a separate ware (no nutrition: never an edible fish lot at the same time); at each day's end a living fish that is not in water (a carry with no water, a container with no water, any store or the ground) dies and becomes 1 raw fish in the same place; animal care beyond water is not modelled; provisional numbers",
+      "def": {
+        "ware": "LiveFish",
+        "weight": 2,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "capture",
+            "target": "RawNode",
+            "targetCat": "OBJ-012",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 90,
+            "effects": [
+              {
+                "kind": "Capture",
+                "a": "LiveFish",
+                "b": 1,
+                "c": "BLD-002"
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Living animal",
         "source": "Fisher's shelter (capture route TBD) [route TBD]",
@@ -5896,7 +6199,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 1
+                "a": 1,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -5980,7 +6284,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 1
+                "a": 1,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -6042,7 +6347,7 @@
         "C: a stored lot or surface only; a hand-over is a separate physical transfer; no enforced debt, no atomic trade"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 1 log -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 1 plank + 1 clay: the station's recipes may share inputs and are selected by recipe id); stored as a lot in a notice board or record rack. It records nothing and is no currency (no information mechanic exists)",
+      "reason": "Phase 2 T4: carpenter 1 log -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 1 plank + 1 clay: the station's recipes may share inputs and are selected by recipe id); stored as a lot in a notice board or record rack. D30 WP2: USE the token on a lot within reach records that lot's place, ware and count on the token (Inscribe 1); USE it on oneself reads the record into place memory (ReadRecord); the record follows the token lot through every hand-over and ends with it. It is no currency and enforces nothing; reach and ticks provisional",
       "def": {
         "ware": "TallyToken",
         "weight": 1,
@@ -6052,7 +6357,37 @@
         "role": "input",
         "endowmentOnly": false,
         "toolMultipliers": [],
-        "interactions": []
+        "interactions": [
+          {
+            "name": "count",
+            "target": "Lot",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "TallyToken",
+            "reach": 1,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Inscribe",
+                "a": 1
+              }
+            ]
+          },
+          {
+            "name": "read",
+            "target": "Self",
+            "slot": 2,
+            "source": "Ware",
+            "sourceArg": "TallyToken",
+            "reach": 0,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "ReadRecord"
+              }
+            ]
+          }
+        ]
       },
       "workbook": {
         "type": "Portable record",
@@ -6080,7 +6415,7 @@
         "E: explicit deposit and install slots; tokens are stored lots, no information mechanic"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 2 plank -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 2 plank + 1 stone: the station's recipes may share inputs and are selected by recipe id); installed, it stores up to 20 tally and message tokens as lots and relieves Room 80 (provisional; knowledge artefacts are not modelled)",
+      "reason": "Phase 2 T4: carpenter 2 plank -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 2 plank + 1 stone: the station's recipes may share inputs and are selected by recipe id); installed, it stores up to 20 tally and message tokens as lots and relieves Room 80 (provisional). D30 WP2: the tokens carry their records (Inscribe, ReadRecord) while stored; anyone may TAKE one and read it",
       "def": {
         "ware": "RecordRack",
         "weight": 10,
@@ -6171,8 +6506,51 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: staged: a rattle alarm needs a warning mechanic (a physical alarm that alerts those nearby when disturbed) that does not exist yet, and its pottery input has no active producer (pottery is staged)",
+      "status": "implemented",
+      "reason": "D30 WP2: carpenter 1 log + 1 reed + 1 fired pottery -> 1 (workbook inputs); installed, shaking it by hand (Sound) is heard by every other person within 6 nodes, awake or asleep: a sleeper wakes, each gains Safety 200 and remembers the alarm's place. Sound, not sight; range 6 and Safety 200 provisional",
+      "def": {
+        "ware": "RattleAlarm",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "shake",
+            "target": "Fixture",
+            "targetCat": "OBJ-096",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Sound",
+                "a": 6,
+                "b": 200
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-096",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Furnishing",
         "source": "Carpenter: 1 wood + 1 reed + 1 pottery → 1",
@@ -6215,7 +6593,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 1
+                "a": 1,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -6267,7 +6646,7 @@
         "D: no flag gates play; shared play needs a second actor's actions"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 1 log + 1 stone -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 2 log + 1 stone: the station's recipes may share inputs and are selected by recipe id); a game on it relieves Fun 300 and it is kept (provisional; shared play against another person is not modelled)",
+      "reason": "Phase 2 T4: carpenter 1 log + 1 stone -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 2 log + 1 stone: the station's recipes may share inputs and are selected by recipe id); a game on it relieves Fun 300 and it is kept (provisional). D30 WP4: shared play is the Play rule: a second person's own game within PlayNodes and PlayWindowTicks relieves Social for both (a second body's own action, no flag)",
       "def": {
         "ware": "StrategyBoard",
         "weight": 3,
@@ -6426,7 +6805,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 1
       },
       "workbook": {
         "type": "Consumable",
@@ -6540,7 +6920,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 1
+                "a": 1,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -7027,7 +7408,7 @@
         "C: a stored lot or surface only; a hand-over is a separate physical transfer; no enforced debt, no atomic trade"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 3 log + 1 cloth -> 1; installed, it holds up to 20 lots and relieves Social 80 (provisional; voluntary exchange is not modelled; new ware id 139 from the free block)",
+      "reason": "Phase 2 T4: carpenter 3 log + 1 cloth -> 1; installed, it holds up to 20 lots and relieves Social 80 (provisional; new ware id 139 from the free block). D30 WP3: a person standing at the stall displays its lots: a GESTURE Offer with a correlation id names a displayed lot (referent 1) and what is asked (referent 2, quantity), the addressee TAKEs the lot from the stall as a hand-over and the payment moves by the same procedure the other way; nothing is priced, enforced or settled by the code",
       "def": {
         "ware": "FoodStall",
         "weight": 15,
@@ -7699,6 +8080,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D27 WP2 batch B (lead): an alias of OBJ-116 Potted plant (the same recipe, 1 pottery + 1 water at the pottery, the same use and needs; \"rare variant, no magic effect\"); retired as a separate good",
+      "aliasOf": "OBJ-116",
       "workbook": {
         "type": "Furnishing",
         "source": "Pottery: 1 pottery + 1 water → 1",
@@ -7725,7 +8107,7 @@
         "E: explicit deposit and install slots; tokens are stored lots, no information mechanic"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 2 plank -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 1 plank + 2 log: the station's recipes may share inputs and are selected by recipe id); installed, it stores up to 10 message and tally tokens as lots and relieves Social 80 (provisional; tokens are stored lots only, no reading or display of records is modelled)",
+      "reason": "Phase 2 T4: carpenter 2 plank -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 1 plank + 2 log: the station's recipes may share inputs and are selected by recipe id); installed, it stores up to 10 message and tally tokens as lots and relieves Social 80 (provisional). D30 WP2: the tokens keep their records (Inscribe, ReadRecord) while pinned up; anyone may TAKE one and read it",
       "def": {
         "ware": "NoticeBoard",
         "weight": 8,
@@ -8149,7 +8531,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 3
+                "a": 3,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -8197,10 +8580,59 @@
         "I",
         "G"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged: a staffed observation point with a warning gesture needs a post and alarm mechanic that does not exist yet",
+      "fixApplied": [
+        "I",
+        "G"
+      ],
+      "corrections": [
+        "I: no assigned operator or post; whoever chooses to stand at the installed station occupies it (first come first served)",
+        "G: the carpenter's \"fire watch\" is this object (alias)"
+      ],
+      "status": "implemented",
+      "reason": "D30 WP2: carpenter 1 log + 1 reed -> 1 (workbook inputs); installed, one person may stand at it (Occupy 1) and sees 4 nodes further while there (Occupy B, the same sight rule as a tower level's Vantage); the warning is the existing GESTURE to those in sight, or a rattle alarm. Vantage 4 provisional",
+      "def": {
+        "ware": "FireWatch",
+        "weight": 6,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "watch",
+            "target": "Fixture",
+            "targetCat": "OBJ-128",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 100,
+            "effects": [
+              {
+                "kind": "Occupy",
+                "a": 1,
+                "b": 4
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-128",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Fixture",
         "source": "Carpenter: 1 wood + 1 reed → 1",
@@ -8313,7 +8745,7 @@
         "E: explicit deposit and install slots; tokens are stored lots, no information mechanic"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 1 log -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 1 plank + 1 reed: the station's recipes may share inputs and are selected by recipe id); stored as a lot in a notice board or record rack. It carries no message content (no information mechanic exists)",
+      "reason": "Phase 2 T4: carpenter 1 log -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 1 plank + 1 reed: the station's recipes may share inputs and are selected by recipe id); stored as a lot in a notice board or record rack. D30 WP2: USE the token on a node within reach marks that place and the class of what stands there on the token (Inscribe 0); USE it on oneself reads the mark into place memory (ReadRecord); the message travels only as the token is carried and handed over (no telepathy). Reach 6 and ticks provisional",
       "def": {
         "ware": "MessageToken",
         "weight": 1,
@@ -8323,7 +8755,37 @@
         "role": "input",
         "endowmentOnly": false,
         "toolMultipliers": [],
-        "interactions": []
+        "interactions": [
+          {
+            "name": "mark",
+            "target": "Node",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "MessageToken",
+            "reach": 6,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Inscribe",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "read",
+            "target": "Self",
+            "slot": 2,
+            "source": "Ware",
+            "sourceArg": "MessageToken",
+            "reach": 0,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "ReadRecord"
+              }
+            ]
+          }
+        ]
       },
       "workbook": {
         "type": "Portable record",
@@ -9005,7 +9467,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -9215,7 +9678,8 @@
             "outputs": [
               {
                 "ware": "CookedFish",
-                "count": 1
+                "count": 1,
+                "servings": 6
               }
             ],
             "labourTicks": 60,
@@ -9365,7 +9829,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -9932,7 +10397,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -10250,7 +10716,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -10535,7 +11002,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -10779,7 +11247,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -11138,7 +11607,8 @@
             "outputs": [
               {
                 "ware": "Bread",
-                "count": 2
+                "count": 2,
+                "servings": 12
               }
             ],
             "labourTicks": 75,
@@ -11164,7 +11634,8 @@
             "outputs": [
               {
                 "ware": "Bread",
-                "count": 3
+                "count": 3,
+                "servings": 18
               }
             ],
             "labourTicks": 75,
@@ -11398,7 +11869,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -11578,7 +12050,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -11813,8 +12286,231 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs blackwood, cloth (outside the UA closure)",
+      "status": "implemented",
+      "reason": "D30 catalogue B: ferry yard on the coast, 2 blackwood + 2 cloth + 3 stone + 3 log (workbook) + 300 labour; builds the ferry (6 log + 3 cloth, 600 ticks); one berth (fixture slot) where a ferry can be installed, loaded and sailed from; provisional numbers",
+      "def": {
+        "founder": false,
+        "placement": "Coast",
+        "capabilities": [
+          "Workstation",
+          "Fixtures"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Blackwood",
+                "count": 2
+              },
+              {
+                "ware": "Cloth",
+                "count": 2
+              },
+              {
+                "ware": "Stone",
+                "count": 3
+              },
+              {
+                "ware": "Log",
+                "count": 3
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 1,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-015",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-015",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-blackwood",
+            "target": "Site",
+            "targetCat": "BLD-015",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Blackwood",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Blackwood",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-cloth",
+            "target": "Site",
+            "targetCat": "BLD-015",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Cloth",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Cloth",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-015",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-015",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-015",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-015",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-015",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "install",
+            "target": "Building",
+            "targetCat": "BLD-015",
+            "slot": 2,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-015",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 1073,
+            "name": "Ferry",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 6
+              },
+              {
+                "ware": "Cloth",
+                "count": 3
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Ferry",
+                "count": 1
+              }
+            ],
+            "labourTicks": 600,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "2 blackwood + 2 cloth + 3 stone + 3 wood",
         "upgradeFrom": "",
@@ -13146,7 +13842,8 @@
             "outputs": [
               {
                 "ware": "Beer",
-                "count": 2
+                "count": 2,
+                "servings": 12
               }
             ],
             "labourTicks": 180,
@@ -13168,7 +13865,8 @@
             "outputs": [
               {
                 "ware": "StrongBeer",
-                "count": 2
+                "count": 2,
+                "servings": 12
               }
             ],
             "labourTicks": 180,
@@ -13360,8 +14058,235 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs blackwood, cloth (outside the UA closure)",
+      "status": "implemented",
+      "reason": "D30 catalogue B: shipyard on the coast, 2 blackwood + 2 cloth + 3 stone + 3 log (workbook) + 300 labour; builds the ship (10 blackwood + 4 cloth + 2 log, 900 ticks); one berth (fixture slot); provisional numbers",
+      "def": {
+        "founder": false,
+        "placement": "Coast",
+        "capabilities": [
+          "Workstation",
+          "Fixtures"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 300,
+            "materials": [
+              {
+                "ware": "Blackwood",
+                "count": 2
+              },
+              {
+                "ware": "Cloth",
+                "count": 2
+              },
+              {
+                "ware": "Stone",
+                "count": 3
+              },
+              {
+                "ware": "Log",
+                "count": 3
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 1,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-020",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-020",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-blackwood",
+            "target": "Site",
+            "targetCat": "BLD-020",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Blackwood",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Blackwood",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-cloth",
+            "target": "Site",
+            "targetCat": "BLD-020",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Cloth",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Cloth",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-020",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-020",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-020",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-020",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "input",
+            "target": "Building",
+            "targetCat": "BLD-020",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "WorkInput",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "install",
+            "target": "Building",
+            "targetCat": "BLD-020",
+            "slot": 2,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "target": "Building",
+            "targetCat": "BLD-020",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 0,
+            "effects": [
+              {
+                "kind": "RecipeWork",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [
+          {
+            "id": 1074,
+            "name": "Ship",
+            "inputs": [
+              {
+                "ware": "Blackwood",
+                "count": 10
+              },
+              {
+                "ware": "Cloth",
+                "count": 4
+              },
+              {
+                "ware": "Log",
+                "count": 2
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Ship",
+                "count": 1
+              }
+            ],
+            "labourTicks": 900,
+            "toolBonus": 0
+          }
+        ],
+        "endowment": []
+      },
       "workbook": {
         "cost": "2 blackwood + 2 cloth + 3 stone + 3 wood",
         "upgradeFrom": "",
@@ -14059,7 +14984,8 @@
             "outputs": [
               {
                 "ware": "Ration",
-                "count": 1
+                "count": 1,
+                "servings": 1
               }
             ],
             "labourTicks": 60,
@@ -14071,13 +14997,14 @@
             "inputs": [
               {
                 "ware": "CookedFish",
-                "count": 1
+                "count": 2
               }
             ],
             "outputs": [
               {
                 "ware": "Ration",
-                "count": 1
+                "count": 1,
+                "servings": 1
               }
             ],
             "labourTicks": 60,
@@ -14089,13 +15016,14 @@
             "inputs": [
               {
                 "ware": "Meat",
-                "count": 1
+                "count": 2
               }
             ],
             "outputs": [
               {
                 "ware": "Ration",
-                "count": 1
+                "count": 1,
+                "servings": 1
               }
             ],
             "labourTicks": 60,
@@ -14121,7 +15049,8 @@
             "outputs": [
               {
                 "ware": "Snack",
-                "count": 1
+                "count": 1,
+                "servings": 1
               }
             ],
             "labourTicks": 90,
@@ -14148,7 +15077,8 @@
             "outputs": [
               {
                 "ware": "Snack",
-                "count": 1
+                "count": 1,
+                "servings": 2
               }
             ],
             "labourTicks": 90,
@@ -14175,7 +15105,8 @@
             "outputs": [
               {
                 "ware": "Meal",
-                "count": 1
+                "count": 1,
+                "servings": 1
               }
             ],
             "labourTicks": 90,
@@ -14202,7 +15133,8 @@
             "outputs": [
               {
                 "ware": "Meal",
-                "count": 1
+                "count": 1,
+                "servings": 1
               }
             ],
             "labourTicks": 90,
@@ -14381,7 +15313,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -14837,6 +15770,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 2 of BLD-017 (Metal Workshop), upgraded in place",
+      "aliasOf": "BLD-017",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Metal Workshop",
@@ -14861,6 +15795,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "P2-3c (OQ-3 default): retired as a separate design; it is level 3 of BLD-022 (Tavern), upgraded in place",
+      "aliasOf": "BLD-022",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Inn",
@@ -14884,6 +15819,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "P2-3c (OQ-3 default): retired as a separate design; it is level 2 of BLD-018 (Micro Brewery), upgraded in place",
+      "aliasOf": "BLD-018",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Micro Brewery",
@@ -14908,6 +15844,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "P2-3c (OQ-3 default): retired as a separate design; it is level 2 of BLD-022 (Tavern), upgraded in place",
+      "aliasOf": "BLD-022",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Tavern",
@@ -14931,6 +15868,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 3 of BLD-017 (Metal Workshop), upgraded in place",
+      "aliasOf": "BLD-017",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Ax Workshop",
@@ -15199,7 +16137,7 @@
         "E: breeding as a P2-3 crop of a Field (pens), wild cattle as a P2-1 deposit; no animal care need modelled"
       ],
       "status": "implemented",
-      "reason": "D27 WP2 batch B: cattle farm on pasture, 1 blackwood + 2 stone + 2 log (workbook) + 300 labour, an enclosure (storage 6) and 2 breeding pens (Field plots); herds cattle from a regenerating wild cattle population on pasture (1 node on 30% of pasture hexes, start 2, cap 2, 1 a day; no operating food); breeding with the P2-3 crop mechanic: 2 cattle + 2 hay put in a pen (labour 60) -> 3 cattle 7200 ticks (6 days) later, taken out in 120 ticks (the adults come back with the calf; time passes, nothing spawns from food); untaken animals stray 2400 ticks after (the crop rot); \"train ox\" (workbook) is blocked: there is no draught or traction mechanic (provisional numbers, lead)",
+      "reason": "D27 WP2 batch B: cattle farm on pasture, 1 blackwood + 2 stone + 2 log (workbook) + 300 labour, an enclosure (storage 6) and 2 breeding pens (Field plots); herds cattle from a regenerating wild cattle population on pasture (1 node on 30% of pasture hexes, start 2, cap 2, 1 a day; no operating food); breeding with the P2-3 crop mechanic: 2 cattle + 2 hay put in a pen (labour 60) -> 3 cattle 7200 ticks (6 days) later, taken out in 120 ticks (the adults come back with the calf; time passes, nothing spawns from food); untaken animals stray 2400 ticks after (the crop rot); \"train ox\" (workbook): D30 draught, a led animal from here pulls the plough at a farm (OBJ-072 tool multipliers; no separate ox good) (provisional numbers, lead)",
       "def": {
         "founder": false,
         "placement": "Terrain",
@@ -15928,7 +16866,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -16812,6 +17751,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D27 WP2 batch C (OQ-3 pattern): retired as a separate design; it is level 2 of BLD-034 (Fortress), upgraded in place (cover 6, vantage 3; cost provisional, the workbook has TBD)",
+      "aliasOf": "BLD-034",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Fortress",
@@ -17829,6 +18769,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 2 of BLD-040 (Coal Mine), upgraded in place",
+      "aliasOf": "BLD-040",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Coal Mine",
@@ -17852,6 +18793,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 2 of BLD-041 (Gold Mine), upgraded in place",
+      "aliasOf": "BLD-041",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Gold Mine",
@@ -17875,6 +18817,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 2 of BLD-043 (Iron Mine), upgraded in place",
+      "aliasOf": "BLD-043",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Iron Mine",
@@ -17898,6 +18841,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 3 of BLD-040 (Coal Mine), upgraded in place",
+      "aliasOf": "BLD-040",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Deep Coal Mine",
@@ -17921,6 +18865,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 3 of BLD-041 (Gold Mine), upgraded in place",
+      "aliasOf": "BLD-041",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Deep Gold Mine",
@@ -17944,6 +18889,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 3 of BLD-043 (Iron Mine), upgraded in place",
+      "aliasOf": "BLD-043",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Deep Iron Mine",
@@ -17963,10 +18909,263 @@
       "fix": [
         "C"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: needs blackwood, gold, mortar, iron, reed (outside the UA closure); reed and seed are UB (G7); corrections C to apply before activation",
+      "fixApplied": [
+        "C"
+      ],
+      "corrections": [
+        "C: no trade semantics: the port store is an ordinary store (exchange is separate handovers); berthing is its fixture slots; shelter is not modelled"
+      ],
+      "status": "implemented",
+      "reason": "D30 catalogue B: port on the coast, 3 blackwood + 2 gold + 5 stone + 2 mortar + 2 iron + 3 log + 4 reed (workbook) + 500 labour; a quay store of 30 units and 4 berths (fixture slots) where vessels are installed, loaded, unloaded and sailed between (Transport 40); no sleeping places (the workbook's shelter is not modelled); provisional numbers",
+      "def": {
+        "founder": false,
+        "placement": "Coast",
+        "capabilities": [
+          "Storage",
+          "Fixtures"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 500,
+            "materials": [
+              {
+                "ware": "Blackwood",
+                "count": 3
+              },
+              {
+                "ware": "Gold",
+                "count": 2
+              },
+              {
+                "ware": "Stone",
+                "count": 5
+              },
+              {
+                "ware": "Mortar",
+                "count": 2
+              },
+              {
+                "ware": "IronBar",
+                "count": 2
+              },
+              {
+                "ware": "Log",
+                "count": 3
+              },
+              {
+                "ware": "Reed",
+                "count": 4
+              }
+            ],
+            "storage": 30,
+            "sleepSpots": 0,
+            "fixtureSlots": 4,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-050",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-050",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-blackwood",
+            "target": "Site",
+            "targetCat": "BLD-050",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Blackwood",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Blackwood",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-gold",
+            "target": "Site",
+            "targetCat": "BLD-050",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Gold",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Gold",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-050",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-mortar",
+            "target": "Site",
+            "targetCat": "BLD-050",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Mortar",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Mortar",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-ironbar",
+            "target": "Site",
+            "targetCat": "BLD-050",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "IronBar",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "IronBar",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-050",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-reed",
+            "target": "Site",
+            "targetCat": "BLD-050",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Reed",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Reed",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-050",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-050",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "deposit",
+            "target": "Building",
+            "targetCat": "BLD-050",
+            "slot": 1,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Deposit",
+                "a": 0,
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "install",
+            "target": "Building",
+            "targetCat": "BLD-050",
+            "slot": 2,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [],
+        "endowment": []
+      },
       "workbook": {
         "cost": "3 blackwood + 2 gold + 5 stone + 2 mortar + 2 iron + 3 wood + 4 reed",
         "upgradeFrom": "",
@@ -18105,7 +19304,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -18423,7 +19623,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -18741,7 +19942,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -19120,7 +20322,8 @@
             "outputs": [
               {
                 "ware": "CookedFish",
-                "count": 1
+                "count": 1,
+                "servings": 6
               }
             ],
             "labourTicks": 60,
@@ -19142,7 +20345,8 @@
             "outputs": [
               {
                 "ware": "Meat",
-                "count": 1
+                "count": 1,
+                "servings": 6
               }
             ],
             "labourTicks": 60,
@@ -19212,7 +20416,8 @@
             "outputs": [
               {
                 "ware": "HerbalInfusion",
-                "count": 1
+                "count": 1,
+                "servings": 6
               }
             ],
             "labourTicks": 90,
@@ -20069,6 +21274,54 @@
             "toolBonus": 0
           },
           {
+            "id": 1096,
+            "name": "Rattle alarm",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 1
+              },
+              {
+                "ware": "Reed",
+                "count": 1
+              },
+              {
+                "ware": "FiredPottery",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "RattleAlarm",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
+          },
+          {
+            "id": 1128,
+            "name": "Fire warning station",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 1
+              },
+              {
+                "ware": "Reed",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "FireWatch",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
+          },
+          {
             "id": 1111,
             "name": "Food stall",
             "inputs": [
@@ -20155,7 +21408,7 @@
         "G: one recipe line per workbook product (several share inputs: selected by recipe id, D25.16); provisional labour"
       ],
       "status": "implemented",
-      "reason": "P2-2: pottery 3 wood + 2 clay (workbook) + 300 labour, in a settlement; fired pottery, brick (-> 2), infusion pot, wash basin (2 clay + 1 charcoal: three recipes share the input set, selected by recipe id, D25.16), water jug (workbook); heated work: wood tongs x0.8, fire tongs x0.6; the decorative feature and the plant pots wait for P2-3b; D27 WP2 batch B: water feature 3 clay + 1 charcoal, potted plant 1 pottery + 1 water (workbook)",
+      "reason": "P2-2: pottery 3 wood + 2 clay (workbook) + 300 labour, in a settlement; fired pottery, brick (-> 2), infusion pot, wash basin (2 clay + 1 charcoal: three recipes share the input set, selected by recipe id, D25.16), water jug (workbook); heated work: wood tongs x0.8, fire tongs x0.6; the decorative feature and the plant pots wait for P2-3b; D27 WP2 batch B: water feature 3 clay + 1 charcoal, potted plant 1 pottery + 1 water (workbook); D30: + the fish basin recipe 1086 (3 clay + 1 charcoal, provisional 150 ticks)",
       "def": {
         "founder": false,
         "placement": "InSettlement",
@@ -20448,6 +21701,28 @@
               }
             ],
             "labourTicks": 60,
+            "toolBonus": 0
+          },
+          {
+            "id": 1086,
+            "name": "Fish basin",
+            "inputs": [
+              {
+                "ware": "Clay",
+                "count": 3
+              },
+              {
+                "ware": "Charcoal",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "FishBasin",
+                "count": 1
+              }
+            ],
+            "labourTicks": 150,
             "toolBonus": 0
           }
         ],
@@ -21708,6 +22983,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D25.11: retired duplicate of BLD-001 (the settlement HQ, placement Settlement); one settlement mechanic",
+      "aliasOf": "BLD-001",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "",
@@ -22618,6 +23894,30 @@
       "objectId": "OBJ-135",
       "name": "Training stone",
       "proposedId": 135,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-073",
+      "name": "Ferry",
+      "proposedId": 200,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-074",
+      "name": "Ship",
+      "proposedId": 201,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-086",
+      "name": "Fish basin",
+      "proposedId": 202,
+      "reuse": false
+    },
+    {
+      "objectId": "OBJ-087",
+      "name": "Living display fish",
+      "proposedId": 203,
       "reuse": false
     }
   ]

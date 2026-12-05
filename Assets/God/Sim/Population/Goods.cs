@@ -8,7 +8,12 @@ namespace God.Sim.Population
         // UN0 (contracts 23.4): unified moves; 13 BinTransfer stays contracts 22.3's (industry); 19-31 reserved
         Contribute = 14, Install = 15, Uninstall = 16, WorkInput = 17, Grab = 18,
         // D30 WP1: a shot projectile leaves the shooter's carry and lands on the target's node (the range is the shot row's reach, checked by its handler)
-        Shot = 19 }
+        Shot = 19,
+
+        /// <summary>D30 (catalogue B): a vehicle and its hold arrive at another berth (the voyage moves them; no person reaches across).</summary>
+        Transport = 30,
+        /// <summary>D30 (catalogue B): a living animal a recipe gives back (the shorn sheep) leaves the bench for the output as itself.</summary>
+        Returned = 31 }
 
     /// <summary>Who owns a moved lot at its destination. A lot on the ground is always ownerless, whatever the rule.</summary>
     public enum OwnerRule : byte { Keep = 0, ToReceiver = 1, ToBinOwner = 2, Set = 3 }

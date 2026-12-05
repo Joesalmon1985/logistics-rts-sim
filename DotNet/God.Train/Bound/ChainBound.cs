@@ -23,6 +23,9 @@ namespace God.Train.Bound
         public int StepTicks = new SimTuning().Unification.UN2.StepTicks, Carry = new SimTuning().Unification.UN5.CarryStrength;
         public int TakeTicks = new SimTuning().Unification.UN2.TakeTicks, TicksPerDay = SimCalendar.DefaultTicksPerDay;
         public int Portions = 6;
+        /// <summary>D30 explicit food accounting (runner default): a made-food output gives its catalogue servings (no portions multiplier,
+        /// no compounding through successive recipes); false = the historical count x portions on every made-food step.</summary>
+        public bool Explicit;
         public bool Tools, Practised;
         /// <summary>Cross-check only: logs and water handed to the worker (no collect, no draw) and eating not counted.</summary>
         public bool HandedRaw, NoEat;
@@ -56,6 +59,7 @@ namespace God.Train.Bound
     {
         public static ushort B(int n) => CatId.Building(n);
         static RecipeDef Recipe(int id) { foreach (var b in Catalogue.Buildings) foreach (var r in b.Recipes) if (r.Id == id) return r; throw new InvalidOperationException("recipe " + id); }
+        public static RecipeDef RecipeOf(int id) => Recipe(id);
         static ObjectDef Obj(Ware w) => Catalogue.OfWare(w) ?? throw new InvalidOperationException("object " + w);
 
         /// <summary>The empty-hand row of a building with this first effect.</summary>
@@ -100,6 +104,7 @@ namespace God.Train.Bound
         static double OutUnits(BoundParams p, RecipeDef r, Ware w)
         {
             double n = 0;
+            if (p.Explicit) { foreach (var q in r.Outputs) if (q.Ware == w) n += Workstations.ExplicitOut(q); return Workstations.IsMadeFood(w) ? n * p.S("portions") : n; }
             foreach (var q in r.Outputs) if (q.Ware == w) n += q.Count;
             return Workstations.IsMadeFood(w) ? n * p.Portions * p.S("portions") : n;
         }
@@ -269,7 +274,7 @@ namespace God.Train.Bound
             Amortise(p, c); return c;
         }
 
-        /// <summary>Bread then rations (1030: 1 bread -> 1 ration, portions on each step).</summary>
+        /// <summary>Bread then rations (1030: 1 bread -> 1 ration; historical: portions on each step; explicit: the catalogue servings).</summary>
         public static ChainResult Ration(BoundParams p)
         {
             var c = BreadDirect(p);
@@ -416,11 +421,11 @@ namespace God.Train.Bound
             foreach (var kv in geo.D.OrderBy(k => k.Key)) { var l = kv.Value.OrderBy(x => x).ToList(); o.WriteLine($"| {kv.Key} | {l.Count} | {l[0]} | {l[l.Count / 2]} | {l[l.Count - 1]} |"); }
             o.WriteLine();
             var cases = new List<(string label, BoundParams p)>();
-            foreach (int portions in new[] { 6, 1 })
+            foreach (int portions in new[] { 0, 6, 1 }) // 0 = explicit servings (D30 runner default); 6 and 1 = historical portions
                 foreach (var (tools, best, practised) in new[] { (false, false, false), (true, false, false), (true, true, false), (true, false, true), (true, true, true) })
                 {
-                    var p = FromGeometry(geo, best); p.Tools = tools; p.Practised = practised; p.Portions = portions; p.HorizonDays = horizon; p.WorkTicksPerDay = work;
-                    cases.Add(($"P{portions} {(tools ? "tools" : "no tools")}, {(best ? "nearest" : "median")}{(practised ? ", practised" : "")}", p));
+                    var p = FromGeometry(geo, best); p.Tools = tools; p.Practised = practised; p.Portions = portions; p.Explicit = portions == 0; p.HorizonDays = horizon; p.WorkTicksPerDay = work;
+                    cases.Add(($"{(portions == 0 ? "E" : "P" + portions)} {(tools ? "tools" : "no tools")}, {(best ? "nearest" : "median")}{(practised ? ", practised" : "")}", p));
                 }
             o.WriteLine($"## Chains (nutrition per labour tick; measured forage {fm:0.00}{(double.IsNaN(ff) ? "" : $", finite {ff:0.00}")}; horizon {horizon} d x {work} food-work ticks; need {new BoundParams().NeedPerDay}/person-day)");
             o.WriteLine("| case | chain | nutrition | ticks | marginal | amortised | x measured forage (marg / amort) | people fed per worker-day (marg) | plots per person | break-even days |");
@@ -462,7 +467,7 @@ namespace God.Train.Bound
             }
             if (a.TryGetValue("parts", out var pv) && pv == "1")
             {
-                foreach (var (label, p) in cases.Where(x => x.label == "P6 tools, median"))
+                foreach (var (label, p) in cases.Where(x => x.label == "E tools, median" || x.label == "P6 tools, median"))
                     foreach (var c in Chains(p))
                     {
                         o.WriteLine($"### {c.Name} ({label})");
@@ -478,21 +483,21 @@ namespace God.Train.Bound
                 o.WriteLine("| set | portions | bread via flour marg / amort | x infinite (marg / amort) | x finite (marg / amort) | direct bread marg | wild-cattle meat marg |");
                 o.WriteLine("|---|---|---|---|---|---|---|");
                 foreach (var (name, sc) in AdjustmentSets())
-                    foreach (int portions in new[] { 6, 1 })
+                    foreach (int portions in new[] { 0, 6, 1 })
                     {
-                        var p = FromGeometry(geo, false); p.Tools = true; p.Portions = portions; p.HorizonDays = horizon; p.WorkTicksPerDay = work;
+                        var p = FromGeometry(geo, false); p.Tools = true; p.Portions = portions; p.Explicit = portions == 0; p.HorizonDays = horizon; p.WorkTicksPerDay = work;
                         foreach (var kv in sc) p.Scale[kv.Key] = kv.Value;
                         var bf = BreadFlour(p); var bd = BreadDirect(p); var cw = CattleWild(p);
-                        o.WriteLine($"| {name} | {portions} | {bf.Marginal:0.00} / {bf.Amortised:0.00} | {bf.Marginal / fm:0.00} / {bf.Amortised / fm:0.00} | {bf.Marginal / fin:0.0} / {bf.Amortised / fin:0.0} | {bd.Marginal:0.00} | {cw.Marginal:0.00} |");
+                        o.WriteLine($"| {name} | {(portions == 0 ? "explicit" : portions.ToString())} | {bf.Marginal:0.00} / {bf.Amortised:0.00} | {bf.Marginal / fm:0.00} / {bf.Amortised / fm:0.00} | {bf.Marginal / fin:0.0} / {bf.Amortised / fin:0.0} | {bd.Marginal:0.00} | {cw.Marginal:0.00} |");
                     }
                 o.WriteLine();
             }
             // sensitivity: bread by flour, tools, median distances, portions 1 and 6; each key doubled (halved for costs)
-            foreach (int portions in new[] { 1, 6 })
+            foreach (int portions in new[] { 0, 1, 6 })
             {
-                var bp = FromGeometry(geo, false); bp.Tools = true; bp.Portions = portions;
+                var bp = FromGeometry(geo, false); bp.Tools = true; bp.Portions = portions; bp.Explicit = portions == 0;
                 double b0 = BreadFlour(bp).Marginal, d0 = BreadDirect(bp).Marginal;
-                o.WriteLine($"## Sensitivity (portions {portions}, tools, median distances): bread via flour {b0:0.00} ({b0 / fm:0.00}x forage), direct {d0:0.00} ({d0 / fm:0.00}x)");
+                o.WriteLine($"## Sensitivity ({(portions == 0 ? "explicit servings" : "portions " + portions)}, tools, median distances): bread via flour {b0:0.00} ({b0 / fm:0.00}x forage), direct {d0:0.00} ({d0 / fm:0.00}x)");
                 o.WriteLine("| change | via flour | x forage | direct | x forage | gain (via flour) |"); o.WriteLine("|---|---|---|---|---|---|");
                 var rows = new List<(string, double, double)>();
                 foreach (var k in SensitivityKeys)
@@ -520,9 +525,9 @@ namespace God.Train.Bound
         }
 
         /// <summary>Evaluates a named adjustment set (scale keys) on bread via flour and direct, tools, median distances.</summary>
-        public static (double flour, double direct, double cattle) Evaluate(Geometry geo, int portions, bool tools, Dictionary<string, double> scale)
+        public static (double flour, double direct, double cattle) Evaluate(Geometry geo, int portions, bool tools, Dictionary<string, double> scale, bool explicitServings = false)
         {
-            var p = FromGeometry(geo, false); p.Tools = tools; p.Portions = portions;
+            var p = FromGeometry(geo, false); p.Tools = tools; p.Portions = portions; p.Explicit = explicitServings;
             foreach (var kv in scale) p.Scale[kv.Key] = kv.Value;
             return (BreadFlour(p).Marginal, BreadDirect(p).Marginal, CattleWild(p).Marginal);
         }

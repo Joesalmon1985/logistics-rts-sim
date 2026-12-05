@@ -29,6 +29,8 @@ namespace God.Train.Heuristic
 
         public static int Command(Dictionary<string, string> a, TextWriter o, TextWriter e)
         {
+            // D30 WP6: the six-column audit is the default; the E1 table stays behind --e1 1 (written to ROW_STATUS_E1.*, never over the audit)
+            if (!(a.TryGetValue("e1", out var e1) && e1 != "0")) return God.Train.Competence.CatalogueAudit.Command(a, o, e);
             string root = FindRoot();
             string cat = Path.Combine(root, "docs/unification/catalogue/catalogue.json");
             string outDir = a.TryGetValue("out", out var od) ? od : Path.Combine(root, "docs/unification/catalogue");
@@ -43,7 +45,7 @@ namespace God.Train.Heuristic
             return 0;
         }
 
-        private static string FindRoot()
+        internal static string FindRoot()
         {
             string dir = Directory.GetCurrentDirectory();
             while (dir != null) { if (File.Exists(Path.Combine(dir, "docs/unification/God_of_the_Island_Core_Design.xlsx"))) return dir; dir = Path.GetDirectoryName(dir); }
@@ -52,7 +54,7 @@ namespace God.Train.Heuristic
 
         // ------------------------------------------------------------------ the analysis
 
-        private sealed class Reach
+        internal sealed class Reach
         {
             public readonly Dictionary<int, int> Ware = new Dictionary<int, int>();      // ware -> round
             public readonly Dictionary<int, int> Building = new Dictionary<int, int>();  // catId -> round of L1
@@ -60,7 +62,7 @@ namespace God.Train.Heuristic
             public readonly Dictionary<int, int> Recipe = new Dictionary<int, int>();    // recipe id -> round
         }
 
-        private static Reach Reachability(JObject cat)
+        internal static Reach Reachability(JObject cat)
         {
             var r = new Reach();
             void W(Ware w, int round) { if (w != Ware.None && !r.Ware.ContainsKey((int)w)) r.Ware[(int)w] = round; }
@@ -153,6 +155,34 @@ namespace God.Train.Heuristic
             return l;
         }
 
+        internal static bool IsObtainable(CatalogueMeans means, Ware w) => means.Producers(w).Count > 0 || means.ByNeed[(int)NeedChannel.Thirst].Any(n => n.Kind == TargetKind.WaterPoint && Catalogue.Object(n.Cat)?.Ware == w);
+
+        /// <summary>Planner valuation: what gives a ware a value in the heuristic (GoodValue, needs, stack inputs and materials), by its means.</summary>
+        internal static Dictionary<int, string> Valued(CatalogueMeans means)
+        {
+            // planner valuation: what CatalogueMeans can obtain and what gives it a value (GoodValue, needs, stack inputs and materials)
+            var valued = new Dictionary<int, string>();
+            foreach (var w in means.Foods) valued[(int)w] = "food (GoodValue, Relieve Hunger)";
+            foreach (var kv in means.Furnishing) valued[kv.Key] = "furnishing (GoodValue by need pressure, Install frame)";
+            foreach (var t in means.ToolRows) valued[(int)t.Tool] = "tool (GoodValue by own toolable uses)";
+            foreach (var w in means.SelfUse.Keys) if (!valued.ContainsKey(w)) valued[w] = "self-use good (GoodValue by need pressure, Relieve)";
+            foreach (var w in means.Worn.Keys) if (!valued.ContainsKey(w)) valued[w] = "worn good (GoodValue by need pressure, Equip)";
+            for (int c = 0; c < NeedChannels.Count; c++) foreach (var nm in means.ByNeed[c]) if (nm.Source != Ware.None && !valued.ContainsKey((int)nm.Source)) valued[(int)nm.Source] = "need means (" + (NeedChannel)c + ")";
+            for (int c = 0; c < NeedChannels.Count; c++) foreach (var nm in means.ByNeed[c]) { var no = nm.Kind == TargetKind.WaterPoint ? Catalogue.Object(nm.Cat) : null; if (no != null && !valued.ContainsKey((int)no.Ware)) valued[(int)no.Ware] = "need means (" + (NeedChannel)c + ", a water point)"; }
+            foreach (var w in means.RawWares) if (!valued.ContainsKey((int)w)) valued[(int)w] = "raw ware (Collect intention, material value)";
+            for (int it = 0; it < 6; it++)
+            {
+                foreach (var bd in Catalogue.Buildings)
+                {
+                    var d = means.Design(bd.CatId);
+                    if (d == null || d.PlaceRow == null) continue;
+                    foreach (var lv in bd.Levels) foreach (var q in lv.Materials) if (!valued.ContainsKey((int)q.Ware)) valued[(int)q.Ware] = "material (Build/Upgrade frame obtains it)";
+                    foreach (var rc in bd.Recipes) if (rc.Outputs.Any(q => valued.ContainsKey((int)q.Ware))) foreach (var q in rc.Inputs) if (!valued.ContainsKey((int)q.Ware)) valued[(int)q.Ware] = "recipe input (Make frame obtains it)";
+                }
+            }
+            return valued;
+        }
+
         private static JObject Build(JObject cat, List<JObject> runs, int mask, string runFile)
         {
             var reach = Reachability(cat);
@@ -209,27 +239,8 @@ namespace God.Train.Heuristic
                         foreach (var q in rc.Inputs) { if (!useful.ContainsKey((int)q.Ware)) useful[(int)q.Ware] = "input of " + u.Ware; if (act) activeUseful.Add((int)q.Ware); }
                     }
             }
-            // planner valuation: what CatalogueMeans can obtain and what gives it a value (GoodValue, needs, stack inputs and materials)
-            var valued = new Dictionary<int, string>();
-            foreach (var w in means.Foods) valued[(int)w] = "food (GoodValue, Relieve Hunger)";
-            foreach (var kv in means.Furnishing) valued[kv.Key] = "furnishing (GoodValue by need pressure, Install frame)";
-            foreach (var t in means.ToolRows) valued[(int)t.Tool] = "tool (GoodValue by own toolable uses)";
-            foreach (var w in means.SelfUse.Keys) if (!valued.ContainsKey(w)) valued[w] = "self-use good (GoodValue by need pressure, Relieve)";
-            foreach (var w in means.Worn.Keys) if (!valued.ContainsKey(w)) valued[w] = "worn good (GoodValue by need pressure, Equip)";
-            for (int c = 0; c < NeedChannels.Count; c++) foreach (var nm in means.ByNeed[c]) if (nm.Source != Ware.None && !valued.ContainsKey((int)nm.Source)) valued[(int)nm.Source] = "need means (" + (NeedChannel)c + ")";
-            for (int c = 0; c < NeedChannels.Count; c++) foreach (var nm in means.ByNeed[c]) { var no = nm.Kind == TargetKind.WaterPoint ? Catalogue.Object(nm.Cat) : null; if (no != null && !valued.ContainsKey((int)no.Ware)) valued[(int)no.Ware] = "need means (" + (NeedChannel)c + ", a water point)"; }
-            foreach (var w in means.RawWares) if (!valued.ContainsKey((int)w)) valued[(int)w] = "raw ware (Collect intention, material value)";
-            for (int it = 0; it < 6; it++)
-            {
-                foreach (var bd in Catalogue.Buildings)
-                {
-                    var d = means.Design(bd.CatId);
-                    if (d == null || d.PlaceRow == null) continue;
-                    foreach (var lv in bd.Levels) foreach (var q in lv.Materials) if (!valued.ContainsKey((int)q.Ware)) valued[(int)q.Ware] = "material (Build/Upgrade frame obtains it)";
-                    foreach (var rc in bd.Recipes) if (rc.Outputs.Any(q => valued.ContainsKey((int)q.Ware))) foreach (var q in rc.Inputs) if (!valued.ContainsKey((int)q.Ware)) valued[(int)q.Ware] = "recipe input (Make frame obtains it)";
-                }
-            }
-            bool Obtainable(Ware w) => means.Producers(w).Count > 0 || means.ByNeed[(int)NeedChannel.Thirst].Any(n => n.Kind == TargetKind.WaterPoint && Catalogue.Object(n.Cat)?.Ware == w);
+            var valued = Valued(means);
+            bool Obtainable(Ware w) => IsObtainable(means, w);
 
             var objects = new JArray(); var buildings = new JArray(); var needs = new JArray(); var controls = new JArray();
             var counts = new JObject();

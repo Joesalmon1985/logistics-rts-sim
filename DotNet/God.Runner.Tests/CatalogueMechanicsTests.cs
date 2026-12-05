@@ -190,6 +190,8 @@ namespace God.Runner.Tests
             f.U.Index.MarkDirty();
             if (row.TargetKind == TargetKind.Fixture) { Fixture(f, v, a, o, row); Assert.IsEmpty(Bad(f)); return; }
             if (k == EffectKind.Fill) { Fill(f, a, o, row); Assert.IsEmpty(Bad(f)); return; }
+            if (k == EffectKind.Transport) { D30CatalogueBTests.VoyageRow(cat, row); return; } // D30: berths on the coast, not the interior
+            if (k == EffectKind.Capture) { D30CatalogueBTests.CaptureRow(cat, row); return; } // D30: at a fisher's shelter on the coast
 
             if (row.Source == SourceReq.Ware && row.SourceArg == (int)Ware.Water) GiveVessel(f, a); // P2-2: water only in a vessel
             int lot = row.Source == SourceReq.Ware ? Give(f, a, (Ware)row.SourceArg, 2) : 0;
@@ -264,6 +266,27 @@ namespace God.Runner.Tests
                     Assert.IsTrue(b.Health < h0 || b.Injury > i0, "the shot lands");
                     Assert.AreEqual(1, CarryCount(a, ammo), "one unit of ammunition left the carry");
                     Assert.AreEqual(2, CarryCount(a, w), "the launcher is kept");
+                    break;
+                }
+                case EffectKind.Inscribe:
+                {
+                    // D30 WP2: a count (A 1) on a lot in reach, or a mark (A 0) on a node with a building, is written on the token
+                    TargetRef on;
+                    if (row.Effects[0].A == Inscription.Count) on = T(TargetKind.Lot, Goods.Produce(f.S, null, Holder.Ground(a.Node), Ware.Log, 3, -1, 0, Owner.None, ProduceReason.Placed, 0, 0));
+                    else { var hall = Build(f, Hall, v); on = T(TargetKind.Node, hall.Node); }
+                    Assert.AreEqual(MotorStatus.Accepted, Use(f, a, on, lot, row.Slot), "inscribe " + CatId.Code(cat));
+                    Assert.IsTrue(Inscriptions.Of(f.S, lot, out var x), "the token carries a record");
+                    Assert.AreEqual(row.Effects[0].A, x.Kind);
+                    break;
+                }
+                case EffectKind.ReadRecord:
+                {
+                    // D30 WP2: a blank token reads nothing; a written one puts its place into the reader's memory
+                    Assert.AreEqual(MotorStatus.NotEnough, Use(f, a, target, lot, row.Slot), "a blank token");
+                    var hall = Build(f, Hall, v);
+                    Inscriptions.Put(f.S, new Inscription { Lot = lot, Node = hall.Node, Class = hall.Cat });
+                    Assert.AreEqual(MotorStatus.Accepted, Use(f, a, target, lot, row.Slot), "read " + CatId.Code(cat));
+                    Assert.IsTrue(f.U.PersonOf(a.Id).Brain.Places.Any(p => p.Node == hall.Node && p.Class == hall.Cat), "the place is remembered");
                     break;
                 }
                 default:
@@ -382,6 +405,23 @@ namespace God.Runner.Tests
                     Assert.AreEqual(0, CarryCount(a, w), "deposited");
                     break;
                 }
+                case EffectKind.Capture: // D30: the row needs its living animal kept in the fixture's water
+                {
+                    var live = (Ware)row.Effects[0].A;
+                    Assert.AreEqual(MotorStatus.NotEnough, Use(f, a, fx, 0, row.Slot), "nothing kept in " + CatId.Code(furn.CatId));
+                    var deps = Cat.Objects.SelectMany(x => x.Interactions).Where(r => r.TargetKind == TargetKind.Fixture && r.TargetCat == furn.CatId && r.Effects.Count > 0 && r.Effects[0].Kind == EffectKind.Deposit).ToList();
+                    GiveVessel(f, a);
+                    int wl = Give(f, a, Ware.Water, 2);
+                    Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, wl, deps.First(r => r.Effects[0].A == (short)Ware.Water).Slot), "pour water in");
+                    Assert.AreEqual(MotorStatus.NotEnough, Use(f, a, fx, 0, row.Slot), "water but no " + live);
+                    int ll = Give(f, a, live, 1);
+                    Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, ll, deps.First(r => r.Effects[0].A == (short)live).Slot), "keep the " + live + " there");
+                    foreach (var ch in chs) Press(f, a, ch);
+                    foreach (var ch in chs) lv[ch] = Level(f, a, ch);
+                    from = f.Events.Count;
+                    Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, 0, row.Slot), "use the installed " + CatId.Code(furn.CatId));
+                    break;
+                }
                 case EffectKind.Train: // D27 batch C: practice for Energy
                 {
                     var ua = f.U.PersonOf(a.Id); var tr = row.Effects[0];
@@ -389,6 +429,14 @@ namespace God.Runner.Tests
                     Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, 0, row.Slot), "train at the installed " + CatId.Code(furn.CatId));
                     Assert.AreEqual(before + tr.B, tr.A == TrainHandler.Strike ? ua.StrikePractice : ua.EvadePractice, "practice gained");
                     Assert.GreaterOrEqual(a.Drives[Drive.Fatigue] - fat, tr.C * 1000, "the session tires");
+                    break;
+                }
+                case EffectKind.Sound: // D30 WP2: the alarm reaches another person within its range
+                {
+                    var other = f.People().First(n => n.Id != a.Id);
+                    f.Place(other, a.Node); f.U.Index.MarkDirty();
+                    Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, 0, row.Slot), "sound the installed " + CatId.Code(furn.CatId));
+                    Assert.IsTrue(f.U.PersonOf(other.Id).Brain.Places.Any(p => p.Class == furn.CatId), "the hearer remembers the alarm");
                     break;
                 }
                 default:

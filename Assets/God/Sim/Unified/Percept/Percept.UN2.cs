@@ -275,7 +275,7 @@ namespace God.Sim.Unified
             // ---- the nearest perceived entities
             int sight = s.Tuning.Unification.UN2.SightNodes;
             if (sight <= 0) sight = CommsSight(s);
-            sight += Occupancy.LevelOccupied(s, npc)?.Vantage ?? 0; // D27 batch C: an occupant of a tower or sentry post sees further
+            sight += Occupancy.Vantage(s, npc); // D27 batch C: an occupant of a tower or sentry post sees further; D30 WP2: or of a fire warning station
             p.Sight = sight;
             int h = ix.Nearest(s, npc.Node, sight, SpatialKind.All, p._hits);
             for (int i = 0; i < h && p.EntityCount < ObsSchema.Entities; i++)
@@ -310,7 +310,7 @@ namespace God.Sim.Unified
                             // S4: what a person near visibly carries (struct only: EntityShows, as a store's wares; Obs v1 is unchanged)
                             if (other.Carry != null && hit.Distance <= 2) { int k = 0; foreach (var l in other.Carry) if (!l.Empty && k < StoreShows) p.EntityShows[e * StoreShows + k++] = l.Ware; }
                             if (u.ResistedBy == hit.Id && s.Tick - u.ResistedTick <= s.Tuning.Unification.UN2.ResistedMemoryTicks) bits |= Bits.ResistedMe;
-                            foreach (var x in w.HoldOuts) if (x.Npc == hit.Id && (x.To == 0 || x.To == actor) && x.Expires >= s.Tick && Motor.CarrySlotOf(other, x.Lot) >= 0) { bits |= Bits.HeldOutToMe; break; }
+                            foreach (var x in w.HoldOuts) if (x.Npc == hit.Id && (x.To == 0 || x.To == actor) && x.Expires >= s.Tick && Stalls.Holds(s, other, x.Lot)) { bits |= Bits.HeldOutToMe; break; } // D30 WP3: or displayed at its stall
                             if (Unified.ConflictOn(s))
                             {
                                 // P5: kin by sight (same faction) and aggression seen (this person struck me: 1000 fading to 0 over the memory)

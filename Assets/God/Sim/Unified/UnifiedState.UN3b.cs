@@ -87,6 +87,7 @@ namespace God.Sim.Unified
             h.Add(Plays.Count); foreach (var x in Plays) x.AddTo(ref h);
             h.Add(WorkRuns.Count); foreach (var x in WorkRuns) x.AddTo(ref h);
             AddCropsTo(ref h); // P2-3: only when a crop grows (UnifiedState.P23.cs)
+            AddInscriptionsTo(ref h); // D30 WP2: only when a token carries a record (UnifiedState.D30.cs)
         }
     }
 }

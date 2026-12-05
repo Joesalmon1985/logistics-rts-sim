@@ -253,6 +253,7 @@ namespace God.Sim.Unified
             {
                 if (tr.Tool != w) continue;
                 int uses = m.ToolableUses.TryGetValue((int)w, out int u) ? u : 0;
+                if (Reference && tr.Kind != TargetKind.Site) uses = ExpectedUses(w, uses); // D30: recurring work: the uses it expects ahead at its own rate (a site's labour ends with the site: its past count)
                 // R132: what it saves over the best tool already carried for the row (a stone axe in hand halves an iron axe's gain)
                 int over = BetterTools ? CarriedToolPermille(tr) : 1000;
                 if (uses >= 3 && over > tr.Permille) v = Max(v, (over - tr.Permille) * (uses >= 20 ? 2 : 1) / 2);
@@ -275,6 +276,7 @@ namespace God.Sim.Unified
             if (SocialWP4) v = Max(v, ArmsValue(w)); // D30 WP4 (social agent): a weapon is worth its owner's experience of conflict
             if (PreserveSpoiling) { int pv = PreserveValue(w); if (pv > v) { v = pv; if (_purposeOff == 0) PreserveChosen++; } } // D19 WP3 (b) (counted for its own value only)
             if (Reference) v = Max(v, PurposeValue(w, 0)); // D30: the value of a feasible purpose (a vessel of something valued)
+            if (Reference) v = Max(v, SpoilSaving(w)); // D30: a keeping food is worth the food it saves from spoiling
             return v;
         }
 
@@ -381,6 +383,7 @@ namespace God.Sim.Unified
             var o = InteractionBook.Default.OfWare(x);
             // D19 WP3 (b): a held surplus that will spoil before it is used is forgone at no cost by preserving it
             if (PreserveSpoiling && depth == 1 && KeepDaysOf(x) >= 0 && Carried(x) > ExpectedUseBesides(x, Max(KeepDaysOf(x) * DayTicksI, DayTicksI / 2), Ware.None)) return 0;
+            if (Reference && depth == 1 && AtRisk(x, Ware.None) > 0) return 0; // D30: a unit it would lose to spoiling anyway costs nothing to use
             if (o != null && o.Nutrition > 0) return o.Nutrition / 2;
             foreach (var pr in Means.Producers(x)) if (pr.Effect != EffectKind.RecipeWork) return RawInputCost;
             if (CropChains) { int cc = CropCost(x); if (cc > 0) return cc; } // D28 slice 2: a crop output costs its growing
@@ -410,7 +413,7 @@ namespace God.Sim.Unified
                 // D19 WP3 (c): an output already in stock beyond a day's known demand is worth less
                 if (BinFlow && KnownStock(w) > ExpectedUse(w, DayTicksI)) { v = v * StockDiscountPermille / 1000; if (v <= 0) { if (probe) NoteProbe("stock discount"); continue; } }
                 // E1b: net of what making it uses up (one in hand or waiting is already made)
-                if (NetValuation && Carried(w) == 0) { int ic = InputCost(w, 0); if (probe) { NoteProbe("evaluated cost"); NoteProbe("sum value", v); NoteProbe("sum input cost", ic); if (v <= ic) NoteProbe("input cost exceeds value"); } v -= ic; if (v <= 0) continue; }
+                if (NetValuation && Carried(w) == 0 && !MadeWaiting(w)) { int ic = InputCost(w, 0); if (probe) { NoteProbe("evaluated cost"); NoteProbe("sum value", v); NoteProbe("sum input cost", ic); if (v <= ic) NoteProbe("input cost exceeds value"); } v -= ic; if (v <= 0) continue; }
                 // S2b: one in hand needs no recipe (it is installed); one made and waiting at its station, or seen lying in a store,
                 // is fetched even when the inputs are no longer known
                 bool feasible = Carried(w) > 0 || WaitingOrSeen(w, tick);
@@ -462,6 +465,7 @@ namespace God.Sim.Unified
                 int v = (next.Storage - now.Storage) * (full ? 8 : 3) + (next.FixtureSlots - now.FixtureSlots) * 40 - next.Materials.Count * 30 - _g.Distance(_p.Node, x.Node) * 5
                     + (SleepDesign(d) ? PlacesValue(next.SleepSpots - now.SleepSpots, _housing) : 0) // S5: the places it adds, at its housing pressure
                     + (LevelPlans ? UnlockValue((ushort)x.Class, lv + 1) : 0); // D28 batch 3 (slice 8): what the level unlocks
+                if (Trace != null && (_p.Tick % 600 == 0 || v > 200)) Trace(_p.Actor, "t" + _p.Tick + " UPGRADE " + CatId.Code((ushort)x.Class) + " L" + (lv + 1) + " value " + v + " storage " + (next.Storage - now.Storage) + " fixtures " + (next.FixtureSlots - now.FixtureSlots) + " materials " + next.Materials.Count + " unlock " + (LevelPlans ? UnlockValue((ushort)x.Class, lv + 1) : 0)); // diagnostics only
                 if (v > bv) { bv = v; best = i; }
             }
             if (best >= 0)
@@ -850,7 +854,8 @@ namespace God.Sim.Unified
                 }
             }
             // forage or collect it, or build the collection shelter its source needs (never a step that sets goods down: the stack may need them)
-            if (PlanWare(w, 1, out var s) && s.Kind != HStep.Drop && (s.Effect != EffectKind.Deposit || FeedStep(in s)) && s.Cost < bestCost) { step = s; found = true; }
+            if (PlanWare(w, 1, out var s) && s.Kind != HStep.Drop && (s.Effect != EffectKind.Deposit || FeedStep(in s)) && s.Cost < bestCost) { step = s; bestCost = s.Cost; found = true; }
+            if (Reference) ExchangeRoute(w, Min(f.Count - have, room), ref step, ref bestCost, ref found); // D30: exchange from a known holder or stall (filled in by the social code)
             if (found) return Ex.Step;
             if (CropChains && CropObtain(ref f, out step, out var cx)) return cx; // D28 slice 2: harvest its own crop, wait for it, or grow it
             // P2-2 (D25.1 minimal step): water needs a vessel in the hand: come by one first (a store of it, or make it)
@@ -1047,7 +1052,7 @@ namespace God.Sim.Unified
         {
             foreach (var t in Means.ToolRows)
                 if (t.Kind == kind && t.Cat == cat && t.Effect == effect && t.Tool != counted && t.Permille < usedPermille && StationKnownFor(t.Tool))
-                    m.ToolableUses[(int)t.Tool] = (m.ToolableUses.TryGetValue((int)t.Tool, out int u) ? u : 0) + 1;
+                    m.ToolableUses[(int)t.Tool] = (m.ToolableUses.TryGetValue((int)t.Tool, out int u) ? u : 0) + 1; NoteToolUse(m);
         }
 
         /// <summary>R132: a station that makes the tool is remembered (no use is counted for a tool nobody around can make).</summary>
@@ -1080,7 +1085,7 @@ namespace God.Sim.Unified
             if (st == MotorStatus.Accepted && m.LastControl == Prim.Use && m.LastRow != null && m.LastRow.Effects.Count > 0 && m.LastRow.Source != SourceReq.Tool)
             {
                 var tr = Means.ToolFor(m.LastRow.TargetKind, m.LastRow.TargetCat, m.LastRow.Effects[0].Kind);
-                if (tr != null) m.ToolableUses[(int)tr.Tool] = (m.ToolableUses.TryGetValue((int)tr.Tool, out int u) ? u : 0) + 1;
+                if (tr != null) { m.ToolableUses[(int)tr.Tool] = (m.ToolableUses.TryGetValue((int)tr.Tool, out int u) ? u : 0) + 1; NoteToolUse(m); }
                 // R132 (D27.5): every other tool that shortens the row counts the use too (the felling axe after the stone axe)
                 if (tr != null && BetterTools) CreditTools(m, m.LastRow.TargetKind, m.LastRow.TargetCat, m.LastRow.Effects[0].Kind, 1000, tr.Tool);
             }
