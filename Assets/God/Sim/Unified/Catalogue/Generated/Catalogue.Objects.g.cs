@@ -1004,9 +1004,12 @@ namespace God.Sim.Unified
                     {
                         new InteractionDef(TargetKind.Fixture, 1115, 1, SourceReq.EmptyHand, 0, 1, 60,
                             new EffectDef(EffectKind.NeedRelief, (short)8, (short)100, (short)0),
-                            new EffectDef(EffectKind.NeedRelief, (short)11, (short)100, (short)0)),
+                            new EffectDef(EffectKind.NeedRelief, (short)11, (short)100, (short)0),
+                            new EffectDef(EffectKind.ReadRecord, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Fixture, 1115, 2, SourceReq.EmptyHand, 0, 1, 15,
-                            new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0))
+                            new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Fixture, 1115, 3, SourceReq.EmptyHand, 0, 1, 60,
+                            new EffectDef(EffectKind.Inscribe, (short)2, (short)0, (short)0))
                     }),
                 // OBJ-116 Potted plant
                 new ObjectDef(1116, Ware.PottedPlant, true, 4, 0, 0, 0,

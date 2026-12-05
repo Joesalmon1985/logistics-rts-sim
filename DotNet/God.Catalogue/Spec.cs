@@ -49,7 +49,7 @@ namespace God.Catalogue
             ["Harvest"] = new[] { ArgType.Int, ArgType.Unused, ArgType.Unused }, // P2-3: A the tends a full yield takes (0 = always full)
             ["Train"] = new[] { ArgType.Int, ArgType.Int, ArgType.Int }, // D27 batch C: A 0 strike / 1 evasion, B practice points, C Energy pressure
             ["Shoot"] = new[] { ArgType.Ware, ArgType.Int, ArgType.Unused }, // D30 WP1: A the ammunition ware, B units one shot spends (0 = 1)
-            ["Inscribe"] = new[] { ArgType.Int, ArgType.Unused, ArgType.Unused }, // D30 WP2: A 0 mark the place at a node, 1 count a lot
+            ["Inscribe"] = new[] { ArgType.Int, ArgType.Unused, ArgType.Unused }, // D30 WP2: A 0 mark the place at a node, 1 count a lot, 2 name a dead person on an installed fixture
             ["ReadRecord"] = new[] { ArgType.Unused, ArgType.Unused, ArgType.Unused }, // D30 WP2: the reader's place memory takes the record
             ["Sound"] = new[] { ArgType.Int, ArgType.Int, ArgType.Unused }, // D30 WP2: A range in nodes, B Safety pressure
         };

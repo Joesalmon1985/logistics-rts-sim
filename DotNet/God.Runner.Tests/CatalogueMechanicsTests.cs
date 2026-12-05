@@ -420,6 +420,17 @@ namespace God.Runner.Tests
                     Assert.IsTrue(f.U.PersonOf(other.Id).Brain.Places.Any(p => p.Class == furn.CatId), "the hearer remembers the alarm");
                     break;
                 }
+                case EffectKind.Inscribe: // D30 Job 3: a name on an installed fixture needs a dead person the writer knows
+                {
+                    Assert.AreEqual(Inscription.Identity, row.Effects[0].A);
+                    Assert.AreEqual(MotorStatus.NotEnough, Use(f, a, fx, 0, row.Slot), "no dead person known: nothing to name");
+                    var dead = f.People().First(n => n.Id != a.Id);
+                    God.Sim.Social.SocialMemory.Touch(a.Mind.Social, dead.Id, (int)f.S.Tick, 1200, 0, 300, out _, out _);
+                    PopulationModule.Kill(f.S, new EventBuffer { CurrentTick = f.S.Tick }, dead, DeathCause.Accident);
+                    Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, 0, row.Slot), "name the dead on the installed " + CatId.Code(furn.CatId));
+                    Assert.IsTrue(Inscriptions.Of(f.S, fx.Id, out var rec) && rec.Person == dead.Id, "the record names them");
+                    break;
+                }
                 default:
                     Assert.Fail("Phase 2: no mechanical check for fixture effect " + k + " of " + CatId.Code(o.CatId) + ": add one");
                     break;

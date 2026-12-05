@@ -22,6 +22,8 @@ All new numbers are provisional.
 | OBJ-095 Record rack | stored tokens keep their records (reason corrected) | the token fixtures | none |
 | OBJ-111 Food stall | a person at the stall holds out its displayed lots (Offer with a correlation id); the addressee's TAKE from the stall is a hand-over | `Fixture_Stall_OfferDisplayed_AcceptHeldOut_BothTakesAreHandOvers`, `Fixture_Stall_OfferNeedsTheSellerAtTheStall_OtherTakesAreWithdrawals` | see "Exchange entry points" |
 | OBJ-020 Hunting spear | the workbook's only game tool ("hunting / handling game"); a Forage tool multiplier x0.7 on OBJ-047 Rabbit (provisional) generates the tool forage row; the forage handler accepts a source only on a Tool row; the spear is kept | `Fixture_HuntingSpear_CatchesRabbitsFaster` | USE the spear on a rabbit forage place; the hunter's hut makes raw meat of the rabbit |
+| BLD-036 Market | was deferred (R130); the workbook row says "Physical meeting and exchange location; not automatic trade", furnishings "Food stalls; notice board; work surfaces", cost 3 blackwood + 5 stone + 3 mortar + 3 wood + 4 reed. Now: a settlement building built as a normal site (that cost + 500 labour, provisional) whose function is 6 fixture slots (provisional) for those furnishings. No store, no recipe, no price. Stalls in it work as any stall: an offer made there is held out to everyone present | `Catalogue_Market_AFixtureVenue_WorkbookCost`, `Fixture_Market_StrangersExchange_OfferSeenByEveryonePresent` (built through place/contribute/labour; two strangers of two factions trade; a third person present sees the offer, one far away does not) | go to a known market to offer or look for offers. It needs Mortar and Blackwood, so the brain's depth-2 material gate keeps it out of reach today (see "Never-used buildings") |
+| OBJ-115 Memorial stone | `name-the-dead` (slot 3, Inscribe 2 on the installed stone, empty hand) records one dead person the writer knows, from its own kin beliefs and social memory (most related, then any kin, then most familiar, then lowest id), with the writer's believed kin role; nobody dead known: NotEnough. The existing `remember-installed` row (slot 1) now ends with ReadRecord: the reader keeps the stone's place and the named person in social memory (familiarity +100, provisional); a blank stone reads nothing and still relieves | `Fixture_MemorialStone_NamesTheDead_ReaderRemembers`; `CatalogueMechanicsTests` Inscribe fixture case | name a dead relative; remember at a stone |
 
 The generic catalogue case `CatalogueMechanicsTests.Row_UseHasItsEffect` now has checks for Shoot, Inscribe, ReadRecord and
 (fixtures) Sound, so every new row also runs through it.
@@ -58,6 +60,11 @@ The generic catalogue case `CatalogueMechanicsTests.Row_UseHasItsEffect` now has
 
 ## Generic hooks added outside my own files (reported)
 
+- `SocialHooks.OnMemorialRead` (`Assets/God/Sim/Social/SocialHooks.cs`, M5's file): a reader of a name on a memorial gets a
+  relation to that person through M5's own `RelationOf` (first contact and eviction rules unchanged), familiarity + the amount.
+  Called only by `ReadRecordHandler` on an Identity record. The reader's kin beliefs are not written (M4 writes them alone);
+  the writer's believed role stays on the record.
+- `Inscription` gains `Person` and `Role` (hashed only for Identity records, so earlier records hash as before).
 - `ForageHandler.Validate` (`EffectHandlers.UN1.cs`): a source lot is accepted only when the matched row is a Tool row (before:
   always NoInteraction). No other Forage tool row exists.
 
@@ -114,6 +121,20 @@ Diagnosis from reading code; no run was made for this.
 | BLD-057 Stone workshop | brain | Flour is valued only through BreadPlan (off by default); the grinding stone is valued only after 3 flour runs (circular); its furnishings compete for fixture slots | BreadPlan or a flour value (brain) |
 | BLD-063 Road | none (counting) | built only in HQ mode (founders learn it when `HqMode != 0`); it has no Building row, so it is never counted as "used"; HQ runs build 24-27 roads | count completed roads (observer) |
 
+Hand-off list (one line each, by owner):
+
+| Building | Hand to | Cause |
+|---|---|---|
+| BLD-010 Well | brain, bench | brain: no value for a new water point; bench: a well has no Building row, so the "used" count misses it |
+| BLD-014 Charcoal kiln | brain | the depth-2 material gate (Mortar); its recipe is dominated by the hearth's (data, productivity: out of scope) |
+| BLD-016 Lime kiln | brain | the depth-2 material gate (Mortar wanted only as a material; the kiln needs Blackwood) |
+| BLD-018 Micro brewery | brain | Beer valued by its first effect only (NeedRelief ignored); needs Blackwood |
+| BLD-035 Helm smithy | brain | the depth-2 material gate (Mortar, IronBar via smelting works); helmets valued 0 (Equip with no strike) |
+| BLD-057 Stone workshop | brain | Flour valued only through BreadPlan (off); grinding stone valued only after 3 flour runs |
+| BLD-063 Road | bench | usage counting only: built in HQ runs, but it has no Building row, so never counted as "used" |
+
+The market (BLD-036, now active) joins the first group: Mortar and Blackwood keep it behind the same depth-2 gate.
+
 None of these is a mechanical gap in my scope. Every one physically builds and works in the fixtures (CatalogueMechanicsTests
 recipe cases and the D27 fixtures).
 
@@ -126,14 +147,16 @@ is used; 20-29 are reserved for agent A. Catalogue agent B starts at 40 and 30.
 
 - OBJ-099 Sun marker: blocked. The brain reads the exact tick (HeuristicPolicy uses `TicksPerDay`), so a sun marker would add
   nothing a person does not already know. Accepted by the coordinator; stays deferred.
-- BLD-036 Market: stays deferred (R130). Exchange at a stall works in any building with a free fixture slot; a market building
-  would add no physical function a hall lacks.
+- BLD-036 Market: implemented (Job 3, superseding R130 under the direction of 5 Dec): its function is the place: six stall
+  slots in one known building where offers are seen by everyone present. Not reachable by the brain today (Mortar, Blackwood:
+  the depth-2 material gate below).
 - Recreation details still listed as not modelled. Each is a relief fixture that already works; the missing part needs a
   mechanic outside this scope:
   - OBJ-117 Climbing frame: no energy cost. Relief cannot raise a need; that would need a need-cost effect.
   - OBJ-105 Low jump platform: its water-play placement needs a placement-on-water rule (agent B, environment).
   - OBJ-131 Story circle: no stories or music. It would need a content or skill mechanic.
-  - OBJ-115 Memorial stone: no identity record. An Inscribe on a fixture could carry one; not done, because nothing reads it.
+  - OBJ-115 Memorial stone: done in Job 3 (see the row table). Still open: the reader learns who, not whether the dead was its
+    own kin; kin beliefs are M4's and nothing here writes them.
 - OBJ-087 Living display fish, OBJ-086 Fish basin, ferries and ships: agent B.
 
 ## Pins
