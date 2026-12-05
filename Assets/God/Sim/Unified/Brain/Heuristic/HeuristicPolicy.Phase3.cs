@@ -95,11 +95,34 @@ namespace God.Sim.Unified
         /// <summary>D28 batch 3, slice 9: a deposit whose catalogue row says it needs food to be worked (iron ore: one food lot in the mine's
         /// store feeds 3 units) and that refused the person's collection NotEnough is fed first: a carried food lot is put in the store of
         /// the collection building beside it, then the ore is collected (the deposit is not avoided for that refusal).</summary>
-        public bool DepositFood; // D30: not in the reference policy (see D30_REFERENCE_POLICY.md)
+        public bool DepositFood = true; // D30: in the reference (a seed plot's deposit is fed: wild seed is otherwise never collected)
         public long DepositFeeds;
 
         /// <summary>D28 batch 3 (<see cref="DepositFood"/>): the catalogue's food per units for the deposit a collection building works (0 none).</summary>
         private static int DepositFoodPer(ushort design) { var bd = Catalogue.Building(design); return bd != null && bd.Deposit != null ? bd.Deposit.FoodPerUnits : 0; }
+
+        /// <summary>D30: food is seen in the store of a collecting building beside the raw node of the ware (so a refusal there means the
+        /// node is picked bare, not unfed).</summary>
+        private bool FedSeenNear(Ware w, int node, long tick)
+        {
+            foreach (var pr in Means.Producers(w))
+            {
+                if (pr.Effect != EffectKind.CollectRaw) continue;
+                int bi = BuildingNear(pr.NeedsBuilding, node, pr.Radius);
+                if (bi < 0) continue;
+                var bx = _m.Memory[bi];
+                foreach (var fw in Means.Foods) if (SeenSlot(in bx, fw, tick) > 0) return true;
+            }
+            return false;
+        }
+
+        /// <summary>D30: the ticks a regenerating deposit worked by the design takes to regrow one unit (0: none known or not regrowing).</summary>
+        private int RegrowTicks(ushort design)
+        {
+            var bd = Catalogue.Building(design);
+            if (bd == null || bd.Deposit == null || bd.Deposit.Kind != DepositKind.Regenerating || bd.Deposit.RegenPerDay <= 0) return 0;
+            return (int)(DayTicks / bd.Deposit.RegenPerDay);
+        }
 
         /// <summary>D28 batch 3 (<see cref="DepositFood"/>): the step feeds a deposit (a food put in a collection building's store while a deposit waits).</summary>
         private bool FeedStep(in HPlanStep s) => DepositFood && _m.DepositHungry.Count > 0 && s.Source != Ware.None && Means.Foods.Contains(s.Source);
@@ -110,6 +133,25 @@ namespace God.Sim.Unified
             Ware best = Ware.None; int bn = int.MaxValue;
             foreach (var w in Means.Foods) { if (Carried(w) <= 0) continue; var o = InteractionBook.Default.OfWare(w); int n = o != null ? o.Nutrition : 0; if (n < bn) { bn = n; best = w; } }
             return best;
+        }
+
+        /// <summary>D30: the nearest remembered forage place of a food (the least walk and work), to feed a deposit with; false none.</summary>
+        private bool FoodToGather(int depth, out HPlanStep step)
+        {
+            step = default; int best = int.MaxValue; bool found = false;
+            foreach (var w in Means.Foods)
+            {
+                if (Room(w) <= 0) continue;
+                foreach (var pr in Means.Producers(w))
+                {
+                    if (pr.Effect != EffectKind.Forage) continue;
+                    int k = Known(pr.Kind, pr.Cat);
+                    if (k < 0) continue;
+                    int c = _g.Distance(_p.Node, _m.Memory[k].Node) * 7 + pr.Row.Ticks;
+                    if (c < best) { best = c; step = UseOf(k, pr.Row, Ware.None, c, depth, "forage " + w); found = true; }
+                }
+            }
+            return found;
         }
 
         /// <summary>D28 batch 3 (<see cref="LevelPlans"/>): the nearest remembered building of the design not believed below the level (-1 none).</summary>

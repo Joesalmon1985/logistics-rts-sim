@@ -165,6 +165,8 @@ namespace God.Sim.Unified
                 }
             }
             if (PlanWare(w, 1, out var s) && s.Kind == HStep.UseEntity && s.Effect == EffectKind.CollectRaw && s.Cost < best) { step = s; step.Why = "collect " + w + " to plant"; found = true; }
+            else if (Reference && DepositFood && _m.DepositHungry.Count > 0 && s.Kind == HStep.UseEntity && (s.Effect == EffectKind.Deposit && FeedStep(in s) || s.Effect == EffectKind.Forage) && s.Cost < best)
+            { step = s; step.Why += " to plant"; found = true; } // D30: a fed seed plot is fed first (a food gathered for it if none is in hand)
             return found;
         }
 
