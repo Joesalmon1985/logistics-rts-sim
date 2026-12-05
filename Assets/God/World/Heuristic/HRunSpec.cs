@@ -85,6 +85,9 @@ namespace God.Train.Heuristic
         /// <summary>D28 WP4: --p3 hex, the Phase 3 switches of the heuristic brain as a mask (bits: <c>HeuristicPolicy.P3Names</c>); -1 = the
         /// policy's defaults. --food-mode forage|produce: 1 = arm F (food from foraging only), 0 = today.</summary>
         public int P3 = -1, FoodMode;
+        /// <summary>D30 (R160): --policy legacy: the heuristic planner as before D30 (reference rules off, <c>--p3 0xf</c>); default the
+        /// reference policy.</summary>
+        public bool LegacyPolicy;
         /// <summary>D28 WP4: attach the Phase3Observer (observer only; not part of the run).</summary>
         public bool Phase3Obs;
         /// <summary>D24: attach the TimeBudgetObserver (observer only; not part of the run, not in SpecMeta).</summary>
@@ -116,9 +119,9 @@ namespace God.Train.Heuristic
         public bool KnowDesigns(int id) => KnowWhat == "recipes" || KnowsAtStart(id);
         /// <summary>True when every D18.6 option is at its default (the run is today's run).</summary>
         /// <summary>Copies the world-economy options (D18.2 onwards) from <paramref name="o"/> (the command line's parsed options).</summary>
-        public HRunSpec WorldFrom(HRunSpec o) { ForageStock = o.ForageStock; ForageRegenPerDay = o.ForageRegenPerDay; LeanDays = o.LeanDays; LeanPermille = o.LeanPermille; BareRest = o.BareRest; ToolYield = o.ToolYield; MadeFood = o.MadeFood; Provision = o.Provision; FoodPortions = o.FoodPortions; LeanReserve = o.LeanReserve; MateHome = o.MateHome; KinFood = o.KinFood; SurvivalFirst = o.SurvivalFirst; SurplusOffers = o.SurplusOffers; TradeReach = o.TradeReach; TradeValue = o.TradeValue; Econ = o.Econ; Preserve = o.Preserve; Paternity = o.Paternity; Nurse = o.Nurse; Hq = o.Hq; EndowMissing = o.EndowMissing; D26 = o.D26; SiteNeeds = o.SiteNeeds; P3 = o.P3; FoodMode = o.FoodMode; BondThreshold = o.BondThreshold; EncounterNightOnly = o.EncounterNightOnly; BondSleep = o.BondSleep; return this; }
+        public HRunSpec WorldFrom(HRunSpec o) { ForageStock = o.ForageStock; ForageRegenPerDay = o.ForageRegenPerDay; LeanDays = o.LeanDays; LeanPermille = o.LeanPermille; BareRest = o.BareRest; ToolYield = o.ToolYield; MadeFood = o.MadeFood; Provision = o.Provision; FoodPortions = o.FoodPortions; LeanReserve = o.LeanReserve; MateHome = o.MateHome; KinFood = o.KinFood; SurvivalFirst = o.SurvivalFirst; SurplusOffers = o.SurplusOffers; TradeReach = o.TradeReach; TradeValue = o.TradeValue; Econ = o.Econ; Preserve = o.Preserve; Paternity = o.Paternity; Nurse = o.Nurse; Hq = o.Hq; EndowMissing = o.EndowMissing; D26 = o.D26; SiteNeeds = o.SiteNeeds; P3 = o.P3; LegacyPolicy = o.LegacyPolicy; FoodMode = o.FoodMode; BondThreshold = o.BondThreshold; EncounterNightOnly = o.EncounterNightOnly; BondSleep = o.BondSleep; return this; }
         public bool D18Default => ForagePlaces == 0 && ForageStock == 0 && ForageRegenPerDay == 0 && LeanDays == 0 && ToolYield == 0 && MadeFood == 1000 && Provision == 1 && FoodPortions == 6 && LeanReserve == 2 && MateHome == 0 && KinFood == 0 && SurvivalFirst == 0 && SurplusOffers == 0 && TradeReach == 4 && TradeValue == 0 && GearEvery == 0 && KnowEvery <= 1 && Personality.IsDefault && Econ == 1 && Preserve == 0 && Paternity == 1 && Nurse == 1 && Hq == 1 && EndowMissing == 0 && D26 == 1 && SiteNeeds == 0 && P3 < 0 && FoodMode == 0 && BondThreshold == 0 && EncounterNightOnly < 0 && BondSleep == 0;
         /// <summary>WP4 (R109): the unified heuristic default before the re-pin (pinned 6e77f230fca02912): P, econ, paternity and nursing off.</summary>
-        public HRunSpec OldDefault() { Provision = 0; FoodPortions = 1; LeanReserve = 0; Econ = 0; Paternity = 0; Nurse = 0; Hq = 0; return this; }
+        public HRunSpec OldDefault() { Provision = 0; FoodPortions = 1; LeanReserve = 0; Econ = 0; Paternity = 0; Nurse = 0; Hq = 0; LegacyPolicy = true; return this; } // D30: and the legacy planner
     }
 }

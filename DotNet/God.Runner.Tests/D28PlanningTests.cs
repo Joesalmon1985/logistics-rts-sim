@@ -37,6 +37,7 @@ namespace God.Runner.Tests
             UnifiedLife.KnowAllRecipes(f.Rec(a).Brain);
             f.S.Tuning.Unification.UN6.Decide = 1;
             var pol = (HeuristicPolicy)f.S.Unification.BrainRuntime.Policy;
+            pol.UseLegacy(); // D30: each D28 switch is tested on the legacy planner (one switch on, the rest as before D30)
             if (System.Environment.GetEnvironmentVariable("D28TRACE") == "1") { int n = 0; pol.Trace = (id, line) => { if (id == a.Id && (line.Contains("CHOOSE") && !line.Contains("CHOOSE Explore") || line.Contains("JUDGE")) && n++ < 3000) TestContext.WriteLine(line.Length > 330 ? line.Substring(0, 330) : line); }; }
             return (f, a, pol, v);
         }

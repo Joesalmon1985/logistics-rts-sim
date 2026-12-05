@@ -153,7 +153,7 @@ namespace God.Sim.Unified
         /// <summary>S2b: the TAKE slot (1-3) of ware <paramref name="w"/> in a store as last seen, while the sighting is fresh; 0 not seen there.</summary>
         private int SeenSlot(in HMemory x, Ware w, long tick)
         {
-            if (w == Ware.None || x.ShowSeen <= 0 || tick - x.ShowSeen > StoreBeliefTicks) return 0;
+            if (w == Ware.None || x.ShowSeen <= 0 || !Reference && tick - x.ShowSeen > StoreBeliefTicks) return 0; // D30: a sighting stands until a later one (or a take there) contradicts it
             return x.Show0 == w ? 1 : x.Show1 == w ? 2 : x.Show2 == w ? 3 : 0;
         }
 
@@ -589,7 +589,7 @@ namespace God.Sim.Unified
             {
                 var c = _cands[i];
                 _stepFrame = -1;
-                if (!PlanGoal(c.Goal, c.Arg, out var step)) { if (Trace != null) TraceFail(c, tick); continue; }
+                if (!PlanGoal(c.Goal, c.Arg, out var step)) { if (Trace != null) TraceFail(c, tick); NeedToMake(i); continue; } // D30: making is the means of a need it cannot meet directly
                 if (Trace != null) TraceChoice(c, in step, tick);
                 m.LastFrame = _stepFrame;
                 if (m.Goal != c.Goal || m.GoalArg != c.Arg) { m.Goal = c.Goal; m.GoalArg = c.Arg; m.GoalSince = tick; }

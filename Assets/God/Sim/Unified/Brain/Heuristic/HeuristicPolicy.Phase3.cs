@@ -18,14 +18,14 @@ namespace God.Sim.Unified
 
         /// <summary>D28 bits of the <c>--p3</c> mask, in this order (bit 0 first).</summary>
         public static readonly ReadOnlyArray<string> P3Names = new ReadOnlyArray<string>("CropRoute", "SeedFetch", "NestedMakes", "BetterTools", "CropDemand", "GrowFrame", "CropChains", "FoodAhead",
-            "WaterCarry", "StoreVisible", "ToolSelect", "RipeCleared", "PlotOccupied", "TendWorth", "FieldReach", "ChainOdds", "FieldBinTake", "ToldStations", "PartialTake", "ToolLife", "LevelPlans", "DepositTold", "DepositFood", "BreadPlan");
+            "WaterCarry", "StoreVisible", "ToolSelect", "RipeCleared", "PlotOccupied", "TendWorth", "FieldReach", "ChainOdds", "FieldBinTake", "ToldStations", "PartialTake", "ToolLife", "LevelPlans", "DepositTold", "DepositFood");
 
         /// <summary>The switches as a mask (bit i = <see cref="P3Names"/>[i]).</summary>
         public int P3Mask
         {
             get
             {
-                bool[] v = { CropRoute, SeedFetch, NestedMakes, BetterTools, CropDemand, GrowFrame, CropChains, FoodAhead, WaterCarry, StoreVisible, ToolSelect, RipeCleared, PlotOccupied, TendWorth, FieldReach, ChainOdds, FieldBinTake, ToldStations, PartialTake, ToolLife, LevelPlans, DepositTold, DepositFood, BreadPlan };
+                bool[] v = { CropRoute, SeedFetch, NestedMakes, BetterTools, CropDemand, GrowFrame, CropChains, FoodAhead, WaterCarry, StoreVisible, ToolSelect, RipeCleared, PlotOccupied, TendWorth, FieldReach, ChainOdds, FieldBinTake, ToldStations, PartialTake, ToolLife, LevelPlans, DepositTold, DepositFood };
                 int m = 0;
                 for (int i = 0; i < v.Length; i++) if (v[i]) m |= 1 << i;
                 return m;
@@ -35,33 +35,33 @@ namespace God.Sim.Unified
                 CropRoute = (value & 1) != 0; SeedFetch = (value & 2) != 0; NestedMakes = (value & 4) != 0; BetterTools = (value & 8) != 0;
                 CropDemand = (value & 16) != 0; GrowFrame = (value & 32) != 0; CropChains = (value & 64) != 0; FoodAhead = (value & 128) != 0;
                 WaterCarry = (value & 256) != 0; StoreVisible = (value & 512) != 0; ToolSelect = (value & 1024) != 0; RipeCleared = (value & 2048) != 0;
-                PlotOccupied = (value & 4096) != 0; TendWorth = (value & 8192) != 0; FieldReach = (value & 16384) != 0; ChainOdds = (value & 32768) != 0; FieldBinTake = (value & 65536) != 0; ToldStations = (value & 131072) != 0; PartialTake = (value & 262144) != 0; ToolLife = (value & 524288) != 0; LevelPlans = (value & 1048576) != 0; DepositTold = (value & 2097152) != 0; DepositFood = (value & 4194304) != 0; BreadPlan = (value & 8388608) != 0;
+                PlotOccupied = (value & 4096) != 0; TendWorth = (value & 8192) != 0; FieldReach = (value & 16384) != 0; ChainOdds = (value & 32768) != 0; FieldBinTake = (value & 65536) != 0; ToldStations = (value & 131072) != 0; PartialTake = (value & 262144) != 0; ToolLife = (value & 524288) != 0; LevelPlans = (value & 1048576) != 0; DepositTold = (value & 2097152) != 0; DepositFood = (value & 4194304) != 0;
             }
         }
 
         /// <summary>D28 slice 1: plant when a valued recipe the person knows needs the crop's output (not only when hungry).</summary>
-        public bool CropDemand;
+        public bool CropDemand; // D30: not in the reference policy (see D30_REFERENCE_POLICY.md)
         /// <summary>D28 slice 1: planting is a goal-stack frame that lays out each crop input (one at a time, fetched as any input), then plants.</summary>
-        public bool GrowFrame;
+        public bool GrowFrame; // D30: not in the reference policy (see D30_REFERENCE_POLICY.md)
         /// <summary>D28 slice 2: a crop's output is a ware the person can come by (a field it knows and the seed), harvested when obtained.</summary>
-        public bool CropChains;
+        public bool CropChains = true; // D30: folded into the reference policy
         /// <summary>D28 slice 3: food that keeps is worth making up to the person's own one-day consumption.</summary>
-        public bool FoodAhead;
+        public bool FoodAhead = true; // D30: folded into the reference policy
         /// <summary>D28 batch 2, slice 6: a water vessel is a durable means of water (filled, not used up), planned at the water's own depth.</summary>
-        public bool WaterCarry;
+        public bool WaterCarry = true; // D30: folded into the reference policy
         /// <summary>D28 batch 2, slice 4: deposit where the ware stays in sight (the store's last sighting shows it or room among its 3 shown
         /// wares); and its own harvest's outputs are remembered lying in the field's output bin.</summary>
-        public bool StoreVisible;
+        public bool StoreVisible; // D30: not in the reference policy (see D30_REFERENCE_POLICY.md)
         /// <summary>D28 batch 2, slice 5: the carried tool that shortens a row most, at every row (collection, site labour, recipe work, plant, harvest).</summary>
-        public bool ToolSelect;
+        public bool ToolSelect = true; // D30: folded into the reference policy
         /// <summary>D28 batch 2 (R132 fix): its own harvest taken ends its ripe belief there (no retry of a stale "ripe").</summary>
-        public bool RipeCleared;
+        public bool RipeCleared = true; // D30: folded into the reference policy
         /// <summary>D28 batch 2 (R133 fix): a plant refused Full remembers the field occupied for a growing time (until its own harvest there).</summary>
-        public bool PlotOccupied;
+        public bool PlotOccupied = true; // D30: folded into the reference policy
         /// <summary>D28 batch 2: walk back to tend its own growing crop when a tend is due and the yield it adds is worth the walk.</summary>
-        public bool TendWorth;
+        public bool TendWorth = true; // D30: folded into the reference policy
         /// <summary>D28 batch 2: a remembered field grows its output for chain planning up to <see cref="FieldReachRange"/> nodes away (not only <c>CropRange</c>).</summary>
-        public bool FieldReach;
+        public bool FieldReach = true; // D30: folded into the reference policy
         public int FieldReachRange = 36;
         /// <summary>D28 batch 3: a food chain is valued by its own odds of completion: each Make intention for a made food (and each Grow
         /// intention) it starts and each it completes are counted in its own experience, and the food's worth is scaled by
@@ -69,39 +69,33 @@ namespace God.Sim.Unified
         public bool ChainOdds;
         /// <summary>D28 batch 3: a harvest refused Full (the field's output bin holds untaken outputs) is learned from: its next harvest
         /// there first takes the crop's outputs out of the bin (into the hand, then stored as any carried ware), then harvests.</summary>
-        public bool FieldBinTake;
+        public bool FieldBinTake = true; // D30: folded into the reference policy
         /// <summary>D28 batch 3: a station it was told of (a building place heard from another person) counts as reachable for a recipe;
         /// the plan walks to the told place to see it (seeing confirms it into memory, or refutes it) instead of building one.</summary>
-        public bool ToldStations;
+        public bool ToldStations = true; // D30: folded into the reference policy
         /// <summary>D28 batch 3: a TAKE from a building with a count is submitted when in reach even if the legality mask (which probes a
         /// whole-lot take) does not allow TAKE: same-ware lots merge in a bin and soon weigh more than a carry, while a part of the lot is a
         /// take the motor accepts. The motor still decides; a refusal is learned from as any.</summary>
-        public bool PartialTake;
+        public bool PartialTake; // D30: not in the reference policy (see D30_REFERENCE_POLICY.md)
         /// <summary>D28 batch 3, slice 7: a tool is worth the work it saves over its life at the person's own rate of use: per use the row's
         /// ticks (a recipe row: the station's least recipe labour) times the saving over the best tool carried, times the uses it expects
         /// (its own count of uses the tool would have shortened so far, at most the tool's catalogue uses), as value
         /// (<see cref="LabourPerValue"/>).</summary>
-        public bool ToolLife;
+        public bool ToolLife = true; // D30: folded into the reference policy
         /// <summary>D28 batch 3, slice 8: a recipe that runs only at a higher level is plannable at a remembered station believed to be
         /// at that level or whose level it has not yet learned; the level is learned from the station's answer (worked: at least that
         /// level; refused NoInteraction: below it); a building's next level is also worth the best value of what it unlocks.</summary>
-        public bool LevelPlans;
+        public bool LevelPlans = true; // D30: folded into the reference policy
         public long LevelMakes, LevelRefusals;
         /// <summary>D28 batch 3, slice 9: a raw ware collected only near a building (iron ore by a mine) whose deposit the person does not
         /// remember next to such a building is sought at a told place of that building kind (it then sees the deposit and the building
         /// and remembers them); the told place is the person's own knowledge, shared by Tell, as for <see cref="ToldStations"/>.</summary>
-        public bool DepositTold;
+        public bool DepositTold = true; // D30: folded into the reference policy
         public long DepositWalks;
         /// <summary>D28 batch 3, slice 9: a deposit whose catalogue row says it needs food to be worked (iron ore: one food lot in the mine's
         /// store feeds 3 units) and that refused the person's collection NotEnough is fed first: a carried food lot is put in the store of
         /// the collection building beside it, then the ore is collected (the deposit is not avoided for that refusal).</summary>
-        public bool DepositFood;
-        /// <summary>D28 set C follow-up (off by default): a made chain is plannable through its intermediates. A water vessel is a means
-        /// at the water's own depth (as <see cref="WaterCarry"/>: no vessel known makes the vessel an ordinary sub-goal), and a made ware
-        /// with no worth of its own (an intermediate such as flour) is worth, per unit, the worth of a ware it is an input of (a recipe
-        /// the person knows, at a station it can reach) divided by the units of it that recipe takes. Generic over the catalogue rows;
-        /// one level only (the user's own worth, not derived again).</summary>
-        public bool BreadPlan;
+        public bool DepositFood; // D30: not in the reference policy (see D30_REFERENCE_POLICY.md)
         public long DepositFeeds;
 
         /// <summary>D28 batch 3 (<see cref="DepositFood"/>): the catalogue's food per units for the deposit a collection building works (0 none).</summary>
