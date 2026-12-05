@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using God.Sim;
@@ -6,6 +7,7 @@ using God.Sim.Unified;
 using God.Train.Competence;
 using God.Train.Heuristic;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 
 namespace God.Runner.Tests
@@ -172,6 +174,60 @@ namespace God.Runner.Tests
             Assert.AreEqual(CatalogueAudit.NotMeasured, bread2["autonomous"]["value"].ToString());
             Assert.AreEqual(CatalogueAudit.Yes, c["recipes"].First(r => r["id"].ToString() == "1029")["mechanical"]["value"].ToString());
             StringAssert.Contains("Outstanding rows per column", CatalogueAudit.Markdown(c));
+        }
+
+        /// <summary>D30 catalogue A and B in the audit: every named fixture exists as a test; a batch function makes its rows mechanically
+        /// yes (naming the fixture) and nothing else; a row whose only function is a batch function reads planner no with its need, other
+        /// rows keep their planner value; each function's planner, autonomous and integrated cells read no; alias rows are labelled and
+        /// counted apart, never as rows; every owner decision is listed; the living fish is reachable through its capture row.</summary>
+        [Test]
+        public void CatalogueAudit_BatchFunctions_FixturesNamed_PlannerNo_AliasesCountedApart()
+        {
+            CollectionAssert.IsEmpty(CatalogueAudit.MissingFixtures(), "every named fixture is a test method");
+            var cat = CatalogueAudit.CatalogueJson();
+            var worlds = new List<string> { "one" };
+            var a = CatalogueAudit.Build(cat, new CatalogueAudit.Inputs(), worlds, Seed);
+            var inp = new CatalogueAudit.Inputs(); inp.Named.AddRange(CatalogueAudit.BatchFunctions);
+            var b = CatalogueAudit.Build(cat, inp, worlds, Seed);
+            JToken Row(JObject d, string kind, string id) => d[kind].First(r => r["id"].ToString() == id);
+
+            var bow = Row(b, "objects", "OBJ-078");
+            Assert.AreEqual(CatalogueAudit.Yes, bow["mechanical"]["value"].ToString());
+            StringAssert.Contains("D30CatalogueATests.Fixture_Bow_", bow["mechanical"]["evidence"].ToString());
+            Assert.AreEqual(CatalogueAudit.No, bow["planner"]["value"].ToString());
+            StringAssert.Contains("planner need", bow["planner"]["evidence"].ToString());
+            foreach (var col in new[] { "defined", "reachable", "autonomous", "integrated" }) Assert.AreEqual(Row(a, "objects", "OBJ-078")[col].ToString(), bow[col].ToString(), col);
+            Assert.AreEqual(CatalogueAudit.Yes, Row(b, "buildings", "BLD-015")["mechanical"]["value"].ToString());
+            Assert.AreEqual(CatalogueAudit.Yes, Row(b, "recipes", "1139")["mechanical"]["value"].ToString());
+            Assert.AreEqual(Row(a, "objects", "OBJ-042")["planner"]["value"].ToString(), Row(b, "objects", "OBJ-042")["planner"]["value"].ToString(), "a row with other functions keeps its planner value");
+            StringAssert.Contains("is not planned", Row(b, "objects", "OBJ-042")["planner"]["evidence"].ToString());
+            StringAssert.StartsWith("world one: captured alive", Row(b, "objects", "OBJ-087")["reachable"]["evidence"].ToString());
+
+            var fns = (JArray)b["batch_functions"];
+            Assert.AreEqual(CatalogueAudit.BatchFunctions.Length, fns.Count);
+            Assert.AreEqual(0, ((JArray)a["batch_functions"]).Count, "no named fixtures, no functions");
+            foreach (var f in fns)
+            {
+                Assert.AreEqual(CatalogueAudit.Yes, f["mechanical"]["value"].ToString(), f["function"].ToString());
+                foreach (var col in new[] { "planner", "autonomous", "integrated" }) Assert.AreEqual(CatalogueAudit.No, f[col]["value"].ToString(), f["function"] + " " + col);
+            }
+
+            int aliases = cat["objects"].Concat(cat["buildings"]).Count(r => r["aliasOf"] != null);
+            Assert.Greater(aliases, 0);
+            Assert.AreEqual(aliases, b["objects"].Concat(b["buildings"]).Count(r => r["alias_of"] != null));
+            var counts = (JObject)b["counts"];
+            int Sum(string prefix) => counts.Properties().Where(p => p.Name.StartsWith(prefix, StringComparison.Ordinal)).Sum(p => p.Value.Value<int>());
+            Assert.AreEqual(cat["buildings"].Count(r => r["aliasOf"] == null), Sum("buildings.defined."), "alias rows are not counted as buildings");
+            Assert.AreEqual(cat["objects"].Count(r => r["aliasOf"] == null), Sum("objects.defined."), "alias rows are not counted as objects");
+            Assert.AreEqual(aliases, Sum("aliases.defined."));
+            StringAssert.Contains(God.Sim.Unified.Catalogue.Objects.Count + " objects, " + God.Sim.Unified.Catalogue.Buildings.Count + " buildings, " + God.Sim.Unified.Catalogue.Recipes.Count + " recipes", b["catalogue_size"].ToString());
+
+            Assert.AreEqual(11, ((JArray)b["owner_decisions"]).Count);
+            var md = CatalogueAudit.Markdown(b);
+            foreach (var (dec, _, _) in CatalogueAudit.OwnerDecisions) StringAssert.Contains("| " + dec + " |", md);
+            StringAssert.Contains("[owner decision: Gamekeeper's Hut]", md);
+            StringAssert.Contains("[alias of BLD-017]", md);
+            StringAssert.Contains("Catalogue A and B functions", md);
         }
 
         /// <summary>D30 WP6 lead rulings: (1) the END use is in the world (an iron bar can become a tool: the smithy stands); (2) the

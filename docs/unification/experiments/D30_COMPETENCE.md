@@ -506,6 +506,40 @@ Counts (the runs above, 3 seeds; the file lists every outstanding row with its b
   hay gatherer's shelter, primitive hearth; recipe charcoal.
 - The audit reads the default-policy runs (`out/competence`); the legacy runs are in `out/competence_legacy` and are not audited.
 
+### Catalogue A and B in the audit (merge of unity/poc b3b80c04)
+
+The catalogue is now 137 objects, 49 buildings, 128 recipes and 721 interaction rows (counted from the generated catalogue; the
+audit prints it). `CatalogueAudit.BatchFunctions` lists 19 functions that catalogue A and B made work. Each names its scripted
+fixtures in `D30CatalogueATests` / `D30CatalogueBTests` and copies the planner need from D30_CATALOGUE_A.md / D30_CATALOGUE_B.md.
+
+- **Mechanical yes**, from the named fixture. The audit checks that the test method exists; the verification set runs both classes.
+  - A: bow with arrows, sling, message token, tally token, rattle alarm, watch post, stall exchange, shared play, hunting spear on
+    rabbit.
+  - B: ferry, ship, ferry yard, shipyard, port, passengers, fish basin, living fish, cattle draught, shearing that keeps the sheep.
+- **Planner, autonomous and integrated read no** for every function, with the need as the blocker. A row whose only function is the
+  batch's (bow, sling, arrow, the tokens, alarm, watch post, ferry, ship, both yards, port, basin, living fish, recipes 1073, 1074,
+  1086, 1096, 1128, 1139) reads planner no. A row with other functions keeps its own planner cell plus the note "not planned"
+  (hunting spear, sheep, cattle, strategy board, food stall, recipe 1056).
+- **Reachable** is the rows' own fixpoint cell (seed 900001, worlds one/two/three). It is not yes for every row:
+  - The living fish was "no producer row". It is now reachable through its Capture row: a fish raw node, the fisher's shelter, and
+    water in a vessel. That capture step is new in the audit's reachability fixpoint.
+  - **Shipyard BLD-020, ship OBJ-074 / recipe 1074 and port BLD-050 are not reachable on 900001**: no legal Coast node in any shipped
+    world. On 900002 and 900003 the shipyard stands in world three (the scenario places it), so the ship is reachable there. The port
+    has no legal Coast node on any of the three seeds. A Coast node must be free land with no building, site, forage place or raw
+    node on it or next to it, and in HQ mode it must lie inside the faction's area (`Sites.SiteStatus`). Coast is scarce, as metal is (see WP5).
+- **Alias rows** (the catalogue's `aliasOf`, 14 rows: 12 level aliases, OBJ-120 and BLD-062) are labelled "alias row ... counted with
+  its parent". They are counted on their own `aliases` line and never as objects or buildings, so the buildings line now counts 52 rows (49 defined, 3 not defined)
+  instead of 65.
+- **Owner decisions** that block rows have their own table, and each blocked row's outstanding entry says
+  `[owner decision: ...]`: land vehicles / carts, Gamekeeper's Hut, Ranger's Hut, sun marker, seasons / weather, animal life cycle,
+  building wear and repair (M1), weapons for hunting, story circle, climbing frame, low jump platform.
+- BLD-036 market and the memorial stone's identity record arrive later on catalogue A's branch.
+- Outstanding rows (seed 900001): defined 6, mechanical 36, reachable 9, planner 100, autonomous 301, integrated 332. Each entry gives
+  its cell's evidence as the blocker. The run columns still read the earlier `out/competence` evidence files: no competence tier was
+  rerun for this merge.
+- Test: `CompetenceTests.CatalogueAudit_BatchFunctions_FixturesNamed_PlannerNo_AliasesCountedApart`. With no named functions the audit
+  is unchanged (the existing not-measured test still holds).
+
 ## WP6: abandoned chain episodes by cause (build 356f8e9b)
 
 The community and settlement output now gives every abandoned chain-side episode one cause (`FoodWorkBreakdown.Causes`, read-only;
