@@ -30,8 +30,9 @@ namespace God.Runner.Tests
             // cfd51207d9a9f5c2, 08e31a1e4be09a2a, 2afb1f0130956e95 -> the values below (re-pinned on d28-phase3 after e4a291c).
             // D30 WP1 carry-sized TAKE mask (runner default) moved all four: a2ab29e805ab39b4, 9956381d589349c5, b7de507663d7695d,
             // 457a3e66c4c7296a -> the values below; --take-mask whole reproduces the set C values (R151, D30_MECHANICS.md).
-            // D30 WP2 reference policy (R160; --policy legacy reproduces the old value) moved all four: eb0c6e022a763b64, a41d6b4dd7e4aaf2, 3d937bbbee4093f9, 805bd8ba219fa7df -> the values below.
-            CollectionAssert.AreEqual(new[] { "62390f17ce7affc9", "fbec479b667bbdf0", "77dc8926007c10fc", "b4e23deb700719e3" }, got);
+            // D30 catalogue A batch 1 (ranged: Shoot rows, the supplement arrow and its recipe) moved all four: eb0c6e022a763b64,
+            // a41d6b4dd7e4aaf2, 3d937bbbee4093f9, 805bd8ba219fa7df -> the values below.
+            CollectionAssert.AreEqual(new[] { "0470941b2539cdb1", "cbf6d93ffe4424a5", "dd551b4a0be0c33f", "6bd607df04afc328" }, got);
         }
 
         [Test]

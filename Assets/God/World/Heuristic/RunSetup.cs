@@ -102,12 +102,18 @@ namespace God.Train.Heuristic
                 foreach (var gw in GearList(spec.GearWares)) Goods.Produce(s, null, Holder.Carry(id), gw, 1, -1, 0, Owner.None, ProduceReason.Founder, id, 0);
         }
 
-        /// <summary>D18.6: the gear list ("Spear,StoneHammer") as wares; an unknown name is refused.</summary>
+        /// <summary>D18.6: the gear list ("IronSpear,StoneHammer") as wares; an unknown name is refused. D30 (catalogue A): so is a ware
+        /// with no catalogue object (a legacy stage-3 ware such as Spear 19 has no unified row: carried, it strikes, arms and protects
+        /// with nothing).</summary>
         public static List<Ware> GearList(string names)
         {
             var l = new List<Ware>();
             foreach (var x in (names ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
-                l.Add(Enum.TryParse<Ware>(x.Trim(), true, out var w) && w != Ware.None ? w : throw new ArgumentException("--gear-wares: unknown ware " + x));
+            {
+                var w = Enum.TryParse<Ware>(x.Trim(), true, out var p) && p != Ware.None ? p : throw new ArgumentException("--gear-wares: unknown ware " + x);
+                if (InteractionBook.Default.OfWare(w) == null) throw new ArgumentException("--gear-wares: " + x + " has no catalogue object (no unified row; the catalogue spear is IronSpear)");
+                l.Add(w);
+            }
             return l;
         }
 
