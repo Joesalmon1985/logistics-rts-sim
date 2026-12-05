@@ -45,6 +45,114 @@ namespace God.Train.Competence
             public List<(string fixture, Evidence ev)> Mech = new List<(string, Evidence)>();
             public SortedDictionary<long, List<(string chain, Evidence ev)>> Auto = new SortedDictionary<long, List<(string, Evidence)>>();
             public List<(string world, Evidence ev)> Integ = new List<(string, Evidence)>();
+            /// <summary>Catalogue A and B functions with their named NUnit fixtures (the command adds <see cref="BatchFunctions"/>).</summary>
+            public List<BatchFunction> Named = new List<BatchFunction>();
+        }
+
+        /// <summary>D30 catalogue A and B: one function made mechanically functional by a catalogue batch, with the scripted NUnit fixtures
+        /// that prove it (twelve primitive controls, brain off) and what the planner would need (copied from D30_CATALOGUE_A.md /
+        /// D30_CATALOGUE_B.md). <see cref="RowOnlyThis"/>: the row's only function is this one, so its planner cell reads no with the
+        /// need until a run shows otherwise; otherwise the row keeps its own planner cell and the function is noted on it.</summary>
+        public sealed class BatchFunction
+        {
+            public string Batch, Function, TestClass, PlannerNeed;
+            public string[] Rows, Tests;
+            public bool RowOnlyThis;
+            public BatchFunction(string batch, string function, string[] rows, string testClass, string[] tests, string need, bool rowOnlyThis)
+            { Batch = batch; Function = function; Rows = rows; TestClass = testClass; Tests = tests; PlannerNeed = need; RowOnlyThis = rowOnlyThis; }
+        }
+
+        const string CatA = "D30CatalogueATests", CatB = "D30CatalogueBTests";
+
+        /// <summary>The functions catalogue A (d30-cata) and B (d30-catb) made mechanically functional, merged on unity/poc b3b80c04.
+        /// Rows are "OBJ-nnn", "BLD-nnn" or "R:recipe". Mechanical and reachable only: the planner, autonomous and integrated cells of the
+        /// function read no until a run shows otherwise.</summary>
+        public static readonly BatchFunction[] BatchFunctions =
+        {
+            new BatchFunction("A", "Shoot: bow (range 3) with arrows; a spent arrow lies on the target's node", new[] { "OBJ-078", "OBJ-139", "R:1139" }, CatA,
+                new[] { "Fixture_Bow_ArrowsCrafted_ShotInRange_RefusedOutOfRange_ArrowPickedUp", "Fixture_Shot_AtATargetBehindCover_TakesTheCoverOff", "Fixture_Shot_SaveLoadSameHash" },
+                "a Shoot branch next to StrikeRow(): a carried launcher, its ammunition in the carry, the target within the row's reach; make arrows when a bow is carried and none are", true),
+            new BatchFunction("A", "Shoot: sling (range 2) with stones", new[] { "OBJ-079" }, CatA,
+                new[] { "Fixture_Sling_NeedsAStone_RangeTwo_WrongAmmunitionRefused" }, "as the bow (a Shoot branch; stones as ammunition)", true),
+            new BatchFunction("A", "Message token: Inscribe (mark a place) and ReadRecord (into place memory)", new[] { "OBJ-130" }, CatA,
+                new[] { "Fixture_MessageToken_Marked_HandedOver_Read", "Fixture_Record_HashedAndSaved" },
+                "carry a marked token to a person who lacks the place; read a token one carries", true),
+            new BatchFunction("A", "Tally token: Inscribe (count a lot) and ReadRecord", new[] { "OBJ-094" }, CatA,
+                new[] { "Fixture_TallyToken_CountsALot_RecordEndsWithTheToken" }, "count a store before leaving it; read a token one carries", true),
+            new BatchFunction("A", "Rattle alarm: Sound wakes and alarms everyone within 6", new[] { "OBJ-096", "R:1096" }, CatA,
+                new[] { "Fixture_RattleAlarm_WakesAndAlarmsWithinRange_NotBeyond" }, "shake it when an attacker is seen near the settlement", true),
+            new BatchFunction("A", "Watch post (fire warning station): Occupy adds vantage 4 to the watcher's sight", new[] { "OBJ-128", "R:1128" }, CatA,
+                new[] { "Fixture_FireWatch_TheWatcherSeesFurther" }, "stand watch; the warning itself is the existing GESTURE or the rattle alarm", true),
+            new BatchFunction("A", "Stall exchange: Offer at the stall, Accept, both TAKEs are hand-overs", new[] { "OBJ-111" }, CatA,
+                new[] { "Fixture_Stall_OfferDisplayed_AcceptHeldOut_BothTakesAreHandOvers", "Fixture_Stall_OfferNeedsTheSellerAtTheStall_OtherTakesAreWithdrawals" },
+                "the exchange entry points (GESTURE Offer at the stall with a correlation id, Accept holding out the payment, TAKE what is held out)", false),
+            new BatchFunction("A", "Shared play: a second player's own game relieves Social for both", new[] { "OBJ-098" }, CatA,
+                new[] { "Fixture_StrategyBoard_SharedPlayNeedsASecondPlayer" }, "play next to someone who plays", false),
+            new BatchFunction("A", "Hunting spear on rabbit: Forage tool multiplier x0.7 (provisional); the spear is kept", new[] { "OBJ-020" }, CatA,
+                new[] { "Fixture_HuntingSpear_CatchesRabbitsFaster" }, "USE the spear on a rabbit forage place; the hunter's hut makes raw meat of the rabbit", false),
+            new BatchFunction("B", "Ferry: made at the ferry yard, installed at a berth, loaded, sailed over water, unloaded (24-unit hold)", new[] { "OBJ-073", "R:1073" }, CatB,
+                new[] { "Fixture_Ferry_MadeInstalledLoadedSailedUnloaded_ThroughPrimitiveControls", "Fixture_Ferry_Refusals_FullBerth_InlandBerth_Dry" },
+                "a movement edge between known berths with a vessel moored at the departure berth (row ticks + water steps x B) and a free slot at the destination; cargo plans: deposit into the hold, sail, TAKE out", true),
+            new BatchFunction("B", "Ship: sails faster with a 60-unit hold; the voyage is saved", new[] { "OBJ-074", "R:1074" }, CatB,
+                new[] { "Fixture_Ship_SailsFasterWithALargerHold_AndTheVoyageIsSaved" }, "as the ferry", true),
+            new BatchFunction("B", "Ferry yard: the ferry's workstation and berth", new[] { "BLD-015" }, CatB,
+                new[] { "Fixture_Ferry_MadeInstalledLoadedSailedUnloaded_ThroughPrimitiveControls" }, "build the vessel (recipe 1073), TAKE it (dragged), install it at a berth (slot 2)", true),
+            new BatchFunction("B", "Shipyard: the ship's workstation and berth", new[] { "BLD-020" }, CatB,
+                new[] { "Fixture_Ship_SailsFasterWithALargerHold_AndTheVoyageIsSaved" }, "build the vessel (recipe 1074), TAKE it (dragged), install it at a berth (slot 2)", true),
+            new BatchFunction("B", "Port: 4 berths and storage 30", new[] { "BLD-050" }, CatB,
+                new[] { "Fixture_Ferry_MadeInstalledLoadedSailedUnloaded_ThroughPrimitiveControls", "Fixture_Ferry_Refusals_FullBerth_InlandBerth_Dry" },
+                "a berth with 4 slots and storage 30: a destination worth reaching for its store", true),
+            new BatchFunction("B", "Passengers: board a moored vessel (ferry 4, ship 10 places) and cross with it", new[] { "OBJ-073", "OBJ-074" }, CatB,
+                new[] { "Fixture_Ferry_CarriesAPassengerAboard_TheOperatorWorksTheCrossing" }, "board (Fixture slot 3), wait, step off; who owns the voyage is a social question", true),
+            new BatchFunction("B", "Fish basin: made at the pottery, installed, filled with water, stocked with a living fish, watched for Fun", new[] { "OBJ-086", "R:1086" }, CatB,
+                new[] { "Fixture_LiveFish_CapturedInWater_StockedInABasin_WatchedForFun_DiesWhenTheBasinRunsDry" },
+                "make it at the pottery, install it, fill it with water and stock a living fish; keep its water topped up", true),
+            new BatchFunction("B", "Living display fish: captured alive in water near a fisher's shelter; dies out of water at the day end", new[] { "OBJ-087" }, CatB,
+                new[] { "Fixture_LiveFish_CapturedInWater_StockedInABasin_WatchedForFun_DiesWhenTheBasinRunsDry", "Fixture_LiveFish_CarriedWithoutWater_DiesAtTheDayEnd_WithWaterLives" },
+                "carry water in a vessel, then capture at the fish node near a fisher's shelter; keep it in water before the day end", true),
+            new BatchFunction("B", "Cattle draught: a led animal is a plough (Plant x0.4 at the farm)", new[] { "OBJ-072" }, CatB,
+                new[] { "Fixture_Draught_LedCattle_PloughsAFarmPlot_SowingTakesFewerTicks" }, "lead a cattle (Herd) and use it as the source of the farm's sow row; its value is the time saved per sowing", false),
+            new BatchFunction("B", "Shearing keeps the sheep: the same lot comes back with 2 wool", new[] { "OBJ-042", "R:1056" }, CatB,
+                new[] { "Fixture_Shearing_KeepsTheSameSheep_TwoWool_NoSheepConsumedOrMade" }, "shear without losing the sheep: wool as a renewable yield of one kept animal", false),
+        };
+
+        /// <summary>The owner decisions that block rows (D30_CATALOGUE_A.md, D30_CATALOGUE_B.md, D30_COMPETENCE.md M1); rows "OBJ-nnn" /
+        /// "BLD-nnn", or none where no catalogue row exists yet.</summary>
+        public static readonly (string decision, string[] rows, string blocker)[] OwnerDecisions =
+        {
+            ("land vehicles / carts", new[] { "OBJ-072" }, "no workbook land-vehicle row (cart, sledge or pack animal); draught means ploughing only until one is added (D30_CATALOGUE_B outstanding 1)"),
+            ("Gamekeeper's Hut", new[] { "BLD-003" }, "the workbook gives it no physical effect (correction E): raise rabbit regrowth, collect a game deposit, or reject"),
+            ("Ranger's Hut", new[] { "BLD-007" }, "the workbook gives it no physical effect (correction E): replant or slow the depletion of wood nodes, or reject"),
+            ("sun marker", new[] { "OBJ-099" }, "no person perceives the time of day and the brain reads the exact tick: a new percept, or a decoration"),
+            ("seasons / weather", new string[0], "no workbook row: whether crops get a growing season or weather, and the numbers"),
+            ("animal life cycle", new[] { "OBJ-042", "OBJ-072" }, "kept animals have no feeding, water, ageing, death or (sheep) breeding; the workbook defines no numbers"),
+            ("building wear and repair (M1)", new string[0], "buildings have no wear rule (Building.Condition never changes in a run), so maintenance cannot be measured"),
+            ("weapons for hunting", new[] { "OBJ-077", "OBJ-078", "OBJ-079" }, "the workbook says protection or combat for spear, bow and sling, not hunting; they have no game row"),
+            ("story circle", new[] { "OBJ-131" }, "a relief fixture that works; no stories or music (a content or skill mechanic)"),
+            ("climbing frame", new[] { "OBJ-117" }, "a relief fixture that works; no energy cost (relief cannot raise a need)"),
+            ("low jump platform", new[] { "OBJ-105" }, "a relief fixture that works; its water-play placement needs a placement-on-water rule"),
+        };
+
+        /// <summary>Rows that arrive later on catalogue A's branch (not merged in this audit).</summary>
+        public const string ArriveLater = "BLD-036 Market and the OBJ-115 memorial stone's identity record arrive later on catalogue A's branch";
+
+        /// <summary>The source of an NUnit test class under DotNet/God.Runner.Tests (null when missing).</summary>
+        static string TestSource(string cls)
+        {
+            string f = Path.Combine(RowStatus.FindRoot(), "DotNet/God.Runner.Tests", cls + ".cs");
+            return File.Exists(f) ? File.ReadAllText(f) : null;
+        }
+
+        /// <summary>The named fixtures of <see cref="BatchFunctions"/> that do not exist as test methods (empty when all exist).</summary>
+        public static List<string> MissingFixtures(IEnumerable<BatchFunction> fs = null)
+        {
+            var miss = new List<string>(); var src = new Dictionary<string, string>();
+            foreach (var f in fs ?? BatchFunctions)
+            {
+                if (!src.TryGetValue(f.TestClass, out var s)) src[f.TestClass] = s = TestSource(f.TestClass);
+                foreach (var t in f.Tests) if (s == null || !Regex.IsMatch(s, @"public void " + Regex.Escape(t) + @"\s*\(")) miss.Add(f.TestClass + "." + t);
+            }
+            return miss;
         }
 
         /// <summary>docs/unification/catalogue/catalogue.json, found by walking up from the working directory.</summary>
@@ -58,7 +166,8 @@ namespace God.Train.Competence
             string inDir = a.TryGetValue("in", out var id) ? id : Path.Combine(root, "out/competence");
             var worlds = (a.TryGetValue("worlds", out var wv) ? wv : "one,two,three").Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
             long seed = a.TryGetValue("seed", out var sv) ? long.Parse(sv, CultureInfo.InvariantCulture) : 900001;
-            var doc = Build(JObject.Parse(File.ReadAllText(cat)), Load(inDir), worlds, seed);
+            var inp = Load(inDir); inp.Named.AddRange(BatchFunctions);
+            var doc = Build(JObject.Parse(File.ReadAllText(cat)), inp, worlds, seed);
             Directory.CreateDirectory(outDir);
             File.WriteAllText(Path.Combine(outDir, "ROW_STATUS.json"), doc.ToString(Formatting.Indented) + "\n");
             File.WriteAllText(Path.Combine(outDir, "ROW_STATUS.md"), Markdown(doc));
@@ -217,6 +326,20 @@ namespace God.Train.Competence
                         if (how != null) { r.Ware[o.Ware] = how; any = true; break; }
                     }
                 }
+                // D30 catalogue B: a Capture row on a raw node (CaptureHandler) yields its living ware: the raw node present, the collector
+                // building reached, and water in a reachable vessel (a ware some fill row fills). CatalogueMeans lists no producer for it.
+                foreach (var o in Catalogue.Objects)
+                    foreach (var row in o.Interactions)
+                        foreach (var f in row.Effects)
+                        {
+                            if (f.Kind != EffectKind.Capture || row.TargetKind != TargetKind.RawNode) continue;
+                            var live = (Ware)f.A; var rawW = OfCat(row.TargetCat);
+                            if (live == Ware.None || r.Ware.ContainsKey(live) || !x.Raw.Contains(rawW) || !Bld(f.C) || !Has(Ware.Water)) continue;
+                            var vessel = Catalogue.Objects.Where(v => means.FillsOf(v.Ware).Count > 0 && Has(v.Ware)).Select(v => v.Ware).OrderBy(v => (int)v).FirstOrDefault();
+                            if (vessel == Ware.None) continue;
+                            r.Ware[live] = "captured alive at a " + rawW + " raw node by " + CatId.Code((ushort)f.C) + ", water in a " + vessel;
+                            any = true;
+                        }
                 foreach (var d in Catalogue.Buildings)
                 {
                     if (d.Levels.Count == 0) continue;
@@ -302,6 +425,28 @@ namespace God.Train.Competence
                 if (hits.Count > 0) return new Cell(Yes, "fixture " + string.Join("; ", hits.Take(2)) + (hits.Count > 2 ? "; +" + (hits.Count - 2) + " more" : ""));
                 if (near != null) return new Cell(Partial, "fixture " + near);
                 return new Cell(No, "no fixture produced, placed or used it");
+            }
+            // D30 catalogue A and B: the named NUnit fixtures prove a function mechanically; the planner cell of a row whose only
+            // function is a batch function reads no with the planner need until a run shows otherwise
+            var missingFx = new HashSet<string>(MissingFixtures(inp.Named));
+            var fnByRow = new Dictionary<string, List<BatchFunction>>();
+            foreach (var f in inp.Named) foreach (var rw in f.Rows) { if (!fnByRow.TryGetValue(rw, out var l)) fnByRow[rw] = l = new List<BatchFunction>(); l.Add(f); }
+            string Batches(List<BatchFunction> fs) => "catalogue " + string.Join("+", fs.Select(f => f.Batch).Distinct());
+            Cell WithFixtures(string rowId, Cell mech)
+            {
+                if (!fnByRow.TryGetValue(rowId, out var fs)) return mech;
+                var names = fs.SelectMany(f => f.Tests.Where(t => !missingFx.Contains(f.TestClass + "." + t)).Select(t => f.TestClass + "." + t)).Distinct().ToList();
+                if (names.Count == 0) return mech;
+                string fx = "NUnit fixture " + string.Join(", ", names) + " (" + Batches(fs) + ": " + string.Join("; ", fs.Select(f => f.Function)) + ")";
+                if (mech.V == Yes) return new Cell(Yes, mech.E + "; " + fx);
+                return new Cell(Yes, fx + (mech.V == NotMeasured ? "" : "; competence fixtures: " + mech.V + ": " + mech.E));
+            }
+            Cell WithPlanner(string rowId, Cell plan)
+            {
+                if (!fnByRow.TryGetValue(rowId, out var fs)) return plan;
+                string needs = string.Join("; ", fs.Select(f => f.PlannerNeed).Distinct());
+                if (fs.Any(f => f.RowOnlyThis)) return new Cell(No, "planner need (" + Batches(fs) + "): " + needs + "; no run has shown it planned (structural check alone: " + plan.V + ": " + plan.E + ")");
+                return new Cell(plan.V, plan.E + "; the " + Batches(fs) + " function (" + string.Join("; ", fs.Select(f => f.Function)) + ") is not planned: needs " + needs);
             }
             Cell Auto(string key)
             {
@@ -416,6 +561,15 @@ namespace God.Train.Competence
             {
                 parent = null; level = 0;
                 string reason = row["reason"]?.ToString() ?? "";
+                string aliasOf = row["aliasOf"]?.ToString();
+                if (!string.IsNullOrEmpty(aliasOf))
+                {
+                    // D30 catalogue A: the catalogue names the surviving row (aliasOf); an alias is never a separate completed row
+                    parent = aliasOf;
+                    var lm = Regex.Match(reason, @"level (\d+) of " + Regex.Escape(aliasOf));
+                    if (lm.Success) { level = int.Parse(lm.Groups[1].Value, CultureInfo.InvariantCulture); return "alias row: level " + level + " of " + aliasOf + " (retired as a separate design; counted with its parent, not as a row)"; }
+                    return "alias row of " + aliasOf + " (retired; counted with its parent, not as a row)";
+                }
                 var m = Regex.Match(reason, @"level (\d+) of (BLD-\d+)");
                 if (row["status"]?.ToString() == "rejected" && m.Success) { level = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); parent = m.Groups[2].Value; return "alias row: level " + level + " of " + parent + " (retired as a separate design)"; }
                 m = Regex.Match(reason, @"alias of ((?:OBJ|BLD)-\d+)");
@@ -427,14 +581,18 @@ namespace God.Train.Competence
 
             var objects = new JArray(); var buildings = new JArray(); var recipes = new JArray();
             var outstanding = Cols.ToDictionary(c => c, c => new List<string>());
-            JObject Row(string kind, string id, string name, string label, string status, Cell[] cells)
+            var ownerByRow = new Dictionary<string, List<string>>();
+            foreach (var (dec, rows, _) in OwnerDecisions) foreach (var rw in rows) { if (!ownerByRow.TryGetValue(rw, out var l)) ownerByRow[rw] = l = new List<string>(); l.Add(dec); }
+            JObject Row(string kind, string id, string name, string label, string status, Cell[] cells, string aliasOf = null)
             {
                 var j = new JObject { ["id"] = id, ["name"] = name, ["label"] = label, ["catalogue_status"] = status };
+                if (aliasOf != null) j["alias_of"] = aliasOf;
+                string own = ownerByRow.TryGetValue(id, out var ds) ? " [owner decision: " + string.Join("; ", ds) + "]" : "";
                 for (int i = 0; i < Cols.Length; i++)
                 {
                     j[Cols[i]] = cells[i].J();
-                    Count(kind, Cols[i], cells[i].V);
-                    if (cells[i].V != Yes && (cells[i].V != "n/a" || i == 0)) outstanding[Cols[i]].Add(id + " " + name + ": " + cells[i].V + ": " + cells[i].E);
+                    Count(aliasOf != null ? "aliases" : kind, Cols[i], cells[i].V); // an alias row is never counted as a separate row
+                    if (cells[i].V != Yes && (cells[i].V != "n/a" || i == 0)) outstanding[Cols[i]].Add((aliasOf != null ? "[alias of " + aliasOf + "] " : "") + id + " " + name + ": " + cells[i].V + ": " + cells[i].E + own);
                 }
                 return j;
             }
@@ -449,9 +607,9 @@ namespace God.Train.Competence
                 Cell def = o != null ? new Cell(Yes, "catalogue row (" + status + ") and generated object " + o.Ware) : new Cell(No, status + ": " + row["reason"]);
                 Cell[] rest;
                 if (o == null) rest = NA(parent != null ? "retired: see " + parent : "not defined");
-                else { string k = "W:" + o.Ware; rest = new[] { Mech(k), ReachWare(o.Ware), PlanWare(o), Auto(k), Integ(k) }; }
+                else { string k = "W:" + o.Ware; rest = new[] { WithFixtures(id, Mech(k)), ReachWare(o.Ware), WithPlanner(id, PlanWare(o)), Auto(k), Integ(k) }; }
                 if (o == null && parent != null) def = new Cell("n/a", "retired: " + label);
-                objects.Add(Row("objects", id, name, label, status, new[] { def }.Concat(rest).ToArray()));
+                objects.Add(Row("objects", id, name, label, status, new[] { def }.Concat(rest).ToArray(), row["aliasOf"]?.ToString()));
             }
             var byCode = new Dictionary<string, BuildingDef>();
             foreach (var b in Catalogue.Buildings) byCode[CatId.Code(b.CatId)] = b;
@@ -465,7 +623,7 @@ namespace God.Train.Competence
                 {
                     def = new Cell(Yes, "catalogue row (" + status + ") and generated design, " + b.Levels.Count + " levels, " + b.Recipes.Count + " recipes");
                     string k = "B:" + id;
-                    rest = new[] { Mech(k), ReachBuilding(b.CatId, 1), PlanBuilding(b), Auto(k), Integ(k) };
+                    rest = new[] { WithFixtures(id, Mech(k)), ReachBuilding(b.CatId, 1), WithPlanner(id, PlanBuilding(b)), Auto(k), Integ(k) };
                 }
                 else if (parent != null && level > 1 && byCode.TryGetValue(parent, out var pb) && pb.Levels.Count >= level)
                 {
@@ -475,7 +633,7 @@ namespace God.Train.Competence
                 }
                 else if (parent != null) { def = new Cell("n/a", "retired: " + label); rest = NA("retired: see " + parent); }
                 else { def = new Cell(No, status + ": " + row["reason"]); rest = NA("not defined"); }
-                buildings.Add(Row("buildings", id, name, label, status, new[] { def }.Concat(rest).ToArray()));
+                buildings.Add(Row("buildings", id, name, label, status, new[] { def }.Concat(rest).ToArray(), row["aliasOf"]?.ToString()));
             }
             // recipes: the catalogue rows (inside each building's def) and any generated recipe without one
             var catRecipes = new List<(string station, JObject r)>();
@@ -503,9 +661,37 @@ namespace God.Train.Competence
                 Cell def = rc != null ? new Cell(Yes, (r != null ? "catalogue row" : "generated only (no catalogue.json recipe row)") + " at " + station + (rc.MinLevel > 1 ? " L" + rc.MinLevel : "") + (rc.Crop ? ", crop" : "") + ": " + string.Join("+", rc.Inputs.Select(q => q.Count + " " + q.Ware)) + " -> " + Outs(rc))
                     : new Cell(No, "catalogue row at " + station + " without generated code (station not defined)");
                 if (r == null && rc != null) def = new Cell(Partial, def.E);
-                Cell[] rest = rc == null ? NA("not defined") : new[] { Mech("R:" + rid), ReachRecipe(rc), PlanRecipe(rc), Auto("R:" + rid), Integ("R:" + rid) };
+                Cell[] rest = rc == null ? NA("not defined") : new[] { WithFixtures("R:" + rid, Mech("R:" + rid)), ReachRecipe(rc), WithPlanner("R:" + rid, PlanRecipe(rc)), Auto("R:" + rid), Integ("R:" + rid) };
                 recipes.Add(Row("recipes", rid.ToString(CultureInfo.InvariantCulture), name, label, r != null ? "catalogue" : "generated", new[] { def }.Concat(rest).ToArray()));
             }
+
+            // the catalogue A and B functions: mechanical (named fixtures) and reachable (the rows' own cells); planner, autonomous and
+            // integrated read no for the function until a run shows it (no run measures these functions yet)
+            JObject Find(string rw) => (rw.StartsWith("R:", StringComparison.Ordinal) ? recipes : rw.StartsWith("BLD-", StringComparison.Ordinal) ? buildings : objects)
+                .OfType<JObject>().FirstOrDefault(j => j["id"]?.ToString() == (rw.StartsWith("R:", StringComparison.Ordinal) ? rw.Substring(2) : rw));
+            string RowCells(BatchFunction f, string col) => string.Join(" | ", f.Rows.Select(rw => { var j = Find(rw); return rw.Replace("R:", "recipe ") + " " + (j == null ? "missing" : j[col]["value"] + ": " + j[col]["evidence"]); }));
+            var fnJ = new JArray();
+            foreach (var f in inp.Named)
+            {
+                var miss = f.Tests.Where(t => missingFx.Contains(f.TestClass + "." + t)).ToList();
+                var reachV = f.Rows.Select(rw => Find(rw)?["reachable"]?["value"]?.ToString() ?? No).ToList();
+                var fj = new JObject
+                {
+                    ["batch"] = f.Batch, ["function"] = f.Function, ["rows"] = new JArray(f.Rows),
+                    ["mechanical"] = new Cell(miss.Count == 0 ? Yes : No, miss.Count == 0 ? "NUnit fixture " + string.Join(", ", f.Tests.Select(t => f.TestClass + "." + t)) + " (scripted primitive controls, brain off)" : "named fixture missing: " + string.Join(", ", miss)).J(),
+                    ["reachable"] = new Cell(reachV.All(v => v == Yes) ? Yes : reachV.Any(v => v == Yes || v == Partial) ? Partial : No, RowCells(f, "reachable")).J(),
+                    ["planner"] = new Cell(No, "planner need: " + f.PlannerNeed).J(),
+                    ["autonomous"] = new Cell(No, "no run has shown this function (row cells: " + RowCells(f, "autonomous") + ")").J(),
+                    ["integrated"] = new Cell(No, "no run has shown this function (row cells: " + RowCells(f, "integrated") + ")").J(),
+                };
+                fnJ.Add(fj);
+                foreach (var c in Cols.Skip(1)) if (fj[c]["value"].ToString() != Yes) outstanding[c].Add("[catalogue " + f.Batch + " function] " + f.Function + " (" + string.Join(", ", f.Rows) + "): " + fj[c]["value"] + ": " + fj[c]["evidence"]);
+            }
+            var ownJ = new JArray();
+            foreach (var (dec, rows, blocker) in OwnerDecisions)
+                ownJ.Add(new JObject { ["decision"] = dec, ["rows"] = new JArray(rows), ["blocker"] = blocker,
+                    ["row_cells"] = new JArray(rows.Select(rw => { var j = Find(rw); return rw + " " + (j == null ? "missing" : j["name"] + ": " + string.Join(", ", Cols.Select(c => c + " " + j[c]["value"]))); })) });
+            int ixRows = Catalogue.Objects.Sum(o => o.Interactions.Count) + Catalogue.Buildings.Sum(b => b.Interactions.Count);
 
             var outJ = new JObject();
             foreach (var c in Cols) outJ[c] = new JArray(outstanding[c]);
@@ -513,6 +699,11 @@ namespace God.Train.Competence
             {
                 ["label"] = "D30 WP6 six-column catalogue audit. Generated by `god-train row-status`; do not edit by hand. Each column has its own evidence source; no column is inferred from another.",
                 ["catalogue_hash"] = Catalogue.CatalogueHash,
+                ["catalogue_size"] = Catalogue.Objects.Count + " objects, " + Catalogue.Buildings.Count + " buildings, " + Catalogue.Recipes.Count + " recipes, " + ixRows + " interaction rows (generated); "
+                    + objects.Concat(buildings).Count(j => j["alias_of"] != null) + " alias rows labelled, counted with their parents and not as rows",
+                ["batch_functions"] = fnJ,
+                ["owner_decisions"] = ownJ,
+                ["arrive_later"] = ArriveLater,
                 ["evidence_files"] = new JArray(inp.Files),
                 ["mechanical_fixtures"] = inp.Mech.Count,
                 ["autonomous_seeds"] = new JArray(inp.Auto.Keys),
@@ -537,7 +728,7 @@ namespace God.Train.Competence
             string[] cols = { "defined", "mechanical", "reachable", "planner", "autonomous", "integrated" };
             sb.Append("# Catalogue row status: the six-column audit (D30 WP6)\n\n");
             sb.Append("Generated by `god-train row-status` from `catalogue.json`, the generated catalogue, the shipped scenarios and `out/competence/competence*.json`. Do not edit by hand. The E1 table (D17.1) is `god-train row-status --e1 1` (written to ROW_STATUS_E1.*).\n\n");
-            sb.Append("- Catalogue hash `" + d["catalogue_hash"] + "`.\n");
+            sb.Append("- Catalogue hash `" + d["catalogue_hash"] + "`: " + C(d["catalogue_size"]) + ".\n");
             sb.Append("- Evidence files: " + string.Join(", ", ((JArray)d["evidence_files"]).Select(x => "`" + x + "`")) + (((JArray)d["evidence_files"]).Count == 0 ? "none (the run columns read \"not measured\")" : "") + ".\n");
             sb.Append("- Mechanical fixture runs: " + d["mechanical_fixtures"] + "; autonomous seeds: " + string.Join(", ", (JArray)d["autonomous_seeds"]) + "; integration worlds (main arms): " + ((JArray)d["integration_worlds"]).Count + ".\n");
             foreach (var w in (JArray)d["shipped_worlds"]) sb.Append("- Shipped world " + w + ".\n");
@@ -549,10 +740,11 @@ namespace God.Train.Competence
             sb.Append("- **Planner**: the default heuristic policy (no options) can form the intention: CatalogueMeans lists the means and the planner values it; the means is named. Structural, from the policy's own tables; whether it does is the next two columns.\n");
             sb.Append("- **Autonomous**: made or used (objects), worked at or completed (buildings), completed (recipes) by the one heuristic person of an individual-tier autonomous run (stations and the chain's raw inputs placed by the fixture; the person acts alone). K/N seeds; yes = every seed.\n");
             sb.Append("- **Integrated**: the same, by anyone, in the main arm of a community or settlement run (the heuristic as configured, nothing scripted). K/N worlds; yes = every world.\n\n");
-            sb.Append("Labels: alternative names of one row (aliases), retired alias, level and duplicate rows (from the catalogue's own reasons), and alternative recipes (the same output at the same station). Catalogue agents A and B are resolving these on d30-cata / d30-catb; their results are not merged into this table.\n\n");
+            sb.Append("Labels: alternative names of one row, alias rows (the catalogue's `aliasOf`: a retired row that survives as another row or as a level of it), and alternative recipes (the same output at the same station). Alias rows are labelled and counted apart (the `aliases` line), never as separate completed rows; a level alias is checked as that level of its parent.\n\n");
+            sb.Append("Catalogue A and B (merged on unity/poc b3b80c04): a row whose function a batch made work names the batch's scripted NUnit fixture in its mechanical cell (`D30CatalogueATests` / `D30CatalogueBTests`; the test passing is checked by the verification set, the audit checks that the test exists). Where that function is the row's only one, its planner cell reads no with the planner need (from D30_CATALOGUE_A.md / D30_CATALOGUE_B.md) until a run shows otherwise; otherwise the row keeps its own planner cell and the function is noted. The functions themselves are listed below with their own six cells.\n\n");
             sb.Append("## Counts\n\n| Kind | " + string.Join(" | ", cols) + " |\n|---|" + string.Concat(cols.Select(_ => "---|")) + "\n");
             var counts = (JObject)d["counts"];
-            foreach (var kind in new[] { "objects", "buildings", "recipes" })
+            foreach (var kind in new[] { "objects", "buildings", "recipes", "aliases" })
             {
                 sb.Append("| " + kind + " | ");
                 sb.Append(string.Join(" | ", cols.Select(c => string.Join(", ", new[] { Yes, Partial, No, NotMeasured, "n/a" }.Where(v => counts[kind + "." + c + "." + v] != null).Select(v => v + " " + counts[kind + "." + c + "." + v])))));
@@ -563,10 +755,15 @@ namespace God.Train.Competence
                 sb.Append("\n## " + title + "\n\n| id | name | label | " + string.Join(" | ", cols) + " |\n|---|---|---|" + string.Concat(cols.Select(_ => "---|")) + "\n");
                 foreach (JObject r in rows) sb.Append("| " + C(r["id"]) + " | " + C(r["name"]) + " | " + C(r["label"]) + " | " + string.Join(" | ", cols.Select(c => Cv(r[c]))) + " |\n");
             }
+            sb.Append("\n## Catalogue A and B functions (fixture evidence)\n\nMechanically functional through scripted fixtures; physically reachable as the rows' own reachable cells say. Planner, autonomous and integrated read no for each function until a run shows otherwise.\n\n| batch | function | rows | " + string.Join(" | ", cols.Skip(1)) + " |\n|---|---|---|" + string.Concat(cols.Skip(1).Select(_ => "---|")) + "\n");
+            foreach (JObject f in (JArray)d["batch_functions"]) sb.Append("| " + C(f["batch"]) + " | " + C(f["function"]) + " | " + string.Join(", ", (JArray)f["rows"]) + " | " + string.Join(" | ", cols.Skip(1).Select(c => Cv(f[c]))) + " |\n");
+            sb.Append("\n" + C(d["arrive_later"]) + ".\n");
+            sb.Append("\n## Owner decisions that block rows\n\n| decision | rows | blocker | the rows' cells |\n|---|---|---|---|\n");
+            foreach (JObject o in (JArray)d["owner_decisions"]) sb.Append("| " + C(o["decision"]) + " | " + (((JArray)o["rows"]).Count == 0 ? "no catalogue row" : string.Join(", ", (JArray)o["rows"])) + " | " + C(o["blocker"]) + " | " + string.Join("; ", ((JArray)o["row_cells"]).Select(C)) + " |\n");
             Table("Objects", (JArray)d["objects"]);
             Table("Buildings", (JArray)d["buildings"]);
             Table("Recipes", (JArray)d["recipes"]);
-            sb.Append("\n## Outstanding rows per column\n\nEvery row whose cell is not yes, with its precise blocker (the cell's evidence). Rows not defined (n/a in the later columns) are listed under defined only.\n");
+            sb.Append("\n## Outstanding rows per column\n\nEvery row whose cell is not yes, with its precise blocker (the cell's evidence). Rows not defined (n/a in the later columns) are listed under defined only. A row an owner decision blocks says so in brackets; alias rows are marked [alias of ...]; catalogue A and B functions are listed as [catalogue A/B function].\n");
             foreach (var c in cols)
             {
                 var l = (JArray)d["outstanding"][c];

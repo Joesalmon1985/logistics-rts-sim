@@ -180,7 +180,9 @@ namespace God.Train.Competence
             ("three", "developed3,stock:6,founders:6", "developed3: three factions, 15 settlements, 90 founders, stock 6"),
             // D30 WP5 scenario keys (labelled options over the existing scenario options; nothing new in the builder)
             ("agri", "dev:1,full:1,stock:6,founders:10,farms:2", "WP5 agricultural economy: world one plus two more farms (farms:2)"),
-            ("metal", "dev:1,deposits:1,metal:1,stock:6,founders:10", "WP5 mining to metal tool: one developed faction without full:1, deposit buildings (deposits:1) and the metal-working designs (metal:1)"),
+            // the smelting fuel is charcoal, made only at the charcoal kiln (BLD-014), which only full:1 places: so metal is world one's
+            // build (full:1 also places the deposits and metal designs), under its own key for the WP5 seed search
+            ("metal", "dev:1,full:1,deposits:1,metal:1,stock:6,founders:10", "WP5 mining to metal tool: world one (full:1 places the charcoal kiln, deposits:1 and metal:1 said explicitly)"),
         };
 
         /// <summary>D30 WP5: the stations a WP5 world key claims, beyond the developed preset: <c>agri</c> the farms of <c>farms:2</c>

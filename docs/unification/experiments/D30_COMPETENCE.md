@@ -506,6 +506,40 @@ Counts (the runs above, 3 seeds; the file lists every outstanding row with its b
   hay gatherer's shelter, primitive hearth; recipe charcoal.
 - The audit reads the default-policy runs (`out/competence`); the legacy runs are in `out/competence_legacy` and are not audited.
 
+### Catalogue A and B in the audit (merge of unity/poc b3b80c04)
+
+The catalogue is now 137 objects, 49 buildings, 128 recipes and 721 interaction rows (counted from the generated catalogue; the
+audit prints it). `CatalogueAudit.BatchFunctions` lists 19 functions that catalogue A and B made work. Each names its scripted
+fixtures in `D30CatalogueATests` / `D30CatalogueBTests` and copies the planner need from D30_CATALOGUE_A.md / D30_CATALOGUE_B.md.
+
+- **Mechanical yes**, from the named fixture. The audit checks that the test method exists; the verification set runs both classes.
+  - A: bow with arrows, sling, message token, tally token, rattle alarm, watch post, stall exchange, shared play, hunting spear on
+    rabbit.
+  - B: ferry, ship, ferry yard, shipyard, port, passengers, fish basin, living fish, cattle draught, shearing that keeps the sheep.
+- **Planner, autonomous and integrated read no** for every function, with the need as the blocker. A row whose only function is the
+  batch's (bow, sling, arrow, the tokens, alarm, watch post, ferry, ship, both yards, port, basin, living fish, recipes 1073, 1074,
+  1086, 1096, 1128, 1139) reads planner no. A row with other functions keeps its own planner cell plus the note "not planned"
+  (hunting spear, sheep, cattle, strategy board, food stall, recipe 1056).
+- **Reachable** is the rows' own fixpoint cell (seed 900001, worlds one/two/three). It is not yes for every row:
+  - The living fish was "no producer row". It is now reachable through its Capture row: a fish raw node, the fisher's shelter, and
+    water in a vessel. That capture step is new in the audit's reachability fixpoint.
+  - **Shipyard BLD-020, ship OBJ-074 / recipe 1074 and port BLD-050 are not reachable on 900001**: no legal Coast node in any shipped
+    world. On 900002 and 900003 the shipyard stands in world three (the scenario places it), so the ship is reachable there. The port
+    has no legal Coast node on any of the three seeds. A Coast node must be free land with no building, site, forage place or raw
+    node on it or next to it, and in HQ mode it must lie inside the faction's area (`Sites.SiteStatus`). Coast is scarce, as metal is (see WP5).
+- **Alias rows** (the catalogue's `aliasOf`, 14 rows: 12 level aliases, OBJ-120 and BLD-062) are labelled "alias row ... counted with
+  its parent". They are counted on their own `aliases` line and never as objects or buildings, so the buildings line now counts 52 rows (49 defined, 3 not defined)
+  instead of 65.
+- **Owner decisions** that block rows have their own table, and each blocked row's outstanding entry says
+  `[owner decision: ...]`: land vehicles / carts, Gamekeeper's Hut, Ranger's Hut, sun marker, seasons / weather, animal life cycle,
+  building wear and repair (M1), weapons for hunting, story circle, climbing frame, low jump platform.
+- BLD-036 market and the memorial stone's identity record arrive later on catalogue A's branch.
+- Outstanding rows (seed 900001): defined 6, mechanical 36, reachable 9, planner 100, autonomous 301, integrated 332. Each entry gives
+  its cell's evidence as the blocker. The run columns still read the earlier `out/competence` evidence files: no competence tier was
+  rerun for this merge.
+- Test: `CompetenceTests.CatalogueAudit_BatchFunctions_FixturesNamed_PlannerNo_AliasesCountedApart`. With no named functions the audit
+  is unchanged (the existing not-measured test still holds).
+
 ## WP6: abandoned chain episodes by cause (build 356f8e9b)
 
 The community and settlement output now gives every abandoned chain-side episode one cause (`FoodWorkBreakdown.Causes`, read-only;
@@ -550,11 +584,25 @@ pooled with the mechanical fixture evidence. Names: `developed`, `wilderness`, `
 `investment`, `acquisition`, `consequences`, `generations`.
 
 - **World keys.** `agri` = `dev:1,full:1,stock:6,founders:10,farms:2` (world one plus two farms; `full:1` places the first).
-  `metal` = `dev:1,deposits:1,metal:1,stock:6,founders:10` (without `full:1`). Test `CommunityTests.SettlementWorld_Wp5Keys_HaveTheirStations`:
+  `metal` = `dev:1,full:1,deposits:1,metal:1,stock:6,founders:10`: world one's build. The first definition left out `full:1`, but
+  the smelting works burn charcoal, which only the charcoal kiln (BLD-014) makes, and only `full:1` places it; coal (BLD-040) is
+  taken by no smelting recipe (only by the lime kiln's mortar). Test `CommunityTests.SettlementWorld_Wp5Keys_HaveTheirStations`:
   agri has one's farms plus 2, each a station; metal has every metal-working design and every deposit design is placed or reported.
-  Geography (seeds 900001-900003, faction 0): the iron mine (BLD-043) is placeable only on seed 900002; the tin mine on all three; no
-  coal, copper or gold mine on any. The metal criterion ("2 of 3 seeds") therefore cannot be met with an iron tool on these seeds; the
-  run prints the gaps. Lead decision: other seeds, or accept tin.
+- **Metal geography (a finding for the owner).** On seeds 900001-900003, faction 0 can place an iron mine (BLD-043) only on 900002,
+  and a coal, copper or gold mine on none; the tin mine on all three. Geography limits metal on most seeds. Lead ruling: the criterion
+  stays "an iron or bronze tool"; the metal scenario's seeds are chosen by a deterministic forward search from 900001: the first
+  three on which faction 0 can place an iron mine (or both a copper and a tin mine) and a smelting fuel route exists (a station in
+  the world making charcoal from a collected input). Result: **900002, 900007, 900013**. Skipped: 900001, 900003, 900004, 900005,
+  900006, 900009, 900010, 900011 (no iron mine, nor copper and tin), 900008 and 900012 (that, and no charcoal route: no log source).
+  Of the 13 seeds looked at, 3 can make an iron tool and none bronze. `god-train competence --tier wp5 --scenario metal
+  --seed-search 1` prints the search; every metal run prints it.
+- **Measurement bug fixed: "invest tools made" was always 0.** It counted the wares of the tool rows' sources, but a Tool row's
+  argument is the tool's object catalogue id, not a ware; cast to a ware it named no real ware (1068, 1018, ...), so no made tool ever
+  matched. Now the tool wares are the rows' objects' wares plus every ware with a tool multiplier: StoneHammer, Hammer, HuntingSpear,
+  BreadPaddle, FireTongs, WoodTongs, KitchenTools, Scythe, Shovel, CookingGrate, InfusionPot, GrindingStone, Axe, StonePick,
+  FellingAxe, FishingRod, Pick. Before/after on one run (settlement world one, seed 900001, 4 days, default policy; the same state
+  hash 5629362630310903763 both times): "invest tools made" 0 -> 1 (the InfusionPot made). Every earlier table's "invest tools made"
+  is therefore 0 by this bug, not by the people.
 - **The same observer on `heuristic` and `research`.** `god-train heuristic ... --community-obs 1` adds `Community` (the tiers' arm:
   needs, nutrition, food-work breakdown, abandonment causes, sharing ledger, maintenance line, the WP5 counts) to the result JSON, the
   founders split from the later-born; the JSON is unchanged without it. `god-train research ... --community-obs 1 [--era-days 100]`
@@ -592,7 +640,7 @@ pooled with the mechanical fixture evidence. Names: `developed`, `wilderness`, `
      not yet eaten.
    - Demonstrated: C3 (nutrition per food-work tick above the forage control) with crop food at least 25% of the diet, on 2 of 3 seeds.
 3. **Mining to metal tool.**
-   - Commands: `-Tier wp5 -Scenario metal` (world key `metal` = `dev:1,deposits:1,metal:1,stock:6,founders:10`), 4 and 12 days.
+   - Commands: `-Tier wp5 -Scenario metal` (world key `metal` = world one's build; seeds 900002, 900007, 900013 by forward search), 4 and 12 days.
    - Measured: ore and coal collected, bars smelted, tools made, tools used (a completed interaction with the tool), the tool's
      speed-up on its target.
    - Demonstrated: one metal tool made from ore collected in the run and used in at least 10 interactions, on 2 of 3 seeds.
@@ -635,6 +683,41 @@ pooled with the mechanical fixture evidence. Names: `developed`, `wilderness`, `
        last 100 days;
      - made food stays above 10% of the diet for 200 days after;
      - the population does not fall below half its peak.
+
+### WP5 smoke baseline (build 54440aa4)
+
+**Baseline before the reference policy's C3 work, catalogue B and social landed.** This is a plumbing and baseline pass only: the
+smoke days of each entry, seeds 900001-900003, the default policy and `--policy legacy`, run with
+`god-train competence --tier wp5 --scenario <name> --policy both`. The metal entry uses seeds 900002, 900007 and 900013, chosen by
+the forward search. No 12-day or generations run was made. The cells count seeds; "first failing measure" is the first part of the
+criterion that fails. The evidence is autonomous (the heuristic person), never pooled with the mechanical fixtures.
+
+| entry | days | default policy | legacy | first failing measure |
+|---|---|---|---|---|
+| developed | 3 | one 3/3, two 2/3, three 2/3 PASS | 3/3 on each world | needs within 1 point of the control: two and three on seed 900003 are 1.40 and 1.51 below (default). Nobody died but of a wound (one, two 900001) |
+| wilderness | 3 | NOT EVALUABLE 3/3 | NOT EVALUABLE 3/3 | the window is "by day 12". A shelter is built by day 0.2-0.4 on every seed; no station, no recipe and no recipe-made food yet |
+| agri | 3 | FAIL 0/3 | FAIL 0/3 | C3: nutrition per food-work tick is 1.15-1.59 against the control's 2.36-2.61. Crop food is 0-4.7% of the diet; 0-9 plantings, no harvest (wheat grows 3 days; one crop-to-food cycle is 5.3 days) |
+| metal | 4 | FAIL 0/3 | FAIL 0/3 | no ore collected, no bar, no metal tool, on every seed |
+| construction | 4 | FAIL 0/3 | FAIL 0/3 | no upgrade completed and no road completed. New sites completed: 2-4 (default), 1-5 (legacy). 5-8 upgrades placed |
+| exchange | 4 | plain 1/3 + 1/3, trade 1/3 + 1/3 (two + three) | plain 2/3 + 2/3, trade 2/3 + 2/3 | flows between factions in one direction only, or none. Made food eaten by another household is 48-66% everywhere (passes). The trade options change almost nothing in 4 days (shared units 217 against 216 at most) |
+| investment | 4 | NOT EVALUABLE 3/3 | NOT EVALUABLE 3/3 | the labour-per-unit window needs 40 days. At day 4 the no-recipes arm eats more per person-day (518-553 against 484-501, default) |
+| acquisition | 4 | social0: cooperative 2/3, aggressive 0/3; social1: 0/3, 0/3 | social0: 0/3, 0/3; social1: cooperative 3/3, aggressive 1/3 | aggressive: no forced take of a person's goods (one, legacy social1 seed 900003, answered by a strike). Cooperative: nothing handed over |
+| consequences | 4 | FAIL 0/9 | FAIL 0/9 | no tool wore out on any seed-world, so replacement cannot be shown. Spoiled food is 17-54% of made food (default) and 10-61% (legacy) |
+| generations | 4 | NOT EVALUABLE 3/3 | NOT EVALUABLE 3/3 | all 50 founders alive at day 4. 0-4 born, alive; no recipe by the born yet |
+
+**Lengths that would make the NOT EVALUABLE entries evaluable**, with their wall time from the smoke runs (both policies, 3 seeds,
+this machine):
+- wilderness: 12 days. 9 s for 3 days, so about 40 s.
+- investment: 40 days. 31 s for 4 days, so about 5-6 min, more as the population grows.
+- generations: the last founder's death plus 200 days, a day not known in advance; world one runs at about 0.9 s per day per run.
+  Its home is `god-train research --community-obs 1` (one seed first, as the scenario says), not the smoke tier.
+- agri is judged at 3 days, but one crop-to-food cycle is 5.3 days, so its FAIL at smoke is expected; 12 days is its real test.
+  On these runs the 12 days cost about 2 min.
+
+Other notes:
+- The investment summary line of `wp5_investment.txt` at 54440aa4 printed a garbled count. The per-seed lines are right, and the
+  summary is fixed in the next commit.
+- World three reports "no room for BLD-033 in faction 2" (geography; the same as before).
 
 Catalogue A and B rows (ranged weapons, records, alarm, stall exchange, ferries, husbandry) get fixture evidence in the audit when
 their branches land.

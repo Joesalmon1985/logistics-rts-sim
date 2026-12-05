@@ -93,12 +93,29 @@ namespace God.Train.Competence
             Social = new SocialLedger(s);
             P3 = new Phase3Observer(s);
             _halls = _settle.Select(x => x.hall).ToList();
-            foreach (var d in Catalogue.Buildings) foreach (var r in d.Interactions) if (r.Source == SourceReq.Tool && r.SourceArg > 0) _tools.Add((Ware)r.SourceArg);
+            _tools.UnionWith(ToolWares());
             _foods = new HashSet<Ware>(new CatalogueMeans().Foods);
             FoodStockStart = FoodStock();
             GroundUnitsStart = GroundUnits();
             Food = new FoodWorkBreakdown(s);
             InvestedStart = Food.Invested();
+        }
+
+        /// <summary>The tool wares: the ware of the object a building's interaction row takes as its Tool source, or a ware with a tool
+        /// multiplier (P2-4: FellingAxe, HuntingSpear, Pick, ...). D30 WP5 fix: before, the row's object id was cast to a ware, so the set
+        /// held no real ware and "invest tools made" was always 0.</summary>
+        public static HashSet<Ware> ToolWares(bool rowsOnly = false)
+        {
+            var t = new HashSet<Ware>();
+            // a Tool row's SourceArg is the tool's object catalogue id, not a ware (the old cast "(Ware)SourceArg" named no real ware, so
+            // "invest tools made" counted nothing); rowsOnly: the old, buggy set, kept for the before/after note
+            foreach (var d in Catalogue.Buildings) foreach (var r in d.Interactions) if (r.Source == SourceReq.Tool && r.SourceArg > 0)
+                {
+                    if (rowsOnly) { t.Add((Ware)r.SourceArg); continue; }
+                    foreach (var o in Catalogue.Objects) if (o.CatId == r.SourceArg) t.Add(o.Ware);
+                }
+            if (!rowsOnly) foreach (Ware w in Enum.GetValues(typeof(Ware))) if (Catalogue.OfWare(w)?.ToolMultiplier.Count > 0) t.Add(w);
+            return t;
         }
 
         private void Inc(string k, long by = 1) => C[k] = (C.TryGetValue(k, out long v) ? v : 0) + by;

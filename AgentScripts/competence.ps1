@@ -11,7 +11,7 @@
 #       [-Days N] [-Seeds 900001,900002,900003] [-Policy both|reference|legacy]
 #       (WP5 integrated scenarios: smoke days by default (2-4), -Days to extend; prints each scenario's fixed "demonstrated" criterion
 #       and PASS/FAIL per seed for each policy; autonomous evidence only, never pooled with the mechanical fixtures; written to
-#       <Out>/wp5_<scenario>.txt and .json. World keys agri = one plus farms:2, metal = dev:1,deposits:1,metal:1,stock:6,founders:10.
+#       <Out>/wp5_<scenario>.txt and .json. World keys agri = one plus farms:2, metal = world one's build (with the charcoal kiln); metal seeds by forward search.
 #       The investment arm without recipes is --know-every 1000000000: --know-every 0 gives everybody every recipe.)
 #   god-train heuristic ... --community-obs 1 and god-train research ... --community-obs 1 [--era-days 100] attach the same observer
 #       (read-only; the same state hashes), founders split from the later-born; research writes community_eras.jsonl.

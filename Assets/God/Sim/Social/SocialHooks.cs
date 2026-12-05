@@ -36,6 +36,21 @@ namespace God.Sim.Social
         /// <summary>A person-to-person hand-over, observed by both parties (called by <c>Goods.Move</c>, A3).</summary>
         public static void OnHandOver(GodState s, EventBuffer ev, in HandOver h) => SocialSim.OnHandOver(s, ev, in h);
 
+        /// <summary>
+        /// D30 (catalogue A, memorial stone): the reader of a name on a memorial keeps that (dead) person in its social memory: the
+        /// relation made as any first contact (eviction rules unchanged), familiarity + <paramref name="add"/>. False when it stays a
+        /// stranger or there is no social memory.
+        /// </summary>
+        public static bool OnMemorialRead(GodState s, EventBuffer ev, Npc reader, int person, int add)
+        {
+            var m = reader?.Mind?.Social;
+            if (s.Social == null || m == null) return false;
+            int i = SocialSim.RelationOf(s, ev, reader, person);
+            if (i < 0) return false;
+            SocialMemory.Familiar(ref m.Rel[i], add);
+            return true;
+        }
+
         /// <summary>Two claimants of one ownerless asset in one tick (M4 calls it): the winner. M5 keeps the stub rule (lower id, nothing emitted, 13.2): island contests are not built in M5.</summary>
         public static int Contest(GodState s, EventBuffer ev, int a, int b, byte assetKind, int assetId) => a < b ? a : b;
     }

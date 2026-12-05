@@ -35,6 +35,38 @@ namespace God.Train.Competence
             public bool Control;
             /// <summary>One seed-world's verdict from its runs (variant label to run; "control" the arm F run of the first variant).</summary>
             public Func<Dictionary<string, Run>, Verdict> Judge;
+            /// <summary>When set, the default seeds are the first three from 900001 upward whose world this accepts (null reason = accepted).</summary>
+            public Func<long, string> SeedFit;
+        }
+
+        /// <summary>Lead ruling (metal geography): a metal world seed fits when faction 0 can place an iron mine (BLD-043), or both a copper
+        /// (BLD-060) and a tin mine (BLD-065), and a smelting fuel route exists: a station present in the world that makes a fuel the
+        /// smelting works' recipes take, with its inputs' source. From the catalogue the only such fuel is Charcoal (charcoal kiln BLD-014,
+        /// from Log); coal (BLD-040) is taken by no smelting recipe (only by the lime kiln's mortar), so a coal mine alone is no route.
+        /// Read from the built world, before any tick. Null when it fits, else the reason.</summary>
+        public static string MetalSeedFit(long seed)
+        {
+            var w = CommunityWorld.BuildSettlement("metal", seed, 1, false);
+            var have = new HashSet<ushort>(w.Report.DepositBuildings.Where(b => b.faction == 0).Select(b => b.cat));
+            var all = new HashSet<ushort>(w.Stations.Select(x => x.design));
+            bool iron = have.Contains(CatId.Building(43)), bronze = have.Contains(CatId.Building(60)) && have.Contains(CatId.Building(65));
+            var collects = new HashSet<Ware>(all.Select(d => Catalogue.Building(d)).Where(d => d != null && d.Levels.Count > 0).Select(d => d.Levels[0].CollectWare));
+            var smeltFuels = new HashSet<Ware>(Catalogue.Recipes.Where(r => r.Station == CatId.Building(21)).SelectMany(r => r.Inputs.Select(q => q.Ware)).Where(x => !Ores.Contains(x) && !Bars.Contains(x)));
+            var fuelBy = Catalogue.Recipes.Where(r => all.Contains(r.Station) && r.Outputs.Any(q => smeltFuels.Contains(q.Ware)) && r.Inputs.All(q => collects.Contains(q.Ware))).Select(r => CatId.Code(r.Station)).Distinct().ToList();
+            bool fuelMined = smeltFuels.Any(collects.Contains);
+            var why = new List<string>();
+            if (!iron && !bronze) why.Add("no iron mine, nor copper and tin mines (deposit buildings: " + string.Join(", ", have.Select(CatId.Code).DefaultIfEmpty("none")) + ")");
+            if (fuelBy.Count == 0 && !fuelMined) why.Add("no smelting fuel route (" + string.Join(", ", smeltFuels) + ": no station making it from collected inputs)");
+            return why.Count == 0 ? null : string.Join("; ", why);
+        }
+
+        /// <summary>The first <paramref name="count"/> seeds from <paramref name="from"/> upward that <paramref name="fit"/> accepts (at most
+        /// <paramref name="tries"/> looked at), and the skipped ones with their reasons.</summary>
+        public static List<long> SearchSeeds(Func<long, string> fit, long from, int count, int tries, List<string> skipped)
+        {
+            var l = new List<long>();
+            for (long s = from; s < from + tries && l.Count < count; s++) { var why = fit(s); if (why == null) l.Add(s); else skipped.Add(s + ": " + why); }
+            return l;
         }
 
         public sealed class Verdict { public string Result; public List<string> Lines = new List<string>(); }
@@ -87,7 +119,7 @@ namespace God.Train.Competence
                     string Fd(string k) => m.FirstDay.TryGetValue(k, out double d) ? F(d, "0.00") : "never";
                     v.Lines.Add($"first shelter day {Fd("shelter completed")}, first station day {Fd("station completed")}, first recipe day {Fd("recipe completed")}, first recipe-made food eaten day {Fd("recipe-made food eaten")}; made share {F(m.Arm.MadeShare)}%");
                     bool ok = new[] { "shelter completed", "station completed", "recipe-made food eaten" }.All(k => m.FirstDay.TryGetValue(k, out double d) && d <= 12);
-                    v.Result = ok ? "PASS" : m.Days < 12 && !ok ? "FAIL (so far, " + m.Days + " of 12 days)" : "FAIL"; return v; } },
+                    v.Result = ok ? "PASS" : m.Days < 12 ? "NOT EVALUABLE (needs 12 days; not yet by day " + m.Days + ")" : "FAIL"; return v; } },
             new Scenario { Name = "agri", Title = "2 agricultural economy (world agri: one plus farms:2)", Smoke = 3, Worlds = new[] { "agri" }, Control = true,
                 Variants = new[] { ("main", O()) }, Need = "2 of 3 seeds",
                 Criterion = "C3 (nutrition eaten per food-work tick above the forage-only control) with crop food at least 25% of the diet",
@@ -97,7 +129,7 @@ namespace God.Train.Competence
                     double share = all > 0 ? 100.0 * crop / all : 0;
                     v.Lines.Add($"nut/fwt main {F(m.Arm.NutritionPerFoodWorkTick, "0.000")} control {F(c.Arm.NutritionPerFoodWorkTick, "0.000")}; crop food {F(share)}% of eaten nutrition ({crop}/{all}); planted {C(m, "farm planted")}, harvests {C(m, "farm harvests")}; abandoned chain episodes {m.Arm.ChainEpisodesAbandoned}");
                     v.Result = m.Arm.NutritionPerFoodWorkTick > c.Arm.NutritionPerFoodWorkTick && share >= 25 ? "PASS" : "FAIL"; return v; } },
-            new Scenario { Name = "metal", Title = "3 mining to metal tool (world metal: deposits:1, metal:1)", Smoke = 4, Worlds = new[] { "metal" }, Control = false,
+            new Scenario { Name = "metal", Title = "3 mining to metal tool (world metal: deposits:1, metal:1; seeds: forward search)", Smoke = 4, SeedFit = MetalSeedFit, Worlds = new[] { "metal" }, Control = false,
                 Variants = new[] { ("main", O()) }, Need = "2 of 3 seeds",
                 Criterion = "one metal tool made from ore collected in the run and used in at least 10 interactions (provenance approximated: ore collected, a bar made and the tool made in the same run; lots are not traced from ore to tool)",
                 Judge = r => {
@@ -160,7 +192,7 @@ namespace God.Train.Competence
                         var m = kv.Value; long given = C(m, "acq handed over units"), taken = C(m, "acq taken by force units"), answered = C(m, "acq forced takes answered by the victim's strike");
                         bool coop = given > 0 && given >= taken, aggr = answered > 0;
                         v.Lines.Add($"{kv.Key}: handed over {given} units, taken by force {taken} units ({C(m, "acq forced takes")} takes, {answered} answered by a strike); made {C(m, "acq made units")}, collected {C(m, "acq collected units")}, foraged {C(m, "acq foraged units")}, from stores {C(m, "acq withdrawn from store units")}; policy counters: {string.Join(", ", m.Policy.Select(p => p.Key + " " + p.Value))}");
-                        res.Add(kv.Key + " cooperative " + (coop ? "PASS" : "FAIL") + ", aggressive " + (aggr ? "PASS" : "FAIL"));
+                        res.Add(kv.Key + " cooperative " + (coop ? "PASS" : "FAIL") + "; " + kv.Key + " aggressive " + (aggr ? "PASS" : "FAIL"));
                     }
                     v.Result = string.Join("; ", res); return v; } },
             new Scenario { Name = "consequences", Title = "8 material consequences (worlds one, two, three)", Smoke = 4, Worlds = new[] { "one", "two", "three" }, Control = false,
@@ -216,8 +248,7 @@ namespace God.Train.Competence
             var made = new HashSet<Ware>(Catalogue.Recipes.SelectMany(r => r.Outputs.Select(q => q.Ware)));
             Bars = Catalogue.Recipes.Where(r => r.Station == smelt).SelectMany(r => r.Outputs.Select(q => q.Ware)).Distinct().OrderBy(w => w).ToList();
             Ores = Catalogue.Recipes.Where(r => r.Station == smelt).SelectMany(r => r.Inputs.Select(q => q.Ware)).Where(w => !made.Contains(w)).Distinct().OrderBy(w => w).ToList();
-            var tools = new HashSet<Ware>(); foreach (var d in Catalogue.Buildings) foreach (var i in d.Interactions) if (i.Source == SourceReq.Tool && i.SourceArg > 0) tools.Add((Ware)i.SourceArg);
-            foreach (var r in Catalogue.Recipes) foreach (var q in r.Outputs) if (Catalogue.OfWare(q.Ware)?.ToolMultiplier.Count > 0) tools.Add(q.Ware); // P2-4: a ware with a tool multiplier
+            var tools = CommunityObserver.ToolWares();
             var metal = new HashSet<ushort>(God.Train.Scenario.ScenarioBuilder.MetalDesigns);
             MetalTools = Catalogue.Recipes.Where(r => metal.Contains(r.Station)).SelectMany(r => r.Outputs.Select(q => q.Ware)).Where(tools.Contains).Distinct().OrderBy(w => w).ToList();
         }
@@ -232,12 +263,23 @@ namespace God.Train.Competence
             {
                 o.WriteLine("WP5 scenarios (god-train competence --tier wp5 --scenario NAME; smoke days by default, --days N to extend):");
                 foreach (var x in All) o.WriteLine($"  {x.Name,-13} {x.Title}; smoke {x.Smoke} days; demonstrated ({x.Need}): {x.Criterion}");
+                var rows = CommunityObserver.ToolWares(true);
+                o.WriteLine($"tool wares (\"invest tools made\"): before the fix {string.Join(", ", rows.Select(w => Enum.IsDefined(typeof(Ware), w) ? w.ToString() : "(no ware " + (int)w + ")"))}; now {string.Join(", ", CommunityObserver.ToolWares())}");
                 o.WriteLine($"metal, from the catalogue: ores {string.Join(", ", Ores)}; bars {string.Join(", ", Bars)}; metal tools {string.Join(", ", MetalTools)}");
                 return name == "list" ? Cli.Ok : Cli.Usage;
             }
             var sc = Get(name);
             if (sc == null) { e.WriteLine("wp5: unknown scenario " + name + " (" + string.Join(", ", All.Select(x => x.Name)) + ")"); return Cli.Usage; }
             var seeds = Opt("seeds", Opt("seed", "900001,900002,900003")).Split(',').Select(x => long.Parse(x.Trim(), ci)).ToList();
+            var seedNote = new List<string>();
+            if (sc.SeedFit != null && !a.ContainsKey("seeds") && !a.ContainsKey("seed"))
+            {
+                var skipped = new List<string>();
+                seeds = SearchSeeds(sc.SeedFit, 900001, 3, 60, skipped);
+                seedNote.Add("seeds by forward search from 900001 (lead ruling): chosen " + string.Join(",", seeds) + (seeds.Count < 3 ? " (only " + seeds.Count + " in 60 tries)" : ""));
+                foreach (var sk in skipped) seedNote.Add("  skipped " + sk);
+            }
+            if (a.ContainsKey("seed-search")) { foreach (var l in seedNote) o.WriteLine(l); return Cli.Ok; } // the search only, no run
             int days = int.Parse(Opt("days", "0"), ci); if (days <= 0) days = sc.Smoke;
             string pol = Opt("policy", "both");
             var policies = pol == "both" ? new[] { "reference", "legacy" } : new[] { pol };
@@ -250,6 +292,7 @@ namespace God.Train.Competence
                     foreach (long seed in seeds)
                         results.Add(RunSeed(sc, p, world, seed, days, pass));
             string text = Text(sc, results, days, seeds, Opt("build", "unlabelled"), sw.Elapsed.TotalSeconds, pass);
+            if (seedNote.Count > 0) text = string.Join(Environment.NewLine, seedNote) + Environment.NewLine + text;
             o.Write(text);
             string outDir = Opt("out", null);
             if (outDir != null)
@@ -333,7 +376,7 @@ namespace God.Train.Competence
                     run.Daily.Add(((int)(s.Tick / tpd), alive, fa, obs.P3.C.TryGetValue("nutrition_eaten_made", out long mm) ? mm : 0, obs.P3.C.TryGetValue("nutrition_eaten_forage", out long ff) ? ff : 0));
                 }
             }
-            var born = s.Population.Npcs.Where(n => n.Life != null && !fset.Contains(n.Id) && s.Unification.PersonOf(n.Id) != null).Select(n => n.Id).OrderBy(i => i).ToList();
+            var born = s.Population.Npcs.Where(n => n.Life != null && n.Life.Generation > 0 && !fset.Contains(n.Id) && s.Unification.PersonOf(n.Id) != null).Select(n => n.Id).OrderBy(i => i).ToList();
             run.Arm = CommunityCommand.MakeArm(sim, people, new List<int>(), forageOnly, obs, days, born);
             foreach (var kv in obs.First) run.FirstDay[kv.Key] = Math.Round((double)kv.Value / tpd, 2);
             if (heur != null)
@@ -365,7 +408,21 @@ namespace God.Train.Competence
                     if (gaps.Count > 0) sb.AppendLine("    world gaps: " + string.Join("; ", gaps));
                 }
                 foreach (var wg in pg.GroupBy(r => r.World))
-                    sb.AppendLine($"  {wg.Key}: PASS {wg.Count(r => r.Verdict == "PASS")}/{wg.Count()} seeds" + (wg.Any(r => r.Verdict.Contains("PASS") && r.Verdict != "PASS") ? " (per-variant verdicts above)" : ""));
+                {
+                    if (sc.Variants.Length == 1) { sb.AppendLine($"  {wg.Key}: PASS {wg.Count(r => r.Verdict == "PASS")}/{wg.Count()} seeds"); continue; }
+                    // several variants (and lines): count each "<label> [line] PASS|FAIL" part over the seeds
+                    var parts = new SortedDictionary<string, int[]>(StringComparer.Ordinal);
+                    foreach (var r in wg)
+                        if (r.Verdict.StartsWith("NOT EVALUABLE", StringComparison.Ordinal) || r.Verdict == "ERROR") { if (!parts.TryGetValue(r.Verdict, out var ne)) parts[r.Verdict] = ne = new int[2]; ne[1]++; }
+                        else foreach (var part in r.Verdict.Split(new[] { "; ", ", " }, StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            int sp = part.LastIndexOf(' '); if (sp < 0) continue;
+                            string key = part.Substring(0, sp); string res = part.Substring(sp + 1);
+                            if (!parts.TryGetValue(key, out var c)) parts[key] = c = new int[2];
+                            c[1]++; if (res == "PASS") c[0]++;
+                        }
+                    sb.AppendLine($"  {wg.Key}: " + string.Join(", ", parts.Select(kv => kv.Key.StartsWith("NOT EVALUABLE", StringComparison.Ordinal) || kv.Key == "ERROR" ? kv.Key + " " + kv.Value[1] + "/" + wg.Count() : kv.Key + " PASS " + kv.Value[0] + "/" + kv.Value[1])));
+                }
             }
             return sb.ToString();
         }
