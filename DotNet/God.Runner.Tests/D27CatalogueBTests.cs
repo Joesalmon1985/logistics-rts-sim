@@ -92,7 +92,10 @@ namespace God.Runner.Tests
             Assert.AreEqual(0, Cat.Building(Warehouse).Levels[0].SleepSpots, "sheltered goods, not a dormitory");
             var b = Cat.Building(Barracks).Levels[0];
             Assert.AreEqual(8, b.SleepSpots); Assert.Greater(b.Storage, 0);
-            Assert.IsFalse(Cat.Buildings.Any(x => x.CatId == Market), "the market is blocked (R130)");
+            // D30 catalogue A job 3: the market is active (R130 superseded by the 5 Dec direction); it stays a venue, never a store or a trader
+            var market = Cat.Building(Market);
+            Assert.IsNotNull(market, "the market is a venue (D30CatalogueATests.Fixture_Market_StrangersExchange_OfferSeenByEveryonePresent)");
+            Assert.AreEqual(0, market.Levels[0].Storage, "no store"); Assert.AreEqual(0, market.Recipes.Count, "no automatic trade");
             Assert.IsFalse(Cat.Objects.Any(x => x.CatId == 1120), "the unusual plant is an alias of the potted plant");
         }
 

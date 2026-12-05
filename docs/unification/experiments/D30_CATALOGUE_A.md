@@ -176,6 +176,14 @@ is used; 20-29 are reserved for agent A. Catalogue agent B starts at 40 and 30.
 | D27 dev3 | 10592258500940205291 | 6671334477672091933 | same |
 | D28 day ends | 8939ec8a48a15bf5, 92ff42fc85a70ceb, 7f88402b519430c9, eb325b5f64e9ccb9 | 931e068418decda4, 5c95575c7776111d, 71c4ff2255220918, 5802b5bde05cd41a | same |
 
+| D18 default | f22dc021b8011923 | 1acf42fb04342d6d | catalogue A job 3 (market BLD-036 building and rows, memorial stone rows) merged on unity/poc 59776f69 |
+| D18 OldDefault | 7b1a76aef9be2349 | 407f3b562133d6c4 | same (catalogue rows reach every mode) |
+| D18 `--hq 0` | 838cf1571a9e0413 | a7f783398798413f | same |
+| D27 dev3 / D28_MemoCrossCheck | 2600098898453825264 | 13276198175790410168 | same |
+| D28 day ends | 22b200145aa158c7, 2415682c173986f0, f3891ba9bba9750e, 8db7196c438e95b0 | 3cff1fc8ec234d1b, b83e87e68bad29b8, b18f2b555bee8cf6, e4ee85b921e8282d | same |
+
+Job 3 adds no recipe (recipe knowledge stays at 128 of 128 bits).
+
 D18 OldDefault (b28906f0fcd91834) and `--hq 0` (4f3ef0cb5bd67fd6) did not move with batches 2-4. On 54e1e72e they still equal
 the coordinator's values (b28906f0fcd91834, 01effb08e8aeeb70).
 Legacy pins (M4, M5, F1, Demog*) are byte-identical after every batch and merge.
