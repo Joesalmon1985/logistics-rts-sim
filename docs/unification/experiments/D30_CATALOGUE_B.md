@@ -196,7 +196,14 @@ Merge notes:
 | D27 dev3 | 6671334477672091933 | 9331021699656974858 |
 | D28 day ends | 931e068418decda4, 5c95575c7776111d, 71c4ff2255220918, 5802b5bde05cd41a | f478c2a6ed0a0dc1, 817e72cc4784020a, d11c9de664523f41, 20e9349b1c2251a6 |
 
-**Legacy pins NOT re-pinned (held for the coordinator):**
+**Legacy pins, re-pinned on the coordinator's ruling.** Three steps for each:
+
+| Pin | Pinned on 54e1e72e | Measured on a56d117b (catalogue A checkpoint 2 rows, not pinned at the time) | d30-catb (catalogue B rows and the cattle draught row) |
+|---|---|---|---|
+| OldDefault | b28906f0fcd91834 | 81c380823beb71d9 | 7b1a76aef9be2349 |
+| --hq 0 | 01effb08e8aeeb70 | 3fc72f4b8bbfccff | 139d54a471d778ec |
+
+The bisect evidence that follows was recorded before the ruling:
 - OldDefault, pinned b28906f0fcd91834: a56d117b gives 81c380823beb71d9, d30-catb gives 7b1a76aef9be2349.
 - --hq 0, pinned 01effb08e8aeeb70: a56d117b gives 3fc72f4b8bbfccff, d30-catb gives 139d54a471d778ec.
 
@@ -213,6 +220,12 @@ So what reaches the legacy configuration is **catalogue data, not code**. Both t
 The likely mechanism is that inserted rows and recipes renumber the fixed catalogue indexes (CatalogueRefConverter.IndexOf; recipe positions used as knowledge bits) for every later row. That is inferred, not traced line by line.
 
 M4, M5, F1, Demog* and Neutrality: 60 of 60 passed on the merged tree, no edit.
+
+## Catalogue budgets and numbering (for future batches)
+
+- **Recipes are at 128 of the 128 recipe knowledge bits.** The next recipe needs `BrainState.RecipeBits` raised, which is a state-format change (saved minds and the hash).
+- **Inserting rows mid-catalogue renumbers the fixed indexes of every later row and recipe.** Objects and buildings are ordered by CatId, and the indexes come from `CatalogueRefConverter.IndexOf` and the recipe positions used as knowledge bits. That is why every catalogue batch moves all pins, the legacy OldDefault and --hq 0 included.
+- **Recommendation (not done now):** number new interaction rows and recipes after all existing ones, as D20 already does for the hall's and the roads' late rows and as the supplement rule does for objects. A future batch would then leave existing indexes alone and move pins only through behaviour.
 
 ## Verification on the merge with unity/poc a56d117b (5 Dec)
 
