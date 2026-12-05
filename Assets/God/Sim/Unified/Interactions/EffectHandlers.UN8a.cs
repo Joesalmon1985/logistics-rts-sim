@@ -100,8 +100,19 @@ namespace God.Sim.Unified
             int reach = c.Row != null ? c.Row.Reach : 1;
             if (s.Territory.Grid.Distance(npc.Node, t.Node) > reach) return MotorStatus.OutOfReach;
             int attack = AttackOf(s, npc, in c) + TrainHandler.Bonus(s.Unification.PersonOf(npc.Id)?.StrikePractice ?? 0); // D27 batch C: practised strikers hit harder
-            Hit(s, ev, npc, t, attack, WareOf(npc, c.SourceLot), c.Origin);
+            Hit(s, ev, npc, t, attack, WareOf(npc, c.SourceLot), c.Origin, BodyPermille(s, npc)); // D30 WP4: the striker's body
             return MotorStatus.Accepted;
+        }
+
+        /// <summary>D30 WP4: the permille of a full blow the striker's body delivers (<see cref="UN8Tuning.BlowByBody"/>): life stage and health.
+        /// 1000 when the rule is off.</summary>
+        public static int BodyPermille(GodState s, Npc npc)
+        {
+            var tu = s.Tuning.Unification.UN8;
+            if (tu.BlowByBody == 0) return 1000;
+            int p = npc.Stage == LifeStage.Child ? tu.ChildBlowPermille : npc.Stage == LifeStage.Elder ? tu.ElderBlowPermille : 1000;
+            if (npc.HealthPermille < tu.WeakBelowHealthPermille) p = p * tu.WeakBlowPermille / 1000;
+            return p;
         }
 
         private static short WareOf(Npc npc, int lot)
@@ -132,7 +143,7 @@ namespace God.Sim.Unified
         }
 
         /// <summary>The physical blow (also the test seam): damage, injury, memory, break-off, death by wound.</summary>
-        public static void Hit(GodState s, EventBuffer ev, Npc actor, Npc t, int attack, short ware, ControlOrigin origin)
+        public static void Hit(GodState s, EventBuffer ev, Npc actor, Npc t, int attack, short ware, ControlOrigin origin, int bodyPermille = 1000)
         {
             var tu = s.Tuning.Unification.UN8;
             int def = EquipHandler.WornDefence(s, t); // E1: worn armour takes its defence off the attack (at least 1 lands)
@@ -140,7 +151,7 @@ namespace God.Sim.Unified
             def += cover;
             def += TrainHandler.Bonus(s.Unification.PersonOf(t.Id)?.EvadePractice ?? 0); // D27 batch C: practised evasion turns part of the blow
             if (def > 0) attack = Math.Max(1, attack - def);
-            int dmg = (int)Math.Min(1000000L, (long)attack * tu.DamagePerAttack);
+            int dmg = (int)Math.Min(1000000L, (long)attack * tu.DamagePerAttack * bodyPermille / 1000); // D30 WP4: by the striker's body (1000: the historical blow)
             bool handled = false;
             Divinity.DivinityHooks.Damage(s, ev, t, ref dmg, DamageCause.Violence, actor.Id, 0, ref handled);
             var ua = s.Unification.PersonOf(actor.Id);

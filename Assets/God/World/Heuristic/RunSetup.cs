@@ -42,6 +42,8 @@ namespace God.Train.Heuristic
             if (spec.EndowMissing < 0 || spec.EndowMissing > 2) throw new ArgumentException("--endow-missing 0|1|2");
             if (spec.D26 == 0) tuning.Unification.D26 = God.Sim.Unified.D26Tuning.Off(); // D26 (R123): primitive relief off
             if (spec.TakeMask < 0 || spec.TakeMask > 1) throw new ArgumentException("--take-mask carry|whole");
+            if (spec.BlowFlat < 0 || spec.BlowFlat > 1) throw new ArgumentException("--blow-by-body 0|1");
+            if (spec.BlowFlat == 0) tuning.Unification.UN8.BlowByBody = 1; // D30 WP4: blows by the striker's body (runner default); --blow-by-body 0 keeps the tuning default (historical)
             if (spec.TakeMask == 0) tuning.Unification.UN2.TakeMaskCarry = 1; // D30 WP1: the carry-sized TAKE mask (runner default); --take-mask whole keeps the tuning default (historical)
             if (spec.EndowMissing != 0) tuning.Unification.D20.StartEndowMissing = spec.EndowMissing; // D25.9 / WP2.2 arm 1; D26.2 diagnostic arm 2 (all four wares); 0: today
         }
@@ -152,6 +154,7 @@ namespace God.Train.Heuristic
             if (a.TryGetValue("take-mask", out var tmv)) { if (tmv == "whole") o.TakeMask = 1; else if (tmv == "carry") o.TakeMask = 0; else throw new ArgumentException("--take-mask carry|whole"); } // D30 WP1
             if (a.TryGetValue("food-mode", out var fmv)) { if (fmv == "forage") o.FoodMode = 1; else if (fmv == "produce") o.FoodMode = 0; else throw new ArgumentException("--food-mode forage|produce"); }
             o.Social = I("social", 0); // D30 WP4
+            if (a.TryGetValue("blow-by-body", out var bbv)) { if (bbv == "0") o.BlowFlat = 1; else if (bbv == "1") o.BlowFlat = 0; else throw new ArgumentException("--blow-by-body 0|1"); } // D30 WP4
             if (o.Social != 0 && o.Social != 1) throw new ArgumentException("--social 0|1");
             o.Phase3Obs = a.ContainsKey("phase3-obs") ? a["phase3-obs"] != "0" : a.ContainsKey("time-budget") && a["time-budget"] != "0";
             GearList(o.GearWares);
