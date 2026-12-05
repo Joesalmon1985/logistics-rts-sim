@@ -2,7 +2,10 @@
 
 Individual tier first table: build a8e4f6f, seed 900001. Multi-seed, community and settlement tables: build 7bc4436 (bf638a5 merged
 with unity/poc 9d141d3, the carry-sized TAKE mask). After merging unity/poc 2ca6133 (the social WP4 option, default off), at
-784a7b3 the three tables are identical line for line. 5 Dec 2026.
+784a7b3 the three tables are identical line for line. 5 Dec 2026. WP6 (station families, the C3/S3 breakdown, the 12-day horizon and the
+six-column catalogue audit): d30-bench 5ba6a62, which contains the merge 8407487a of unity/poc 6fa1ee4 (catalogue A checkpoint 1).
+The individual and station tables were run at 8407487a; the community and settlement tables at 5ba6a62 (labelled 8407487a+dirty,
+the idle-by-goal counter committed right after). 5 Dec 2026.
 
 ## Run
 
@@ -13,6 +16,9 @@ powershell ... competence.ps1 -Tier community [-Sizes 3,6,9,15] [-Seeds ...] [-G
 powershell ... competence.ps1 -Tier settlement [-Worlds one,two,three] [-Seeds ...]
 god-train competence [--tier individual|community|settlement] [--chain ...] [--seed N | --seeds a,b,c] [--days N] [--mode both|auto|mech]
     [--sizes ...] [--worlds ...] [--grow 1] [--full] [--out DIR]
+powershell ... competence.ps1 -Chain stations -Seeds 900001,900002,900003   (WP6: one family per station; competence_stations.*)
+god-train row-status [--in out/competence] [--out docs/unification/catalogue] [--worlds one,two,three] [--seed 900001]   (WP6 audit)
+god-train row-status --e1 1 --run <heuristic.json>   (the old E1 table, written to ROW_STATUS_E1.*)
 ```
 
 `-Days 0` uses each chain's own default. Every other option passes through to the heuristic run (for example `--p3`); there is no separate
@@ -183,8 +189,27 @@ The tick-0 state hash of the two arms is equal (test).
 - **Construction and investment:** sites and upgrades placed and completed, material units, labour ticks, tools made. Maintenance:
   the sim has no wear or repair rule, so it is reported as such.
 - **Child care:** the samples in which a child is carried, and the children fed.
-- **Children at adulthood:** each initial child's known recipes and designs when it comes of age, against its parents' counts. This is
-  meaningful only in the longer `--grow 1` run (7 days); the default run is 4 days.
+- **Children at adulthood:** each initial child's known recipes and designs when it comes of age, against its parents' counts. The
+  second child comes of age on day 6, inside the standard 12-day run.
+- **Where the food-work ticks go** (WP6, `FoodWorkBreakdown`, read-only): every food-work tick (Phase3's rule: forage side = Relieve
+  Hunger or StockFood; chain side = Crop, or Make of a food or for a food) is put in exactly one activity class by what the body is
+  doing: forage, farm, mill/bake, cook, other station, collect, water, build, self (eat, drink), fetch (store, lot), other, walk (no
+  interaction, moved) or wait (no interaction, did not move). Idle ticks (walk, wait) are also counted by the goal held. A chain-side
+  episode (one goal held without a break) is abandoned when it ends without a recipe completed, a planting or a harvest. Nutrition
+  obtained per class: forage food produced, made food by its station's class, harvests at their food equivalent. A test proves that the
+  classes add up to the food-work ticks exactly.
+- **Crop-to-food cycle:** the first planting, the first harvest and the first crop-derived food eaten after it, in days.
+- **Invested, not yet eaten:** standing crops and food-chain goods without their own nutrition (wheat, flour, raw fish, rabbit ...) in
+  stores, on the ground and carried, at their food equivalent (the best catalogue nutrition a recipe makes from them, by input unit;
+  wheat 400 a unit). Reported at the start and the end, as its own line; never added into C3 or S3.
+
+**Horizon (changed in WP6, lead correction).** The standard run is now **12 days** for both tiers (it was 4). Why: 4 days is shorter
+than one crop-to-food cycle, so C2, C3 and C5 were judged before the main arm's investment could pay back. The cycle was measured, not
+assumed: one person alone needs 5.32 days from planting to eating bread (individual tier, agriculture, seed 900001); in the 12-day
+community runs the first planting comes at day 0.1-0.5, the first harvest at day 3.2-4.1 and the first crop food is eaten at day
+3.3-4.4 in 7 worlds, at day 10.1 in one, and never in the other 4. Two cycles of the slower, individual figure are 10.6 days, so 12. The same
+runs read at day 4 are printed alongside as the **investment phase** (rows "d4 main" and "d4 control"): the criteria are evaluated on
+them for information and never judged. The criteria themselves are unchanged.
 
 **PASS criteria** (written into `CommunityCommand` before any result was seen):
 
@@ -197,36 +222,55 @@ The tick-0 state hash of the two arms is equal (test).
 | C5 | at least one harvest (main) |
 | C6 | every child alive at the start is alive at the end (main) |
 
-**Result** (`-Tier community -Seeds 900001,900002,900003`, 4 days, 20 s, build 7bc4436): **0/12 PASS**. Before the merge (bf638a5)
-it was 1/12: 3 people on seed 900001 passed.
+**Result, standard horizon** (`-Tier community -Seeds 900001,900002,900003`, 12 days, 44-52 s, build 5ba6a62; the same table at
+8407487a without the idle counter): **0/12 PASS**.
 
-| people | passes | failing criteria by seed (900001, 900002, 900003) |
-|---|---|---|
-| 3 | 0/3 | C3,C5; C3,C4; C3 |
-| 6 | 0/3 | C2,C3,C4; C2,C3,C4; C3 |
-| 9 | 0/3 | C2,C3,C4; C3,C4; C3 |
-| 15 | 0/3 | C2,C3,C4; C3,C4; C2,C3 |
+| people | passes | failing criteria at day 12, by seed (900001, 900002, 900003) | investment phase, day 4 (not judged) |
+|---|---|---|---|
+| 3 | 0/3 | C3,C4; C3,C4; C3,C4 | C3,C5; C3,C4; C3 |
+| 6 | 0/3 | C1,C2,C3,C6; C2,C3,C4; C2,C3 | C2,C3,C4; C2,C3,C4; C3 |
+| 9 | 0/3 | C2,C3,C4; C3; C3,C4 | C2,C3,C4; C3,C4; C3 |
+| 15 | 0/3 | C2,C3,C4; C3,C4; C2,C3 | C2,C3,C4; C3,C4; C2,C3 |
 
-Seed 900001, main arm against the control:
+Seed 900001, main arm against the control, day 12:
 
 | people | needs % | nutrition / person-day | made % | nutrition / food-work tick | harvests | units shared (kin) | mean HHI |
 |---|---|---|---|---|---|---|---|
-| 3 | 78.3 vs 77.5 | 616 vs 338 | 81.2 | 2.27 vs 2.42 | 0 | 2 (2) | 0.50 vs 0.40 |
-| 6 | 76.5 vs 79.4 | 373 vs 404 | 0.0 | 0.94 vs 1.99 | 4 | 15 (3) | 0.42 vs 0.60 |
-| 9 | 75.7 vs 79.4 | 436 vs 404 | 0.0 | 1.20 vs 1.85 | 7 | 21 (1) | 0.41 vs 0.73 |
-| 15 | 75.8 vs 79.9 | 433 vs 426 | 0.0 | 1.17 vs 2.00 | 9 | 24 (0) | 0.44 vs 0.73 |
+| 3 | 68.6 vs 69.9 | 633 vs 428 | 76.0 | 1.94 vs 2.04 | 4 | 30 (30) | 0.63 vs 0.37 |
+| 6 | 67.3 vs 68.1 | 460 vs 499 | 0.0 | 1.17 vs 1.77 | 7 | 30 (3) | 0.36 vs 0.58 |
+| 9 | 67.6 vs 71.0 | 517 vs 555 | 0.0 | 1.40 vs 1.87 | 13 | 63 (6) | 0.44 vs 0.78 |
+| 15 | 68.5 vs 70.5 | 538 vs 511 | 0.0 | 1.42 vs 1.85 | 20 | 103 (14) | 0.49 vs 0.77 |
 
-Reading:
-- Nobody died, and every child lived (C1 and C6 hold everywhere).
-- Every main arm of 6 or more people harvests.
-- The heuristic community eats more nutrition per person-day than the forage-only control in 9 of 12 worlds. But it gets less
-  nutrition per food-work tick in all 12 (C3 fails): its Make and crop goals cost more walking and waiting than they return within
-  4 days.
-- Made food is often 0% of the diet in the larger worlds. Their harvests are not yet eaten as bread within 4 days.
-- At 15 people (seed 900001), the people's main labour classes cover 4 of the 7 classes.
-- Most sharing goes through the stores, between non-kin.
-- In the `--grow 1` run (6 and 15 people, seed 900001), each child came of age knowing 0-2 recipes and 0-4 designs. Their parents knew
-  122 recipes and 46 designs: the founders' full grant.
+**Why C3 fails (the breakdown, all 12 worlds summed).** The main arms eat 706,380 nutrition against the controls' 653,900 (+8%), but
+spend 421,581 food-work ticks against 303,872 (+39%). The forage side is almost the same in both arms (275,097 against 303,872 ticks;
+in both, about 42% forage, 27% eating and drinking, 26% wait). The difference is the chain side: 146,484 ticks, of which:
+
+| activity | share of chain-side ticks |
+|---|---|
+| wait (no interaction, not moving) | 51.1% |
+| farm | 30.3% |
+| walk | 8.7% |
+| cook | 4.6% |
+| mill/bake | 2.0% |
+| water, collect, build, other station, fetch, other | 3.3% |
+
+- The idle chain-side ticks by goal held: wait under Crop 29,575, under Make Bread 24,185, Make Ration 6,687, Make Meat 5,186, Make
+  CookedFish 4,686; walk under Crop 5,014 and Make Bread 4,227. The person holds the goal and does nothing it can be seen doing.
+- Chain episodes: 381 completed, 2,360 abandoned (91,357 ticks, 62% of the chain side).
+- Nutrition obtained by class: farm 1,080,856 (harvests at food equivalent), forage 585,670, mill/bake 109,800, cook 66,300. The
+  harvests are mostly not turned into eaten food: in 4 of 12 worlds no crop food is ever eaten.
+- Invested, not yet eaten, at day 12: standing crops 31,200-156,000 food equivalent per world (0 in one world); unprocessed food stock
+  falls in the main arms (for example 213,000 to 93,900 at 15 people, seed 900001: the stocked fish, rabbit and grain are used up) and
+  stays level or rises in the controls. This line is never added into C3.
+
+Other readings:
+- One child starved in the main arm of 6 people, seed 900001 (C1 and C6 fail there). Two controls lost people too (3 people seed
+  900001: 2/3 alive; 9 people seed 900001: 7/9).
+- Need satisfaction is lower in the main arm in 11 of 12 worlds (C4 fails in 8).
+- Made food is 0-1% of the diet in 5 of 12 worlds even after 12 days.
+- Each child came of age knowing 0-7 recipes and 0-14 designs; the parents knew 123 recipes and 46 designs.
+
+The 4-day result before WP6 (build 7bc4436, 20 s) was also 0/12; its rows are now the investment phase above, unchanged.
 
 ## Settlement tier
 
@@ -260,24 +304,105 @@ Every world is paired with the same forage-only control.
 | S4 | at least one construction site is completed (main) |
 | S5 | the food stock at the end is at least the food stock at the start (main) |
 
-**Result** (`-Tier settlement`, seed 900001, 4 days, 32 s, build 7bc4436): **0/3 PASS**.
+**Result, standard horizon** (`-Tier settlement -Seeds 900001,900002,900003`, 12 days, 327 s, build 5ba6a62): **0/9 PASS**.
 
-| world | alive | needs % | nutrition / food-work tick | made % | sites completed | food stock start → end | result |
-|---|---|---|---|---|---|---|---|
-| one | 50/50 | 77.6 vs 76.8 | 1.63 vs 2.22 | 16.6 | 5 | 37,200 → 31,100 | FAIL S2,S3,S5 |
-| two | 79/80 (1 wound death) | 77.6 vs 77.4 | 1.50 vs 2.30 | 18.6 | 8 | 48,000 → 54,840 | FAIL S2,S3 |
-| three | 90/90 | 77.7 vs 78.3 | 1.35 vs 2.20 | 21.1 | 14 | 54,000 → 81,850 | FAIL S2,S3 |
+| world | seed | alive | needs % | nutrition / food-work tick | made % | sites completed | food stock start → end | day 12 | investment phase, day 4 |
+|---|---|---|---|---|---|---|---|---|---|
+| one | 900001 | 50/50 | 68.5 vs 67.9 | 1.74 vs 2.00 | 10.9 | 6 | 37,200 → 12,090 | FAIL S2,S3,S5 | S2,S3,S5 |
+| one | 900002 | 50/50 | 68.4 vs 67.8 | 1.65 vs 2.33 | 9.8 | 4 | 37,200 → 23,290 | FAIL S2,S3,S5 | S2,S3 |
+| one | 900003 | 50/50 | 69.1 vs 68.9 | 1.68 vs 2.26 | 9.4 | 5 | 37,200 → 46,660 | FAIL S2,S3 | S2,S3,S5 |
+| two | 900001 | 79/80 (1 wound death) | 69.2 vs 69.0 | 1.75 vs 2.11 | 13.4 | 15 | 48,000 → 72,710 | FAIL S2,S3 | S2,S3 |
+| two | 900002 | 80/80 | 69.7 vs 68.5 | 1.90 vs 2.34 | 9.1 | 17 | 48,000 → 44,690 | FAIL S2,S3,S5 | S2,S3,S5 |
+| two | 900003 | 80/80 | 68.0 vs 67.8 | 1.70 vs 2.23 | 15.3 | 17 | 48,000 → 59,720 | FAIL S2,S3 | S2,S3,S5 |
+| three | 900001 | 90/90 | 69.7 vs 69.6 | 1.57 vs 2.09 | 20.6 | 18 | 54,000 → 93,680 | FAIL S2,S3 | S2,S3 |
+| three | 900002 | 90/90 | 68.9 vs 69.5 | 1.80 vs 2.23 | 11.7 | 16 | 54,000 → 48,430 | FAIL S2,S3,S5 | S2,S3,S5 |
+| three | 900003 | 90/90 | 68.6 vs 68.5 | 1.60 vs 2.14 | 23.9 | 20 | 54,000 → 79,820 | FAIL S2,S3 | S3 |
 
-Other observations:
-- No settlement world harvested within 4 days. Farm labour was 0, 240 and 420 ticks.
-- Most traffic between settlements stays inside a faction (for example 15 units from 0/1 to 0/0 in world one).
-- Sharing goes almost entirely through stores, between non-kin, because the developed founders are unrelated adults.
+S1 and S4 hold everywhere. S2 and S3 fail everywhere; S5 fails in 4 of 9. The main arms also record 5 childbirth deaths (one 900002,
+two 900002, two 900003, three 900001, three 900003); none is among the starting people, who are all alive in those worlds.
+
+**Why S3 fails (all 9 worlds summed).** The main arms eat 4,605,600 nutrition and the controls 4,626,050 (the same, -0.4%); the main
+arms spend 2,701,061 food-work ticks and the controls 2,113,699 (+28%). The forage side is close (1,907,778 against 2,113,699). The
+chain side adds 793,283 ticks: 69.5% wait, 11.8% walk, 5.1% collect, 4.5% cook, 4.2% build, 2.0% other station, 1.0% farm.
+- Idle ticks by goal held: wait under Make Meat 242,841, Make CookedFish 150,644, Crop 97,170, Make Ration 58,687.
+- Chain episodes: 535 completed, 9,295 abandoned (679,078 ticks, 86% of the chain side).
+- Nutrition obtained by class: forage 3,983,460, cook 800,700, mill/bake 216,000, farm 147,085.
+- Crops: only 2 of 9 worlds harvest (two 900001: first planting day 3.3, harvest 6.4, bread eaten 6.6; three 900001: 3.0, 6.2, 6.2).
+  World one never plants on any seed.
+- Invested, not yet eaten, at day 12: standing crops 0-109,200; unprocessed food stock rises in every main arm (for example 643,650 to
+  862,250, three 900001), so the settlements hold more unprocessed food than they started with while S2 fails.
+
+Other observations (unchanged from the 4-day table): most traffic between settlements stays inside a faction, and sharing goes almost
+entirely through stores, between non-kin, because the developed founders are unrelated adults. The 4-day result before WP6 (build
+7bc4436, seed 900001) was also 0/3; its rows are the investment phase above.
 
 ## Limits of the community and settlement tiers
 
-- 4 days is short. The tiers measure the first days of a settlement, not a steady state; `--days N` lengthens a run (the time grows
-  roughly linearly with days times people).
+- 12 days covers two crop-to-food cycles but is still not a steady state; `--days N` lengthens a run (the time grows roughly linearly
+  with days times people: the community tier takes about 50 s, the settlement tier about 6 minutes for 3 seeds).
+- The breakdown classifies a tick by the interaction under way (InteractionStarted and its duration). Short controls (TAKE, DROP,
+  deposits) start no interaction and fall into walk or wait. "Wait" means the person holds the goal and its body does nothing visible;
+  the breakdown does not say why (a refused control, a decision interval, a busy station). That is the next question for the planner.
 - Store-mediated sharing attributes a merged lot to its last contributor.
 - Labour counts completed interactions only: an interrupted one is not counted, and walking is excluded.
 - At 9 and 15 people the stock does not all fit in the stores; the gaps are reported per world.
 - The children are born through the sim's birth path at tick 0 and then aged. They start with no knowledge, as any child does.
+
+
+## WP6: station families and the six-column catalogue audit
+
+**Station families** (`CompetenceChains.Families()`, `--chain stations`): one chain `station:BLD-xxx` per building with recipes (21),
+every recipe of it one link (a crop recipe: plant and harvest), a filled water jug carried when any recipe needs water. The links are
+independent: a failing link is recorded and the next one runs (the carry is emptied between links). Stations whose recipes need a
+higher level are raised to it by the fixture (`Buildings.SetLevel`, a setup step, recorded). Stock goes to the hall store, then the
+settlement's other stores, then the ground at the hall (recorded as "on the ground at the hall"). The use is "made": every link done.
+
+Result (3 seeds, 16 s, build 8407487a): **mechanical 63/63 PASS** (every recipe of every station is physically possible through the
+twelve controls); **autonomous 3/63** (only BLD-033 Farm, 3/3). The autonomous family runs give one person every input of every recipe
+of a station at once, for 4 days; most outputs are not valued by the default planner (see the planner column below), so this is a
+reading of what the person does with them, not a fair chain test. The original 14 chains are unchanged: mechanical 42/42, autonomous
+13/42.
+
+**Evidence** (`Evidence`, read-only, in every result JSON): the recipes completed, crops planted, wares made, used (eaten, drunk, a
+recipe input, built in, treatment, washing, wear, equipped, the source of a USE, a tool of a completed interaction, installed as a
+fixture or used as one), wares stored, designs worked at (a building's water point counts as the building), sites and upgrades placed
+and completed. The individual tier records the one person; the community and settlement tiers record anyone.
+
+**The audit** (`god-train row-status`, `CatalogueAudit`; regenerates `docs/unification/catalogue/ROW_STATUS.md` and `.json`). Every
+object, building and recipe row gets six cells, each yes / partial / no with its own evidence source:
+
+| column | source |
+|---|---|
+| defined | catalogue.json row and generated code |
+| mechanical | the mechanical fixture runs in `out/competence/competence*.json` (chains and station families); the fixture is named |
+| reachable | a fixpoint over the three shipped settlement worlds as built (seed 900001; nothing added): buildings standing, forage places, raw nodes, fresh water, designs and recipes known, a legal node per design (`Sites.SiteStatus`), level materials and recipe inputs in turn; partial = only through the scenario's starting stock |
+| planner | the default heuristic's own tables: CatalogueMeans producers, design rows and the planner's valuation (food, furnishing, tool, self-use, worn; the higher-level recipes only with LevelPlans, off by default); the means is named |
+| autonomous | individual-tier autonomous runs, K/N seeds (yes = every seed) |
+| integrated | community and settlement main arms, K/N worlds (yes = every world) |
+
+Without run results the three run columns read "not measured" (test). Labels: alternative names of one row (8 objects), retired
+alias, level and duplicate rows from the catalogue's own reasons (OBJ-120; BLD-026 to BLD-030, BLD-039, BLD-044 to BLD-049 as levels
+of their parents; BLD-062 a duplicate of BLD-001), and alternative recipes (the same output at the same station, for example 1029 and
+11029 Bread). Catalogue agents A and B resolve these; catalogue A checkpoint 1 is merged here, their reports were not read.
+
+Counts (the runs above, 3 seeds; the file lists every outstanding row with its blocker):
+
+| kind | defined | mechanical | reachable | planner | autonomous | integrated |
+|---|---|---|---|---|---|---|
+| objects (139) | yes 131, no 7, n/a 1 | yes 124, no 7 | yes 130, no 1 | yes 93, partial 31, no 7 | yes 21, partial 16, no 94 | yes 4, partial 43, no 84 |
+| buildings (65) | yes 58, no 6, n/a 1 | yes 29, no 29 | yes 58 | yes 58 | yes 13, partial 5, no 40 | yes 5, partial 30, no 23 |
+| recipes (123) | yes 123 | yes 123 | yes 123 | yes 84, partial 39 | yes 7, partial 11, no 105 | partial 30, no 93 |
+
+(Not-defined rows are n/a in the later five columns.) Reading:
+- Mechanical gaps are all "no fixture": six wild forage foods (mushrooms, roots, wild eggs, wild vegetables, cactus fruit, seaweed),
+  waste, and 29 building rows: the fisher's and clay gatherer's shelters, the reed yard, the military buildings (sentry, barracks, barrier, tower, battle
+  arena, fortress, training camp), the warehouse, the gold, granite, copper and tin mines, the road, the seed plot, and the 12 retired
+  level rows (no fixture upgrades a building). No mechanical fixture failed.
+- Reachable is yes for every defined row but waste (excreted, not produced by any row the means index reads). Shipped world one
+  stands every design (full:1), so this column says the rows can exist, not that a settlement gets to them unaided.
+- Planner gaps: 38 objects and 39 recipes are not yes. Most are goods nothing in the default planner values (weapons and arrows,
+  shields, helmets, copper, tin, bronze, steel, tally token, record rack, storage chests, wash basin, bathing pool, medicine box,
+  notice board, toy box, training stone, water jug); the rest are higher-level recipes (meal, snack, strong beer, the axes) that only
+  LevelPlans (off by default) plans.
+- Integrated yes: wood, mushrooms, roots, wild vegetables; communal hall, scout's hut, well, hay gatherer's shelter, primitive hearth.
+  No recipe is completed in every one of the 21 worlds (bread 1029 and wheat are partial: world one never plants).
