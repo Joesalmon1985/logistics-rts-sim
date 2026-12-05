@@ -505,3 +505,100 @@ Counts (the runs above, 3 seeds; the file lists every outstanding row with its b
 - Integrated yes (all 21 worlds): wood, water, mushrooms, roots, wild vegetables, charcoal, water jug; communal hall, scout's hut, well,
   hay gatherer's shelter, primitive hearth; recipe charcoal.
 - The audit reads the default-policy runs (`out/competence`); the legacy runs are in `out/competence_legacy` and are not audited.
+
+## WP6: abandoned chain episodes by cause (build 356f8e9b)
+
+The community and settlement output now gives every abandoned chain-side episode one cause (`FoodWorkBreakdown.Causes`, read-only;
+a test checks that the causes add up to the abandoned episodes and their ticks). The cause is the first of these that the person met
+during the episode:
+1. **route set aside**: the planner set a recipe route aside because its input could not be come by.
+2. **input missing on arrival**: a USE or TAKE was refused NotEnough, at its start or at its completion.
+3. **station or plot occupied**: a USE or TAKE was refused Occupied or Busy.
+4. **product taken by another**: a lot the person made in the episode was moved by someone else.
+5. **interrupted by a need**: the goal ended for Relieve or sleep. This is split into **then resumed** (the person's next chain episode
+   is the same goal) and **not resumed** (another goal, or none).
+6. **goal changed, no cause seen**: none of the above. The goal it changed to is listed, top 5.
+
+Smoke runs only, not the standard tables (12 days, seed 900001, before the next merge):
+
+| world | route set aside | input missing | occupied | need, not resumed | need, resumed | goal changed (top) |
+|---|---|---|---|---|---|---|
+| community, 3 people | 0 | 0 | 0 | 8 | 16 | 41 (Upgrade 19, Crop 14) |
+| community, 15 people | 2 | 2 | 0 | 45 | 51 | 244 (Crop 146, Upgrade 85) |
+| settlement world one | 9 | 71 | 1 | 79 | 374 | 183 (Crop 96, Upgrade 65) |
+
+No product was taken by another in these runs. The full tables are rerun after the next merge.
+
+## WP5: integrated scenario list (prepared, not run; held for the lead)
+
+Each scenario runs in three stages, all with seeds 900001-900003, the default policy and `--policy legacy`:
+1. A **smoke** run of 2-4 days: does the world build, and does the activity start at all.
+2. The **standard** 12 days.
+3. A **generations** run (`god-train research`), only for configurations that pass the 12-day run or are diagnostically useful.
+
+What is measured and what counts as demonstrated is fixed here, before any run. Every measure is read from events by a read-only
+observer: the community observer, `Evidence`, the food-work breakdown, `SocialLedger`. The settlement tier takes a scenario key
+(`--worlds`); the scenarios below that are not yet world keys are added as keys in WP5. Each scenario has a forage-only control (arm F)
+where food is involved. The criteria are judged on the main arm against that control; "K/N" counts seed-worlds.
+
+1. **Developed and wilderness.**
+   - Commands:
+     - `god-train competence --tier settlement --worlds one,two,three --seeds 900001,900002,900003 --days 3`, then `--days 12`
+     - `god-train heuristic --tribes 2 --persons 8 --days 3|12 --seeds 900001,900002,900003` (wilderness: no scenario)
+     - generations: `god-train research --scenario dev:1,full:1,stock:6,founders:10 --days 300 --seed 900001 --stats-every 10 --checkpoint-every 50`, and the same with no scenario
+   - Measured: survival, needs, nutrition per person-day and per food-work tick, made share, designs and recipes in use (`Evidence`).
+     In wilderness, also the first shelter, the first station and the first recipe.
+   - Demonstrated:
+     - developed: every person alive but for old age, childbirth and wounds, and need satisfaction within 1 point of the control (3/3).
+     - wilderness: a shelter and a station built, and one recipe-made food eaten by day 12 (K/N reported).
+2. **Agricultural economy.**
+   - Commands: `--worlds one` with `--scenario` option `farms:2` added (WP5 key `agri`), 3 and 12 days; generations as above.
+   - Measured: plantings, harvests, the crop-to-food cycle, crop food eaten, the food-work breakdown and abandonment causes, invested
+     not yet eaten.
+   - Demonstrated: C3 (nutrition per food-work tick above the forage control) with crop food at least 25% of the diet, on 2 of 3 seeds.
+3. **Mining to metal tool.**
+   - Commands: WP5 key `metal` = `dev:1,deposits:1,metal:1,stock:6,founders:10`, 4 and 12 days.
+   - Measured: ore and coal collected, bars smelted, tools made, tools used (a completed interaction with the tool), the tool's
+     speed-up on its target.
+   - Demonstrated: one metal tool made from ore collected in the run and used in at least 10 interactions, on 2 of 3 seeds.
+4. **Construction, roads and upgrades.**
+   - Commands: `--worlds one` (`full:1`), 4 and 12 days.
+   - Measured: sites placed and completed, upgrades placed and completed, roads, material units and labour.
+   - Demonstrated: a site, an upgrade and a road segment each completed, on 2 of 3 seeds.
+5. **Exchange and interdependence.**
+   - Commands: `--worlds two,three` (two and three factions), 4 and 12 days, with `--trade-value 1 --surplus-offers 1` and without.
+   - Measured: goods moved between settlements and between factions (flows), people-to-people transfers (`SocialLedger`), the share
+     of eaten food that another person made.
+   - Demonstrated: at least 10% of eaten made food was made by someone of another household, and flows between factions in both
+     directions, on 2 of 3 seeds.
+6. **Investment and technological advantage.**
+   - Commands: `--worlds one`, generations (`god-train research --days 100`) against the same world with `--know-every 0`.
+   - Measured: tools made and in use, recipes in use, labour per unit of output for the same recipe early and late.
+   - Demonstrated: labour per unit of output falls by at least 10% between the first and the last 20 days for a recipe with a tool,
+     and the arm with the tools outlives or out-eats the arm without them.
+7. **Cooperative and aggressive acquisition.**
+   - Commands: `--worlds two`, 4 and 12 days, `--social 0` and `--social 1`; `god-train social` (WP4 benches) as the reference.
+   - Measured: demands, threats, yields, refusals, strikes, wounds, shares and gifts, and goods by acquisition route (made, collected,
+     given, taken).
+   - Demonstrated, as two separate lines (never pooled):
+     - cooperative: units given or shared at least equal to the units taken by force.
+     - aggressive: a taking by threat or force followed by the victim's response (refusal, retreat, retaliation).
+8. **Material consequences.**
+   - Commands: the same worlds, 12 days and generations.
+   - Measured: spoiled food, rotted crops, worn-out tools and their replacement (the maintenance line), deaths by cause, stock against
+     population.
+   - Demonstrated: worn-out tools are replaced (replaced / worn out at least 0.5), and spoilage is below 20% of made food, on 2 of 3 seeds.
+   - Buildings: no wear rule, owner question M1.
+9. **Continued production after the founders die.**
+   - Commands: `god-train research --scenario dev:1,full:1,stock:6,founders:10 --days 3000 --seed 900001 --checkpoint-every 100`
+     (two seeds more if the first passes).
+   - Measured: per generation (founders, children, grandchildren), recipes known and completed, designs built, made share of food,
+     population.
+   - Demonstrated:
+     - after the last founder dies, the born generations complete at least half of the recipe kinds the founders completed in their
+       last 100 days;
+     - made food stays above 10% of the diet for 200 days after;
+     - the population does not fall below half its peak.
+
+Catalogue A and B rows (ranged weapons, records, alarm, stall exchange, ferries, husbandry) get fixture evidence in the audit when
+their branches land.
