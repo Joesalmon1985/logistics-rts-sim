@@ -997,7 +997,14 @@ namespace God.Train.Heuristic
         /// <summary>Moved to <see cref="RunSetup"/> (God.World, shared with the Unity live view); kept as a forwarder.</summary>
         public static HRunSpec D18Options(Dictionary<string, string> a) => RunSetup.D18Options(a);
 
-        public static Dictionary<string, object> D18Describe(HRunSpec o) => new Dictionary<string, object>
+        public static Dictionary<string, object> D18Describe(HRunSpec o)
+        {
+            var d = D18DescribeBase(o);
+            if (o.TakeMask != 0) d["take_mask"] = "whole"; // D30 WP1 (omitted at the default: unchanged meta)
+            return d;
+        }
+
+        private static Dictionary<string, object> D18DescribeBase(HRunSpec o) => new Dictionary<string, object>
         {
             ["default"] = o.D18Default, ["forage_places_per_hex"] = o.ForagePlaces > 0 ? o.ForagePlaces : new SimTuning().Unification.UN1.ForagePlacesPerHex, ["forage_stock"] = o.ForageStock, ["forage_regen_per_day"] = o.ForageRegenPerDay, ["lean_days"] = o.LeanDays, ["lean_regen_permille"] = o.LeanPermille, ["bare_rest_ticks"] = o.BareRest, ["tool_yield_permille"] = o.ToolYield, ["made_food_nutrition_permille"] = o.MadeFood, ["provision"] = o.Provision, ["food_portions"] = o.FoodPortions, ["lean_reserve"] = o.LeanReserve, ["mate_home"] = o.MateHome, ["kin_food"] = o.KinFood, ["survival_first"] = o.SurvivalFirst, ["surplus_offers"] = o.SurplusOffers, ["trade_reach"] = o.TradeReach, ["trade_value_by_needs"] = o.TradeValue, ["econ"] = o.Econ, ["preserve"] = o.Preserve, ["paternity"] = o.Paternity, ["nurse"] = o.Nurse, ["hq"] = o.Hq, ["bond_threshold"] = o.BondThreshold, ["encounter_night"] = o.EncounterNightOnly, ["bond_sleep_permille"] = o.BondSleep, ["p3"] = o.P3 < 0 ? "default" : "0x" + o.P3.ToString("x"), ["food_mode"] = o.FoodMode == 1 ? "forage" : "produce",
             ["gear_every"] = o.GearEvery, ["gear_wares"] = o.GearWares, ["know_every"] = o.KnowEvery, ["know_what"] = o.KnowWhat,
