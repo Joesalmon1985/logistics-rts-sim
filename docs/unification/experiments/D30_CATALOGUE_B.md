@@ -324,6 +324,12 @@ M4, M5, F1, Demog* and Neutrality: 60 of 60 passed on the merged tree, no edit.
   - D27 dev3: 9331021699656974858 -> 16359584401094124632;
   - D28 C1 day ends: -> 6c8874813f68a343, e308eb56043ca458, cb47d54a5f0799dd, e4363ef12aebc991.
 
+**Developed-world layouts change on some seeds (coordinator ruling).**
+- R162 is a scenario change: the scenario builder sites through the same rule and now places berths.
+- So every developed-world table measured before R162 must be re-run after it lands: the competence tiers, the WP5 baselines and the settlement-world audits. Wilderness runs are unaffected.
+- The D27 dev3 and D28 C1 day-end pins are re-pinned on the next merge with that cause: developed3 seed 900001 gains a shipyard, and 110 of 276 building positions shift.
+- D18 default, OldDefault and --hq 0 stay unmoved by R162.
+
 ## Owner findings: coast and water transport (5 Dec)
 
 - **Wilderness:** no starting HQ area contains a shore node on any of 20 seeds (120 faction-seeds). A berth there needs an HQ founded at the coast later. This is geography and start placement, not a site rule.
