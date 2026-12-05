@@ -221,6 +221,60 @@ The likely mechanism is that inserted rows and recipes renumber the fixed catalo
 
 M4, M5, F1, Demog* and Neutrality: 60 of 60 passed on the merged tree, no edit.
 
+## Coast sites in shipped worlds (job 2, measured 5 Dec, seeds 900001-900020, tick 0)
+
+**What was measured.**
+- `Sites.SiteStatus` was checked for every coast node, for every faction.
+- Worlds:
+  - wild: the default 6 tribes, HQ on;
+  - the settlement tier's worlds one, two and three.
+- The probe was a temporary explicit test and is not committed.
+- Every coast node inside the faction's area that is not legal is counted under exactly one reason.
+- f-s = faction-seeds.
+
+| World | Design | f-s | f-s with coast in area | Legal nodes (f-s) | In-area coast nodes | Only a water point | Only forage/raw | Only built/adjacent/road | Water + forage | Built/adjacent + another | Legal if water points were ignored, nodes (f-s) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| wild | ferry yard, shipyard, port | 120 | **0** | 0 | 0 | — | — | — | — | — | 0 |
+| one | ferry yard / shipyard / port | 20 | 20 | **0** | 721 | 12 | 0 | 228 | 11 | 470 | 12 (6) |
+| one | fisher's shelter (reference) | 20 | 20 | 12 (6) | 721 | 0 | 0 | 228 | 11 | 470 | — |
+| two | ferry yard / shipyard / port | 40 | 40 | **0** | 1671 | 28 | 0 | 520 | 31 | 1092 | 28 (19) |
+| two | fisher's shelter (reference) | 40 | 40 | 28 (19) | 1671 | 0 | 0 | 520 | 31 | 1092 | — |
+| three | ferry yard / shipyard / port | 60 | 60 | **0** | 2738 | 37 | 0 | 845 | 47 | 1809 | 37 (26) |
+| three | fisher's shelter (reference) | 60 | 60 | 37 (26) | 2738 | 0 | 0 | 845 | 47 | 1809 | — |
+
+**Findings.**
+- Each world has 456 coast nodes. Every coast node touches the sea, so none is coast only because it sits at the edge of the grid.
+- Water points on coast nodes: about 270-305 salt points and 35-62 fresh points per world.
+- **On all 120 world-seed combinations, no ferry yard, shipyard or port has a legal coast node.** They stand only where the scenario places them.
+- The exclusions:
+  - **Wilderness:** the starting HQ areas contain no coast node. This is geography plus where the start areas are, not a site rule.
+  - **Developed worlds:**
+    - About 97% of in-area coast nodes are excluded by a building or site on or next to them, alone or together with another reason. That is genuine settlement crowding.
+    - The rest is excluded only by a **water point on the node**: 12, 28 and 37 nodes in worlds one, two and three.
+    - The fisher's shelter, a raw collector, is legal on exactly those nodes, because R122 lets a raw collector stand on a natural water point.
+  - Forage or raw nodes alone exclude nothing.
+
+**Proposal (not done; it is a rule change in code, not a datum).**
+- Extend the R122 waiver in `Sites.SiteStatus` from raw collectors to every design placed by the Coast rule: a berth may stand on a shore water point, and the point stays usable.
+- The change is generic, by placement rule, and touches only the four Coast designs. The fisher already has the waiver.
+- It would give legal berth sites in 6/20, 19/40 and 26/60 faction-seeds of worlds one, two and three.
+- It would still give none in the wilderness worlds, whose areas have no shore.
+- It needs a fixture test and R151-style proof: pins unchanged in runs that place no coast building, or a re-pin with that cause.
+
+**Two berths on one water body.**
+- Every shipped world has **one water body, the sea**, so any two berths are joined by water.
+- Seeds with at least 2 scenario-standing berths:
+
+  | World | Seeds with at least 2 berths |
+  |---|---|
+  | one | 0/20 (at most 1 ferry yard) |
+  | two | 8/20 |
+  | three | 14/20 |
+  | wild | 0/20 |
+
+- A planner route between standing berths therefore exists only in worlds two and three, on those seeds.
+- A scenario port stands in only 2/20 seeds of world two and 3/20 of world three. The other standing berths are ferry yards and shipyards.
+
 ## Catalogue budgets and numbering (for future batches)
 
 - **Recipes are at 128 of the 128 recipe knowledge bits.** The next recipe needs `BrainState.RecipeBits` raised, which is a state-format change (saved minds and the hash).
