@@ -177,7 +177,16 @@ namespace God.Train.Competence
             var alts = rep.Chains.Where(c => !string.IsNullOrEmpty(c.Alternatives)).ToList();
             if (alts.Count > 0) { sb.AppendLine("declared alternatives (same station, same purpose, catalogue data):"); foreach (var c in alts) sb.AppendLine("  " + c.Chain + ": " + c.Alternatives); }
             var pur = rep.Chains.Where(c => !string.IsNullOrEmpty(c.Purpose)).ToList();
-            if (pur.Count > 0) { sb.AppendLine("END use in the world (lead ruling 1):"); foreach (var c in pur) sb.AppendLine("  " + c.Chain + ": " + c.Purpose); }
+            if (pur.Count > 0)
+            {
+                sb.AppendLine("END use in the world (lead ruling 1):");
+                foreach (var c in pur)
+                {
+                    sb.AppendLine("  " + c.Chain + ": " + c.Purpose);
+                    var gaps = (c.Autonomous ?? c.Mechanical)?.Purposes.Where(x => x.Contains("(end use)")).ToList();
+                    if (gaps != null && gaps.Count > 0) sb.AppendLine("    gaps in this world (seed " + ((c.Autonomous ?? c.Mechanical).WorldSeed) + "): " + string.Join("; ", gaps));
+                }
+            }
             foreach (var c in rep.Chains.Where(c => c.NoPurpose)) sb.AppendLine("  " + c.Chain + ": " + c.Note);
             foreach (var c in rep.Chains.Where(c => c.Autonomous != null && c.Autonomous.Second != 0)) sb.AppendLine("  " + c.Chain + ": " + c.SecondPerson + "; second adult " + c.Autonomous.Second + ", setup strike " + c.Autonomous.Strike);
             return sb.ToString();
@@ -254,7 +263,7 @@ namespace God.Train.Competence
             {
                 Mode = mode, Chain = c.Key, Ran = true, Ticks = ticks, DaysRun = (double)ticks / tpd, Person = w.Person, Settlement = w.Settlement, WorldSeed = w.WorldSeed,
                 Stations = w.Stations.Select(x => CatId.Code(x.design) + " d" + x.dist + (x.added ? " (added)" : "")).ToList(),
-                Purposes = w.Purposes.Select(x => CatId.Code(x.design) + " d" + x.dist + (x.added ? " (added)" : "")).ToList(),
+                Purposes = w.Purposes.Select(x => CatId.Code(x.design) + " d" + x.dist + (x.added ? " (added)" : "")).Concat(w.PurposeGaps).ToList(),
                 Second = w.Second, Strike = w.Strike,
                 Stocked = w.Stocked.Select(x => x.ware + " " + x.count).Concat(w.Carried.Select(x => x.ware + " " + x.count + " carried")).Concat(w.Grounded.Select(x => x + " of it on the ground at the hall (no store room)")).Concat(w.Raised.Select(x => "station raised to " + x)).ToList(),
                 Missing = new List<string>(w.Missing),

@@ -24,6 +24,9 @@ namespace God.Train.Competence
         public List<(ushort design, int node, int dist, int id, bool added)> Purposes = new List<(ushort, int, int, int, bool)>();
         /// <summary>D30 WP6 (lead ruling 2): the second adult of a threat world (0: none) and the setup strike's motor status.</summary>
         public int Second; public string Strike;
+        /// <summary>D30 WP6 (lead ruling 1): END-use buildings that found no legal node (reported beside the chain's own gaps, not in
+        /// <see cref="Missing"/>, which lists what the chain itself lacks).</summary>
+        public List<string> PurposeGaps = new List<string>();
         public List<(Ware ware, int count)> Stocked = new List<(Ware, int)>(), Carried = new List<(Ware, int)>();
         /// <summary>What could not be provided (a design with no legal node, stock beyond the store's room): the world's own limits.</summary>
         public List<string> Missing = new List<string>();
@@ -51,10 +54,11 @@ namespace God.Train.Competence
             for (int k = 0; k < SeedTries; k++)
             {
                 var w = BuildOnce(chain, seed + k, days, args);
-                if (w.Missing.Count == 0 || w.Missing.All(m => m.StartsWith("stock", StringComparison.Ordinal))) return w;
+                bool chainHeld = w.Missing.Count == 0 || w.Missing.All(m => m.StartsWith("stock", StringComparison.Ordinal));
+                if (chainHeld && w.PurposeGaps.Count == 0) return w;
                 if (first == null) first = w;
                 // D30 WP6: a world that holds every station of the chain but not every END-use building is the fallback before the first
-                if (chainOnly == null && w.Missing.All(m => m.StartsWith("stock", StringComparison.Ordinal) || m.Contains("(end use)"))) chainOnly = w;
+                if (chainOnly == null && chainHeld) chainOnly = w;
             }
             return chainOnly ?? first; // no seed in reach holds the chain: the first world, its gaps reported
         }
@@ -105,7 +109,7 @@ namespace God.Train.Competence
                 var have = Existing(s, best, d);
                 if (have != null) { w.Purposes.Add((d, have.Node, g.Distance(have.Node, best.Hall), have.Id, false)); continue; }
                 int node = Candidate(s, rep, best, d);
-                if (node < 0 || !ScenarioBuilder.Place(s, rep, best, d, node)) { w.Missing.Add(CatId.Code(d) + " (end use): no legal node in the faction's area"); continue; }
+                if (node < 0 || !ScenarioBuilder.Place(s, rep, best, d, node)) { w.PurposeGaps.Add(CatId.Code(d) + " (end use): no legal node in the faction's area"); continue; }
                 var b = best.Buildings[best.Buildings.Count - 1];
                 w.Purposes.Add((d, node, g.Distance(node, best.Hall), b.id, true));
             }
