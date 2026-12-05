@@ -55,16 +55,20 @@ namespace God.Train.Competence
         {
             var ci = CultureInfo.InvariantCulture;
             string Opt(string k, string def) => a.TryGetValue(k, out var v) ? v : def;
-            if (Opt("tier", "individual") != "individual") { e.WriteLine("competence: only --tier individual exists so far"); return 2; }
+            string tier = Opt("tier", "individual");
+            if (tier == "community" || tier == "settlement") return CommunityCommand.Command(tier, a, o, e);
+            if (tier != "individual") { e.WriteLine("competence: --tier individual|community|settlement"); return 2; }
             long seed = long.Parse(Opt("seed", "900001"), ci);
+            var seeds = a.TryGetValue("seeds", out var sv) ? sv.Split(',').Select(x => long.Parse(x.Trim(), ci)).ToList() : new List<long> { seed };
             int days = int.Parse(Opt("days", "0"), ci);
             string mode = Opt("mode", "both");
             bool full = Opt("full", "0") != "0";
             var keys = Opt("chain", "all");
             var chains = keys == "all" ? CompetenceChains.All() : keys.Split(',').Select(k => CompetenceChains.Get(k.Trim())).ToList();
             var pass = new Dictionary<string, string>(a, StringComparer.Ordinal);
-            foreach (var k in new[] { "tier", "chain", "seed", "days", "mode", "out", "build", "full" }) pass.Remove(k);
+            foreach (var k in new[] { "tier", "chain", "seed", "seeds", "days", "mode", "out", "build", "full" }) pass.Remove(k);
             var sw = Stopwatch.StartNew();
+            if (seeds.Count > 1) return MultiSeed(chains, seeds, days, mode, full, pass, Opt("build", "unlabelled"), Opt("out", null), o, sw);
             var rep = Run(chains, seed, days, mode, full, pass);
             rep.Build = Opt("build", "unlabelled");
             rep.Seconds = sw.Elapsed.TotalSeconds;
@@ -77,6 +81,47 @@ namespace God.Train.Competence
                 File.WriteAllText(Path.Combine(outDir, "competence.txt"), Text(rep));
             }
             return mode == "mech" ? (rep.Chains.All(c => c.Mechanical != null && c.Mechanical.Pass) ? 0 : 1) : rep.AllAutonomousPass ? 0 : 1;
+        }
+
+        /// <summary>D30: several seeds (one seed can flatter or damn a policy): per chain K/N PASS per mode and each seed's cell; every report in the JSON.</summary>
+        static int MultiSeed(List<ChainDef> chains, List<long> seeds, int days, string mode, bool full, Dictionary<string, string> pass, string build, string outDir, TextWriter o, Stopwatch sw)
+        {
+            var reps = seeds.Select(sd => { var r = Run(chains, sd, days, mode, full, pass); r.Build = build; return r; }).ToList();
+            double secs = sw.Elapsed.TotalSeconds;
+            foreach (var r in reps) r.Seconds = secs;
+            var text = MultiText(reps, secs);
+            o.Write(text);
+            if (outDir != null)
+            {
+                Directory.CreateDirectory(outDir);
+                File.WriteAllText(Path.Combine(outDir, "competence.json"), JsonConvert.SerializeObject(reps, Formatting.Indented));
+                File.WriteAllText(Path.Combine(outDir, "competence.txt"), text);
+            }
+            bool all = mode == "mech" ? reps.All(r => r.Chains.All(c => c.Mechanical != null && c.Mechanical.Pass)) : reps.All(r => r.AllAutonomousPass);
+            return all ? 0 : 1;
+        }
+
+        public static string MultiText(List<Report> reps, double secs)
+        {
+            var ci = CultureInfo.InvariantCulture;
+            var sb = new StringBuilder();
+            var r0 = reps[0];
+            int pa = reps.Sum(r => r.Chains.Count(c => c.Autonomous != null && c.Autonomous.Pass)), na = reps.Sum(r => r.Chains.Count(c => c.Autonomous != null));
+            int pm = reps.Sum(r => r.Chains.Count(c => c.Mechanical != null && c.Mechanical.Pass)), nm = reps.Sum(r => r.Chains.Count(c => c.Mechanical != null));
+            sb.AppendLine($"COMPETENCE, individual tier, {reps.Count} seeds: autonomous {pa}/{na} PASS, mechanical {pm}/{nm} PASS   (seeds {string.Join(",", reps.Select(r => r.Seed))}, build {r0.Build}, {secs.ToString("0", ci)} s{(r0.Options.Length > 0 ? ", " + r0.Options : "")})");
+            sb.AppendLine("MECHANICAL = scripted fixture through the twelve controls (brain off). AUTONOMOUS = the heuristic person alone. Never pooled.");
+            sb.AppendLine("Per seed: P = autonomous PASS, else the first failing link.");
+            sb.AppendLine();
+            sb.AppendLine(string.Format(ci, "{0,-13}{1,-7}{2,-7}  {3}", "chain", "mech", "auto", "per seed (autonomous)"));
+            for (int i = 0; i < r0.Chains.Count; i++)
+            {
+                var cs = reps.Select(r => r.Chains[i]).ToList();
+                int km = cs.Count(c => c.Mechanical != null && c.Mechanical.Pass), ka = cs.Count(c => c.Autonomous != null && c.Autonomous.Pass);
+                string M(int k, Func<ChainResult, RunResult> f) => cs.All(c => f(c) == null) ? "-" : k + "/" + cs.Count;
+                var cells = reps.Select(r => { var a = r.Chains[i].Autonomous; return a == null ? "-" : !a.Ran ? "error" : a.Pass ? "P" : a.FirstMissing; });
+                sb.AppendLine(string.Format(ci, "{0,-13}{1,-7}{2,-7}  {3}", r0.Chains[i].Chain, M(km, c => c.Mechanical), M(ka, c => c.Autonomous), string.Join(" | ", cells)));
+            }
+            return sb.ToString();
         }
 
         public static Report Run(List<ChainDef> chains, long seed, int days, string mode, bool full, Dictionary<string, string> pass)
@@ -130,8 +175,10 @@ namespace God.Train.Competence
                 long G(string k) => p3o.C.TryGetValue(k, out long v) ? v : 0;
                 long ft = G("food_work_forage_ticks"), np = G("nutrition_produced_forage");
                 r.ForagePerForageTick = ft > 0 ? (double)np / ft : (double?)null;
-                long ct = G("food_work_chain_ticks"), nm = G("nutrition_produced_made");
-                r.MadePerChainGoalTick = ct > 0 && c.Food ? (double)nm / ct : (double?)null; // walking included, like the forage figure
+                long ct = G("food_work_chain_ticks");
+                // the final product only (D30: intermediates such as ration's cooked fish are not counted), at the made-food permille; walking included, like the forage figure
+                long nm = obs.NutritionMade * s.Tuning.Unification.D18.MadeFoodNutritionPermille / 1000;
+                r.MadePerChainGoalTick = ct > 0 && c.Food ? (double)nm / ct : (double?)null;
             }
             if (heur != null && probe) r.Probe = heur.MakeProbe.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal).Take(8).Select(kv => kv.Key + " " + kv.Value).ToList();
             return r;
@@ -179,6 +226,8 @@ namespace God.Train.Competence
             int pm = rep.Chains.Count(c => c.Mechanical != null && c.Mechanical.Pass), nm = rep.Chains.Count(c => c.Mechanical != null);
             sb.AppendLine($"COMPETENCE, individual tier: autonomous {pa}/{na} PASS, mechanical {pm}/{nm} PASS   (seed {rep.Seed}, build {rep.Build}, {rep.Seconds.ToString("0", ci)} s{(rep.Options.Length > 0 ? ", " + rep.Options : "")})");
             sb.AppendLine("MECHANICAL = scripted fixture through the twelve controls (brain off). AUTONOMOUS = the heuristic person alone. Never pooled.");
+            sb.AppendLine("labour = interaction ticks at the chain's stations, water points, raw nodes and sites (walking excluded); food: auto station = final product nutrition per labour tick;");
+            sb.AppendLine("auto goal = final product nutrition per chain-goal tick (walking included) vs forage nutrition per forage-goal tick; mech = the fixture's per labour tick.");
             sb.AppendLine();
             sb.AppendLine(string.Format(ci, "{0,-13}{1,-6}{2,-6}{3,-26}{4,7}{5,8}{6,6}{7,7}  {8}", "chain", "mech", "auto", "first failing link (auto)", "days", "labour", "made", "uses", "food: auto station | auto goal vs forage | mech"));
             foreach (var c in rep.Chains)

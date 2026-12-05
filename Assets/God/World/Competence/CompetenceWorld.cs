@@ -114,7 +114,7 @@ namespace God.Train.Competence
         }
 
         /// <summary>A building of the design already in the settlement (from the base scenario), nearest the hall.</summary>
-        static God.Sim.Unified.Building Existing(GodState s, SettlementPlan x, ushort d)
+        internal static God.Sim.Unified.Building Existing(GodState s, SettlementPlan x, ushort d)
         {
             God.Sim.Unified.Building best = null; int bd = int.MaxValue;
             foreach (var b in x.Buildings)
