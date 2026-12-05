@@ -267,3 +267,49 @@ Gate counters (`stand_set`, `stand_gone`, `stand_adjacent`, `stand_not_worth`, `
    less its own risk x risk aversion and the walk. Traced values for siblings: care 370-530, odds 500, value -160..+94,
    against routine goals at 250-900: defends stay 0 in these runs. That is the estimate's verdict, not a gate: a sibling's
    fight several steps away is worth less to these people than eating or building. Not forced.
+
+### Deterrence: resisting, joining and fleeing from one estimate (batch 4, lead ruling on collective defence)
+
+Batch 3 valued one blow averted against one blow risked. Batch 4 adds the main term, deterrence, from the person's own memory only:
+- **Harm remembered** (`Harm`, per person, at most 16): a blow felt (fresh `FAggr`) 1000; a blow seen on someone it values
+  1000 x care (care = relatedness x nurturing, company or ward, familiarity x sociability, capped at 1000); goods taken from its
+  hands (fresh `TookMine`), its deposit gone with the person at the store, or a yield to a demand: 400, or the good's worth to it.
+  Counted once per 120 ticks per person; the total fades by 900/1000 a day, so it holds about ten days of harm.
+- **Expected loss** over its horizon (3 + patience / 100 days): the remembered harm / 10 (a day's rate) x horizon.
+- **Chance resistance stops it**: 500, +150 for each time this person kept away for a day after being struck (by it or anyone),
+  -150 for each time it harmed again within the day, +50 for each time it yielded to it (`Yielded`); clamped 100-900; x odds / 500.
+- **Deterrence** = expected loss x chance. Used three ways (no gate, no bonus):
+  - a victim answering (`RetaliateScoreWp4`: deterrence replaces the grudge term; the grudge only decides who is considered);
+  - a bystander joining (defence = blow averted x care x odds + deterrence - risk - walk); a stranger struck by someone it remembers
+    harming it or its own is now its quarrel too (this replaces the batch-3 `BullyCoercions` gate);
+  - fleeing: when deterrence minus risk is not positive, keeping away is worth a day's expected loss x (500 + risk aversion) / 1000
+    minus half the opportunity (`FleeWp4`, the existing retreat).
+
+Traced values (b-plenty and c-kin-ret, 6 days, seeds 900001-900005; everyday goals choose at 250-900):
+
+| term | n | p50 | p90 | max | positive |
+|---|---|---|---|---|---|
+| defence: deterrence term | 658 | 2 | 291 | 437 | 398 |
+| defence: value | 658 | 61 | 255 | 581 | 402 |
+| retaliation: deterrence term | 3487 | 85 | 294 | 570 | 3019 |
+| retaliation: score | 3487 | 67 | 635 | 1666 | 2134 |
+| flee: value | 1940 | -57 | 4 | 102 | 233 |
+
+Counts (median (min-max) over 5 seeds):
+
+| run | retaliations | defends | harm recorded | worked / failed | deterrence flees | longest quarrel |
+|---|---|---|---|---|---|---|
+| b-plenty, 6 days | 22 (0-69) | 0 (0-0) | 9 (0-31) | 1 / 1 | 12 (0-39) | 7 (0-10) |
+| c-kin-ret, 6 days | 0 (0-104) | 0 (0-5) | 0 (0-12) | 0 / 0 | 0 (0-1) | 0 (0-10) |
+| c-hungry, 6 days | 0 (0-4) | 0 | 1 (1-3) | 0 / 0 | 0 (0-2) | 0 (0-1) |
+| community 15, 12 days | 0 (0-0) | 0 | 7 (3-24) | 0 / 0 | 13 (2-24) | - |
+
+Reading:
+- Defence now pays sometimes: 402 of 658 defence estimates are positive, with p90 255 and max 581. But it still usually loses
+  to everyday goals at 250-900, so defends are 0 (0-5).
+- The reason is the remembered harm rate. One blow in the last ten days predicts about 0.3 blows over a 3-day horizon, and
+  bench people have patience 0, so their horizon is 3 days.
+- Deterrence grows only with repeated harm by the same person, as the ruling intends; these runs have little of it
+  (harm recorded 0-31 per run).
+- Flight by estimate happens (13 per community run) and replaces some retaliation.
+- These numbers were measured before the next merge; re-measure them on my turn.
