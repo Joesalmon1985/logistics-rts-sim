@@ -701,7 +701,7 @@ namespace God.Sim.Unified
                     if (!knows || d > 3 || (EntField(e, FBits) & Percept.Bits.Carrying) == 0 && !fetcher) continue;
                     bool shows = false;
                     if (_p.EntityShows != null) for (int k = 0; k < Percept.StoreShows; k++) { var sw = _p.EntityShows[e * Percept.StoreShows + k]; if (sw != Ware.None && Means.Foods.Contains(sw)) shows = true; }
-                    int rank = d - (shows ? 10 : 0);
+                    int rank = d - (shows ? 10 : 0) + ((EntField(e, FBits) & Percept.Bits.Carrying) == 0 ? 8 : 0); // D30 WP4: an empty-handed fetcher only when no carrier is near (no change when off: only carriers are candidates)
                     if (rank < bd) { bd = rank; best = e; }
                 }
                 if (best >= 0)

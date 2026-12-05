@@ -43,9 +43,12 @@ What changes the outcome of a blow, a wound or resistance in the sim as it is (c
 - **Does not:** age stage (children past infancy and elders strike exactly as adults; infants are Helpless and can only wait,
   sleep or gesture), hunger, energy, health level, wounds, pain below the break-off. Carry strength is one global value.
 - **Not perceived by others:** another person's health or injury.
-- **Precise missing rule (not implemented; the lead decides):** blow attack scaled by the striker's age stage and health, the
-  smallest candidate being child x0.5, elder x0.75, health below 500 permille x0.5 (integer, in the strike resolution).
-- Decisions therefore use only visible arms, numbers nearby and the own injury.
+- **Rule added (batch 2, lead ruling):** `UN8.BlowByBody`: the damage of a blow x the striker's body permille: child 500,
+  elder 750, and x 500 when its health is below 500 permille (provisional values, integers, factors multiplied). Tuning
+  default 0 (the historical flat blow); the runner sets 1 unless `--blow-by-body 0`. Fixture tests:
+  `D30BlowByBodyTests` (child, elder, wounded, historical, runner option). Hunger and energy do not scale blows.
+- **What a decision sees:** its own life stage and health (self-knowledge), the other's visible arms (`EntityShows`) and
+  visible life stage (`Look & StageMask`). Another's health, wounds and unconsciousness are not in the percept (not widened).
 - **The Spear has no unified strike row** (only `Military` stats); `StrikeRow(Spear)` is null and it adds nothing to a blow.
   The benchmark arms "armed" roles with a stone axe (attack 2) for that reason. Earlier benchmark runs that used a spear were
   in fact unarmed and are not reported.
@@ -60,8 +63,11 @@ What changes the outcome of a blow, a wound or resistance in the sim as it is (c
   their hashes).
 - Saved: minds are saved as JSON; the readonly dictionaries are populated on load.
 - Released with the dead: the whole mind is released by `UnifiedState.Release`.
-- Cost per person: three empty dictionaries (~80 bytes each) + 28 bytes of scalars when unused (about 270 bytes); full
-  maps 3 x 16 entries x ~24 bytes, about 1.4 KB at most.
+- Batch 2 adds `Blows` (blows dealt to a person since it last forgave them) and `Deposited` (building -> ware it put there),
+  same cap, hashed behind `0x5D31` only when non-empty; `Blows` entries go when the grudge is forgiven, `Deposited` entries
+  when it takes from that building or finds the ware gone.
+- Cost per person: five empty dictionaries (~80 bytes each) + 28 bytes of scalars when unused (about 430 bytes); full
+  maps 5 x 16 entries x ~24 bytes, about 2.3 KB at most.
 
 ## Benchmarks: `god-train social`
 
@@ -147,3 +153,57 @@ retaliation chain that killed the exploiter in one of three seeds: an outcome, n
   (the option is active); a resume from the day-3 checkpoint reproduces the continuous run file for file (hashes, lineage,
   statistics, events).
 - `god-train health` (sim-health.ps1) runs the default (off) configuration only; it has no option to pass `--social 1`.
+
+## Batch 2 (checkpoint 2)
+
+### Retaliation as an estimate (lead ruling 3)
+
+`RetaliateScoreWp4` (SocialWP4 only): deterrence = grudge x (400 + reciprocity) x 2 / (2 + blows it has dealt that person since it
+last forgave them) x (1 - forgiveness / 2), plus untied witnesses x 30 x reciprocity / (1 + blows); minus the chance of losing
+the exchange (odds from visible arms, numbers and bodies) x risk aversion; minus the cooperation it would spend (help
+received, trust, familiarity, believed relatedness x nurturing). A forgiven grudge clears the blow count.
+
+Correction to checkpoint 1: `retaliations` counts planner choices (a Strike intention re-chosen at every decision while
+walking up), not blows. The "84-210 retaliations" were choices; the longest quarrel then was about 10 blows between one pair.
+Quarrel lengths are now counted from `Struck` events per pair.
+
+6 days, seeds 900001-900005, median (min-max); arm 2 = SocialWP4 with the batch-1 (S5) retaliation rule (diagnostics only),
+arm 1 = batch 2:
+
+| Scenario | retaliation choices 2 -> 1 | pairs by blows (1 / 2-3 / 4-9 / 10-29 / 30+), 2 -> 1 | wound deaths 2 -> 1 (median) |
+|---|---|---|---|
+| b-plenty (12 mixed) | 151 (0-228) -> 58 (0-199) | 0/2/5/1/0 -> 2/1/3/1/0 | 1 -> 0 |
+| c-nokin | 20 (0-92) -> 0 (0-60) | 0/0/2/0/0 -> 2/0/1/0/0 | 0 -> 0 |
+| c-kin-ret | 26 (0-262) -> 19 (0-154) | 1/0/3/2/0 -> 4/3/4/0/0 | 0 -> 0 (max 3 -> 2) |
+| c-hungry | 84 (0-169) -> 0 (0-88) | 0/0/3/0/0 -> 2/0/1/0/0 | 0 -> 0 |
+| a3 | 0 (0-34) -> 0 (0-0) | 0/0/1/0/0 -> 1/0/0/0/0 | 0 -> 0 |
+
+Quarrels are shorter (no pair reaches 10 blows except one in b-plenty) and more end after one blow; the remaining long
+ones are between retaliators (reciprocity 900, forgiveness 100), as their assigned values imply.
+
+### Kin-directed help (lead ruling 5)
+
+Why the share gate bound: (1) the asker only asked people seen carrying food; (2) the provider shared only from food in hand,
+and providers eat what they carry; (3) the request was forgotten after 300 ticks. What is visible: an infant's crying (hunger,
+cold, thirst); an older child's or adult's hunger is not in the percept, only its asking (the NeedFood gesture). With
+SocialWP4: a relative (r-hat >= 125) or a person who helped it before is asked even with empty hands; asked by such a person,
+it fetches food (`FetchFood`, the same plan the infant-care goal uses, now one function) and shares it; the request is kept
+900 ticks. Weight: relatedness x nurturing + help received x reciprocity + trust - coercion seen - fetching effort (80).
+In scenario d (seed 900003) the provider chose to fetch 56 times but no share followed within the window in 4 days of famine
+(the forage place it went to was empty); in the community worlds it fetched 9 (0-94) times per run (15 people).
+
+### Possession by memory (lead ruling 4)
+
+No ownership is invented. A deposit is remembered (`Deposited`: building -> ware). Seen from within 2 with the store's shown
+wares a complete list (fewer than 3) and its ware missing, the deposit is taken as gone; an untied awake person at the store
+(within 1) is taken for the taker: a theft grudge (400 x (1 - forgiveness / 2)), less trust, coercion remembered. Taking from
+the building itself forgets the deposit. Not done: guarding by presence and accumulation for expected scarcity (no estimate yet
+of takers about; listed for the next batch).
+
+### Exchange (lead ruling 6)
+
+The offer logic has two wants only: a raw ware its current plans need, or food when hungry (>= 450) with none in hand. In e the
+hungry log holder wants food and offers when the food holder is within reach and the score clears; audit over 3 seeds x 4 days:
+`offer_no_want` 108-732, `offer_no_give` 0-983, `offer_partner_too_far` 0-289, `offer_score_low` 0-92, 0 offers made. A real
+double coincidence needs the food holder to want logs for a plan at that moment, which the fixture cannot force; left to the
+market work of catalogue agent A.
