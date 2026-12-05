@@ -190,6 +190,34 @@ namespace God.Sim.Unified
             return ok;
         }
 
+        /// <summary>D30: days ahead over which a person counts the uses a tool would see at its own rate of use.</summary>
+        public int ToolHorizonDays = 10;
+
+        /// <summary>D30: a use a tool would have shortened was counted: the first one starts its own rate of use.</summary>
+        private void NoteToolUse(HeuristicMind m) { if (Reference && m.ToolSince < 0) m.ToolSince = _p.Tick; }
+
+        /// <summary>D30: the uses of a tool's rows it expects over <see cref="ToolHorizonDays"/> at the rate it has used them (uses counted so
+        /// far over the time since the first, at least a day), not the count already past.</summary>
+        private int ExpectedUses(Ware w, int uses)
+        {
+            var m = _m;
+            if (uses <= 0) return 0;
+            if (m.ToolSince < 0) return uses; // no record of when: its count, not extrapolated
+            long day = DayTicksI, elapsed = _p.Tick - m.ToolSince;
+            long floor = day * ToolHorizonDays / 2; // a short record is not extrapolated: at least half the horizon is assumed seen
+            if (elapsed < floor) elapsed = floor;
+            long e = (long)uses * ToolHorizonDays * day / elapsed;
+            return e > 1000 ? 1000 : (int)e;
+        }
+
+        /// <summary>D30: its own Make of the ware has made it and it waits at the station (the root frame worked, not yet in hand): what
+        /// making it used up is spent, so the rest of the goal (taking it) is worth the ware's whole value, not its value net of inputs.</summary>
+        private bool MadeWaiting(Ware w)
+        {
+            var m = _m;
+            return Reference && m.StackGoal == HGoal.Make && m.StackArg == (int)w && m.Stack.Count > 0 && m.Stack[0].Kind == HFrameKind.Make && m.Stack[0].Worked && Carried(w) <= m.Stack[0].Count;
+        }
+
         private sealed class CandOrder : System.Collections.Generic.IComparer<Cand>
         {
             public static readonly CandOrder Instance = new CandOrder();

@@ -34,7 +34,8 @@ namespace God.Runner.Tests
             // a41d6b4dd7e4aaf2, 3d937bbbee4093f9, 805bd8ba219fa7df -> the values below.
             // D30 WP2 reference policy default (R160) moved all four: 0470941b2539cdb1, cbf6d93ffe4424a5, dd551b4a0be0c33f, 6bd607df04afc328
             // -> the values below (on f88ffc8 the same step was eb0c6e022a763b64.. -> 62390f17ce7affc9..); --policy legacy keeps the old run.
-            CollectionAssert.AreEqual(new[] { "27627f04e898899b", "8b8c46995b0235e9", "18cdac4604b3eb48", "42ec446737eb1410" }, got);
+            // D30 WP2 job 2 (tool value at its own rate of use; a made product waiting at the station is fetched): 27627f04e898899b, 8b8c46995b0235e9, 18cdac4604b3eb48, 42ec446737eb1410 -> the values below.
+            CollectionAssert.AreEqual(new[] { "c287d3e01b65be24", "446fd379edcbcf13", "e7af41eabe8f4a3e", "fe164619501e1124" }, got);
         }
 
         [Test]
