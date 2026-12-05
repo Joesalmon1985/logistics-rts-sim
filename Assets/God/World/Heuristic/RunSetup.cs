@@ -72,6 +72,7 @@ namespace God.Train.Heuristic
             if (heur != null) heur.SiteNeeds = spec.SiteNeeds != 0; // D26.3 (0: today)
             if (heur != null && spec.P3 >= 0) heur.P3Mask = spec.P3; // D28 WP4 (-1: the policy defaults)
             if (heur != null) heur.ForageOnlyFood = spec.FoodMode == 1; // D28 WP4 arm F (0: today)
+            if (heur != null && spec.Social != 0) heur.SocialWP4 = true; // D30 WP4 (0: today)
             if (heur != null) heur.Personality = spec.Personality; // D18.6: default none (minds are seeded at their first decision, after this)
             if (heur != null) heur.MemoCrossCheck = spec.MemoCheck; // D28 WP2 cross-check (diagnostics; off by default)
         }
@@ -147,6 +148,8 @@ namespace God.Train.Heuristic
             if (a.TryGetValue("gear-wares", out var gw)) o.GearWares = gw;
             if (a.TryGetValue("p3", out var p3v)) o.P3 = Convert.ToInt32(p3v.StartsWith("0x") ? p3v.Substring(2) : p3v, 16); // D28 WP4
             if (a.TryGetValue("food-mode", out var fmv)) { if (fmv == "forage") o.FoodMode = 1; else if (fmv == "produce") o.FoodMode = 0; else throw new ArgumentException("--food-mode forage|produce"); }
+            o.Social = I("social", 0); // D30 WP4
+            if (o.Social != 0 && o.Social != 1) throw new ArgumentException("--social 0|1");
             o.Phase3Obs = a.ContainsKey("phase3-obs") ? a["phase3-obs"] != "0" : a.ContainsKey("time-budget") && a["time-budget"] != "0";
             GearList(o.GearWares);
             if (a.TryGetValue("know-what", out var kw)) o.KnowWhat = kw;
