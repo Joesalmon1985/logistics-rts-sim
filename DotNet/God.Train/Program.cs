@@ -61,6 +61,7 @@ namespace God.Train
                     case "bios": return God.Train.Heuristic.Bios.Command(a, o, e);
                     case "row-status": return God.Train.Heuristic.RowStatus.Command(a, o, e);
                     case "health": return God.Train.Health.HealthCommand.Command(a, o, e); // one-screen PASS/FAIL: determinism, save/load, cross-checks, release, invariants, vital signs
+                    case "social": return God.Train.Social.SocialBench.Command(a, o, e); // D30 WP4: social benchmarks (dyad, mixed group, exploiter, kin in need, complementary goods)
                     case "bench": return God.Train.Bench.BenchCommand.Command(a, o, e); // D28 WP1: performance baseline (one run per process)
                     case "research": return God.Train.Research.ResearchRunner.Command(a, o, e); // D28 WP3 W3-4: long-run research runner (checkpoints, lineage, statistics)
                     case "research-summary": return God.Train.Research.Summariser.Command(a, o, e); // D28 WP3 W3-4: cohort, generation and lineage tables from a research run
