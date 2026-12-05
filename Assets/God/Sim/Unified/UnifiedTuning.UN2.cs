@@ -20,5 +20,11 @@ namespace God.Sim.Unified
         public int UnconsciousHealthPermille = 50;
         /// <summary>How long (ticks) a resisted TAKE stays in the holder's perception (an entity state bit).</summary>
         public int ResistedMemoryTicks = 60;
+        /// <summary>D30 WP1 (owner D30, carry-sized TAKE): 1 = the legality mask allows TAKE when the motor would move at least one
+        /// unit (it probes a one-unit take, so a merged lot heavier than a carry is a legal partial take, as the motor executes it);
+        /// 0 = the historical whole-lot probe. Like R108's portions and D20's HQ mode, the tuning default keeps the historical rule
+        /// (byte-identical, the same tuning record) and the runner sets 1 by default (<c>--take-mask carry</c>; <c>whole</c> keeps 0).
+        /// Mask only: the motor is unchanged.</summary>
+        public int TakeMaskCarry;
     }
 }
