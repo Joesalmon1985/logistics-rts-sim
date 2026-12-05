@@ -119,7 +119,7 @@ namespace God.Train.Competence
                     string Fd(string k) => m.FirstDay.TryGetValue(k, out double d) ? F(d, "0.00") : "never";
                     v.Lines.Add($"first shelter day {Fd("shelter completed")}, first station day {Fd("station completed")}, first recipe day {Fd("recipe completed")}, first recipe-made food eaten day {Fd("recipe-made food eaten")}; made share {F(m.Arm.MadeShare)}%");
                     bool ok = new[] { "shelter completed", "station completed", "recipe-made food eaten" }.All(k => m.FirstDay.TryGetValue(k, out double d) && d <= 12);
-                    v.Result = ok ? "PASS" : m.Days < 12 && !ok ? "FAIL (so far, " + m.Days + " of 12 days)" : "FAIL"; return v; } },
+                    v.Result = ok ? "PASS" : m.Days < 12 ? "NOT EVALUABLE (needs 12 days; not yet by day " + m.Days + ")" : "FAIL"; return v; } },
             new Scenario { Name = "agri", Title = "2 agricultural economy (world agri: one plus farms:2)", Smoke = 3, Worlds = new[] { "agri" }, Control = true,
                 Variants = new[] { ("main", O()) }, Need = "2 of 3 seeds",
                 Criterion = "C3 (nutrition eaten per food-work tick above the forage-only control) with crop food at least 25% of the diet",
@@ -192,7 +192,7 @@ namespace God.Train.Competence
                         var m = kv.Value; long given = C(m, "acq handed over units"), taken = C(m, "acq taken by force units"), answered = C(m, "acq forced takes answered by the victim's strike");
                         bool coop = given > 0 && given >= taken, aggr = answered > 0;
                         v.Lines.Add($"{kv.Key}: handed over {given} units, taken by force {taken} units ({C(m, "acq forced takes")} takes, {answered} answered by a strike); made {C(m, "acq made units")}, collected {C(m, "acq collected units")}, foraged {C(m, "acq foraged units")}, from stores {C(m, "acq withdrawn from store units")}; policy counters: {string.Join(", ", m.Policy.Select(p => p.Key + " " + p.Value))}");
-                        res.Add(kv.Key + " cooperative " + (coop ? "PASS" : "FAIL") + ", aggressive " + (aggr ? "PASS" : "FAIL"));
+                        res.Add(kv.Key + " cooperative " + (coop ? "PASS" : "FAIL") + "; " + kv.Key + " aggressive " + (aggr ? "PASS" : "FAIL"));
                     }
                     v.Result = string.Join("; ", res); return v; } },
             new Scenario { Name = "consequences", Title = "8 material consequences (worlds one, two, three)", Smoke = 4, Worlds = new[] { "one", "two", "three" }, Control = false,
@@ -376,7 +376,7 @@ namespace God.Train.Competence
                     run.Daily.Add(((int)(s.Tick / tpd), alive, fa, obs.P3.C.TryGetValue("nutrition_eaten_made", out long mm) ? mm : 0, obs.P3.C.TryGetValue("nutrition_eaten_forage", out long ff) ? ff : 0));
                 }
             }
-            var born = s.Population.Npcs.Where(n => n.Life != null && !fset.Contains(n.Id) && s.Unification.PersonOf(n.Id) != null).Select(n => n.Id).OrderBy(i => i).ToList();
+            var born = s.Population.Npcs.Where(n => n.Life != null && n.Life.Generation > 0 && !fset.Contains(n.Id) && s.Unification.PersonOf(n.Id) != null).Select(n => n.Id).OrderBy(i => i).ToList();
             run.Arm = CommunityCommand.MakeArm(sim, people, new List<int>(), forageOnly, obs, days, born);
             foreach (var kv in obs.First) run.FirstDay[kv.Key] = Math.Round((double)kv.Value / tpd, 2);
             if (heur != null)
@@ -408,7 +408,20 @@ namespace God.Train.Competence
                     if (gaps.Count > 0) sb.AppendLine("    world gaps: " + string.Join("; ", gaps));
                 }
                 foreach (var wg in pg.GroupBy(r => r.World))
-                    sb.AppendLine($"  {wg.Key}: PASS {wg.Count(r => r.Verdict == "PASS")}/{wg.Count()} seeds" + (wg.Any(r => r.Verdict.Contains("PASS") && r.Verdict != "PASS") ? " (per-variant verdicts above)" : ""));
+                {
+                    if (sc.Variants.Length == 1) { sb.AppendLine($"  {wg.Key}: PASS {wg.Count(r => r.Verdict == "PASS")}/{wg.Count()} seeds"); continue; }
+                    // several variants (and lines): count each "<label> [line] PASS|FAIL" part over the seeds
+                    var parts = new SortedDictionary<string, int[]>(StringComparer.Ordinal);
+                    foreach (var r in wg)
+                        foreach (var part in r.Verdict.Split(new[] { "; ", ", " }, StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            int sp = part.LastIndexOf(' '); if (sp < 0) continue;
+                            string key = part.Substring(0, sp); string res = part.Substring(sp + 1);
+                            if (!parts.TryGetValue(key, out var c)) parts[key] = c = new int[2];
+                            c[1]++; if (res == "PASS") c[0]++;
+                        }
+                    sb.AppendLine($"  {wg.Key}: " + string.Join(", ", parts.Select(kv => kv.Key + " PASS " + kv.Value[0] + "/" + kv.Value[1])));
+                }
             }
             return sb.ToString();
         }

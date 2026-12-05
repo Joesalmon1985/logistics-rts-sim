@@ -247,7 +247,7 @@ namespace God.Train.Research
         private void EndEra(GodState s, int day)
         {
             var fset = new HashSet<int>(St.Founders);
-            var born = s.Population.Npcs.Where(n => n.Life != null && !fset.Contains(n.Id) && s.Unification.PersonOf(n.Id) != null).Select(n => n.Id).OrderBy(i => i).ToList();
+            var born = s.Population.Npcs.Where(n => n.Life != null && n.Life.Generation > 0 && !fset.Contains(n.Id) && s.Unification.PersonOf(n.Id) != null).Select(n => n.Id).OrderBy(i => i).ToList();
             var arm = God.Train.Competence.CommunityCommand.MakeArm(Sim, St.Founders, new List<int>(), Spec.FoodMode == 1, _cobs, day - _eraFrom, born);
             var rec = new Dictionary<string, object> { ["from_day"] = _eraFrom, ["to_day"] = day, ["resumed_era"] = _eraResumed, ["founders_alive"] = arm.AliveEnd, ["arm"] = arm };
             _files[CommunityFile].Write(JsonConvert.SerializeObject(rec, Formatting.None) + "\n");
