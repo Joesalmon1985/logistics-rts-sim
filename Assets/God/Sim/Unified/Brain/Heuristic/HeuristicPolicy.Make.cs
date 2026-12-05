@@ -302,6 +302,7 @@ namespace God.Sim.Unified
                 f = f / 2 + FoodBase;
                 v = Max(v, f);
             }
+            if (SocialWP4) v = Max(v, ArmsValue(w)); // D30 WP4 (social agent): a weapon is worth its owner's experience of conflict
             if (PreserveSpoiling) { int pv = PreserveValue(w); if (pv > v) { v = pv; if (count) PreserveChosen++; } } // D19 WP3 (b)
             return v;
         }
