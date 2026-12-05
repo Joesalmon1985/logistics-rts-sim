@@ -76,7 +76,127 @@ namespace God.Sim.Unified
         }
 
         /// <summary>Slice 1: planting at this field is worth it now (Hunger stands, or with <see cref="CropDemand"/> a recipe wants its output).</summary>
-        private bool CropTrigger(bool hungerStanding, DesignMeans d) => hungerStanding || CropDemand && CropWanted(d.Crop);
+        private bool CropTrigger(bool hungerStanding, DesignMeans d) => hungerStanding || CropDemand && CropWanted(d.Crop) || Reference && CropPays(d);
+
+        /// <summary>D30 (reference policy): the share (permille) of a crop's food a person counts on, for the growing time and the risk
+        /// that it fails: 1000 less half its risk aversion.</summary>
+        private int CropOdds => 1000 - _m.P.RiskAversion / 2;
+
+        /// <summary>
+        /// D30 (reference policy): planting at this field pays, on the person's own knowledge: the food its crop becomes (eaten as it is,
+        /// or through recipes it knows at stations it can reach, at most two steps: wheat to flour to bread) per tick of all the work
+        /// (planting, tending once, harvesting, the walk there and back, the recipe labour), counted at <see cref="CropOdds"/>, is more
+        /// than foraging gives per tick of work at the best forage place it remembers (its ticks and the walk). Not a switch: planting
+        /// competes with foraging on the same terms whether or not a need presses.
+        /// </summary>
+        private bool CropPays(DesignMeans d)
+        {
+            var crop = d.Crop;
+            if (crop == null || d.PlantRow == null) return false;
+            long cropNut = 0, cropLab = (d.PlantRow?.Ticks ?? 0) + (d.HarvestRow?.Ticks ?? 0) + (d.TendRow?.Ticks ?? 0) + crop.LabourTicks;
+            // judged at the field (forage walked to and back from it): measured from where it happens to stand, the comparison
+            // flipped as it walked (at the seed plot, beside a forage place, the crop no longer paid and the walk was abandoned)
+            int k = Known(TargetKind.Building, d.Design);
+            if (k < 0) return false;
+            int from = _m.Memory[k].Node;
+            foreach (var o in crop.Outputs)
+            {
+                int n = o.Count;
+                foreach (var q in crop.Inputs) if (q.Ware == o.Ware) n -= q.Count; // the seed kept back
+                if (n <= 0) continue;
+                FoodOf(o.Ware, 0, out long nut, out long lab);
+                if (nut <= 0) continue;
+                cropNut += nut * n; cropLab += lab * n;
+            }
+            if (cropNut <= 0 || cropLab <= 0) return false;
+            long forNut = 0, forLab = 1;
+            foreach (var w in Means.ForageFoods)
+            {
+                var o = InteractionBook.Default.OfWare(w);
+                if (o == null || o.Nutrition <= 0) continue;
+                foreach (var pr in Means.Producers(w))
+                {
+                    if (pr.Effect != EffectKind.Forage || pr.Row == null) continue;
+                    int fk = Known(pr.Kind, pr.Cat);
+                    if (fk < 0) continue;
+                    long nut = (long)o.Nutrition * pr.Units, lab = pr.Row.Ticks + 2L * _g.Distance(from, _m.Memory[fk].Node) * 7;
+                    if (lab <= 0) lab = 1;
+                    if (nut * forLab > forNut * lab) { forNut = nut; forLab = lab; }
+                }
+            }
+            // crop nutrition per tick at its odds against forage nutrition per tick (cross-multiplied, integers)
+            return cropNut * CropOdds / 1000 * forLab > forNut * cropLab;
+        }
+
+        /// <summary>D30: the nutrition one unit of the ware gives as food the person can make of it (eaten as it is, or the best of the
+        /// recipes it knows at a reachable station, at most <c>2 - depth</c> steps on), and the recipe labour per unit on the way.</summary>
+        private void FoodOf(Ware w, int depth, out long nut, out long lab)
+        {
+            nut = 0; lab = 0;
+            var ob = InteractionBook.Default.OfWare(w);
+            if (ob != null && ob.Nutrition > 0) nut = ob.Nutrition;
+            if (depth >= 2) return;
+            var users = Means.UsersOf(w);
+            if (users == null) return;
+            foreach (var ru in users)
+                for (int i = 0; i < ru.Producers.Length; i++)
+                {
+                    var r = ru.Producers[i].Recipe;
+                    if (r == null || !KnowsRecipe(r) || !StationReachable(ru.Producers[i].Cat)) continue;
+                    int outN = 0;
+                    foreach (var q in r.Outputs) if (q.Ware == ru.Made) outN += Means.OutCount(q);
+                    int need = ru.Units[i] > 0 ? ru.Units[i] : 1;
+                    if (outN <= 0) continue;
+                    FoodOf(ru.Made, depth + 1, out long n2, out long l2);
+                    if (n2 <= 0) continue;
+                    long per = n2 * outN / need, perLab = (l2 * outN + r.LabourTicks) / need;
+                    // the better food per unit of labour (nutrition over its labour, cross-multiplied)
+                    if (nut == 0 || per * (lab + 1) > nut * (perLab + 1)) { nut = per; lab = perLab; }
+                }
+        }
+
+        /// <summary>
+        /// D30 (reference): the share (permille) of a further crop's food the person still needs, on its own knowledge. Its own eating
+        /// over the time a new crop takes to become food (the crop's growing ticks and a day) less the food it knows is already on the
+        /// way: the crop's outputs and what its recipes make of them (flour) carried or seen in stores, and the crops it has standing, as a
+        /// share of that eating. 1000: nothing known covers it; 0: what it knows of covers its eating until a new crop would be ready
+        /// (finish that first).
+        /// </summary>
+        private int CropUncovered(DesignMeans d)
+        {
+            var crop = d.Crop;
+            if (crop == null) return 1000;
+            long per = 0, supply = 0; // the food of one planting, and the food known to be on the way
+            foreach (var o in crop.Outputs)
+            {
+                int n = o.Count;
+                foreach (var q in crop.Inputs) if (q.Ware == o.Ware) n -= q.Count; // the seed kept back
+                if (n <= 0) continue;
+                FoodOf(o.Ware, 0, out long nut, out _);
+                if (nut <= 0) continue;
+                per += nut * n;
+                supply += nut * KnownStock(o.Ware);
+                var users = Means.UsersOf(o.Ware);
+                if (users != null)
+                    foreach (var ru in users)
+                    {
+                        if (ru.Made == o.Ware || Means.Foods.Contains(ru.Made)) continue; // made foods count in the eating, not here
+                        FoodOf(ru.Made, 1, out long n2, out _);
+                        if (n2 > 0) supply += n2 * KnownStock(ru.Made);
+                    }
+            }
+            if (per <= 0) return 1000;
+            int standing = 0;
+            foreach (var kv in _m.Crop) if ((kv.Key & 3) == 2 && kv.Value > _p.Tick) standing++; // its own crops not yet ripe
+            supply += per * standing;
+            long horizon = crop.GrowTicks + DayTicks;
+            long eat = (long)_m.Rate[(int)NeedChannel.Hunger] * horizon / 1000;
+            long left = eat - supply;
+            if (Trace != null && _p.Tick % 300 == 0) Trace(_p.Actor, "t" + _p.Tick + " COVER per " + per + " supply " + supply + " standing " + standing + " eat " + eat); // diagnostics only
+            if (eat <= 0) return 1000; // no eating rate felt yet: nothing to weigh the known supply against
+            if (left <= 0) return 0;
+            return (int)(left * 1000 / eat); // the share of its eating still uncovered (one planting more than covers it)
+        }
 
         // ---------------------------------------------------------------- slice 1: the Grow frame
 

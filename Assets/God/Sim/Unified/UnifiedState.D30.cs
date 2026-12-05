@@ -8,12 +8,13 @@ namespace God.Sim.Unified
     /// D30 WP2 (catalogue agent A): a record written on a token lot (a tally token, a message token). The token is a unique ware, so
     /// its lot id never changes (it never merges or splits); the record follows the lot wherever it is carried, given, stored or laid,
     /// and ends with it. <see cref="Kind"/> 0 marks a place (the node and the catalogue class of what stood there, as the percept
-    /// classes it), 1 counts a lot (its node, its ware's class, the ware and the count at the time). Information only: reading a
-    /// record changes the reader's place memory, never the world.
+    /// classes it), 1 counts a lot (its node, its ware's class, the ware and the count at the time), 2 names a dead person on an
+    /// installed memorial stone (<see cref="Person"/>, and <see cref="Role"/>: the writer's believed kin role of that person, 0 not
+    /// kin). Information only: reading a record changes the reader's memory, never the world.
     /// </summary>
     public struct Inscription
     {
-        public const byte Place = 0, Count = 1;
+        public const byte Place = 0, Count = 1, Identity = 2;
         public int Lot;
         public byte Kind;
         public int Node;
@@ -22,8 +23,15 @@ namespace God.Sim.Unified
         public short Amount;
         public int Writer;
         public long Tick;
+        /// <summary>Identity records only: the dead person named, and the writer's believed <c>KinRole</c> of that person (0 none).</summary>
+        public int Person;
+        public byte Role;
 
-        public void AddTo(ref StateHasher h) { h.Add(Lot); h.Add(Kind | (Ware << 8)); h.Add(Node); h.Add(Class); h.Add(Amount); h.Add(Writer); h.Add(Tick); }
+        public void AddTo(ref StateHasher h)
+        {
+            h.Add(Lot); h.Add(Kind | (Ware << 8)); h.Add(Node); h.Add(Class); h.Add(Amount); h.Add(Writer); h.Add(Tick);
+            if (Kind == Identity) { h.Add(Person); h.Add(Role); } // the earlier kinds hash as before
+        }
     }
 
     /// <summary>D30 WP2: the records on token lots, sorted by lot id (saved; hashed only when one exists, so older games hash as before).</summary>

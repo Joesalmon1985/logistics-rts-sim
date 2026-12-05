@@ -136,6 +136,13 @@ namespace God.Sim.Unified
                     Cost = _g.Distance(_p.Node, m.WardNode) * 7 + row.Ticks, Why = "feed an infant" };
                 return true;
             }
+            return FetchFood(out step);
+        }
+
+        /// <summary>Food to bring someone (an infant in its care; D30 WP4: a relative or helper who asked): the cheapest forage plan, and with
+        /// <see cref="KinFood"/> a store where it saw food or a made food. One mechanism for every kind of provisioning.</summary>
+        private bool FetchFood(out HPlanStep step)
+        {
             bool ok = false; var best = default(HPlanStep);
             foreach (var w in Means.ForageFoods)
                 if (PlanWare(w, 1, out var s) && (!ok || s.Cost < best.Cost)) { ok = true; best = s; }

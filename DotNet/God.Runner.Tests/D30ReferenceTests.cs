@@ -57,7 +57,7 @@ namespace God.Runner.Tests
             if (p3 >= 0) pol.P3Mask = p3;
             pol.ProbeWare = Ware.Bread;
             var tr = System.Environment.GetEnvironmentVariable("D30TRACE");
-            if (tr == "1") { int n = 0; pol.Trace = (id, line) => { if (id == a.Id && (line.Contains("CHOOSE") || line.Contains("JUDGE") || line.Contains("NOPLAN")) && n++ < 40000) TestContext.WriteLine(line.Length > 300 ? line.Substring(0, 300) : line); }; }
+            if (tr == "1") { int n = 0; pol.Trace = (id, line) => { if (id == a.Id && (line.Contains("CHOOSE") || line.Contains("JUDGE") || line.Contains("NOPLAN") || line.Contains("COVER")) && n++ < 40000) TestContext.WriteLine(line.Length > 300 ? line.Substring(0, 300) : line); }; }
             return (f, a, pol, s);
         }
 
@@ -146,6 +146,69 @@ namespace God.Runner.Tests
             long end = days * s.Setup.TicksPerDay;
             for (long t = 0; t < end; t++) w.Sim.Step(1);
             TestContext.WriteLine("probe " + string.Join(", ", pol.MakeProbe.OrderBy(kv => kv.Key).Select(kv => kv.Key + " " + kv.Value)) + "; routes set aside " + pol.RoutesSetAside + ", need makes " + pol.NeedMakes);
+        }
+
+        /// <summary>Regression (social agent's report): under the reference policy a store sighting stands until contradicted
+        /// (<c>SeenSlot</c>), but the memoised one-pass sightings still aged it out after StoreBeliefTicks, so KnownStock differed
+        /// (C1, actor 40, tick 3616: Fish 2 != 4). The cross-check must run clean past day 4 and change nothing.</summary>
+        [Test]
+        public void D30_MemoCrossCheck_C1_6Days_EqualsUnchecked()
+        {
+            ulong Hash(bool check)
+            {
+                var a = new Dictionary<string, string> { ["preset"] = "C1", ["seed"] = "900001", ["days"] = "6", ["quiet"] = "1", ["out"] = TestUtil.TempDir("d30-memo") };
+                if (check) a["memo-check"] = "1";
+                var r = God.Train.Research.ResearchRunner.FromArgs(a);
+                r.Run();
+                if (check) Assert.Greater(((HeuristicPolicy)r.Sim.State.Unification.BrainRuntime.Policy).MemoChecks, 10000, "the cross-check ran");
+                return r.Sim.StateHash();
+            }
+            Assert.AreEqual(Hash(false), Hash(true), "the cross-check changes nothing");
+        }
+
+        /// <summary>Diagnostics (explicit): the health world's crop decisions (scenario developed3,stock:2, 2 days): every traced line
+        /// matching D30GREP (default "Crop") of any person.</summary>
+        [Test, Explicit]
+        public void D30_Diagnostics_HealthCrops()
+        {
+            var spec = God.Train.Heuristic.HeuristicRun.FromArgs(new Dictionary<string, string> { ["scenario"] = "developed3,stock:2", ["days"] = "2" }, 900001, "heuristic");
+            var grep = (System.Environment.GetEnvironmentVariable("D30GREP") ?? "Crop").Split('|');
+            int n = 0, who = int.TryParse(System.Environment.GetEnvironmentVariable("D30ACTOR"), out int wa) ? wa : -1;
+            spec.OnStart = sim => { var pol = (HeuristicPolicy)sim.State.Unification.BrainRuntime.Policy; pol.Trace = (id, line) => { if ((who < 0 || id == who) && grep.Any(line.Contains) && n++ < 4000) TestContext.WriteLine(id + " " + (line.Length > 240 ? line.Substring(0, 240) : line)); }; };
+            God.Train.Heuristic.HeuristicRun.Run(spec);
+        }
+
+        /// <summary>Diagnostics (explicit): a community world (D30PEOPLE, default 6; seed 900001; D30DAYS, default 4): counts of the
+        /// JUDGE outcomes (frame kind, step, motor status) and of the chosen chain steps (Make, Crop goals: step and reason).</summary>
+        [Test, Explicit]
+        public void D30_Diagnostics_CommunityChains()
+        {
+            int people = int.TryParse(System.Environment.GetEnvironmentVariable("D30PEOPLE"), out int pp) ? pp : 6;
+            int days = int.TryParse(System.Environment.GetEnvironmentVariable("D30DAYS"), out int dd) ? dd : 4;
+            long seed = long.TryParse(System.Environment.GetEnvironmentVariable("D30SEED"), out long sd) ? sd : 900001;
+            var w = God.Train.Competence.CommunityWorld.Build(people, seed, days, false);
+            var s = w.Sim.State;
+            var pol = (HeuristicPolicy)s.Unification.BrainRuntime.Policy;
+            var judge = new Dictionary<string, int>(); var chosen = new Dictionary<string, int>();
+            var rx = new System.Text.RegularExpressions.Regex(@"^t\d+ CHOOSE ((Make|Crop):\d+) score -?\d+ step (\S+) \S+ '([^']*)'");
+            var jx = new System.Text.RegularExpressions.Regex(@"^t\d+ JUDGE frame \d+ (\S+ \S+ \S+ \S+)");
+            var digits = new System.Text.RegularExpressions.Regex(@"\d+");
+            var grep = System.Environment.GetEnvironmentVariable("D30GREP")?.Split('|'); // optional: also print matching lines (D30ACTOR: one person)
+            int who = int.TryParse(System.Environment.GetEnvironmentVariable("D30ACTOR"), out int wa) ? wa : -1, printed = 0;
+            pol.Trace = (id, line) =>
+            {
+                if (grep != null && (who < 0 || id == who) && grep.Any(line.Contains) && printed++ < 3000) TestContext.WriteLine(id + " " + (line.Length > 400 ? line.Substring(0, 400) : line));
+                var m = rx.Match(line);
+                if (m.Success) { string k = m.Groups[2].Value + " " + m.Groups[3].Value + " '" + digits.Replace(m.Groups[4].Value, "#") + "'"; chosen[k] = chosen.TryGetValue(k, out int c) ? c + 1 : 1; return; }
+                var j = jx.Match(line);
+                if (j.Success) { string k = j.Groups[1].Value; judge[k] = judge.TryGetValue(k, out int c) ? c + 1 : 1; }
+            };
+            long end = (long)days * s.Setup.TicksPerDay;
+            for (long t = 0; t < end; t++) w.Sim.Step(1);
+            TestContext.WriteLine("== chosen chain steps");
+            foreach (var kv in chosen.OrderByDescending(kv => kv.Value).Take(40)) TestContext.WriteLine(kv.Value + " " + kv.Key);
+            TestContext.WriteLine("== judged frames (kind, step, effect, status)");
+            foreach (var kv in judge.OrderByDescending(kv => kv.Value).Take(40)) TestContext.WriteLine(kv.Value + " " + kv.Key);
         }
 
         [Test]

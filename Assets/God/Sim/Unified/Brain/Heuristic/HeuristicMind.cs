@@ -315,6 +315,8 @@ namespace God.Sim.Unified
         [Newtonsoft.Json.JsonConverter(typeof(CatalogueRefConverter))] public InteractionDef LastRow;
         /// <summary>Accepted uses of rows a tool would shorten, by the tool's ware (the value of making that tool).</summary>
         public readonly Dictionary<int, int> ToolableUses = new Dictionary<int, int>();
+        /// <summary>D30 (reference policy): the tick of its first use counted in <see cref="ToolableUses"/> (-1: none; its rate of use).</summary>
+        public long ToolSince = -1;
         /// <summary>What it believes of buildings: their level (from upgrades it saw placed), and until when one has no fixture room.</summary>
         public readonly Dictionary<int, int> LevelBelief = new Dictionary<int, int>();
         public readonly Dictionary<int, long> NoFixtureRoom = new Dictionary<int, long>();
@@ -411,11 +413,21 @@ namespace God.Sim.Unified
         /// received from a person in exchanges (reciprocity). Values clamped to -20..20.</summary>
         public readonly Dictionary<int, int> Yielded = new Dictionary<int, int>(), Coercer = new Dictionary<int, int>(), Helped = new Dictionary<int, int>();
         /// <summary>A person it saw threaten someone it is tied to (kin, company, a familiar), the one threatened, when (to stand by them).</summary>
-        public int StandAgainst, StandVictim;
+        public int StandAgainst, StandVictim, StandNode; // StandNode: where the threat was heard, node + 1 (0: none)
         public long StandSeen;
         /// <summary>Its own experience of conflict (threats made or met, blows dealt or felt): what makes a weapon worth having to it.</summary>
         public int ArmsUse;
         public const int SocialCap = 16;
+        /// <summary>D30 WP4 batch 2: blows it dealt to a person since it last forgave them (a quarrel answered is worth less answering again), and
+        /// what it put in a building (building id -> units it believes are still there: its own memory of deposits, not ownership).</summary>
+        public readonly Dictionary<int, int> Blows = new Dictionary<int, int>(), Deposited = new Dictionary<int, int>();
+        /// <summary>D30 WP4 batch 4 (deterrence): harm it remembers from a person (blows felt, blows seen on those it values by how much they
+        /// matter to it, goods taken from it; in the units of its needs, a blow to itself = 1000), fading each day; when each was last counted;
+        /// how that person answered resistance (+1 it kept away for a day after being struck, -1 it harmed again); resistance seen, not yet judged.
+        /// At most <see cref="SocialCap"/> people each.</summary>
+        public readonly Dictionary<int, int> Harm = new Dictionary<int, int>(), Checked = new Dictionary<int, int>();
+        public readonly Dictionary<int, long> HarmAt = new Dictionary<int, long>(), ResistedAt = new Dictionary<int, long>();
+        public long HarmDay;
 
         // ---- S6: crowding and new places (its own percept: others near where it drinks, eats and sleeps) ----
         /// <summary>Crowding belief 0-1000; where it last lay under a roof at night; a chosen new place (water point node, -1 none), since
@@ -484,7 +496,7 @@ namespace God.Sim.Unified
                 h.Add((f.Worked ? 1 : 0) | (f.LabourDone ? 2 : 0) | (f.Placed ? 4 : 0) | (f.Clear ? 8 : 0) | (f.HandsFull ? 16 : 0) | (f.ClearOut ? 32 : 0) | (f.Hauled ? 64 : 0) | ((int)f.Cleared << 8) | ((int)f.Haul << 16)); h.Add(f.Since); h.Add(f.Steps); // WP3 bits: 0 when off
             }
             h.Add((int)StackGoal); h.Add(StackArg); h.Add(LastFrame); h.Add((int)LastSource); h.Add(LastSourceCount); h.Add(CatalogueRefConverter.IndexOf(LastRow));
-            AddMap(ref h, ToolableUses); AddMap(ref h, LevelBelief); AddMap(ref h, NoFixtureRoom); AddMap(ref h, MakeGaveUp); AddMap(ref h, TakeMiss);
+            AddMap(ref h, ToolableUses); if (ToolSince >= 0) h.Add(ToolSince); AddMap(ref h, LevelBelief); AddMap(ref h, NoFixtureRoom); AddMap(ref h, MakeGaveUp); AddMap(ref h, TakeMiss);
             if (ChainTried.Count > 0) { AddMap(ref h, ChainTried); AddMap(ref h, ChainDone); } // D28 batch 3: only when used
             if (FieldFull.Count > 0) AddMap(ref h, FieldFull);
             if (DepositHungry.Count > 0) AddMap(ref h, DepositHungry);
@@ -519,8 +531,11 @@ namespace God.Sim.Unified
             if (Yielded.Count > 0 || Coercer.Count > 0 || Helped.Count > 0 || StandAgainst != 0 || StandSeen != 0 || ArmsUse != 0) // D30 WP4 (SocialWP4 only)
             {
                 h.Add(0x5D30); AddMap(ref h, Yielded); AddMap(ref h, Coercer); AddMap(ref h, Helped);
-                h.Add(StandAgainst); h.Add(StandVictim); h.Add(StandSeen); h.Add(ArmsUse);
+                h.Add(StandAgainst); h.Add(StandVictim); h.Add(StandSeen); h.Add(ArmsUse); if (StandNode != 0) h.Add(StandNode);
             }
+            if (Blows.Count > 0 || Deposited.Count > 0) { h.Add(0x5D31); AddMap(ref h, Blows); AddMap(ref h, Deposited); } // D30 WP4 batch 2 (SocialWP4 only)
+            if (Harm.Count > 0 || Checked.Count > 0 || HarmAt.Count > 0 || ResistedAt.Count > 0 || HarmDay != 0) // D30 WP4 batch 4 (SocialWP4 only)
+            { h.Add(0x5D32); AddMap(ref h, Harm); AddMap(ref h, Checked); AddMap(ref h, HarmAt); AddMap(ref h, ResistedAt); h.Add(HarmDay); }
             if (SitesSeen.Count > 0) { h.Add(0x5D26); h.Add(SitesSeen.Count); foreach (var x in SitesSeen) x.AddTo(ref h); } // D26.3 (SiteNeeds only)
             if (SiteMiss.Count > 0 || TerrainKnown != 0)
             {
