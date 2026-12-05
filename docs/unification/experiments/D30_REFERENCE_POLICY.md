@@ -60,7 +60,7 @@ per-ware case, and no new `--p3` bit was added.
 | 19 | ToolLife | folded in | tool value over its life of use |
 | 20 | LevelPlans | folded in | recipes that need a higher station level |
 | 21 | DepositTold | folded in | a raw deposit at a building the person was told of |
-| 22 | DepositFood | off (pending) | feeding a mine's store before collecting. Not adopted yet: see the mining row below |
+| 22 | DepositFood | folded in (c02e0b02) | feeding a fed deposit's store before collecting (the seed plot: food 1 per 4 seeds) |
 | 23 | BreadPlan | deleted | a per-chain derived value. It failed its retire rule (no bread baked) |
 
 Reference mask `0x3b7dcf` (`HeuristicPolicy.ReferenceMask`). Legacy mask `0xf` (`LegacyMask`).
@@ -110,6 +110,29 @@ water, bakes and eats, by about t5900. Legacy harvests, never bakes, and starves
   0 or less, so no upgrade is placed (fail: construction).
 - **Textiles.** The cleaning cloth is a candidate but loses to needs and upgrades; shearing is never adopted (first fail: wool).
 - **Food choice.** A person takes the best food recipe at a station (strong beer over beer). The benchmark's single product misses it.
-- **Mine food.** DepositFood (feeding a mine's store) is not in the reference yet. It is untested on the mining chain.
+- **Mine food.** DepositFood is in the reference since c02e0b02 (below). It is still untested on the mining chain.
+
+## Crop fragility (after the unity/poc a56d117b merge, c02e0b02)
+
+Trace (health world developed3,stock:2, 2 days): about 1,340 "collect WheatSeed to plant" choices, 190 CollectRaw NotEnough refusals at
+the two wild seed nodes, 0 seed collected, 0 planted. Nobody carried seed and no store held it. The cause was the seed plot itself:
+its deposit needs operating food (FoodPerUnits 4) and the reference never fed it, so every collection was refused. Each person
+rested 400 ticks and came back; the goal was a one-step SeedFetch, dropped and re-chosen each time.
+
+Fix (local knowledge only): DepositFood in the reference; the seed route accepts the feed step and, with no food in hand, gathers one
+first; a refusal where the person sees food in the plot's store is read as picked bare (not unfed: no second feed); a bare
+regrowing node is left until one unit has regrown (catalogue regrowth, not 400 ticks).
+
+| run (seed 900001) | before | after |
+|---|---|---|
+| health 2-day trace: seed collected / plantings | 0 / 0 | 24 / 16 |
+| health 10 days: crops planted, harvested | 0, 0 | 23, 15 (101 units) |
+| settlement one/two/three, 12 days: harvests | 5 / 0 / 0 | 10 / 19 / 17 |
+| settlement made% | 6.8 / 9.2 / 9.6 | 8.1 / 7.2 / 12.7 |
+| settlement nut/fwt (control 1.97 / 2.14 / 2.06) | 1.58 / 1.55 / 1.53 | 1.55 / 1.47 / 1.54 |
+| community 3/6/9/15, 12 days | identical (seed is stocked there) | |
+
+Remaining: 37 founders still share two seed nodes (3 at the start, 2 a day each), so most seed trips are refused; the harvested
+wheat is rarely milled or baked, so harvests do not yet turn into eaten food (made% stays under S2's 25%).
 - **Not evaluated yet:** communication of recipes and places beyond Tell; contention with other people (one-person tier only); the
   small-community tier.
