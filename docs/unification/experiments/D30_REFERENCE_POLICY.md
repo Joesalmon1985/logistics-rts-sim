@@ -269,3 +269,25 @@ Not started: location knowledge of stations (asking, being told) and build-as-ro
 micro brewery, helm smithy, stone workshop); upgrades; bounded give-up for the Sheep/Cattle site search and the House BLD-002 loop
 (also "look for a site in the settlement" 1496 times under Make Bread in community 9 people 900003); commitment and waiting;
 durable goods; SpoilSaving on ration; beer Thirst, ReusableValue and sunk-input commitment; Shoot; knowledge transmission.
+## Checkpoint 5 Dec evening (merge of unity/poc 9ab399c8)
+
+The merge is 3923381f, built clean with `--no-incremental` and 0 errors. The pins match unity/poc's own values, so nothing was re-pinned:
+D18 default 1acf42fb04342d6d; OldDefault 407f3b562133d6c4; --hq 0 a7f783398798413f; D27 dev3 and D28_MemoCrossCheck
+4683653650489651443; D28 C1 day ends 6cac749b3c78b3e7, 40ffae2e1865b0f3, fc14d8db66148aec, d6d427e675fff12b.
+
+Verification on 3923381f:
+- **R151:** C1 and C6 (seed 900001, 20 days, hash every day, `--policy legacy`) on 9ab399c8 and on 3923381f give identical hashes and simulation files. Only memory.csv and run.json differ.
+- **R152:** 225/225 runner tests and 19/19 sim tests. The filter covered WP4, D18, D20, D27, D28, D30, Static, Neutrality, Demog, CompetenceTests, CommunityTests, HealthCommand and LiveRunEquivalence.
+- **Health:** PASS (83 s).
+- check-game-compile: 0 errors.
+
+Tables (3 seeds, R162 layouts). "base" is 9ab399c8 as built; "head" is 3923381f, which adds e63a10bf (give-up until its own crop ripens, the stack's water vessel kept):
+
+| policy | build | individual | community pass / deaths / made% sum / nut/fwt | settlement deaths / made% sum / nut/fwt / harvests |
+|---|---|---|---|---|
+| reference | head | 18/45 | 1/12 / 3 / 358.9 / 1.862 | 5 / 74.4 / 1.552 / 68 |
+| reference | base | 17/45 | 1/12 / 5 / 324.9 / 1.904 | 5 / 75.1 / 1.553 / 68 |
+| legacy | head | 12/45 | 0/12 / 2 / 223.4 / 1.733 | 4 / 105.8 / 1.729 / 8 |
+| legacy | base | 12/45 | 0/12 / 2 / 223.4 / 1.733 | 4 / 105.8 / 1.729 / 8 |
+
+On the new layouts, e63a10bf gives individual +1, community made share +34 and 2 fewer deaths. But community nutrition per food-work tick falls by 0.042 (1.904 -> 1.862), and settlement is flat. The legacy tables are identical between the two builds.
