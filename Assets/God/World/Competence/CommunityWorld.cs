@@ -178,7 +178,16 @@ namespace God.Train.Competence
             ("one", "dev:1,full:1,stock:6,founders:10", "one developed faction: 5 linked settlements, 50 founders, every design, stock 6"),
             ("two", "developed2,stock:6,founders:8", "developed2: two factions, 10 settlements, 80 founders, stock 6"),
             ("three", "developed3,stock:6,founders:6", "developed3: three factions, 15 settlements, 90 founders, stock 6"),
+            // D30 WP5 scenario keys (labelled options over the existing scenario options; nothing new in the builder)
+            ("agri", "dev:1,full:1,stock:6,founders:10,farms:2", "WP5 agricultural economy: world one plus two more farms (farms:2)"),
+            ("metal", "dev:1,deposits:1,metal:1,stock:6,founders:10", "WP5 mining to metal tool: one developed faction without full:1, deposit buildings (deposits:1) and the metal-working designs (metal:1)"),
         };
+
+        /// <summary>D30 WP5: the stations a WP5 world key claims, beyond the developed preset: <c>agri</c> the farms of <c>farms:2</c>
+        /// (<see cref="ScenarioReport.FarmBuildings"/>), <c>metal</c> every metal-working design (<see cref="ScenarioBuilder.MetalDesigns"/>)
+        /// and one deposit building per deposit design the faction's area holds (<see cref="ScenarioReport.DepositBuildings"/>; the
+        /// designs its geography lacks are in <see cref="ScenarioReport.DepositMissing"/>).</summary>
+        public static readonly string[] Wp5Keys = { "agri", "metal" };
 
         /// <summary>The settlement world <paramref name="key"/> (<see cref="SettlementWorlds"/>), as the scenario builds it: nobody removed.</summary>
         public static CommunityWorld BuildSettlement(string key, long seed, int days, bool forageOnly, Dictionary<string, string> args = null)

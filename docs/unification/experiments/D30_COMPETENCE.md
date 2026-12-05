@@ -538,26 +538,61 @@ Each scenario runs in three stages, all with seeds 900001-900003, the default po
 
 What is measured and what counts as demonstrated is fixed here, before any run. Every measure is read from events by a read-only
 observer: the community observer, `Evidence`, the food-work breakdown, `SocialLedger`. The settlement tier takes a scenario key
-(`--worlds`); the scenarios below that are not yet world keys are added as keys in WP5. Each scenario has a forage-only control (arm F)
+(`--worlds`); the WP5 keys `agri` and `metal` are now world keys (below). Each scenario has a forage-only control (arm F)
 where food is involved. The criteria are judged on the main arm against that control; "K/N" counts seed-worlds.
+
+**Prepared (not run).** Every scenario is a named entry:
+`AgentScripts/competence.ps1 -Tier wp5 -Scenario <name>` (`god-train competence --tier wp5 --scenario <name>`), smoke days by
+default, `-Days N` to extend, seeds 900001-900003, `-Policy both` (the default policy and `--policy legacy`). It prints the
+scenario's fixed criterion, then PASS, FAIL or NOT EVALUABLE (with the reason) per seed and policy, and the measures behind it.
+`-Scenario list` lists them. This is autonomous evidence (the heuristic person: scripted reasoning, not learned) and is never
+pooled with the mechanical fixture evidence. Names: `developed`, `wilderness`, `agri`, `metal`, `construction`, `exchange`,
+`investment`, `acquisition`, `consequences`, `generations`.
+
+- **World keys.** `agri` = `dev:1,full:1,stock:6,founders:10,farms:2` (world one plus two farms; `full:1` places the first).
+  `metal` = `dev:1,deposits:1,metal:1,stock:6,founders:10` (without `full:1`). Test `CommunityTests.SettlementWorld_Wp5Keys_HaveTheirStations`:
+  agri has one's farms plus 2, each a station; metal has every metal-working design and every deposit design is placed or reported.
+  Geography (seeds 900001-900003, faction 0): the iron mine (BLD-043) is placeable only on seed 900002; the tin mine on all three; no
+  coal, copper or gold mine on any. The metal criterion ("2 of 3 seeds") therefore cannot be met with an iron tool on these seeds; the
+  run prints the gaps. Lead decision: other seeds, or accept tin.
+- **The same observer on `heuristic` and `research`.** `god-train heuristic ... --community-obs 1` adds `Community` (the tiers' arm:
+  needs, nutrition, food-work breakdown, abandonment causes, sharing ledger, maintenance line, the WP5 counts) to the result JSON, the
+  founders split from the later-born; the JSON is unchanged without it. `god-train research ... --community-obs 1 [--era-days 100]`
+  writes one line per era to `community_eras.jsonl` (a fresh observer each era; a resume starts a new era), founders and later-born
+  apart (alive, recipes completed, recipe kinds, made units, labour ticks). Both are runner options, not part of the run spec. Proof
+  that they are read-only: `CommunityTests.HeuristicRun_CommunityObs_SameDayHashes` (world one, the day hashes and the end hash with
+  and without) and `CommunityTests.Research_CommunityObs_SameHashes_OneLinePerEra` (hashes.csv equal).
+- **`--know-every 0` is not "nobody".** From the code (HRunSpec.KnowsAtStart, RunSetup.GrantStart): an adult founder is given every
+  recipe when `KnowEvery <= 1` or its id is a multiple of N. So 0 and 1 (the default) give every founder every recipe. Nobody is
+  given recipes with `--know-every N` for N above every person id; the investment arm uses `--know-every 1000000000` (designs are
+  still given, `--know-what recipes`). Test `CommunityTests.KnowEvery_ZeroIsEverybody_LargeIsNobody`.
+- **New counts** (read-only, in every arm): tool uses by ware, raw collected by ware, new sites, upgrades and roads completed,
+  shelters and stations completed, goods by route (made, collected, foraged, from stores, handed over, taken by force), forced takes
+  answered by the victim's strike within a day, eaten nutrition (all, crop food), eaten made food whose maker is known and made by
+  another household, flows between factions by direction, spoiled food units, the first day of a shelter, station, recipe and
+  recipe-made food eaten.
+- **Approximations, printed with the verdicts.** Metal: ore collected, a bar made and the tool made in the same run; lots are not
+  traced from ore to tool. Aggressive acquisition: only the victim's strike is linked to a forced take; refusals and retreats are
+  policy counters, printed, not judged. Investment and generations run in-process on the settlement world (the same sim and options,
+  not `god-train research`); their windows (20 days, the founders' deaths, 200 days after) make shorter runs NOT EVALUABLE.
 
 1. **Developed and wilderness.**
    - Commands:
      - `god-train competence --tier settlement --worlds one,two,three --seeds 900001,900002,900003 --days 3`, then `--days 12`
      - `god-train heuristic --tribes 2 --persons 8 --days 3|12 --seeds 900001,900002,900003` (wilderness: no scenario)
-     - generations: `god-train research --scenario dev:1,full:1,stock:6,founders:10 --days 300 --seed 900001 --stats-every 10 --checkpoint-every 50`, and the same with no scenario
+     - generations: `god-train research --scenario dev:1,full:1,stock:6,founders:10 --days 300 --seed 900001 --stats-every 10 --checkpoint-every 50 --community-obs 1`, and the same with no scenario; smoke: `-Tier wp5 -Scenario developed` and `-Scenario wilderness`
    - Measured: survival, needs, nutrition per person-day and per food-work tick, made share, designs and recipes in use (`Evidence`).
      In wilderness, also the first shelter, the first station and the first recipe.
    - Demonstrated:
      - developed: every person alive but for old age, childbirth and wounds, and need satisfaction within 1 point of the control (3/3).
      - wilderness: a shelter and a station built, and one recipe-made food eaten by day 12 (K/N reported).
 2. **Agricultural economy.**
-   - Commands: `--worlds one` with `--scenario` option `farms:2` added (WP5 key `agri`), 3 and 12 days; generations as above.
+   - Commands: `-Tier wp5 -Scenario agri` (world key `agri`), 3 and 12 days; generations as above.
    - Measured: plantings, harvests, the crop-to-food cycle, crop food eaten, the food-work breakdown and abandonment causes, invested
      not yet eaten.
    - Demonstrated: C3 (nutrition per food-work tick above the forage control) with crop food at least 25% of the diet, on 2 of 3 seeds.
 3. **Mining to metal tool.**
-   - Commands: WP5 key `metal` = `dev:1,deposits:1,metal:1,stock:6,founders:10`, 4 and 12 days.
+   - Commands: `-Tier wp5 -Scenario metal` (world key `metal` = `dev:1,deposits:1,metal:1,stock:6,founders:10`), 4 and 12 days.
    - Measured: ore and coal collected, bars smelted, tools made, tools used (a completed interaction with the tool), the tool's
      speed-up on its target.
    - Demonstrated: one metal tool made from ore collected in the run and used in at least 10 interactions, on 2 of 3 seeds.
@@ -572,7 +607,8 @@ where food is involved. The criteria are judged on the main arm against that con
    - Demonstrated: at least 10% of eaten made food was made by someone of another household, and flows between factions in both
      directions, on 2 of 3 seeds.
 6. **Investment and technological advantage.**
-   - Commands: `--worlds one`, generations (`god-train research --days 100`) against the same world with `--know-every 0`.
+   - Commands: `-Tier wp5 -Scenario investment -Days 100` (world one; the arm without is `--know-every 1000000000`: nobody given
+     recipes. The earlier `--know-every 0` was wrong: it gives everybody every recipe.)
    - Measured: tools made and in use, recipes in use, labour per unit of output for the same recipe early and late.
    - Demonstrated: labour per unit of output falls by at least 10% between the first and the last 20 days for a recipe with a tool,
      and the arm with the tools outlives or out-eats the arm without them.
@@ -590,8 +626,8 @@ where food is involved. The criteria are judged on the main arm against that con
    - Demonstrated: worn-out tools are replaced (replaced / worn out at least 0.5), and spoilage is below 20% of made food, on 2 of 3 seeds.
    - Buildings: no wear rule, owner question M1.
 9. **Continued production after the founders die.**
-   - Commands: `god-train research --scenario dev:1,full:1,stock:6,founders:10 --days 3000 --seed 900001 --checkpoint-every 100`
-     (two seeds more if the first passes).
+   - Commands: `god-train research --scenario dev:1,full:1,stock:6,founders:10 --days 3000 --seed 900001 --checkpoint-every 100
+     --community-obs 1 --era-days 100` (two seeds more if the first passes); short checks: `-Tier wp5 -Scenario generations -Days N`.
    - Measured: per generation (founders, children, grandchildren), recipes known and completed, designs built, made share of food,
      population.
    - Demonstrated:

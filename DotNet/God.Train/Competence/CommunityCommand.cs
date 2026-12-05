@@ -80,6 +80,8 @@ namespace God.Train.Competence
             public Evidence Evidence;
             /// <summary>The same run at day <see cref="ShortDays"/> (the investment phase), reported, never judged.</summary>
             public Arm Short;
+            /// <summary>D30 WP5 (founder split; null without it): founders and later-born, alive, labour ticks, recipe kinds, person-days.</summary>
+            [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public SortedDictionary<string, long> Groups;
         }
 
         public sealed class WorldResult
@@ -204,13 +206,28 @@ namespace God.Train.Competence
         }
 
         /// <summary>The measures so far (read from the observer; the observer keeps running).</summary>
-        static Arm MakeArm(CommunityWorld w, CommunityObserver obs, int days)
+        static Arm MakeArm(CommunityWorld w, CommunityObserver obs, int days) => MakeArm(w.Sim, w.People, w.Children, w.ForageOnly, obs, days);
+
+        /// <summary>D30 WP5: the measures of any run so far (the community, settlement and WP5 tiers, <c>god-train heuristic --community-obs 1</c>,
+        /// <c>research --community-obs 1</c>): <paramref name="people"/> are the starting people (the founders), <paramref name="born"/> the
+        /// people born since (the founder split; null without it).</summary>
+        public static Arm MakeArm(GodSim sim, IList<int> people, IList<int> children, bool forageOnly, CommunityObserver obs, double days, IList<int> born = null)
         {
-            var s = w.Sim.State;
-            var r = new Arm { Arm_ = w.ForageOnly ? "control" : "main", Ran = true, Days = days, StateHash = w.Sim.StateHash() };
-            r.PeopleStart = w.People.Count; r.ChildrenStart = w.Children.Count;
-            r.AliveEnd = w.People.Count(id => s.Population.Find(id)?.Alive == true);
-            r.ChildrenAliveEnd = w.Children.Count(id => s.Population.Find(id)?.Alive == true);
+            var s = sim.State;
+            var r = new Arm { Arm_ = forageOnly ? "control" : "main", Ran = true, Days = days, StateHash = sim.StateHash() };
+            r.PeopleStart = people.Count; r.ChildrenStart = children.Count;
+            r.AliveEnd = people.Count(id => s.Population.Find(id)?.Alive == true);
+            r.ChildrenAliveEnd = children.Count(id => s.Population.Find(id)?.Alive == true);
+            if (obs.Split)
+            {
+                var g = new SortedDictionary<string, long>(StringComparer.Ordinal);
+                g["founders"] = people.Count; g["founders alive"] = r.AliveEnd;
+                g["born"] = born?.Count ?? 0; g["born alive"] = born?.Count(id => s.Population.Find(id)?.Alive == true) ?? 0;
+                foreach (var kv in obs.Labour) { string k = obs.Group(kv.Key) + " labour ticks"; g[k] = (g.TryGetValue(k, out long v) ? v : 0) + kv.Value.Sum(); }
+                foreach (var kv in obs.RecipeKindsByDay) g[kv.Key + " recipe kinds"] = kv.Value.Values.SelectMany(x => x).Distinct().Count();
+                g["person-days sampled"] = obs.NeedSamples * 60 / Math.Max(1, s.Setup.TicksPerDay);
+                r.Groups = g;
+            }
             long G(string k) => obs.P3.C.TryGetValue(k, out long v) ? v : 0;
             r.NeedSatisfaction = obs.NeedChannelSamples > 0 ? Math.Round(100.0 * obs.NeedSum / obs.NeedChannelSamples / 1000, 2) : 0;
             r.UnmetShare = obs.NeedSamples > 0 ? Math.Round(100.0 * obs.UnmetSamples / obs.NeedSamples, 2) : 0;
@@ -220,6 +237,8 @@ namespace God.Train.Competence
             long eaten = r.NutritionEatenForage + r.NutritionEatenMade;
             double personDays = (r.PeopleStart + r.AliveEnd) / 2.0 * days;
             r.NutritionPerPersonDay = personDays > 0 ? Math.Round(eaten / personDays, 1) : 0;
+            if (obs.Split && obs.NeedSamples > 0) personDays = obs.NeedSamples * 60.0 / s.Setup.TicksPerDay; // with births: every living person, sampled
+            if (obs.Split) r.NutritionPerPersonDay = personDays > 0 ? Math.Round(eaten / personDays, 1) : 0;
             r.MadeShare = eaten > 0 ? Math.Round(100.0 * r.NutritionEatenMade / eaten, 1) : 0;
             r.NutritionPerFoodWorkTick = r.FoodWorkTicks > 0 ? Math.Round((double)eaten / r.FoodWorkTicks, 3) : 0;
             r.FoodStockStart = obs.FoodStockStart; r.FoodStockEnd = obs.FoodStock();

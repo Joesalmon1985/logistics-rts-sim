@@ -165,6 +165,7 @@ namespace God.Train.Heuristic
             if (a.TryGetValue("food-mode", out var fmv)) { if (fmv == "forage") o.FoodMode = 1; else if (fmv == "produce") o.FoodMode = 0; else throw new ArgumentException("--food-mode forage|produce"); }
             o.Social = I("social", 0); // D30 WP4
             if (o.Social != 0 && o.Social != 1) throw new ArgumentException("--social 0|1");
+            o.CommunityObs = I("community-obs", 0) != 0; // D30 WP5: observer only
             o.Phase3Obs = a.ContainsKey("phase3-obs") ? a["phase3-obs"] != "0" : a.ContainsKey("time-budget") && a["time-budget"] != "0";
             GearList(o.GearWares);
             if (a.TryGetValue("know-what", out var kw)) o.KnowWhat = kw;
