@@ -21,6 +21,7 @@ All new numbers are provisional.
 | OBJ-098 Strategy board | shared play was already the Play rule (a second person's own game within PlayNodes and the window relieves Social for both); the stale "not modelled" reason corrected | `Fixture_StrategyBoard_SharedPlayNeedsASecondPlayer` | play next to someone who plays |
 | OBJ-095 Record rack | stored tokens keep their records (reason corrected) | the token fixtures | none |
 | OBJ-111 Food stall | a person at the stall holds out its displayed lots (Offer with a correlation id); the addressee's TAKE from the stall is a hand-over | `Fixture_Stall_OfferDisplayed_AcceptHeldOut_BothTakesAreHandOvers`, `Fixture_Stall_OfferNeedsTheSellerAtTheStall_OtherTakesAreWithdrawals` | see "Exchange entry points" |
+| OBJ-020 Hunting spear | the workbook's only game tool ("hunting / handling game"); a Forage tool multiplier x0.7 on OBJ-047 Rabbit (provisional) generates the tool forage row; the forage handler accepts a source only on a Tool row; the spear is kept | `Fixture_HuntingSpear_CatchesRabbitsFaster` | USE the spear on a rabbit forage place; the hunter's hut makes raw meat of the rabbit |
 
 The generic catalogue case `CatalogueMechanicsTests.Row_UseHasItsEffect` now has checks for Shoot, Inscribe, ReadRecord and
 (fixtures) Sound, so every new row also runs through it.
@@ -46,7 +47,19 @@ The generic catalogue case `CatalogueMechanicsTests.Row_UseHasItsEffect` now has
 3. **Goods move:** each side TAKEs what is held out to it (target Lot for a stall lot, target Npc for a carried one). Both are
    `MoveReason.HandOver` and reach `SocialHooks.OnHandOver`. A stall lot not held out to the taker is a plain withdrawal.
 
+## Hunting
+
+- Game in the catalogue: OBJ-047 Rabbit (pasture forage place; BLD-004 hunter's hut recipe 1 rabbit -> 1 raw meat). Raw meat
+  comes only from that recipe (and from domestic animals, agent B). Sheep and cattle are agent B's.
+- The workbook names one hunting tool: OBJ-020 Hunting spear ("Tool; USE tool on compatible target; Hunting / handling game").
+  It now catches rabbits x0.7 faster (provisional) through the generic tool row; no new effect kind, no hit or miss rule.
+- Owner question: OBJ-077 Spear (iron), OBJ-078 Bow and OBJ-079 Sling say "Protection or combat / training, future NPC military"
+  in the workbook, not hunting. They have no game row. Whether weapons should also hunt is for the owner.
+
 ## Generic hooks added outside my own files (reported)
+
+- `ForageHandler.Validate` (`EffectHandlers.UN1.cs`): a source lot is accepted only when the matched row is a Tool row (before:
+  always NoInteraction). No other Forage tool row exists.
 
 - `Occupancy.Vantage(s, npc)`: the occupied level's Vantage plus the occupied fixture's Occupy B. Used at
   `Percept.UN2.cs` (sight). No existing Occupy row has B > 0 (asserted).
@@ -136,5 +149,10 @@ is used; 20-29 are reserved for agent A. Catalogue agent B starts at 40 and 30.
 | D27 dev3 | 10055489692482287081 | 1079553580462990063 | batches 2-4 |
 | D28 day ends | 27627f04e898899b, 8b8c46995b0235e9, 18cdac4604b3eb48, 42ec446737eb1410 | 51c322ba23c315d0, 0efb5842ff7f62ef, 27c415173f491e3c, 845fadef08fb99d9 | batches 2-4 |
 
-D18 OldDefault (b28906f0fcd91834) and `--hq 0` (4f3ef0cb5bd67fd6) did not move with batches 2-4.
+| D18 default | 0842c397573cd894 | da55ee86c5fdf7ef | catalogue A (batches 2-4 and the hunting spear row) merged on unity/poc 54e1e72e (food accounting, R161) |
+| D27 dev3 | 10592258500940205291 | 6671334477672091933 | same |
+| D28 day ends | 8939ec8a48a15bf5, 92ff42fc85a70ceb, 7f88402b519430c9, eb325b5f64e9ccb9 | 931e068418decda4, 5c95575c7776111d, 71c4ff2255220918, 5802b5bde05cd41a | same |
+
+D18 OldDefault (b28906f0fcd91834) and `--hq 0` (4f3ef0cb5bd67fd6) did not move with batches 2-4. On 54e1e72e they still equal
+the coordinator's values (b28906f0fcd91834, 01effb08e8aeeb70).
 Legacy pins (M4, M5, F1, Demog*) are byte-identical after every batch and merge.
