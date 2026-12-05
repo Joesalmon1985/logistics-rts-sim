@@ -234,6 +234,7 @@ namespace God.Sim.Unified
                     if (score - cost <= 0) TakesDeclinedByCost++;
                     score -= cost;
                 }
+                if (SocialWP4 && score > 0) score -= SeenTakeCostWp4(_p.EntityNode[e], sleeperCarry ? id : 0); // D30 WP4 batch 5: being seen (watchers, the carrier)
                 if (score > 0) TakeCandidates++;
                 if (score > 0 && SocialWP4 && sleeperCarry && EntField(e, FKin) != 0) Wp4InGroupTakes++;
                 if (score > 0) _cands.Add(new Cand { Goal = sleeperCarry ? HGoal.TakeCarry : HGoal.TakeStore, Arg = id, Score = score });

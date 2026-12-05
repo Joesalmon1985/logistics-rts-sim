@@ -230,6 +230,7 @@ namespace God.Sim.Unified
                         {
                             // the promiser took what it was offered and did not bring what it promised: a broken promise
                             PromisesBroken++; AddTrust(d.Partner, -500);
+                            if (SocialWP4) ReneggedOnWp4(in d, tick); // D30 WP4
                             m.Broken[d.Partner] = (m.Broken.TryGetValue(d.Partner, out int b) ? b : 0) + 1;
                         }
                         d.Stage = 3;
@@ -283,6 +284,7 @@ namespace God.Sim.Unified
                 var d = m.Deals[i];
                 if (d.Role != 2 || d.Stage != 2 || !d.Received || d.Delivered) continue;
                 int v = 160 + P.Reciprocity / 2 + TrustOf(d.Partner) / 10 - opportunity;
+                if (SocialWP4 && !KeepWordWp4(in d)) break; // D30 WP4: reneging, by its own estimate (the deal lapses at its deadline)
                 _cands.Add(new Cand { Goal = HGoal.Fulfil, Arg = (int)(d.Corr & 0x7FFFFFFF), Score = v });
                 break;
             }
@@ -679,6 +681,114 @@ namespace God.Sim.Unified
         /// fetching costs against sharing from hand.</summary>
         public int KinFetchTicks = 900, KinFetchEffort = 80;
         public long Wp4KinFetches;
+        public long Wp4ExchangeRoutes, Wp4ExchangeNoGive, Wp4ExchangeNoHolder, Wp4ExchangeDearer, Wp4Reneged, Wp4KeptWord, Wp4RenegedOn, Wp4SeenTakeCosts, Wp4KinReturns;
+
+        // ================================================================ D30 WP4 batch 5: exchange route, reneging, being seen
+
+        /// <summary>D30 WP4 (SocialWP4; the hook declared in HeuristicPolicy.Reference.cs): obtaining <paramref name="w"/> by offering a
+        /// carried ware it values at least 100 less for it, to an awake person it sees carrying <paramref name="w"/> (its percept shows
+        /// the ware) and does not distrust. Cost on the resolver's tick scale: the walk (7 a step), the gesture (10) and the wait for an
+        /// answer and the two takes (2 x <see cref="DealWait"/>). One open deal at a time; an offer to the same person waits
+        /// <see cref="OfferCooldown"/>. Whether the other accepts is its own valuation (<see cref="DealAction"/>). Stalls: a lot displayed
+        /// at a stall is offered by the person standing at it, which this route does not yet seek.</summary>
+        partial void ExchangeRoute(Ware w, int count, ref HPlanStep step, ref int bestCost, ref bool found)
+        {
+            if (!SocialWP4 || _m == null || w == Ware.None || _p.EntityShows == null) return;
+            var m = _m; long tick = _p.Tick;
+            for (int i = 0; i < m.Deals.Count; i++) if (m.Deals[i].Stage != 3) return;
+            int vw = ValueOf(w);
+            Ware give = Ware.None; int vg = int.MaxValue;
+            for (int k = 0; k < ObsSchema.CarrySlots; k++)
+            {
+                var g = _carryWare[k];
+                if (g == Ware.None || _carryCount[k] <= 0 || g == w || StackNeeds(g)) continue;
+                int v = ValueOf(g);
+                if (v < vg) { vg = v; give = g; }
+            }
+            if (give == Ware.None || vg + 100 > vw) { Wp4ExchangeNoGive++; return; }
+            int best = -1, bc = int.MaxValue;
+            for (int e = 0; e < _p.EntityCount; e++)
+            {
+                if (_p.EntityKind[e] != SpatialKind.Npc || !Awake(e) || (EntField(e, FBits) & Percept.Bits.Carrying) == 0) continue;
+                int id = _p.EntityId[e], look = Look(e);
+                if ((look & Percept.Look.Infant) != 0 || (look & Percept.Look.StageMask) == 2) continue;
+                if (m.Broken.ContainsKey(id) || TrustOf(id) < -100) continue;
+                if (m.OfferedTo.TryGetValue(id, out long last) && tick - last < OfferCooldown) continue;
+                bool shows = false;
+                for (int k = 0; k < Percept.StoreShows; k++) if (_p.EntityShows[e * Percept.StoreShows + k] == w) { shows = true; break; }
+                if (!shows) continue;
+                int c = _g.Distance(_p.Node, _p.EntityNode[e]) * 7 + 10 + 2 * DealWait;
+                if (c < bc || c == bc && id < _p.EntityId[best]) { bc = c; best = e; }
+            }
+            if (best < 0) { Wp4ExchangeNoHolder++; return; }
+            if (bc >= bestCost) { Wp4ExchangeDearer++; return; }
+            Wp4ExchangeRoutes++;
+            bestCost = bc; found = true;
+            step = GestureStep(GestureAct.Offer, _p.EntityId[best], _p.EntityNode[best], LotRef(give), new Referent { Kind = ReferentKind.Ware, Ware = (short)w }, 1, 0, 1, "offer " + give + " for " + w + " (exchange route)");
+            step.Source = give; step.Cost = bc;
+        }
+
+        /// <summary>D30 WP4: whether it brings what it promised, having taken the other's goods. Keeping the good is worth its value to it;
+        /// reneging costs the cooperation it would lose with this person (help received, trust, familiarity, by sociability), its standing
+        /// with the untied people who see it (each <see cref="WitnessCost"/>, by reciprocity), and the chance the other answers with a blow
+        /// (the other's odds as it sees them, by its risk aversion); its reciprocity is its own sense of fairness. Diagnostics: trace.</summary>
+        private bool KeepWordWp4(in HDeal d)
+        {
+            var m = _m; var P = m.P;
+            int keep = ValueOf(d.Get);
+            int fam = m.Familiar.TryGetValue(d.Partner, out int fv) ? fv : 0, trust = TrustOf(d.Partner);
+            int coop = (Get(m.Helped, d.Partner) * 60 + (trust > 0 ? trust / 2 : 0) + fam / 16) * (500 + P.Sociability) / 1000 + Related(d.Partner) * (500 + P.Nurturing) / 1000;
+            int e = NpcSlot(d.Partner), witnesses = 0, blow = 0;
+            if (e >= 0)
+            {
+                int odds = QuarrelOdds(e, BestStrike(out _), out witnesses);
+                blow = ((1000 - odds) / 2 + _obs[OInjury] / 2) * P.RiskAversion / 1000;
+            }
+            int lose = coop + witnesses * WitnessCost * (500 + P.Reciprocity) / 1000 + blow + P.Reciprocity / 2;
+            bool kept = lose >= keep;
+            if (kept) Wp4KeptWord++; else Wp4Reneged++;
+            if (Trace != null) Trace(_p.Actor, "WP4 renege? " + d.Partner + " keep " + keep + " coop " + coop + " wit " + witnesses + " blow " + blow + " lose " + lose + (kept ? " keeps" : " reneges"));
+            return kept;
+        }
+
+        /// <summary>D30 WP4: the other took its goods and did not bring what it promised: harm by that person (the good's worth to it), a
+        /// grudge as after a theft, coercion remembered.</summary>
+        private void ReneggedOnWp4(in HDeal d, long tick)
+        {
+            var m = _m;
+            Wp4RenegedOn++;
+            AddHarmWp4(d.Partner, ValueOf(d.Give) > 0 ? ValueOf(d.Give) : StoreTheftGrudge, tick);
+            int g = StoreTheftGrudge * (1000 - m.P.Forgiveness / 2) / 1000;
+            int old = m.Grudge.TryGetValue(d.Partner, out int gv) ? gv : 0;
+            if (g > old) { m.Grudge[d.Partner] = g; m.GrudgeWhy[d.Partner] = StrikeWhy.Theft; }
+            Bump(m.Coercer, d.Partner, 1);
+        }
+
+        /// <summary>D30 WP4 (the witness-cost hook; SocialWP4 only): what being seen taking at <paramref name="node"/> is expected to cost it,
+        /// in score units (a step's walk is 7). Each awake person it is not tied to within <see cref="WitnessRange"/> of the place (and the
+        /// carrier itself, asleep or not: it finds its loss) may answer: <see cref="WitnessCost"/>, plus the blow it may get (that person's
+        /// visible arms and body against its own, by its risk aversion), plus the cooperation it would lose with that person (help received,
+        /// trust), plus 20 for each time it saw that person coerce (one who coerces answers). An unwatched store costs 0; a weak lone carrier
+        /// little.</summary>
+        private int SeenTakeCostWp4(int node, int carrier)
+        {
+            var m = _m; var P = m.P;
+            long mine = (long)BestStrike(out _) * OwnBody();
+            int cost = 0;
+            for (int f = 0; f < _p.EntityCount; f++)
+            {
+                if (!IsNpc(f)) continue;
+                int fid = _p.EntityId[f];
+                if (fid != carrier && !Awake(f) || (Look(f) & Percept.Look.Infant) != 0 || Tied(fid)) continue;
+                if (fid != carrier && _g.Distance(node, _p.EntityNode[f]) > WitnessRange) continue;
+                long a = (long)VisibleAttack(f) * VisibleBody(f);
+                int pLose = mine + a > 0 ? (int)(a * 1000 / (a + mine)) : 500;
+                int trust = TrustOf(fid);
+                cost += WitnessCost + pLose / 2 * P.RiskAversion / 1000 + (Get(m.Helped, fid) * 60 + (trust > 0 ? trust / 2 : 0)) * (500 + P.Sociability) / 1000 + Get(m.Coercer, fid) * 20;
+            }
+            if (cost > 0) Wp4SeenTakeCosts++;
+            return cost;
+        }
         private const string FetchWhy = "fetch food for one who asked";
 
         private bool ShareAction(int opportunity, long tick, out HPlanStep step, out int score)
@@ -729,6 +839,20 @@ namespace God.Sim.Unified
             if (m.ShareTo != 0 && food != Ware.None && tick - m.ShareSeen < (SocialWP4 && (Tied(m.ShareTo) || Get(m.Helped, m.ShareTo) > 0) ? KinFetchTicks : 300))
             {
                 int e = NpcSlot(m.ShareTo);
+                bool owed = SocialWP4 && (Tied(m.ShareTo) || Get(m.Helped, m.ShareTo) > 0); // D30 WP4: asked by a relative or a helper
+                if (e < 0 && owed && m.ShareNode >= 0 && m.ShareNode != _p.Node)
+                {
+                    // D30 WP4: it fetched food (or holds some) for one who asked and is out of sight: go back to where it asked
+                    int kin0 = Related(m.ShareTo) * (500 + P.Nurturing) / 1000 + (m.ShareTo == m.Bond ? 150 : 0);
+                    int back0 = Get(m.Helped, m.ShareTo) * 40; if (back0 > 200) back0 = 200;
+                    kin0 += back0 * P.Reciprocity / 1000 + TrustOf(m.ShareTo) / 5 - Get(m.Coercer, m.ShareTo) * 30;
+                    int dist = _g.Distance(_p.Node, m.ShareNode);
+                    score = ShareBase + P.Nurturing / 4 + kin0 - Need(NeedChannel.Hunger) * 2 / 3 - dist * 7 - opportunity;
+                    if (score <= 0) { score = 0; return false; }
+                    Wp4KinReturns++;
+                    step = new HPlanStep { Kind = HStep.Follow, Node = m.ShareNode, Mem = -1, Cost = dist * 7, Why = "bring food back" };
+                    return true;
+                }
                 if (e < 0) return false;
                 int look = Look(e);
                 int bond = m.ShareTo == m.Bond ? 150 : 0, kin = (look & Percept.Look.Kin) != 0 ? 150 : 0;
@@ -741,7 +865,7 @@ namespace God.Sim.Unified
                     int back = Get(m.Helped, m.ShareTo) * 40; if (back > 200) back = 200;
                     kin += back * P.Reciprocity / 1000 + TrustOf(m.ShareTo) / 5 - Get(m.Coercer, m.ShareTo) * 30;
                 }
-                score = ShareBase + P.Nurturing / 4 + P.Sociability / 5 + bond + kin + fam - Need(NeedChannel.Hunger) * 2 / 3 - (foodHeld <= 1 ? 120 : 0) - opportunity;
+                score = ShareBase + P.Nurturing / 4 + P.Sociability / 5 + bond + kin + fam - Need(NeedChannel.Hunger) * 2 / 3 - (foodHeld <= 1 && !owed ? 120 : 0) - opportunity; // D30 WP4: food fetched for the asker is not its last reserve
                 if (score <= 0) return false;
                 if (SocialWP4 && Related(m.ShareTo) > 0) Wp4KinShares++;
                 var row = Means.FeedRows[(int)food];

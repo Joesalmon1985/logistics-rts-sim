@@ -20,7 +20,7 @@ namespace God.Train.Social
     {
         private sealed class P
         {
-            public int Aggr, Risk, Forg, Rec; public bool Child, BornInRun, Alive; public long Nutr, WoundsIn, StrikesOut, GrabIn, GaveUnits, GotUnits, GotFromStoreOthers; public int Held, Health;
+            public int Aggr, Risk, Forg, Rec, Pat, Nur, Soc; public bool Child, BornInRun, Alive; public long Nutr, WoundsIn, StrikesOut, GrabIn, GaveUnits, GotUnits, GotFromStoreOthers; public int Held, Health;
             public string Observed;
         }
 
@@ -85,7 +85,7 @@ namespace God.Train.Social
                 {
                     bool all = true;
                     foreach (var kv in r.People) { var m = heur?.MindOf(kv.Key); if (m == null) { all = false; break; } }
-                    if (all) { foreach (var kv in r.People) { var m = heur.MindOf(kv.Key); kv.Value.Aggr = m.P.Aggression; kv.Value.Risk = m.P.RiskAversion; kv.Value.Forg = m.P.Forgiveness; kv.Value.Rec = m.P.Reciprocity; } personality = true; }
+                    if (all) { foreach (var kv in r.People) { var m = heur.MindOf(kv.Key); kv.Value.Aggr = m.P.Aggression; kv.Value.Risk = m.P.RiskAversion; kv.Value.Forg = m.P.Forgiveness; kv.Value.Rec = m.P.Reciprocity; kv.Value.Pat = m.P.Patience; kv.Value.Nur = m.P.Nurturing; kv.Value.Soc = m.P.Sociability; } personality = true; }
                 }
                 events.Clear(); sim.DrainInto(events);
                 foreach (var ev in events)
@@ -132,7 +132,7 @@ namespace God.Train.Social
                 void C(string k, long v) => r.C[k] = v;
                 C("threats", heur.Threats); C("yields", heur.Yields); C("refusals", heur.Refusals5); C("escalations", heur.Escalations); C("retaliations_chosen", heur.RetaliationsChosen);
                 C("takes", heur.TakesTried); C("offers", heur.OffersMade); C("exchanges", heur.ExchangesDone); C("food_asked", heur.FoodAsked); C("shares_kin", heur.SharesToKin); C("shares_other", heur.SharesToOther);
-                C("kin_fetches", heur.Wp4KinFetches); C("stand_bys", heur.Wp4StandBys); C("defends", heur.DefendsChosen + heur.KinDefendsChosen); C("blows_seen", heur.Wp4BlowsWitnessed); C("harm_defend_calls", heur.Wp4BullyDefends); C("harm_recorded", heur.Wp4HarmRecorded); C("resist_worked", heur.Wp4Checks); C("resist_failed", heur.Wp4CheckFails); C("deter_flees", heur.Wp4DeterFlees); C("defend_not_worth", heur.Wp4DefendNotWorth); C("witnessed", heur.Wp4ThreatsWitnessed); C("stand_set", heur.Wp4StandSet); C("stand_gone", heur.Wp4StandGone); C("stand_adjacent", heur.Wp4StandAdjacent); C("stand_not_worth", heur.Wp4StandNotWorth); C("ret_declined", heur.Wp4RetaliateDeclined);
+                C("kin_fetches", heur.Wp4KinFetches); C("stand_bys", heur.Wp4StandBys); C("defends", heur.DefendsChosen + heur.KinDefendsChosen); C("blows_seen", heur.Wp4BlowsWitnessed); C("harm_defend_calls", heur.Wp4BullyDefends); C("harm_recorded", heur.Wp4HarmRecorded); C("resist_worked", heur.Wp4Checks); C("resist_failed", heur.Wp4CheckFails); C("deter_flees", heur.Wp4DeterFlees); C("exch_routes", heur.Wp4ExchangeRoutes); C("exch_no_give", heur.Wp4ExchangeNoGive); C("exch_no_holder", heur.Wp4ExchangeNoHolder); C("exch_dearer", heur.Wp4ExchangeDearer); C("reneged", heur.Wp4Reneged); C("kept_word", heur.Wp4KeptWord); C("reneged_on", heur.Wp4RenegedOn); C("seen_take_costs", heur.Wp4SeenTakeCosts); C("kin_returns", heur.Wp4KinReturns); C("defend_not_worth", heur.Wp4DefendNotWorth); C("witnessed", heur.Wp4ThreatsWitnessed); C("stand_set", heur.Wp4StandSet); C("stand_gone", heur.Wp4StandGone); C("stand_adjacent", heur.Wp4StandAdjacent); C("stand_not_worth", heur.Wp4StandNotWorth); C("ret_declined", heur.Wp4RetaliateDeclined);
             }
             return r;
         }
@@ -158,9 +158,19 @@ namespace God.Train.Social
                 long Lv(Out x, string k) => x.Ledger != null && x.Ledger.TryGetValue(k, out var v) ? v : 0;
                 o.WriteLine();
                 o.WriteLine("social " + arm + ": deaths " + M(x => x.Deaths) + " (wound " + M(x => x.WoundDeaths) + "), births " + M(x => x.Births) + "; Gini nutrition " + M(x => x.GiniNutr, "0.00") + ", holdings " + M(x => x.GiniHeld, "0.00"));
-                o.WriteLine("  acts: " + string.Join(", ", new[] { "threats", "yields", "refusals", "escalations", "retaliations_chosen", "takes", "offers", "exchanges", "food_asked", "shares_kin", "shares_other", "kin_fetches", "stand_bys", "witnessed", "stand_set", "stand_gone", "stand_adjacent", "stand_not_worth", "blows_seen", "harm_defend_calls", "defend_not_worth", "harm_recorded", "resist_worked", "resist_failed", "deter_flees", "defends" }.Select(k => k + " " + M(x => Cv(x, k)))));
+                o.WriteLine("  acts: " + string.Join(", ", new[] { "threats", "yields", "refusals", "escalations", "retaliations_chosen", "takes", "offers", "exchanges", "food_asked", "shares_kin", "shares_other", "kin_fetches", "stand_bys", "witnessed", "stand_set", "stand_gone", "stand_adjacent", "stand_not_worth", "blows_seen", "harm_defend_calls", "defend_not_worth", "harm_recorded", "resist_worked", "resist_failed", "deter_flees", "exch_routes", "exch_no_give", "exch_no_holder", "exch_dearer", "reneged", "kept_word", "reneged_on", "kin_returns", "defends" }.Select(k => k + " " + M(x => Cv(x, k)))));
                 o.WriteLine("  ledger units: " + string.Join(", ", new[] { "units direct kin", "units direct non-kin", "units store kin", "units store non-kin", "units ground kin", "units ground non-kin", "child fed units", "exchanges" }.Select(k => k + " " + M(x => Lv(x, k)))));
                 o.WriteLine("  blows by assigned aggression (striker -> struck, summed over seeds): " + string.Join(", ", rs.SelectMany(x => x.StrikesByClass).GroupBy(kv => kv.Key).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => g.Key + " " + g.Sum(kv => kv.Value))));
+                var fs = rs.SelectMany(x => x.People.Values).Where(p => !p.BornInRun).ToList();
+                string Q(Func<P, int> f) { var v = fs.Select(f).OrderBy(x => x).ToList(); return v.Count == 0 ? "-" : v[v.Count / 10] + "/" + v[v.Count / 2] + "/" + v[v.Count * 9 / 10]; }
+                o.WriteLine("  ASSIGNED personality of the people present at the start (p10/p50/p90 over seeds): aggression " + Q(p => p.Aggr) + ", risk aversion " + Q(p => p.Risk) + ", forgiveness " + Q(p => p.Forg) + ", reciprocity " + Q(p => p.Rec) + ", patience " + Q(p => p.Pat) + ", nurturing " + Q(p => p.Nur) + ", sociability " + Q(p => p.Soc));
+                o.WriteLine("  by OBSERVED strategy alone (all seeds): n, alive share, nutrition, health, goods held at the end");
+                foreach (var g in rs.SelectMany(x => x.People.Values).GroupBy(p => p.Observed).OrderBy(g => g.Key, StringComparer.Ordinal))
+                {
+                    var ps = g.ToList();
+                    o.WriteLine("    {0,-12} n {1,4}  alive {2:0.00}  nutr {3,6:0}  hlth {4,5:0}  held {5,5:0.0}", g.Key, ps.Count, ps.Average(p => p.Alive ? 1.0 : 0.0), ps.Average(p => (double)p.Nutr), ps.Average(p => (double)p.Health), ps.Average(p => (double)p.Held));
+                }
+                o.WriteLine("  by ASSIGNED aggression class x INHERITED (founder / child at start / born in the run) x OBSERVED strategy:");
                 o.WriteLine("    {0,-12} {1,-8} {2,-12} {3,5} {4,5} {5,7} {6,6} {7,6} {8,6} {9,6} {10,6} {11,6} {12,6}", "assigned", "inherit", "observed", "n", "alive", "nutr", "held", "hlth", "woundI", "strkO", "grabI", "gave", "got");
                 var rows = rs.SelectMany(x => x.People.Values).GroupBy(p => (AClass(p.Aggr), p.BornInRun ? "born" : p.Child ? "child" : "founder", p.Observed)).OrderBy(g => g.Key.Item1, StringComparer.Ordinal).ThenBy(g => g.Key.Item2, StringComparer.Ordinal).ThenBy(g => g.Key.Item3, StringComparer.Ordinal);
                 foreach (var g in rows)

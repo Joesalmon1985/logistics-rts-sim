@@ -423,6 +423,7 @@ namespace God.Sim.Unified
                 if (seen == 0) continue;
                 if (_m.TakeMiss.TryGetValue(HeuristicMind.StoreKey(x.Id, w), out long miss) && miss > tick) continue;
                 int c = _g.Distance(_p.Node, x.Node) * 7 + 10;
+                if (SocialWP4 && !_m.MyStores.Contains(x.Id) && !_m.Deposited.ContainsKey(x.Id)) c += SeenTakeCostWp4(x.Node, 0); // D30 WP4 (social agent): being seen taking from a store it did not stock
                 if (c < best) { best = c; found = true; step = new HPlanStep { Kind = HStep.Take, TargetKind = TargetKind.Building, TargetId = x.Id, Node = x.Node, Mem = i, Source = w, Count = 1, Cost = c, Why = "take " + w + " from a store to eat" }; }
             }
             return found;
