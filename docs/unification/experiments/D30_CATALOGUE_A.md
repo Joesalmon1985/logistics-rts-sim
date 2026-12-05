@@ -118,7 +118,7 @@ Diagnosis from reading code; no run was made for this.
 | BLD-016 Lime kiln | brain | Mortar has no use of its own, so it is wanted only as a material, which the depth-2 gate never reaches; the kiln itself needs Blackwood | deeper material lookup (brain) |
 | BLD-018 Micro brewery | brain | Beer is indexed by its first effect (Eat 150) only; its NeedRelief is ignored (`CatalogueMeans.cs` ~223-243); D28 measured that beer never pays; it needs Blackwood | index every NeedRelief on a Self row (brain) |
 | BLD-035 Helm smithy | mechanical chain, plus brain | needs Mortar, and IronBar from smelting works (Mortar again); helmets are Equip with B 0 and no strike, so the brain values them at 0 | deeper material lookup, armour value from Defence (brain) |
-| BLD-057 Stone workshop | brain | Flour is valued only through BreadPlan (off by default); the grinding stone is valued only after 3 flour runs (circular); its furnishings compete for fixture slots | BreadPlan or a flour value (brain) |
+| BLD-057 Stone workshop | brain | Flour was valued only through BreadPlan (off by default); BreadPlan was later deleted under R160, so flour now has no value route of its own (corrected 5 Dec close-out); the grinding stone is valued only after 3 flour runs (circular); its furnishings compete for fixture slots | a flour value (brain); BreadPlan no longer exists (R160) (corrected 5 Dec close-out) |
 | BLD-063 Road | none (counting) | built only in HQ mode (founders learn it when `HqMode != 0`); it has no Building row, so it is never counted as "used"; HQ runs build 24-27 roads | count completed roads (observer) |
 
 Hand-off list (one line each, by owner):
@@ -130,7 +130,7 @@ Hand-off list (one line each, by owner):
 | BLD-016 Lime kiln | brain | the depth-2 material gate (Mortar wanted only as a material; the kiln needs Blackwood) |
 | BLD-018 Micro brewery | brain | Beer valued by its first effect only (NeedRelief ignored); needs Blackwood |
 | BLD-035 Helm smithy | brain | the depth-2 material gate (Mortar, IronBar via smelting works); helmets valued 0 (Equip with no strike) |
-| BLD-057 Stone workshop | brain | Flour valued only through BreadPlan (off); grinding stone valued only after 3 flour runs |
+| BLD-057 Stone workshop | brain | Flour valued only through BreadPlan (off; deleted under R160 (corrected 5 Dec close-out)); grinding stone valued only after 3 flour runs |
 | BLD-063 Road | bench | usage counting only: built in HQ runs, but it has no Building row, so never counted as "used" |
 
 The market (BLD-036, now active) joins the first group: Mortar and Blackwood keep it behind the same depth-2 gate.

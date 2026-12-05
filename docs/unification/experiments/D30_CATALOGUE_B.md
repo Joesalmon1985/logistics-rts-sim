@@ -33,7 +33,7 @@ Branch `d30-catb` (from `unity/poc` dc439fc, merged with `unity/poc` 46a1d13). O
 - **Ids** (the lead may renumber):
   - Wares Ferry 200, Ship 201, FishBasin 202, LiveFish 203, all unique, with ware requests recorded. I chose them above the next free id (163) so they cannot collide with batch A.
   - EffectKinds 40 and 41; 27-39 are left for batch A.
-  - Recipes are 126 of the 128 knowledge bits after the merge with batch A.
+  - Recipes are 126 of the 128 knowledge bits after the merge with batch A. Final after catalogue A job 3: 128 of 128 (corrected 5 Dec close-out).
 - **Hooks outside my files:**
   - `Workstations.Duration` routes a Transport row to `TransportHandler.Duration`.
   - `Allowance.cs` `TickWorld` calls `LiveAnimals.DayEnd`.
@@ -186,7 +186,7 @@ Merge notes:
 - Recipes are now 128 of the 128 recipe knowledge bits (A +3: 1096, 1128, 1139; mine 1073, 1074, 1086). The next recipe needs the bit budget raised.
 - Food servings: none of my recipes outputs food. A living fish becomes raw fish (OBJ-012's ware) only at day end, by ConsumeReason.Died / ProduceReason.Carcass, not by a recipe, so Audits.FoodServings does not apply.
 - Catalogue: 137 objects, 49 buildings, 128 recipes, 721 rows; CatalogueHash af9f1f81.
-- Recipes are now **126 of the 128** knowledge bits.
+- Recipes are now **126 of the 128** knowledge bits (at that batch; final 128 of 128, see below (corrected 5 Dec close-out)).
 
 **Re-pin on the merge of a56d117b** (once). Cause: this batch's catalogue data (ferry, ship, port, ferry yard, shipyard, fish basin, living fish rows and recipes 1073/1074/1086; the cattle draught row at the farm), plus passengers and the kept sheep.
 
@@ -350,7 +350,7 @@ M4, M5, F1, Demog* and Neutrality: 60 of 60 passed on the merged tree, no edit.
 - Catalogue format, generate, validate and report: validate OK. CatalogueHash af9f1f81; 137 objects, 49 buildings, 128 recipes, 721 rows.
 - Neutrality, Demog*, M4, M5, F1 together with D18, D27Scenario and D28Day3: the 60 neutrality tests passed. The 3 failures were the expected pin moves, since re-pinned.
 - R152 set (Static*, UN6BrainTests.Brain_Budget, D18, D27Scenario, D28Day3, LiveRunEquivalence, HealthCommand), plus Catalogue*, D30*, UN3b*, WP4_OldDefault and D20_Hq0: 485 of 487 passed.
-  - The 2 failures are the held legacy pins, OldDefault and --hq 0 (see Pins).
+  - The 2 failures are the held pins, OldDefault and --hq 0 (see Pins). Only OldDefault is the legacy pin; --hq 0 is a default-policy pin (R168) (corrected 5 Dec close-out).
 - `sim-health.ps1`, to a file: SIMULATION HEALTH (normal) PASS, all 8 checks.
 - Not run: the full suite (by instruction).
 

@@ -290,4 +290,4 @@ Tables (3 seeds, R162 layouts). "base" is 9ab399c8 as built; "head" is 3923381f,
 | legacy | head | 12/45 | 0/12 / 2 / 223.4 / 1.733 | 4 / 105.8 / 1.729 / 8 |
 | legacy | base | 12/45 | 0/12 / 2 / 223.4 / 1.733 | 4 / 105.8 / 1.729 / 8 |
 
-On the new layouts, e63a10bf gives individual +1, community made share +34 and 2 fewer deaths. But community nutrition per food-work tick falls by 0.042 (1.904 -> 1.862), and settlement is flat. The legacy tables are identical between the two builds.
+On the new layouts, e63a10bf gives individual +1, community made share +34 and 2 fewer deaths. But community nutrition per food-work tick falls by 0.042 (1.904 -> 1.862), and settlement is flat. The legacy tables are identical between the two builds. Settlement passes: 0/9 for both policies on both builds (corrected 5 Dec close-out).

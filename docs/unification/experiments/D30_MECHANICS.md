@@ -260,7 +260,7 @@ C1 and C3. The accounting option itself is proven with the catalogue held fixed:
 
 ### Competence after the 2db4d4f8 merge (`competence.ps1 -NoBuild -Seeds 900001,900002,900003`, build 6b8d1025)
 
-Autonomous 15/42 (pre-merge unity/poc 2db4d4f8: 17/42), mechanical 42/42. The same build with `-Extra '--food-accounting','legacy'`
+Autonomous 15/42 (pre-merge unity/poc 2db4d4f8: 17/42), mechanical 42/42. (The denominator 42 was the chain set at that time (chains x 3 seeds); it is 45 since the bench added chains. The measured numbers are unchanged (corrected 5 Dec close-out).) The same build with `-Extra '--food-accounting','legacy'`
 (current catalogue, R161 included) gives autonomous 17/42, so the drop comes from explicit accounting, not from the R161 input counts.
 
 | chain | explicit (default) | legacy accounting | per seed, explicit |
