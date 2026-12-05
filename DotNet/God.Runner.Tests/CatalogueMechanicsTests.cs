@@ -190,6 +190,8 @@ namespace God.Runner.Tests
             f.U.Index.MarkDirty();
             if (row.TargetKind == TargetKind.Fixture) { Fixture(f, v, a, o, row); Assert.IsEmpty(Bad(f)); return; }
             if (k == EffectKind.Fill) { Fill(f, a, o, row); Assert.IsEmpty(Bad(f)); return; }
+            if (k == EffectKind.Transport) { D30CatalogueBTests.VoyageRow(cat, row); return; } // D30: berths on the coast, not the interior
+            if (k == EffectKind.Capture) { D30CatalogueBTests.CaptureRow(cat, row); return; } // D30: at a fisher's shelter on the coast
 
             if (row.Source == SourceReq.Ware && row.SourceArg == (int)Ware.Water) GiveVessel(f, a); // P2-2: water only in a vessel
             int lot = row.Source == SourceReq.Ware ? Give(f, a, (Ware)row.SourceArg, 2) : 0;
@@ -401,6 +403,23 @@ namespace God.Runner.Tests
                     int lot = Give(f, a, w, 1);
                     Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, lot, row.Slot), "deposit " + w + " into the installed " + CatId.Code(furn.CatId));
                     Assert.AreEqual(0, CarryCount(a, w), "deposited");
+                    break;
+                }
+                case EffectKind.Capture: // D30: the row needs its living animal kept in the fixture's water
+                {
+                    var live = (Ware)row.Effects[0].A;
+                    Assert.AreEqual(MotorStatus.NotEnough, Use(f, a, fx, 0, row.Slot), "nothing kept in " + CatId.Code(furn.CatId));
+                    var deps = Cat.Objects.SelectMany(x => x.Interactions).Where(r => r.TargetKind == TargetKind.Fixture && r.TargetCat == furn.CatId && r.Effects.Count > 0 && r.Effects[0].Kind == EffectKind.Deposit).ToList();
+                    GiveVessel(f, a);
+                    int wl = Give(f, a, Ware.Water, 2);
+                    Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, wl, deps.First(r => r.Effects[0].A == (short)Ware.Water).Slot), "pour water in");
+                    Assert.AreEqual(MotorStatus.NotEnough, Use(f, a, fx, 0, row.Slot), "water but no " + live);
+                    int ll = Give(f, a, live, 1);
+                    Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, ll, deps.First(r => r.Effects[0].A == (short)live).Slot), "keep the " + live + " there");
+                    foreach (var ch in chs) Press(f, a, ch);
+                    foreach (var ch in chs) lv[ch] = Level(f, a, ch);
+                    from = f.Events.Count;
+                    Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, 0, row.Slot), "use the installed " + CatId.Code(furn.CatId));
                     break;
                 }
                 case EffectKind.Train: // D27 batch C: practice for Energy

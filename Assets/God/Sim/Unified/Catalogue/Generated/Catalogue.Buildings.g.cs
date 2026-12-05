@@ -470,6 +470,43 @@ namespace God.Sim.Unified
                     {
                         new RecipeDef(11051, 2014, new WareQty[] { new WareQty(Ware.Log, 2) }, new WareQty[] { new WareQty(Ware.Charcoal, 1) }, 90, 0), // Charcoal (kiln)
                     }),
+                // BLD-015 Ferry Yard
+                new BuildingDef(2015,
+                    new BuildingLevelDef[]
+                    {
+                        new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Blackwood, 2), new WareQty(Ware.Cloth, 2), new WareQty(Ware.Stone, 3), new WareQty(Ware.Log, 3) }, 0, 0, 1, Ware.None, 0),
+                    },
+                    PlacementRule.Coast, 0,
+                    Capabilities.Workstation | Capabilities.Fixtures,
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Placement, 2015, 1, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.PlaceSite, (short)2015, (short)1, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2015, 1, SourceReq.Ware, (int)Ware.Blackwood, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Blackwood, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2015, 1, SourceReq.Ware, (int)Ware.Cloth, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Cloth, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2015, 1, SourceReq.Ware, (int)Ware.Stone, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Stone, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2015, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2015, 1, SourceReq.EmptyHand, 0, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2015, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2015, 1, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2015, 2, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.Install, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2015, 3, SourceReq.EmptyHand, 0, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2015, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
+                    },
+                    new RecipeDef[]
+                    {
+                        new RecipeDef(1073, 2015, new WareQty[] { new WareQty(Ware.Log, 6), new WareQty(Ware.Cloth, 3) }, new WareQty[] { new WareQty(Ware.Ferry, 1) }, 600, 0), // Ferry
+                    }),
                 // BLD-016 Lime Kiln
                 new BuildingDef(2016,
                     new BuildingLevelDef[]
@@ -646,6 +683,43 @@ namespace God.Sim.Unified
                     {
                     },
                     new DepositDef(Ware.Reed, DepositKind.Regenerating, 2 /* Terrain.Hills */, 2, 1000, 12, 6, 4, 4)),
+                // BLD-020 Shipyard
+                new BuildingDef(2020,
+                    new BuildingLevelDef[]
+                    {
+                        new BuildingLevelDef(300, new WareQty[] { new WareQty(Ware.Blackwood, 2), new WareQty(Ware.Cloth, 2), new WareQty(Ware.Stone, 3), new WareQty(Ware.Log, 3) }, 0, 0, 1, Ware.None, 0),
+                    },
+                    PlacementRule.Coast, 0,
+                    Capabilities.Workstation | Capabilities.Fixtures,
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Placement, 2020, 1, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.PlaceSite, (short)2020, (short)1, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2020, 1, SourceReq.Ware, (int)Ware.Blackwood, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Blackwood, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2020, 1, SourceReq.Ware, (int)Ware.Cloth, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Cloth, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2020, 1, SourceReq.Ware, (int)Ware.Stone, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Stone, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2020, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2020, 1, SourceReq.EmptyHand, 0, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2020, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2020, 1, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.WorkInput, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2020, 2, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.Install, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2020, 3, SourceReq.EmptyHand, 0, 1, 0,
+                            new EffectDef(EffectKind.RecipeWork, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2020, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
+                    },
+                    new RecipeDef[]
+                    {
+                        new RecipeDef(1074, 2020, new WareQty[] { new WareQty(Ware.Blackwood, 10), new WareQty(Ware.Cloth, 4), new WareQty(Ware.Log, 2) }, new WareQty[] { new WareQty(Ware.Ship, 1) }, 900, 0), // Ship
+                    }),
                 // BLD-021 Smelting Works
                 new BuildingDef(2021,
                     new BuildingLevelDef[]
@@ -955,6 +1029,8 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Building, 2033, 3, SourceReq.Tool, 1032, 1, 120,
                             new EffectDef(EffectKind.Harvest, (short)2, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Building, 2033, 1, SourceReq.Tool, 1034, 1, 0,
+                            new EffectDef(EffectKind.Plant, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2033, 1, SourceReq.Tool, 1072, 1, 0,
                             new EffectDef(EffectKind.Plant, (short)0, (short)0, (short)0))
                     },
                     new RecipeDef[]
@@ -1262,6 +1338,46 @@ namespace God.Sim.Unified
                     {
                     },
                     new DepositDef(Ware.IronOre, DepositKind.Finite, 4 /* Terrain.Mountain */, 1, 500, 40, 40, 0, 3)),
+                // BLD-050 Port
+                new BuildingDef(2050,
+                    new BuildingLevelDef[]
+                    {
+                        new BuildingLevelDef(500, new WareQty[] { new WareQty(Ware.Blackwood, 3), new WareQty(Ware.Gold, 2), new WareQty(Ware.Stone, 5), new WareQty(Ware.Mortar, 2), new WareQty(Ware.IronBar, 2), new WareQty(Ware.Log, 3), new WareQty(Ware.Reed, 4) }, 30, 0, 4, Ware.None, 0),
+                    },
+                    PlacementRule.Coast, 0,
+                    Capabilities.Storage | Capabilities.Fixtures,
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Placement, 2050, 1, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.PlaceSite, (short)2050, (short)1, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2050, 1, SourceReq.Ware, (int)Ware.Blackwood, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Blackwood, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2050, 1, SourceReq.Ware, (int)Ware.Gold, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Gold, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2050, 1, SourceReq.Ware, (int)Ware.Stone, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Stone, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2050, 1, SourceReq.Ware, (int)Ware.Mortar, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Mortar, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2050, 1, SourceReq.Ware, (int)Ware.IronBar, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.IronBar, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2050, 1, SourceReq.Ware, (int)Ware.Log, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Log, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2050, 1, SourceReq.Ware, (int)Ware.Reed, 1, 10,
+                            new EffectDef(EffectKind.Contribute, (short)Ware.Reed, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2050, 1, SourceReq.EmptyHand, 0, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2050, 1, SourceReq.Tool, 1068, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2050, 1, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.Deposit, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Building, 2050, 2, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.Install, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Site, 2050, 1, SourceReq.Tool, 1018, 1, 30,
+                            new EffectDef(EffectKind.Labour, (short)0, (short)0, (short)0))
+                    },
+                    new RecipeDef[]
+                    {
+                    }),
                 // BLD-051 Clay gatherer's shelter
                 new BuildingDef(2051,
                     new BuildingLevelDef[]
@@ -1559,6 +1675,7 @@ namespace God.Sim.Unified
                         new RecipeDef(1137, 2056, new WareQty[] { new WareQty(Ware.Clay, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.WaterJug, 1) }, 90, 0), // Water jug
                         new RecipeDef(1112, 2056, new WareQty[] { new WareQty(Ware.Clay, 3), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.WaterFeature, 1) }, 150, 0), // Water feature
                         new RecipeDef(1116, 2056, new WareQty[] { new WareQty(Ware.FiredPottery, 1), new WareQty(Ware.Water, 1) }, new WareQty[] { new WareQty(Ware.PottedPlant, 1) }, 60, 0), // Potted plant
+                        new RecipeDef(1086, 2056, new WareQty[] { new WareQty(Ware.Clay, 3), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.FishBasin, 1) }, 150, 0), // Fish basin
                     }),
                 // BLD-057 Stone workshop
                 new BuildingDef(2057,

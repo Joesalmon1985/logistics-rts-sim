@@ -75,7 +75,8 @@ namespace God.Train.Competence
             string Opt(string k, string def) => a.TryGetValue(k, out var v) ? v : def;
             string tier = Opt("tier", "individual");
             if (tier == "community" || tier == "settlement") return CommunityCommand.Command(tier, a, o, e);
-            if (tier != "individual") { e.WriteLine("competence: --tier individual|community|settlement"); return 2; }
+            if (tier == "wp5") return Wp5Command.Command(a, o, e); // D30 WP5: the integrated scenarios
+            if (tier != "individual") { e.WriteLine("competence: --tier individual|community|settlement|wp5"); return 2; }
             long seed = long.Parse(Opt("seed", "900001"), ci);
             var seeds = a.TryGetValue("seeds", out var sv) ? sv.Split(',').Select(x => long.Parse(x.Trim(), ci)).ToList() : new List<long> { seed };
             int days = int.Parse(Opt("days", "0"), ci);

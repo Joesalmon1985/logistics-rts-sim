@@ -417,7 +417,8 @@ namespace God.Catalogue
             {
                 var od = o.Def;
                 bool src = outs.Contains(od.Ware) || od.ByproductOf != null || od.EndowmentOnly || endow.Contains(od.Ware) || endow.Contains(o.Id)
-                           || od.Interactions.Any(i => i.Effects.Count > 0 && SourceKinds.Contains(i.Effects[0].Kind));
+                           || od.Interactions.Any(i => i.Effects.Count > 0 && SourceKinds.Contains(i.Effects[0].Kind))
+                           || od.Interactions.Any(i => i.Target == "RawNode" && i.Effects.Any(x => x.Kind == "Capture")); // D30: captured alive from a raw node
                 bool use = ins.Contains(od.Ware) || od.ToolMultipliers.Count > 0
                            || od.Interactions.Any(i => i.Effects.Any(x => UseKinds.Contains(x.Kind)));
                 if (!src) e.Add(o.Id + " " + o.Name + ": active but nothing makes, collects or yields it");
@@ -559,6 +560,18 @@ namespace God.Catalogue
                     var parent = d.Objects.First(p => p.Id == o.Def.ByproductOf);
                     if (have.Contains(parent.Def.Ware)) { var w = o.Def.Ware; texts.Add("by-product " + o.Id + " " + o.Name + " (of " + parent.Id + " " + parent.Name + ")"); add.Add(() => have.Add(w)); }
                 }
+                // D30 catalogue B: a living animal captured alive (a Capture row on a RawNode) from a raw node of a had ware, at a built collector, with water
+                // in a carried vessel
+                bool vessel = have.Contains("Water") && Rows.ActiveObjects(d).Any(v => IsVessel(v.Def) && have.Contains(v.Def.Ware));
+                foreach (var o in Rows.ActiveObjects(d).Where(o => !have.Contains(o.Def.Ware)))
+                    foreach (var i in o.Def.Interactions.Where(i => i.Target == "RawNode"))
+                        foreach (var x in i.Effects.Where(x => x.Kind == "Capture"))
+                        {
+                            var raw = d.Objects.FirstOrDefault(r => r.Id == i.TargetCat);
+                            string at = Generator.Str(x.C);
+                            if (!vessel || raw?.Def == null || !have.Contains(raw.Def.Ware) || at == null || !built.ContainsKey(at)) continue;
+                            var w = o.Def.Ware; texts.Add("capture " + o.Id + " " + o.Name + " alive at " + at + " (from " + raw.Id + ", water in a vessel)"); add.Add(() => have.Add(w));
+                        }
                 if (add.Count == 0) break;
                 foreach (var t in texts.Distinct()) order.Add(new Step { Round = round, Text = t });
                 foreach (var a in add) a();

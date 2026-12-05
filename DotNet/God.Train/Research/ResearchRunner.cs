@@ -32,9 +32,9 @@ namespace God.Train.Research
     /// </summary>
     public sealed class ResearchRunner
     {
-        public static readonly string[] RunnerKeys = { "out", "resume", "checkpoint-every", "checkpoint-ticks", "keep", "stats-every", "hash-every", "ring", "samples", "mem-warn-mb", "compress", "stop-at-tick", "live-every", "live-hash-every", "days", "allow-code-change", "quiet", "seed", "preset", "stop-extinct" };
+        public static readonly string[] RunnerKeys = { "out", "resume", "checkpoint-every", "checkpoint-ticks", "keep", "stats-every", "hash-every", "ring", "samples", "mem-warn-mb", "compress", "stop-at-tick", "live-every", "live-hash-every", "days", "allow-code-change", "quiet", "seed", "preset", "stop-extinct", "community-obs", "era-days" };
         /// <summary>Runner options carried in the checkpoint envelope (a resume keeps them unless given again).</summary>
-        public static readonly string[] PersistentKeys = { "days", "checkpoint-every", "keep", "stats-every", "hash-every", "ring", "samples", "mem-warn-mb", "compress", "live-every", "live-hash-every", "quiet", "preset", "stop-extinct" };
+        public static readonly string[] PersistentKeys = { "days", "checkpoint-every", "keep", "stats-every", "hash-every", "ring", "samples", "mem-warn-mb", "compress", "live-every", "live-hash-every", "quiet", "preset", "stop-extinct", "community-obs", "era-days" };
         public static readonly string[] Causes = { "none", "starvation", "wound", "disease", "old_age", "childbirth", "exposure", "violence", "accident" };
         public static readonly string[] Sources = { "own", "observed", "taught", "start", "told", "taught_kin", "told_kin" };
         public const string LiveHashFile = "live_hashes.csv";
@@ -51,6 +51,13 @@ namespace God.Train.Research
         public long MemWarnMb = 16000;
         public bool Compress = true, AllowCodeChange, Quiet, StopExtinct = true;
         public string Preset;
+        /// <summary>D30 WP5 (<c>--community-obs 1</c>, <c>--era-days N</c>, default 100): the competence tiers' community observer, one per era of
+        /// N days (a fresh observer at each era start; a resume starts a new era at the resume day), founders split from the later-born,
+        /// one JSON line per era in <see cref="CommunityFile"/>. A runner option, not part of the run spec: observer only, the state hashes
+        /// are the same with and without it.</summary>
+        public bool CommunityObs; public int EraDays = 100;
+        public const string CommunityFile = "community_eras.jsonl";
+        private God.Train.Competence.CommunityObserver _cobs; private int _eraFrom; private bool _eraResumed;
         public long StopAtTick = -1;
         public HashSet<long> CheckpointTicks = new HashSet<long>();
         public HRunSpec Spec;
@@ -136,6 +143,7 @@ namespace God.Train.Research
             r.Compress = I("compress", 1) != 0; r.AllowCodeChange = a.ContainsKey("allow-code-change"); r.Quiet = a.ContainsKey("quiet");
             r.StopExtinct = I("stop-extinct", 1) != 0; r.Preset = a.TryGetValue("preset", out var pz) ? pz : null;
             r.StopAtTick = a.TryGetValue("stop-at-tick", out var st) ? long.Parse(st, ci) : -1;
+            r.CommunityObs = I("community-obs", 0) != 0; r.EraDays = Math.Max(1, I("era-days", 100));
             r.RunnerArgs = new SortedDictionary<string, string>(StringComparer.Ordinal);
             foreach (var k in PersistentKeys) if (a.TryGetValue(k, out var pv)) r.RunnerArgs[k] = pv;
             if (a.TryGetValue("checkpoint-ticks", out var ct)) foreach (var x in ct.Split(',', StringSplitOptions.RemoveEmptyEntries)) r.CheckpointTicks.Add(long.Parse(x, ci));
@@ -150,7 +158,7 @@ namespace God.Train.Research
             if (ResumeFrom == null)
             {
                 Sim = ResearchWorld.Build(Spec);
-                foreach (var f in DeterministicFiles.Concat(new[] { "memory.csv", LiveHashFile })) { var p = Path.Combine(Out, f); if (File.Exists(p)) File.Delete(p); }
+                foreach (var f in DeterministicFiles.Concat(new[] { "memory.csv", LiveHashFile, CommunityFile })) { var p = Path.Combine(Out, f); if (File.Exists(p)) File.Delete(p); }
                 var ck = Path.Combine(Out, "checkpoints"); if (Directory.Exists(ck)) foreach (var f in Directory.GetFiles(ck, "ckpt-*")) File.Delete(f);
             }
             else
@@ -189,6 +197,8 @@ namespace God.Train.Research
                 Header("population_daily.csv", "day,alive,adults,children,infants,births,deaths");
                 Header("memory.csv", "day,alive,npcs,minds,wall_s,day_s,heap_mb,working_set_mb,live_heap_mb,alloc_mb,gc0,gc1,gc2,checkpoint_s");
             }
+            if (CommunityObs) { Open(CommunityFile); StartEra((int)(s.Tick / _tpd), ResumeFrom != null); }
+            var cheur = s.Unification.BrainRuntime.Policy as HeuristicPolicy;
             long end = (long)Days * _tpd;
             var events = new List<SimEvent>(1024);
             _day = Stopwatch.StartNew(); _alloc0 = GC.GetTotalAllocatedBytes(false);
@@ -196,9 +206,9 @@ namespace God.Train.Research
             for (long t = s.Tick; t < end; t++)
             {
                 Sim.Step(1);
-                Obs?.Tick();
+                Obs?.Tick(); _cobs?.Tick(cheur);
                 events.Clear(); Sim.DrainInto(events);
-                foreach (var ev in events) { OnEvent(s, ev); Obs?.OnEvent(ev); EventHook?.Invoke(ev); }
+                foreach (var ev in events) { OnEvent(s, ev); Obs?.OnEvent(ev); _cobs?.OnEvent(ev); EventHook?.Invoke(ev); }
                 long tick = s.Tick;
                 if (tick % _tpd == 0)
                 {
@@ -206,6 +216,7 @@ namespace God.Train.Research
                     DayEnd(s, day);
                     Memory(s, day, ckDay); ckDay = 0; // the checkpoint's own time goes on the next day's row
                     DayEndHook?.Invoke(s, day);
+                    if (_cobs != null && day - _eraFrom >= EraDays) { EndEra(s, day); StartEra(day, false); }
                     if (St.ExtinctDay >= 0 && StopExtinct) { Log.WriteLine($"research: no living person at day {day}; the run ends (--stop-extinct 0 runs on)"); break; }
                     if (CheckpointEvery > 0 && day % CheckpointEvery == 0 || CheckpointTicks.Contains(tick)) ckDay += WriteCheckpoint();
                 }
@@ -217,10 +228,30 @@ namespace God.Train.Research
                 foreach (var n in s.Population.Npcs) if (Bodies.IsLivingPerson(n) && St.Know.ContainsKey(n.Id)) Lineage(Death(s, n, "A"));
                 St.Finished = true;
             }
+            if (_cobs != null && (int)(s.Tick / _tpd) > _eraFrom) EndEra(s, (int)(s.Tick / _tpd));
             WriteTail();
             WriteRunJson(resumes, done: true);
             CloseAll();
             Log.WriteLine($"research: {Days} days done, {_wall.Elapsed.TotalSeconds:0.0} s, alive {s.Population.AliveCount}, ever {s.Population.Npcs.Count}, {Checkpoints} checkpoints ({CheckpointSeconds:0.0} s), last {LastCheckpoint}");
+        }
+
+        // ---------------- D30 WP5: community observer by era ----------------
+
+        private void StartEra(int day, bool resumed)
+        {
+            var s = Sim.State;
+            _cobs = new God.Train.Competence.CommunityObserver(s, God.Train.Competence.CommunityObserver.HallsOf(s), null, St.Founders);
+            _eraFrom = day; _eraResumed = resumed;
+        }
+
+        private void EndEra(GodState s, int day)
+        {
+            var fset = new HashSet<int>(St.Founders);
+            var born = s.Population.Npcs.Where(n => n.Life != null && !fset.Contains(n.Id) && s.Unification.PersonOf(n.Id) != null).Select(n => n.Id).OrderBy(i => i).ToList();
+            var arm = God.Train.Competence.CommunityCommand.MakeArm(Sim, St.Founders, new List<int>(), Spec.FoodMode == 1, _cobs, day - _eraFrom, born);
+            var rec = new Dictionary<string, object> { ["from_day"] = _eraFrom, ["to_day"] = day, ["resumed_era"] = _eraResumed, ["founders_alive"] = arm.AliveEnd, ["arm"] = arm };
+            _files[CommunityFile].Write(JsonConvert.SerializeObject(rec, Formatting.None) + "\n");
+            Log.WriteLine($"research: community era days {_eraFrom}-{day}: founders alive {arm.AliveEnd}/{arm.PeopleStart}, born alive {arm.Groups["born alive"]}, made share {arm.MadeShare}%, recipes by founders {(arm.Counts.TryGetValue("founders recipes completed", out long fr) ? fr : 0)}, by born {(arm.Counts.TryGetValue("born recipes completed", out long br) ? br : 0)}");
         }
 
         // ---------------- events ----------------

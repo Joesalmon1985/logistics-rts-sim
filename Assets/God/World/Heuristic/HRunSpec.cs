@@ -92,6 +92,9 @@ namespace God.Train.Heuristic
         public int Social;
         /// <summary>D28 WP4: attach the Phase3Observer (observer only; not part of the run).</summary>
         public bool Phase3Obs;
+        /// <summary>D30 WP5 (<c>--community-obs 1</c>): attach the competence tiers' community observer (observer only; not part of the run;
+        /// the state hashes are the same with and without it).</summary>
+        public bool CommunityObs;
         /// <summary>D24: attach the TimeBudgetObserver (observer only; not part of the run, not in SpecMeta).</summary>
         public bool TimeBudget;
         /// <summary>D23: the HQ development radius for this run (0: the sim default, 6 since D23.2); tests of other mechanisms that need the
