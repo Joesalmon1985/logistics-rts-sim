@@ -853,7 +853,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 10
       },
       "workbook": {
         "type": "Drink",
@@ -2137,7 +2138,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 2
       },
       "workbook": {
         "type": "Food",
@@ -2206,7 +2208,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 2
       },
       "workbook": {
         "type": "Food",
@@ -2342,7 +2345,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 4
       },
       "workbook": {
         "type": "Food",
@@ -2411,7 +2415,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 30
       },
       "workbook": {
         "type": "Food",
@@ -2729,7 +2734,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 3
       },
       "workbook": {
         "type": "Food",
@@ -2782,7 +2788,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 20
       },
       "workbook": {
         "type": "Drink",
@@ -3989,7 +3996,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 2
       },
       "workbook": {
         "type": "Food",
@@ -6426,7 +6434,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 1
       },
       "workbook": {
         "type": "Consumable",
@@ -9215,7 +9224,8 @@
             "outputs": [
               {
                 "ware": "CookedFish",
-                "count": 1
+                "count": 1,
+                "servings": 6
               }
             ],
             "labourTicks": 60,
@@ -11138,7 +11148,8 @@
             "outputs": [
               {
                 "ware": "Bread",
-                "count": 2
+                "count": 2,
+                "servings": 12
               }
             ],
             "labourTicks": 75,
@@ -11164,7 +11175,8 @@
             "outputs": [
               {
                 "ware": "Bread",
-                "count": 3
+                "count": 3,
+                "servings": 18
               }
             ],
             "labourTicks": 75,
@@ -13146,7 +13158,8 @@
             "outputs": [
               {
                 "ware": "Beer",
-                "count": 2
+                "count": 2,
+                "servings": 12
               }
             ],
             "labourTicks": 180,
@@ -13168,7 +13181,8 @@
             "outputs": [
               {
                 "ware": "StrongBeer",
-                "count": 2
+                "count": 2,
+                "servings": 12
               }
             ],
             "labourTicks": 180,
@@ -14059,7 +14073,8 @@
             "outputs": [
               {
                 "ware": "Ration",
-                "count": 1
+                "count": 1,
+                "servings": 1
               }
             ],
             "labourTicks": 60,
@@ -14071,13 +14086,14 @@
             "inputs": [
               {
                 "ware": "CookedFish",
-                "count": 1
+                "count": 2
               }
             ],
             "outputs": [
               {
                 "ware": "Ration",
-                "count": 1
+                "count": 1,
+                "servings": 1
               }
             ],
             "labourTicks": 60,
@@ -14089,13 +14105,14 @@
             "inputs": [
               {
                 "ware": "Meat",
-                "count": 1
+                "count": 2
               }
             ],
             "outputs": [
               {
                 "ware": "Ration",
-                "count": 1
+                "count": 1,
+                "servings": 1
               }
             ],
             "labourTicks": 60,
@@ -14121,7 +14138,8 @@
             "outputs": [
               {
                 "ware": "Snack",
-                "count": 1
+                "count": 1,
+                "servings": 1
               }
             ],
             "labourTicks": 90,
@@ -14148,7 +14166,8 @@
             "outputs": [
               {
                 "ware": "Snack",
-                "count": 1
+                "count": 1,
+                "servings": 2
               }
             ],
             "labourTicks": 90,
@@ -14175,7 +14194,8 @@
             "outputs": [
               {
                 "ware": "Meal",
-                "count": 1
+                "count": 1,
+                "servings": 1
               }
             ],
             "labourTicks": 90,
@@ -14202,7 +14222,8 @@
             "outputs": [
               {
                 "ware": "Meal",
-                "count": 1
+                "count": 1,
+                "servings": 1
               }
             ],
             "labourTicks": 90,
@@ -19120,7 +19141,8 @@
             "outputs": [
               {
                 "ware": "CookedFish",
-                "count": 1
+                "count": 1,
+                "servings": 6
               }
             ],
             "labourTicks": 60,
@@ -19142,7 +19164,8 @@
             "outputs": [
               {
                 "ware": "Meat",
-                "count": 1
+                "count": 1,
+                "servings": 6
               }
             ],
             "labourTicks": 60,
@@ -19212,7 +19235,8 @@
             "outputs": [
               {
                 "ware": "HerbalInfusion",
-                "count": 1
+                "count": 1,
+                "servings": 6
               }
             ],
             "labourTicks": 90,

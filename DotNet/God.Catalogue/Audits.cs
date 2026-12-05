@@ -317,6 +317,35 @@ namespace God.Catalogue
         /// one), at a station whose RecipeWork rows can carry the design (a row with A 0, or a row whose A names that recipe). A bench
         /// that names no recipe still makes the first exact match in catalogue order, or nothing (S2 <c>ByInputs</c>).
         /// </summary>
+        /// <summary>
+        /// D30 WP1 (explicit food accounting): every recipe output of a food (an object with nutrition) states its servings, and a
+        /// recipe with a food among its inputs never outputs more nutrition than those inputs contain:
+        /// <c>sum(servings x output nutrition) &lt;= sum(input count x input nutrition)</c>.
+        /// </summary>
+        public static List<string> FoodServings(CatalogueDoc d)
+        {
+            var e = new List<string>();
+            var nut = new Dictionary<string, int>();
+            foreach (var o in Rows.ActiveObjects(d)) if (!string.IsNullOrEmpty(o.Def.Ware) && o.Def.Nutrition > 0) nut[o.Def.Ware] = o.Def.Nutrition;
+            int N(string w) => w != null && nut.TryGetValue(w, out int v) ? v : 0;
+            foreach (var b in Rows.ActiveBuildings(d))
+                foreach (var r in b.Def.Recipes)
+                {
+                    string at = b.Id + ": recipe " + r.Name + " (" + r.Id + ")";
+                    long outNut = 0; bool foodOut = false;
+                    foreach (var q in r.Outputs)
+                    {
+                        if (N(q.Ware) <= 0) continue;
+                        foodOut = true;
+                        if (!q.Servings.HasValue || q.Servings.Value <= 0) { e.Add(at + ": food output " + q.Ware + " states no servings"); continue; }
+                        outNut += (long)q.Servings.Value * N(q.Ware);
+                    }
+                    long inNut = r.Inputs.Sum(i => (long)i.Count * N(i.Ware));
+                    if (foodOut && inNut > 0 && outNut > inNut) e.Add(at + ": outputs " + outNut + " nutrition from food inputs of " + inNut + " (servings x nutrition must not exceed the inputs')");
+                }
+            return e;
+        }
+
         public static List<string> RecipesSelectableById(CatalogueDoc d)
         {
             var e = new List<string>();
