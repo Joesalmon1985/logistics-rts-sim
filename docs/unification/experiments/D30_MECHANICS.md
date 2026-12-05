@@ -290,6 +290,46 @@ Autonomous 15/42 (pre-merge unity/poc 2db4d4f8: 17/42), mechanical 42/42. The sa
 - `sim-health.ps1` (redirected to a file): PASS (66 s); living 225 -> 287, food eaten: forage 1,229,780, made 27,600, spoiled 104,980.
 - bench re-measured on the clean build: p12 `fdf85a102088bcc3`, p72 `676eb91781197cb3`, p225 `49e06319fa63a092` (as in the table above).
 
+## 3. Maintenance audit (Job 3; no rule added)
+
+The workbook (`God_of_the_Island_Core_Design.xlsx`, sheets NPC Actions, Objects, Buildings; every cell searched for repair,
+maintenance, upkeep, decay, durability, condition, deterioration, damage, wear, fire, burn, collapse, ruin, break, uses, lifetime,
+replace) defines **no** decay, damage, upkeep or repair of buildings, furnishings or roads, and no repair recipe or cost. The only
+hits are names and functions unrelated to upkeep: Fire tongs (a tool), Notice board ("durable symbols"), Fire warning station
+(a staffed lookout), and the Ranger's Hut, whose "maintain visible woodland" is a woodland function, not building upkeep. So no
+decay rule was invented.
+
+What physically exists:
+
+- **Tool wear and replacement (the only maintenance that exists).** The catalogue's `uses` (added by P2-4, a catalogue column, not a
+  workbook value) gives 14 tools a life: BreadPaddle 150, FellingAxe 300, FireTongs 300, FishingRod 300, Hammer 300, HuntingSpear 300,
+  KitchenTools 300, Pick 300, Scythe 300, Shovel 300, WoodTongs 100, CookingGrate 600, InfusionPot 200, GrindingStone 400. Each sped-up
+  use costs one use (`Resolver` line 266 -> `Goods.Wear`); at zero the lot is consumed as `Consumed(Wear)` (ledger sink;
+  `Phase3Observer` counts `tool_worn_out`, `AcquisitionObserver` "worn_out"). Replacing a tool means making a new one with its recipe
+  (for example, Metal Workshop 1011 Fire tongs). WaterJug and other vessels have `uses` 0 and never wear. The catalogue's "wear" rows on armour
+  mean putting the armour on, not wearing it out.
+- **Building condition: a state field with no rule that changes it.** `Building.Condition` (hashed), `UN3.NewCondition` 1000,
+  `UN3.MinOperational` 1. `Buildings.Operational` gates every station, store, TAKE, site and settlement use. A ruined building has its
+  stores `Blocked`, loses its occupants, and a well loses its water point. `Buildings.SetCondition` ("UN4's damage and repair") is
+  called only by tests (UN3bCollectionTests, UN3bFurnishingTests); no sim path lowers or raises a condition, so every building stays at
+  1000 for ever.
+- **Furnishings** (`ContainerRec`: lot, building, bin, cap) and **roads** (D20/D25 road sites) carry no condition. The "road repairs" in
+  `Assets/God/Sim/Ai/AiBrain.cs` belong to the older board AI (reconnecting a road network), not to the unified sim.
+- **Damage:** `Strike` and `Shoot` target persons only (TargetKind Npc); there is no fire, no siege and no weather damage to buildings.
+  `Buildings.Remove` (UN4 destruction of an empty building) is called only by tests and the scenario builder.
+
+So "maintenance reported as zero" is correct for buildings, furnishings and roads. The only maintenance labour that exists is
+remaking worn-out tools (counted by `Consumed(Wear)` plus the replacement recipe's labour).
+
+**Owner question (M1):** should buildings, furnishings or roads lose condition, and how? Please decide:
+(a) the cause: use, time, weather or damage;
+(b) the rate per building;
+(c) what low condition does: does output fall, or is there only the ruin at 0 that exists now;
+(d) the repair: which USE, what materials and labour from the catalogue, and how much condition it restores.
+
+The condition field, the ruin effects and `SetCondition` are already in place, so a catalogue-driven rule would be a small,
+generic change once the numbers exist.
+
 ### Open owner points
 
 - Keeping days of made foods (provisional): Bread 4, Beer 10, StrongBeer 20, CookedFish 2, Meat 2, HerbalInfusion 1, Ration 30, Snack 3, Meal 2.
