@@ -1247,7 +1247,10 @@ namespace God.Sim.Unified
             for (int k = 0; k < ObsSchema.CarrySlots; k++)
             {
                 var w = _carryWare[k];
-                if (w == Ware.None || w == wanted || !Means.RawWares.Contains(w)) continue;
+                if (w == Ware.None || w == wanted) continue;
+                // D30: room for food may also come from a carried good that is not raw, not food and not needed by the stack
+                // (harvested wheat with no route kept a starving person's hands full)
+                if (!Means.RawWares.Contains(w) && !(Reference && Means.Foods.Contains(wanted) && !Means.Foods.Contains(w) && !StackNeeds(w))) continue;
                 // D25 A0: an animal led for the stack's site (a sheep for the HQ) is set down where it stands, not led back to a store: the
                 // part of the walk already done is kept (a ground lot of a site material is picked up again for the site, B2)
                 if (HqOn && Means.LedWares.Contains(w) && StackNeeds(w)) { step = new HPlanStep { Kind = HStep.Drop, Source = w, Cost = 2, Why = "set down the led " + w + " (for the site)" }; return true; }
