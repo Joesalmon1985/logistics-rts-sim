@@ -22,6 +22,7 @@ namespace God.Sim.Unified
             r.Register(EffectKind.Equip, new EquipHandler());   // E1 (D17.1, D17.4): worn goods
             r.Register(EffectKind.Treat, new TreatHandler());   // E1: medicine heals injury and pain
             r.Register(EffectKind.Train, new TrainHandler());   // D27 batch C: practice at a training camp, arena or stone
+            r.Register(EffectKind.Shoot, new ShootHandler());   // D30 WP1: ranged shot with carried ammunition (EffectHandlers.D30.cs)
         }
     }
 

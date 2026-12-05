@@ -253,6 +253,19 @@ namespace God.Runner.Tests
                     Assert.IsTrue(b.Health < h0 || b.Injury > i0, "the blow lands");
                     break;
                 }
+                case EffectKind.Shoot:
+                {
+                    // D30 WP1: no ammunition, no shot; with it, one unit lands on the target's node and the blow lands
+                    var ammo = (Ware)row.Effects[0].A;
+                    Assert.AreEqual(MotorStatus.NotEnough, Use(f, a, target, lot, row.Slot), "no ammunition carried");
+                    Give(f, a, ammo, 2);
+                    int h0 = b.Health, i0 = b.Injury;
+                    Assert.AreEqual(MotorStatus.Accepted, Use(f, a, target, lot, row.Slot), "shoot");
+                    Assert.IsTrue(b.Health < h0 || b.Injury > i0, "the shot lands");
+                    Assert.AreEqual(1, CarryCount(a, ammo), "one unit of ammunition left the carry");
+                    Assert.AreEqual(2, CarryCount(a, w), "the launcher is kept");
+                    break;
+                }
                 default:
                     Assert.Fail("Phase 2: no mechanical check for first effect " + k + " of " + CatId.Code(cat) + " row " + index + ": add one");
                     break;
