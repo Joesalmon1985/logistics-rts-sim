@@ -1773,7 +1773,7 @@
         "E: tools only change durations (P2-4 multiplier with catalogue targets; never a gate)"
       ],
       "status": "implemented",
-      "reason": "QW-C: metal workshop 1 iron + 1 wood -> 1 (workbook; the iron tools share this input set, selected by recipe id); game handling x0.7: recipe labour at the hunter's hut; wears out after 300 uses; strike attack 3",
+      "reason": "QW-C: metal workshop 1 iron + 1 wood -> 1 (workbook; the iron tools share this input set, selected by recipe id); game handling x0.7: recipe labour at the hunter's hut; wears out after 300 uses; strike attack 3. D30 (hunting; the workbook's use is hunting and handling game): the game of the workbook is the rabbit (OBJ-047, pasture forage); with the spear in hand catching one takes x0.7 the time (provisional, the generated tool row)",
       "def": {
         "ware": "HuntingSpear",
         "weight": 2,
@@ -1788,6 +1788,13 @@
             "permille": 700,
             "targets": [
               "BLD-004"
+            ]
+          },
+          {
+            "effect": "Forage",
+            "permille": 700,
+            "targets": [
+              "OBJ-047"
             ]
           }
         ],
@@ -7804,7 +7811,7 @@
         "E: explicit deposit and install slots; tokens are stored lots, no information mechanic"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 2 plank -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 1 plank + 2 log: the station's recipes may share inputs and are selected by recipe id); installed, it stores up to 10 message and tally tokens as lots and relieves Social 80 (provisional; tokens are stored lots only, no reading or display of records is modelled)",
+      "reason": "Phase 2 T4: carpenter 2 plank -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 1 plank + 2 log: the station's recipes may share inputs and are selected by recipe id); installed, it stores up to 10 message and tally tokens as lots and relieves Social 80 (provisional). D30 WP2: the tokens keep their records (Inscribe, ReadRecord) while pinned up; anyone may TAKE one and read it",
       "def": {
         "ware": "NoticeBoard",
         "weight": 8,

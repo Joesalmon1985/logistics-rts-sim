@@ -494,6 +494,43 @@ namespace God.Runner.Tests
             Assert.IsEmpty(Bad(f));
         }
 
+        // ---------------------------------------------------------------- hunting (coordinator addition)
+
+        /// <summary>
+        /// Fixture: the workbook's game is the rabbit (OBJ-047, pasture forage) and its hunting tool the hunting spear (OBJ-020, "hunting
+        /// / handling game"). Catching a rabbit by hand takes the forage row's time; with the spear in hand (the generated tool row)
+        /// x0.7 (provisional). The rabbit then goes the existing way: the hunter's hut makes raw meat of it. Weapons (spear, bow,
+        /// sling) have no game row in the workbook: that stays an owner question.
+        /// </summary>
+        [Test]
+        public void Fixture_HuntingSpear_CatchesRabbitsFaster()
+        {
+            var f = Fx2(); Rest(f);
+            var place = f.U.ForagePlaces.FirstOrDefault(x => x.Ware == (short)Ware.Rabbit && Enumerable.Range(0, f.Grid.Count).Any(n => f.Grid.IsLand(n) && f.Grid.Distance(n, x.Node) <= 1 && Motor.Passable(f.S, n)));
+            Assert.IsNotNull(place, "a rabbit forage place");
+            int stand = Enumerable.Range(0, f.Grid.Count).First(n => f.Grid.IsLand(n) && f.Grid.Distance(n, place.Node) <= 1 && Motor.Passable(f.S, n));
+            var a = f.Person(0);
+            SendAway(f, stand, a); f.Place(a, stand); f.U.Index.MarkDirty();
+            foreach (var l in a.Carry.Where(l => !l.Empty).Select(l => l.Id).ToList()) Drop(f, a, l);
+            var row = Cat.Object(1047).Interactions.First(r => r.Effects[0].Kind == EffectKind.Forage && r.Source == SourceReq.EmptyHand);
+            var tool = Cat.Object(1047).Interactions.Concat(Cat.Objects.SelectMany(o => o.Interactions))
+                .First(r => r.Effects[0].Kind == EffectKind.Forage && r.Source == SourceReq.Tool && r.SourceArg == 1020 && r.TargetCat == 1047);
+            long t0 = f.S.Tick;
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.ForagePlace, place.Id), 0, row.Slot), "catch a rabbit by hand");
+            long hand = f.S.Tick - t0;
+            Assert.AreEqual(1, CarryCount(a, Ware.Rabbit));
+            int spear = Give(f, a, Ware.HuntingSpear);
+            t0 = f.S.Tick;
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.ForagePlace, place.Id), spear, tool.Slot), "catch one with the spear");
+            long armed = f.S.Tick - t0;
+            Assert.AreEqual(2, CarryCount(a, Ware.Rabbit), "a second rabbit");
+            Assert.Less(armed, hand, "the spear is faster");
+            Assert.AreEqual(1, CarryCount(a, Ware.HuntingSpear), "the spear is kept");
+            TestContext.WriteLine("rabbit by hand " + hand + " ticks, with the hunting spear " + armed);
+            Assert.IsTrue(Cat.Building(2004).Recipes.Any(r => r.Inputs.Any(q => q.Ware == Ware.Rabbit) && r.Outputs.Any(q => q.Ware == Ware.RawMeat)), "the hunter's hut makes raw meat of a rabbit");
+            Assert.IsEmpty(Bad(f));
+        }
+
         // ---------------------------------------------------------------- WP4 recreation
 
         /// <summary>

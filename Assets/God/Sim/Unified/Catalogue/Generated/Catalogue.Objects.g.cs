@@ -176,7 +176,7 @@ namespace God.Sim.Unified
                     }),
                 // OBJ-020 Hunting spear
                 new ObjectDef(1020, Ware.HuntingSpear, true, 2, 0, 3, 0,
-                    new ToolMul[] { new ToolMul(EffectKind.RecipeWork, 700, 2004) },
+                    new ToolMul[] { new ToolMul(EffectKind.RecipeWork, 700, 2004), new ToolMul(EffectKind.Forage, 700, 1047) },
                     new InteractionDef[]
                     {
                         new InteractionDef(TargetKind.Npc, 0, 3, SourceReq.Ware, (int)Ware.HuntingSpear, 1, 12,
@@ -433,7 +433,9 @@ namespace God.Sim.Unified
                         new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.Rabbit, 0, 20,
                             new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0)),
                         new InteractionDef(TargetKind.Npc, 0, 1, SourceReq.Ware, (int)Ware.Rabbit, 1, 20,
-                            new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0))
+                            new EffectDef(EffectKind.Eat, (short)0, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.ForagePlace, 1047, 1, SourceReq.Tool, 1020, 1, 90,
+                            new EffectDef(EffectKind.Forage, (short)Ware.Rabbit, (short)1, (short)0))
                     }),
                 // OBJ-048 Wild vegetables
                 new ObjectDef(1048, Ware.WildVeg, false, 1, 160, 0, 0,
