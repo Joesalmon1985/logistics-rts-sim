@@ -36,7 +36,7 @@ namespace God.Runner.Tests
             // -> the values below (on f88ffc8 the same step was eb0c6e022a763b64.. -> 62390f17ce7affc9..); --policy legacy keeps the old run.
             // D30 WP1 explicit food accounting (runner default) and the R161 ration batch (11030, 21030: 2 inputs) moved all four:
             // 27627f04e898899b, 8b8c46995b0235e9, 18cdac4604b3eb48, 42ec446737eb1410 -> the values below (D30_MECHANICS.md).
-            CollectionAssert.AreEqual(new[] { "8939ec8a48a15bf5", "92ff42fc85a70ceb", "7f88402b519430c9", "eb325b5f64e9ccb9" }, got);
+            CollectionAssert.AreEqual(new[] { "931e068418decda4", "5c95575c7776111d", "71c4ff2255220918", "5802b5bde05cd41a" }, got); // D30 catalogue A merged on 54e1e72e (batches 2-4 and the hunting spear forage tool row): 8939ec8a48a15bf5, 92ff42fc85a70ceb, 7f88402b519430c9, eb325b5f64e9ccb9 -> these
         }
 
         [Test]

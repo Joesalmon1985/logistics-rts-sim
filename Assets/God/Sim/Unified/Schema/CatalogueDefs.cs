@@ -19,7 +19,7 @@ namespace God.Sim.Unified
     }
 
     /// <summary>
-    /// UN0 (contracts 23.7): the physics effect kinds a catalogue interaction row may name. Append-only; 28-63 reserved (D30: 27 Shoot).
+    /// UN0 (contracts 23.7): the physics effect kinds a catalogue interaction row may name. Append-only; 31-63 reserved (D30: 27 Shoot, 28 Inscribe, 29 ReadRecord, 30 Sound).
     /// Owners: UN1 (1, 2), UN3b (3-11, 19, 20), UN4 (12-14), UN7 (15), UN8a (16-18). Dispatch: <see cref="EffectRegistry"/>.
     /// </summary>
     public enum EffectKind : byte
@@ -45,6 +45,12 @@ namespace God.Sim.Unified
         /// target's node (moved, never destroyed: it can be picked up again), and the target takes a blow of the launcher's
         /// <c>StrikeAttack</c> (plus strike practice), less its worn armour, cover and evasion, as a melee blow does.</summary>
         Shoot = 27,
+        /// <summary>D30 WP2 (UN3b): mark a record on a carried token: A 0 the place at a node (its node and the class of what stands there), 1 a lot (its node, ware, count).</summary>
+        Inscribe = 28,
+        /// <summary>D30 WP2 (UN3b): read a carried token: the reader's place memory takes its record.</summary>
+        ReadRecord = 29,
+        /// <summary>D30 WP2 (UN3b): a physical alarm: everyone within A nodes is woken, gains B Safety pressure and remembers the alarm's place.</summary>
+        Sound = 30,
     }
 
     /// <summary>UN0 (contracts 23.7): what the actor must hold to use an interaction row.</summary>

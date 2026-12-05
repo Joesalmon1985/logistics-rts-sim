@@ -66,6 +66,11 @@ namespace God.Catalogue
             foreach (var o in d.Objects) Row(sb, o);
             sb.Append("\n## 9. Buildings\n\n| Id | CatId | WB row | Name | Stage | Status | Fix | Reason |\n|---|---|---|---|---|---|---|---|\n");
             foreach (var b in d.Buildings) Row(sb, b);
+            // D30 WP6: the retired rows and the row each survives as (never counted on their own)
+            sb.Append("\n## 10. Aliases\n\n| Retired row | Name | Survives as |\n|---|---|---|\n");
+            foreach (var r in d.Objects.Cast<RowBase>().Concat(d.Buildings).Where(x => x.AliasOf != null))
+                sb.Append("| ").Append(r.Id).Append(" | ").Append(r.Name.Replace("|", "/")).Append(" | ").Append(r.AliasOf).Append(' ').Append(Audits.Canonical(d, r.AliasOf)?.Name ?? "?").Append(" |\n");
+            sb.Append("\nRows counted on their own (objects and buildings, aliases excluded): ").Append(Audits.Distinct(d).Count()).Append('\n');
             return sb.ToString();
         }
 
