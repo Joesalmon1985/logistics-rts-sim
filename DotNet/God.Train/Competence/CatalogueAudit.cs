@@ -141,7 +141,7 @@ namespace God.Train.Competence
             public HashSet<ushort> KnownDesigns = new HashSet<ushort>();
             public HashSet<int> KnownRecipes = new HashSet<int>();
             public HashSet<ushort> LegalNode = new HashSet<ushort>();
-            public int P3Mask; public bool LevelPlans;
+            public int P3Mask; public bool LevelPlans, Reference;
         }
 
         public static World Survey(string key, long seed)
@@ -172,7 +172,7 @@ namespace God.Train.Competence
                 if (ok) x.LegalNode.Add(d.CatId);
             }
             var heur = u.BrainRuntime.Policy as HeuristicPolicy;
-            if (heur != null) { x.P3Mask = heur.P3Mask; x.LevelPlans = heur.LevelPlans; }
+            if (heur != null) { x.P3Mask = heur.P3Mask; x.LevelPlans = heur.LevelPlans; x.Reference = heur.Reference; }
             return x;
         }
 
@@ -356,6 +356,8 @@ namespace God.Train.Competence
             {
                 bool obt = RowStatus.IsObtainable(means, o.Ware);
                 bool val = valued.TryGetValue((int)o.Ware, out var vw);
+                // D30 WP2 reference policy: a vessel is worth what it holds when filled at a known point (PurposeValue)
+                if (!val && policy != null && policy.Reference && means.FillsOf(o.Ware).Count > 0) { val = true; vw = "vessel: worth what it holds when filled (reference policy, PurposeValue)"; }
                 var ps = means.Producers(o.Ware);
                 string by = ps.Count == 0 ? "" : "; obtained by " + string.Join(", ", ps.Select(p => p.Recipe != null ? (p.Recipe.Crop ? "Crop " : "Make ") + p.Recipe.Id : p.Effect.ToString()).Distinct().Take(4));
                 // a crop's output: the design's plant and harvest rows (the Crop intention), not a producer row
@@ -400,7 +402,8 @@ namespace God.Train.Competence
                 var outs = rc.Outputs.Select(q => q.Ware).ToList();
                 bool listed = outs.Any(w => means.Producers(w).Any(p => p.Recipe != null && p.Recipe.Id == rc.Id));
                 bool level = outs.Any(w => means.LevelProducers(w).Any(p => p.Recipe != null && p.Recipe.Id == rc.Id));
-                var v = outs.Where(w => valued.ContainsKey((int)w)).Select(w => w + ": " + valued[(int)w]).ToList();
+                var v = outs.Where(w => valued.ContainsKey((int)w)).Select(w => w + ": " + valued[(int)w])
+                    .Concat(outs.Where(w => !valued.ContainsKey((int)w) && policy != null && policy.Reference && means.FillsOf(w).Count > 0).Select(w => w + ": vessel, worth what it holds when filled (reference policy, PurposeValue)")).ToList();
                 if (listed && v.Count > 0) return new Cell(Yes, "Make frame: recipe " + rc.Id + " listed as a producer; " + string.Join("; ", v));
                 if (level && v.Count > 0) return policy != null && policy.LevelPlans ? new Cell(Yes, "Make frame (LevelPlans): " + string.Join("; ", v))
                     : new Cell(Partial, "a level " + rc.MinLevel + " recipe: planned only with LevelPlans (off by default); " + string.Join("; ", v));
@@ -516,7 +519,7 @@ namespace God.Train.Competence
                 ["integration_worlds"] = new JArray(inp.Integ.Select(x => x.world)),
                 ["shipped_worlds"] = new JArray(worlds.Select(w => w.Key + " (" + w.Scenario + ", seed " + seed + "): " + w.Standing.Count + " designs standing, " + w.KnownDesigns.Count + " designs known, " + w.KnownRecipes.Count + " recipes known, "
                     + w.Forage.Count + " forage wares, " + w.Raw.Count + " raw-node wares, fresh water " + (w.FreshWater ? "yes" : "no") + ", " + w.LegalNode.Count + " designs with a legal node")),
-                ["default_policy"] = policy == null ? null : "P3 mask 0x" + policy.P3Mask.ToString("x", CultureInfo.InvariantCulture) + ", LevelPlans " + (policy.LevelPlans ? "on" : "off"),
+                ["default_policy"] = policy == null ? null : "P3 mask 0x" + policy.P3Mask.ToString("x", CultureInfo.InvariantCulture) + ", LevelPlans " + (policy.LevelPlans ? "on" : "off") + ", reference " + (policy.Reference ? "on" : "off"),
                 ["counts"] = counts,
                 ["objects"] = objects, ["buildings"] = buildings, ["recipes"] = recipes,
                 ["outstanding"] = outJ,
