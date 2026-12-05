@@ -3,9 +3,10 @@
 Individual tier first table: build a8e4f6f, seed 900001. Multi-seed, community and settlement tables: build 7bc4436 (bf638a5 merged
 with unity/poc 9d141d3, the carry-sized TAKE mask). After merging unity/poc 2ca6133 (the social WP4 option, default off), at
 784a7b3 the three tables are identical line for line. 5 Dec 2026. WP6 (station families, the C3/S3 breakdown, the 12-day horizon and the
-six-column catalogue audit): build 30cc4281, d30-bench with unity/poc 2db4d4f merged (catalogue A checkpoint 1 and the D30 WP2
-reference policy as the default). Every WP6 table below was run at 30cc4281; the same runs at 5ba6a62 (the policy before the reference
-default) are quoted where they differ. 5 Dec 2026.
+six-column catalogue audit, the lead rulings, maintenance): build e1a8e75a, d30-bench with unity/poc 54e1e72e merged (catalogue A
+checkpoint 1, the D30 WP2 reference policy as the default, the D30 mechanics food accounting). Every WP6 table below was run at
+e1a8e75a for the default and for `--policy legacy`, with the forage-only controls rerun on the same build. Earlier builds (30cc4281
+before the food accounting, 5ba6a62 before the reference default) are quoted where they differ. 5 Dec 2026.
 
 ## Run
 
@@ -21,8 +22,9 @@ god-train row-status [--in out/competence] [--out docs/unification/catalogue] [-
 god-train row-status --e1 1 --run <heuristic.json>   (the old E1 table, written to ROW_STATUS_E1.*)
 ```
 
-`-Days 0` uses each chain's own default. Every other option passes through to the heuristic run (for example `--p3`); there is no separate
-`--policy` flag, because the run always uses the heuristic person. The command writes `competence.txt` (one screen) and `competence.json`
+`-Days 0` uses each chain's own default. Every other option passes through to the heuristic run (for example `--p3`, or `--policy
+legacy` for the planner before the D30 reference default); `--policy both` runs the individual table twice, default then legacy, into
+`<out>/default` and `<out>/legacy`. From WP6 every table is reported for both. The command writes `competence.txt` (one screen) and `competence.json`
 (the input for the WP6 audit). The exit code is 0 only when every selected autonomous chain passes (with `--mode mech`: every mechanical
 chain). The whole tier takes about 7 s.
 
@@ -206,9 +208,9 @@ The tick-0 state hash of the two arms is equal (test).
 **Horizon (changed in WP6, lead correction).** The standard run is now **12 days** for both tiers (it was 4). Why: 4 days is shorter
 than one crop-to-food cycle, so C2, C3 and C5 were judged before the main arm's investment could pay back. The cycle was measured, not
 assumed: one person alone needs 5.32 days from planting to eating bread (individual tier, agriculture, seed 900001); in the 12-day
-community runs (reference default) the first planting comes at day 0.1-0.5, the first harvest at day 3.2-3.6 and the first crop
-food is eaten at day 3.4-8.5 in 9 worlds and never in the other 3. In the settlement worlds the first planting is later (day 1.7-3.5 in 5 worlds, 10.2 in one, never in 3)
-and the plant-to-eaten cycle is 3.2-5.3 days, so the first cycle ends by day 5.2-7.3. Two cycles of the slower, individual figure are 10.6 days, so 12. The same
+community runs (reference default, build e1a8e75a) the first planting comes at day 0.1-1.0, the first harvest at day 3.2-4.2 and the
+first crop food is eaten at day 3.3-9.3 in 10 worlds and never in the other 2. In the settlement worlds the first planting is later (day 1.4-7.2 in 5 worlds, never in 4)
+and the plant-to-eaten cycle is 3.4-3.8 days where food is eaten, so the first cycle ends by day 5.0-11.0. Two cycles of the slower, individual figure are 10.6 days, so 12. The same
 runs read at day 4 are printed alongside as the **investment phase** (rows "d4 main" and "d4 control"): the criteria are evaluated on
 them for information and never judged. The criteria themselves are unchanged.
 
@@ -223,58 +225,60 @@ them for information and never judged. The criteria themselves are unchanged.
 | C5 | at least one harvest (main) |
 | C6 | every child alive at the start is alive at the end (main) |
 
-**Result, standard horizon** (`-Tier community -Seeds 900001,900002,900003`, 12 days, 52 s, build 30cc4281 = d30-bench with
-unity/poc 2db4d4f merged, so the main arm runs the D30 WP2 reference policy, now the default): **1/12 PASS** (3 people, seed 900001).
-Before that merge (5ba6a62, the policy before the reference default) the same run was 0/12.
+**Result, standard horizon** (`-Tier community -Seeds 900001,900002,900003`, 12 days, 39 s, build e1a8e75a = d30-bench with
+unity/poc 54e1e72e merged: the D30 WP2 reference policy as the default and the D30 mechanics food accounting, explicit servings, made
+food that spoils, ration from 2 units; the forage-only controls were run again on the same build): **1/12 PASS** (3 people, seed
+900001). `--policy legacy` on the same build: **0/12**. Before the food accounting (30cc4281) the default was also 1/12 (the same world).
 
-| people | passes | failing criteria at day 12, by seed (900001, 900002, 900003) | investment phase, day 4 (not judged) |
+| people | default: failing criteria at day 12, by seed (900001, 900002, 900003) | investment phase, day 4 (not judged) | `--policy legacy`, day 12 |
 |---|---|---|---|
-| 3 | 1/3 | PASS; C3,C4; C3,C4 | C3; C3,C4; C2,C3 |
-| 6 | 0/3 | C1,C3,C4,C6; C2,C3,C4; C3 | C3,C4; C2,C3,C4; C3 |
-| 9 | 0/3 | C1,C3,C4,C6; C2,C3,C4; C1,C3,C6 | C2,C3,C4; C2,C3,C4; C3,C4 |
-| 15 | 0/3 | C2,C3,C4; C3,C4; C1,C2,C3,C6 | C2,C3,C4; C3,C4; C2,C3 |
+| 3 | 1/3: PASS; C3,C4; C3,C4 | C3,C5; C3,C4; C3 | 0/3: C1,C3,C4,C6; C3,C4; C3,C4 |
+| 6 | 0/3: C3,C4; C3,C4; C1,C3,C6 | C3,C4; C2,C3,C4; C3 | 0/3: C2,C3; C3,C4; C1,C2,C3,C6 |
+| 9 | 0/3: C1,C2,C3,C4,C6; C3,C4; C1,C2,C3,C6 | C2,C3,C4; C3,C4; C2,C3 | 0/3: C2,C3,C4; C3,C4; C3,C4 |
+| 15 | 0/3: C1,C3,C4,C6; C3; C1,C3,C6 | C3,C4; C3,C4; C3 | 0/3: C3,C4; C3; C2,C3 |
 
-Seed 900001, main arm against the control, day 12:
+Seed 900001, main arm against the control, day 12 (default):
 
 | people | needs % | nutrition / person-day | made % | nutrition / food-work tick | harvests | units shared (kin) | mean HHI |
 |---|---|---|---|---|---|---|---|
-| 3 | 73.0 vs 67.9 | 850 vs 479 | 94.4 | 3.30 vs 1.92 | 3 | 35 (35) | 0.36 vs 0.47 |
-| 6 | 65.6 vs 68.9 | 515 vs 522 | 25.6 | 1.13 vs 1.77 | 5 | 78 (2) | 0.33 vs 0.69 |
-| 9 | 66.2 vs 69.8 | 460 vs 521 | 21.2 | 1.19 vs 1.83 | 11 | 58 (0) | 0.35 vs 0.57 |
-| 15 | 66.3 vs 70.5 | 518 vs 552 | 0.0 | 1.29 vs 1.84 | 19 | 110 (17) | 0.59 vs 0.73 |
+| 3 | 69.4 vs 68.7 | 811 vs 402 | 58.9 | 2.42 vs 2.04 | 3 | 15 (15) | 0.49 vs 0.43 |
+| 6 | 66.5 vs 68.6 | 584 vs 515 | 22.8 | 1.27 vs 1.76 | 5 | 68 (18) | 0.58 vs 0.63 |
+| 9 | 68.3 vs 71.3 | 452 vs 524 | 0.0 | 1.36 vs 1.87 | 11 | 45 (0) | 0.52 vs 0.70 |
+| 15 | 67.5 vs 69.6 | 584 vs 569 | 23.6 | 1.59 vs 1.93 | 20 | 154 (10) | 0.51 vs 0.70 |
 
-**Why C3 fails (the breakdown, all 12 worlds summed).** The main arms eat 666,250 nutrition against the controls' 673,210 (-1%), but
-spend 428,626 food-work ticks against 314,271 (+36%). The forage side is close in both arms (245,043 against 314,271 ticks; in both,
-about 41% forage, 27% eating and drinking, 26% wait). The difference is the chain side: 183,583 ticks, of which:
+**Why C3 fails (the breakdown, all 12 worlds summed, default).** The main arms eat 675,460 nutrition against the controls' 667,690
+(+1%), but spend 417,125 food-work ticks against 308,074 (+35%). The forage side is close (242,136 ticks against the controls'
+308,074). The difference is the chain side, 174,989 ticks:
 
 | activity | share of chain-side ticks |
 |---|---|
-| wait (no interaction, not moving) | 54.8% |
-| farm | 25.9% |
-| walk | 8.8% |
-| cook | 4.0% |
+| wait (no interaction, not moving) | 53.1% |
+| farm | 27.7% |
+| walk | 8.4% |
+| cook | 3.2% |
 | mill/bake | 2.3% |
-| water, build, collect, other station, fetch, other | 4.2% |
+| build, water, other station, collect, forage, self, fetch, other | 5.3% |
 
-- The idle chain-side ticks by goal held: wait under Crop 35,731, under Make Bread 35,114, Make Ration 10,523, Make HerbalInfusion
-  6,072; walk under Make Bread 5,955. The person holds the goal and does nothing it can be seen doing.
-- Chain episodes: 443 completed, 2,112 abandoned (125,678 ticks, 68% of the chain side).
-- Nutrition obtained by class: farm 1,475,315 (harvests at food equivalent), forage 507,400, mill/bake 180,000, cook 57,300. The
-  harvests are mostly not turned into eaten food: in 3 of 12 worlds no crop food is ever eaten, and made food is 0-9% of the diet in 4.
-- Invested, not yet eaten, at day 12: standing crops 15,600-140,400 food equivalent per world; unprocessed food stock falls in every
-  main arm (for example 213,000 to 102,900 at 15 people, seed 900001: the stocked fish, rabbit and grain are used up) and stays level
-  or rises in every control. This line is never added into C3.
+- Idle chain-side ticks by the goal held: wait under Make Bread 40,254 and under Crop 34,357; walk under Make Bread 7,002. The person
+  holds the goal, and its body does nothing visible.
+- Chain episodes: 438 completed, 1,962 abandoned. The abandoned ones are 119,698 ticks, 68% of the chain side.
+- Nutrition obtained by class: farm 1,524,345 (harvests at their food equivalent), forage 506,660, mill/bake 182,400, cook 33,600.
+  Most of the harvest is not turned into eaten food: in 2 of 12 worlds no crop food is ever eaten, and made food is 0-59% of the diet.
+- Invested, not yet eaten, at day 12: standing crops 15,600-124,800 food equivalent per world. Unprocessed food stock falls in every
+  main arm (for example 213,000 to 86,250 at 15 people, seed 900001) and stays level or rises in every control. This line is never
+  added into C3.
+- Maintenance: no tool wore out in any community run (0 worn out, 0 replaced). Buildings have no wear rule (owner question M1).
+- `--policy legacy`, the same sums: main 712,330 nutrition against the controls' 653,900, but 424,654 food-work ticks against 303,872.
+  Its chain side is 157,426 ticks, 50.5% of them wait, and 2,793 chain episodes are abandoned (62% of the chain side).
 
-Other readings:
-- Starvation deaths in the main arm in 4 worlds (6 and 9 people seed 900001, 9 and 15 people seed 900003); each lost a child
-  (C6). Two controls lost a person too (6 people seeds 900001 and 900003).
-- Need satisfaction is lower in the main arm in 8 of 12 worlds (C4 fails in 8).
-- The one PASS (3 people, seed 900001) eats 850 nutrition per person-day, 94% of it made, at 3.30 nutrition per food-work tick against
-  the control's 1.92.
-- Each child came of age knowing 1-6 recipes and 0-10 designs; the parents knew 123 recipes and 46 designs.
+Other readings (default):
+- Starvation deaths in the main arm in 5 worlds (6 people 900003, 9 people 900001 and 900003, 15 people 900001 and 900003); in the
+  controls in 4 (3 people 900001, 6 people 900001 and 900003, 9 people 900001).
+- Need satisfaction is lower in the main arm in 7 of 12 worlds (C4).
+- The one PASS (3 people, seed 900001) eats 811 nutrition per person-day, 59% of it made, at 2.42 nutrition per food-work tick against
+  the control's 2.04.
 
-The 4-day result before WP6 (build 7bc4436, 20 s, the earlier policy) was 0/12; with that policy the day-4 rows of the 12-day run
-are the same numbers.
+The 4-day result before WP6 (build 7bc4436, the earlier policy and food accounting) was 0/12.
 
 ## Settlement tier
 
@@ -308,41 +312,48 @@ Every world is paired with the same forage-only control.
 | S4 | at least one construction site is completed (main) |
 | S5 | the food stock at the end is at least the food stock at the start (main) |
 
-**Result, standard horizon** (`-Tier settlement -Seeds 900001,900002,900003`, 12 days, 299 s, build 30cc4281, the reference
-policy as the default): **0/9 PASS**. Before the reference merge (5ba6a62) it was also 0/9.
+**Result, standard horizon** (`-Tier settlement -Seeds 900001,900002,900003`, 12 days, 310 s, build e1a8e75a: the reference policy
+as the default and the D30 mechanics food accounting; the controls rerun on the same build): **0/9 PASS**. `--policy legacy` (251 s):
+**0/9**, failing S2, S3 and S5 in every world. Before the food accounting (30cc4281) the default was also 0/9.
 
 | world | seed | alive | needs % | nutrition / food-work tick | made % | sites completed | food stock start → end | day 12 | investment phase, day 4 |
 |---|---|---|---|---|---|---|---|---|---|
-| one | 900001 | 50/50 | 67.4 vs 68.4 | 1.58 vs 1.92 | 10.4 | 9 | 37,200 → 23,120 | FAIL S2,S3,S5 | S2,S3,S5 |
-| one | 900002 | 50/50 | 67.6 vs 67.9 | 1.46 vs 2.36 | 3.4 | 5 | 37,200 → 10,290 | FAIL S2,S3,S5 | S2,S3,S5 |
-| one | 900003 | 50/50 | 67.6 vs 68.0 | 1.52 vs 2.16 | 5.1 | 8 | 37,200 → 32,860 | FAIL S2,S3,S5 | S2,S3 |
-| two | 900001 | 80/80 | 67.8 vs 68.2 | 1.46 vs 2.08 | 11.2 | 21 | 48,000 → 46,510 | FAIL S2,S3,S5 | S2,S3,S5 |
-| two | 900002 | 79/80 (childbirth) | 67.8 vs 68.3 | 1.69 vs 2.37 | 8.3 | 20 | 48,000 → 28,380 | FAIL S2,S3,S5 | S2,S3,S5 |
-| two | 900003 | 80/80 | 67.2 vs 68.0 | 1.52 vs 2.16 | 8.5 | 13 | 48,000 → 45,570 | FAIL S2,S3,S5 | S2,S3,S5 |
-| three | 900001 | 90/90 | 68.4 vs 69.7 | 1.52 vs 2.05 | 19.8 | 20 | 54,000 → 102,850 | FAIL S2,S3 | S3 |
-| three | 900002 | 89/90 (childbirth) | 67.9 vs 69.0 | 1.66 vs 2.27 | 6.3 | 19 | 54,000 → 38,720 | FAIL S2,S3,S5 | S2,S3,S5 |
-| three | 900003 | 90/90 | 67.0 vs 67.0 | 1.48 vs 2.09 | 18.8 | 20 | 54,000 → 89,980 | FAIL S2,S3 | S2,S3 |
+| one | 900001 | 50/50 | 66.7 vs 68.5 | 1.59 vs 1.93 | 8.1 | 5 | 37,200 → 8,640 | FAIL S2,S3,S5 | S2,S3,S5 |
+| one | 900002 | 50/50 | 67.8 vs 68.2 | 1.45 vs 2.34 | 2.9 | 2 | 37,200 → 9,130 | FAIL S2,S3,S5 | S2,S3,S5 |
+| one | 900003 | 50/50 | 67.8 vs 68.3 | 1.57 vs 2.17 | 8.4 | 9 | 37,200 → 14,840 | FAIL S2,S3,S5 | S2,S3,S5 |
+| two | 900001 | 78/80 (childbirth, wound) | 68.5 vs 69.1 | 1.55 vs 2.10 | 10.3 | 24 | 48,000 → 24,460 | FAIL S2,S3,S5 | S2,S3,S5 |
+| two | 900002 | 79/80 (childbirth, wound) | 68.6 vs 68.4 | 1.77 vs 2.38 | 6.9 | 26 | 48,000 → 18,330 | FAIL S2,S3,S5 | S2,S3,S5 |
+| two | 900003 | 79/80 (starvation) | 66.8 vs 68.3 | 1.54 vs 2.21 | 7.2 | 13 | 48,000 → 20,920 | FAIL S2,S3,S5 | S2,S3,S5 |
+| three | 900001 | 89/90 (childbirth, starvation) | 68.4 vs 69.2 | 1.65 vs 2.08 | 14.0 | 20 | 54,000 → 38,520 | FAIL S2,S3,S5 | S2,S3,S5 |
+| three | 900002 | 90/90 | 68.3 vs 69.5 | 1.65 vs 2.31 | 10.7 | 24 | 54,000 → 27,840 | FAIL S2,S3,S5 | S2,S3,S5 |
+| three | 900003 | 90/90 | 66.4 vs 67.2 | 1.38 vs 2.16 | 10.1 | 15 | 54,000 → 14,550 | FAIL S2,S3,S5 | S2,S3,S5 |
 
-S1 and S4 hold everywhere. S2 and S3 fail everywhere; S5 fails in 7 of 9.
+S1 and S4 hold everywhere. S2, S3 and S5 fail everywhere (S5 failed in 7 of 9 before the food accounting: made food no longer
+multiplies, so the made-food share is 3-14% and the stocked food is eaten down).
 
-**Why S3 fails (all 9 worlds summed).** The main arms eat 4,596,180 nutrition and the controls 4,513,840 (+2%); the main arms spend
-2,973,388 food-work ticks and the controls 2,090,219 (+42%). The forage side is close (1,946,631 against 2,090,219). The chain side adds
-1,026,757 ticks: 70.3% wait, 11.7% walk, 4.7% collect, 4.4% build, 3.0% cook, 2.3% other station, 1.4% farm.
-- Idle ticks by goal held: wait under Make Meat 357,356, Crop 119,441, Make CookedFish 108,555, Make Ration 75,134; walk under Make
-  Meat 58,607.
-- Chain episodes: 580 completed, 12,431 abandoned (895,295 ticks, 87% of the chain side).
-- Nutrition obtained by class: forage 4,050,900, cook 624,300, farm 432,344, mill/bake 189,000.
-- Crops: 6 of 9 worlds plant; 5 harvest (first harvest day 5.1-6.7) and eat crop food (day 5.2-7.3). World one seed 900003, two seed
-  900003 and three seed 900003 never plant; three seed 900002 plants only on day 10.2.
+**Why S3 fails (all 9 worlds summed, default).** The main arms eat 4,511,470 nutrition and the controls 4,509,140 (the same), but the
+main arms spend 2,868,607 food-work ticks against the controls' 2,058,430 (+39%). The forage side is close (1,946,726 against
+2,058,430). The chain side adds 921,881 ticks: 70.5% wait, 11.7% walk, 5.0% collect, 4.1% build, 3.3% cook, 2.5% other station, 1.1% farm.
+- Idle chain-side ticks by goal held: wait under Make Meat 349,851, Make CookedFish 128,937, Crop 126,332.
+- Chain episodes: 486 completed, 12,076 abandoned (811,184 ticks, 88% of the chain side).
+- Nutrition obtained by class: forage 4,006,020, cook 632,100, farm 294,172 (no mill/bake food).
+- Crops: 5 of 9 worlds plant (first planting day 1.4-7.2); 4 eat crop food (day 5.0-11.0). World two seeds 900001 and 900003 and
+  world three seeds 900001 and 900003 never plant.
 - Invested, not yet eaten, at day 12: standing crops 0-62,400; unprocessed food stock rises in 8 of 9 main arms (for example 643,650 to
-  777,975, three 900001) while the food stock (S5) falls in 7: the settlements hold raw food they do not process.
+  734,425, three 900001) while the food stock (S5) falls in all 9: the settlements hold raw food they do not process.
+- Maintenance: no tool wore out in any settlement run (0 worn out, 0 replaced). Buildings have no wear rule (owner question M1).
+- `--policy legacy`, the same sums: main 4,591,520 against the controls' 4,626,050 nutrition, 2,713,842 against 2,113,699 food-work
+  ticks; the chain side is 777,192 ticks, 69.0% wait, 85% in 9,041 abandoned episodes.
 
 Other observations (as in the 4-day table): most traffic between settlements stays inside a faction, and sharing goes almost
 entirely through stores, between non-kin, because the developed founders are unrelated adults. The 4-day result before WP6 (build
-7bc4436, seed 900001) was also 0/3; its rows are the investment phase above.
+7bc4436, seed 900001) was also 0/3.
 
 ## Limits of the community and settlement tiers
 
+- Maintenance is reported as tool replacement only (`Consumed(Wear)` events; a later recipe of the same tool is a replacement and its
+  recipe interaction ticks are its labour). The workbook defines no decay, upkeep or repair for buildings, furnishings or roads
+  (`Building.Condition` never changes in a run): owner question M1.
 - 12 days covers two crop-to-food cycles but is still not a steady state; `--days N` lengthens a run (the time grows roughly linearly
   with days times people: the community tier takes about 50 s, the settlement tier about 6 minutes for 3 seeds).
 - The breakdown classifies a tick by the interaction under way (InteractionStarted and its duration). Short controls (TAKE, DROP,
@@ -354,6 +365,85 @@ entirely through stores, between non-kin, because the developed founders are unr
 - The children are born through the sim's birth path at tick 0 and then aged. They start with no knowledge, as any child does.
 
 
+## WP6: lead rulings for the individual tier (build 2cb2428b)
+
+Three rulings from the lead. None changes what a PASS means for the person's competence.
+
+1. **The END use is in the world.** A chain's world must hold the physical means for the use of what it makes, known and reachable like
+   its stations (`ChainDef.PurposeDesigns`, placed by `CompetenceWorld` like the stations, listed per run as "END use"; no link and no
+   labour is counted there). Added:
+   - **metallurgy** (iron bar): the smithy BLD-017 (1010 bar + log -> felling axe) and the log collector BLD-005 (the logs, and where the
+     axe is used).
+   - **mining** (ore, coal, stone): the forge BLD-061 (1021 ore + charcoal -> iron bar), the smithy BLD-017, the log collector BLD-005,
+     the primitive hearth BLD-054 (charcoal 1051), the stone workshop BLD-055 (1069 log + stone -> stone axe), the lime kiln BLD-016
+     (21017 stone + water + coal -> mortar) and the well BLD-010 (its water).
+   - Every other chain already had its END use: food and drink are eaten, the jug is filled at the chain's well, the cleaning cloth
+     wipes the person, armour and weapons are worn, the felling axe is used at the tools chain's log collector, construction completes.
+   - The world builder prefers a seed where every station and every END-use building stands, then one where every station stands. No
+     mining seed in reach places the log collector, so all three mining seeds run in world seed 900007 (its gap is reported).
+2. **Weapon.** The lone `weapon` world keeps its line, labelled `no purpose: not made`: nobody to fight and no hunting row, so
+   declining to make a spear is correct, never a PASS. The new `weapon-threat` world keeps a second adult (the founder of the nearest
+   other settlement, set beside the person) who strikes the person once with the empty hand at tick 0. That strike is a fixture control
+   through the motor, recorded and tested; after it the person's struck-by memory names the second adult. Both then act on their own,
+   and the run uses `--social 1`, the WP4 option under which a blow felt makes a weapon worth something. Hunting game comes later, if
+   catalogue A adds hunting rows.
+3. **Alternative products.** A make link accepts the other recipes at the same station whose product serves the chain's purpose the
+   same way. The purpose is read from the catalogue interaction rows (`CompetenceChains.Purpose`):
+   - eaten: the Self rows with Eat, by channel
+   - used: the rows on things other than people
+   - armed: an Equip row, weapon or armour
+   - a tool: its multipliers
+
+   The table prints the declared set, which product was made, and two columns: **auto**, the family count (the use of any declared
+   product), and **strict**, the named product only. They are never pooled. The use link is unchanged: strong beer that is never drunk
+   still fails. Declared sets:
+   - pottery: jug 1137 or infusion pot 1100
+   - beer: 1003 or strong beer 1036 (L2)
+   - cook-fish and cook-meat: each other's product at the hearth
+   - ration: the tavern's snack and meal (L2, L3)
+   - armour: 11083 or small shield 1081
+   - weapon: the sword 1076 and the level-2 and level-3 axes of the smithy
+
+Result, 3 seeds (900001-900003), about 11 s for each policy. Build e1a8e75a: unity/poc 54e1e72e merged, so explicit servings and made
+food that spoils. The same tables at 2cb2428b, before that merge, were default 18/45 (strict 17/45) and legacy 13/45.
+
+| chain | mech | default auto | default strict | legacy auto | legacy strict | default, per seed |
+|---|---|---|---|---|---|---|
+| agriculture | 3/3 | 2/3 | 2/3 | 3/3 | 3/3 | P, P, flour 1110 |
+| pottery | 3/3 | 1/3 | 1/3 | 0/3 | 0/3 | P (jug); a pot and a jug made, neither filled; charcoal 1051 |
+| water | 3/3 | 3/3 | 3/3 | 0/3 | 0/3 | P, P, P |
+| textiles | 3/3 | 0/3 | 0/3 | 0/3 | 0/3 | wool 1056 (all) |
+| cook-fish | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | P (cooked fish) |
+| cook-meat | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | P (meat) |
+| beer | 3/3 | 0/3 | 0/3 | 0/3 | 0/3 | beer 1003 (all) |
+| ration | 3/3 | 0/3 | 0/3 | 0/3 | 0/3 | ration 11030, cooked fish 1054, cooked fish 1054 |
+| mining | 3/3 | 0/3 | 0/3 | 0/3 | 0/3 | collect IronOre (all) |
+| metallurgy | 3/3 | 0/3 | 0/3 | 0/3 | 0/3 | charcoal 1051 (all) |
+| tools | 3/3 | 0/3 | 0/3 | 0/3 | 0/3 | felling axe 1010, felling axe 1010, use |
+| armour | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | P (light armour) |
+| weapon (lone) | 3/3 | no purpose: not made (3/3) | | no purpose: not made (3/3) | | not a PASS |
+| weapon-threat | 3/3 | 0/3 | 0/3 | 0/3 | 0/3 | iron spear 1077 (all) |
+| construction | 3/3 | 0/3 | 0/3 | 0/3 | 0/3 | upgrade placed, site placed, upgrade placed |
+| **total** | **45/45** | **15/45** | **15/45** | **12/45** | **12/45** | |
+
+Readings:
+- On the same 14 chains (without weapon-threat), default 15/42 and legacy 12/42. The mechanics agent measured 15/42 on its own branch.
+- Ration went from 1/3 to 0/3 under the explicit food accounting: a ration from cooked fish now needs 2 units and only buys keeping.
+  Agriculture went from 3/3 to 2/3.
+- Family against strict: at 2cb2428b the one family-only PASS was pottery seed 900002 (an infusion pot made and filled). At e1a8e75a
+  that person makes a pot and a jug and fills neither, so the two counts are equal.
+- The END-use buildings did not move metallurgy or mining. With the default, an intermediate is made only as a step of the plan of a
+  product the person values (recipe purposes off). The planner gives the iron bar "no value" in every seed (probe), and it does not
+  value the felling axe either (tools fails at the axe). In the mining world the person never collects ore; its goals are an upgrade
+  and light armour.
+- weapon-threat: the blow is felt (the setup strike is accepted, and on seed 900001 the person strikes back: Strike 622 goal ticks).
+  The probe now shows a value for the spear, where the lone world shows only "no value". But on seeds 900001 and 900003 it reads
+  "input cost exceeds value"; on seed 900002 "no value" leads (1,076) beside a smaller valued count. The WP4 weapon value grows with the
+  conflicts the person has experienced, by aggression (`ArmsValue`), and one blow felt is one conflict: by the formula it is worth
+  tens, below the cost the planner puts on the bar and the log. Not made. This is the planner's own weighing, not a world gap.
+- The agriculture PASS does not need the flour link (2cb2428b, seeds 900001 and 900003): the person bakes 1029 (wheat straight to bread)
+  and eats it. PASS reads the use; the links table shows the route.
+
 ## WP6: station families and the six-column catalogue audit
 
 **Station families** (`CompetenceChains.Families()`, `--chain stations`): one chain `station:BLD-xxx` per building with recipes (21),
@@ -362,11 +452,12 @@ independent: a failing link is recorded and the next one runs (the carry is empt
 higher level are raised to it by the fixture (`Buildings.SetLevel`, a setup step, recorded). Stock goes to the hall store, then the
 settlement's other stores, then the ground at the hall (recorded as "on the ground at the hall"). The use is "made": every link done.
 
-Result (3 seeds, 14 s, build 30cc4281): **mechanical 63/63 PASS** (every recipe of every station is physically possible through the
-twelve controls); **autonomous 3/63** (only BLD-033 Farm, 3/3). The autonomous family runs give one person every input of every recipe
-of a station at once, for 4 days; many outputs are not valued by the default planner (see the planner column below), so this is a
-reading of what the person does with them, not a fair chain test. The original 14 chains: mechanical 42/42, autonomous 17/42 (13/42 at
-5ba6a62; the reference default adds water 3/3 and pottery 1/3; tools seed 900003 now fails at the use, not the axe).
+Result (3 seeds, 11 s, build e1a8e75a): **mechanical 63/63 PASS** (every recipe of every station is physically possible through the
+twelve controls); **autonomous 5/63** with the default (BLD-033 Farm 3/3, BLD-011 Bakery 1/3, BLD-018 Brewery 1/3), **3/63** with
+`--policy legacy` (BLD-033). At 30cc4281, before the food accounting, the default was 3/63. The autonomous family runs give one
+person every input of every recipe of a station at once, for 4 days. Many outputs are not valued by the default planner (see the
+planner column below), so this reads what the person does with them; it is not a fair chain test. The original chains are in the
+lead-rulings section above.
 
 **Evidence** (`Evidence`, read-only, in every result JSON): the recipes completed, crops planted, wares made, used (eaten, drunk, a
 recipe input, built in, treatment, washing, wear, equipped, the source of a USE, a tool of a completed interaction, installed as a
@@ -394,9 +485,9 @@ Counts (the runs above, 3 seeds; the file lists every outstanding row with its b
 
 | kind | defined | mechanical | reachable | planner | autonomous | integrated |
 |---|---|---|---|---|---|---|
-| objects (139) | yes 131, no 7, n/a 1 | yes 124, no 7 | yes 130, no 1 | yes 97, partial 27, no 7 | yes 25, partial 19, no 87 | yes 6, partial 44, no 81 |
-| buildings (65) | yes 58, no 6, n/a 1 | yes 29, no 29 | yes 58 | yes 58 | yes 14, partial 8, no 36 | yes 6, partial 31, no 21 |
-| recipes (123) | yes 123 | yes 123 | yes 123 | yes 90, partial 33 | yes 8, partial 18, no 97 | yes 1, partial 34, no 88 |
+| objects (139) | yes 131, no 7, n/a 1 | yes 124, no 7 | yes 130, no 1 | yes 97, partial 27, no 7 | yes 25, partial 18, no 88 | yes 7, partial 45, no 79 |
+| buildings (65) | yes 58, no 6, n/a 1 | yes 29, no 29 | yes 58 | yes 58 | yes 12, partial 7, no 39 | yes 5, partial 32, no 21 |
+| recipes (123) | yes 123 | yes 123 | yes 123 | yes 90, partial 33 | yes 7, partial 17, no 99 | yes 1, partial 33, no 89 |
 
 (Not-defined rows are n/a in the later five columns.) Reading:
 - Mechanical gaps are all "no fixture": six wild forage foods (mushrooms, roots, wild eggs, wild vegetables, cactus fruit, seaweed),
@@ -409,8 +500,8 @@ Counts (the runs above, 3 seeds; the file lists every outstanding row with its b
   are not yes. All are goods nothing in the default planner values: the axes, swords, spears, bows, arrows, slings, shields and
   helmets (weapons are valued only by the social WP4 option, off by default; defence is not a value the planner reads), copper, tin,
   bronze, steel, and the records, storage, stall, wash basin, bathing pool, medicine box, notice board, toy box and training stone.
-- Autonomous yes (every seed): 25 objects, 14 buildings and 8 recipes (bread, strong beer, wheat, cooked fish, meat, charcoal, the two
-  light armour recipes).
-- Integrated yes (all 21 worlds): wood, water, mushrooms, roots, wild vegetables, charcoal; communal hall, woodcutter's shelter, scout's
-  hut, well, hay gatherer's shelter, primitive hearth; recipe charcoal. Bread and wheat are partial: some settlement worlds never
-  plant.
+- Autonomous yes (every seed; default, build e1a8e75a): 25 objects, 12 buildings and 7 recipes (bread, wheat, cooked fish, meat,
+  toy, toy cart, light armour from hide).
+- Integrated yes (all 21 worlds): wood, water, mushrooms, roots, wild vegetables, charcoal, water jug; communal hall, scout's hut, well,
+  hay gatherer's shelter, primitive hearth; recipe charcoal.
+- The audit reads the default-policy runs (`out/competence`); the legacy runs are in `out/competence_legacy` and are not audited.
