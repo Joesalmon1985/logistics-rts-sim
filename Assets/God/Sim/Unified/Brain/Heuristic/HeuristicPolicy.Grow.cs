@@ -158,8 +158,9 @@ namespace God.Sim.Unified
         /// <summary>
         /// D30 (reference): the share (permille) of a further crop's food the person still needs, on its own knowledge. Its own eating
         /// over the time a new crop takes to become food (the crop's growing ticks and a day) less the food it knows is already on the
-        /// way: the crop's outputs and what its recipes make of them (flour) carried or seen in stores, and the crops it has standing.
-        /// 1000: nothing known covers it; 0: what it knows of covers its eating until a new crop would be ready (finish that first).
+        /// way: the crop's outputs and what its recipes make of them (flour) carried or seen in stores, and the crops it has standing, as a
+        /// share of that eating. 1000: nothing known covers it; 0: what it knows of covers its eating until a new crop would be ready
+        /// (finish that first).
         /// </summary>
         private int CropUncovered(DesignMeans d)
         {
@@ -192,8 +193,9 @@ namespace God.Sim.Unified
             long eat = (long)_m.Rate[(int)NeedChannel.Hunger] * horizon / 1000;
             long left = eat - supply;
             if (Trace != null && _p.Tick % 300 == 0) Trace(_p.Actor, "t" + _p.Tick + " COVER per " + per + " supply " + supply + " standing " + standing + " eat " + eat); // diagnostics only
+            if (eat <= 0) return 1000; // no eating rate felt yet: nothing to weigh the known supply against
             if (left <= 0) return 0;
-            return left >= per ? 1000 : (int)(left * 1000 / per);
+            return (int)(left * 1000 / eat); // the share of its eating still uncovered (one planting more than covers it)
         }
 
         // ---------------------------------------------------------------- slice 1: the Grow frame

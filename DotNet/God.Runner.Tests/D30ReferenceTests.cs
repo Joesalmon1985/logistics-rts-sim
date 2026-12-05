@@ -57,7 +57,7 @@ namespace God.Runner.Tests
             if (p3 >= 0) pol.P3Mask = p3;
             pol.ProbeWare = Ware.Bread;
             var tr = System.Environment.GetEnvironmentVariable("D30TRACE");
-            if (tr == "1") { int n = 0; pol.Trace = (id, line) => { if (id == a.Id && (line.Contains("CHOOSE") || line.Contains("JUDGE") || line.Contains("NOPLAN")) && n++ < 40000) TestContext.WriteLine(line.Length > 300 ? line.Substring(0, 300) : line); }; }
+            if (tr == "1") { int n = 0; pol.Trace = (id, line) => { if (id == a.Id && (line.Contains("CHOOSE") || line.Contains("JUDGE") || line.Contains("NOPLAN") || line.Contains("COVER")) && n++ < 40000) TestContext.WriteLine(line.Length > 300 ? line.Substring(0, 300) : line); }; }
             return (f, a, pol, s);
         }
 
