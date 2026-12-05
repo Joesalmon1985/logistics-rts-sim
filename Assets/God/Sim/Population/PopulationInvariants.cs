@@ -32,7 +32,9 @@ namespace God.Sim.Population
                 if (!n.Alive)
                 {
                     deaths++;
-                    if (n.DeathCause == DeathCause.None) bad.Add("dead npc " + n.Id + " has no cause");
+                    // D30: a person removed by the world's setup before the first tick (the run harness's unused factions, a
+                    // competence world's other founders) died at tick 0 with no cause; any later death needs one
+                    if (n.DeathCause == DeathCause.None && n.DiedTick != 0) bad.Add("dead npc " + n.Id + " has no cause");
                     else causes[(int)n.DeathCause]++;
                     foreach (var l in n.Carry) if (!l.Empty) bad.Add("dead npc " + n.Id + " still carries goods");
                     continue;
