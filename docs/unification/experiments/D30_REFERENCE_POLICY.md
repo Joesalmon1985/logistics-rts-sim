@@ -209,3 +209,39 @@ then the jug set down to carry the harvest). Agriculture 3/3 again.
 | settlement, 12 days | 0/9; 1.57; 76; harvests 65 | 0/9; 1.58; 78; harvests 67 |
 
 Legacy is behind on community and ahead on settlement (1.72; 107) as before. The settlement shortfall is not the bread chain.
+## Grain facts (b0aafe4f) and what was tried after them
+
+Measured with `D30_Diagnostics_SettlementGrain` (reference, e63a10bf):
+1. Stations exist. Settlement "one" (seed 900001) has a mill BLD-057 (level 1), a bakery BLD-011 (level 1) and a brewery BLD-018
+   (level 2). All four harvesters know every grain recipe and design; the stations are 19-44 nodes away; none of them remembers or
+   was told of any (remembered 0, told 0). The planner's build-it route also fails (StationReachableCore's materials check).
+   Communities: stations 3-25 nodes away, mostly remembered.
+2. No store is full; wheat is not a raw ware, so the carry-to-store candidate never covers it: harvested wheat is carried or set
+   down on the ground. Harvesters carry 3.77 units against 1.35 for others, in about the same number of lots (1.07 against 0.96).
+3. Communities: every loaf comes from the starting stock taken from stores. Harvested wheat goes field bin -> hand -> ground; no
+   hand-over, no deposit. There is no division of labour through the crop yet.
+
+## Not done (end of 5 Dec)
+
+Kept on side branch `d28-phase3-wip` (not for merge), each measured on 3 seeds:
+- **Put-away (eb68e615).** HeuristicMind.FedFrom (stores the person took a made food from; hashed only when non-empty);
+  NoOwnUse (an input of some recipe, not food, raw, tool, stack need or kept good, no food to the person through reachable
+  stations, not valued); PutAwayStore/PlanPutAway (the nearest FedFrom store); AddPutAway (a Collect candidate on the transport
+  terms); CropUncovered 0 for a crop that is no food to the person unless its output is valued or a FedFrom store is known; the
+  FieldBinTake take-out skipped when the output has no use and nowhere to go. Settlement nut/fwt 1.595, made% sum 73, harvests 45
+  (carried wheat 27 -> 2 in "one" 900001). Community 0/12, made% sum 218 (from 359), harvests 0 in 11 of 12 worlds: FedFrom
+  evidence rarely forms because people eat made food from the hand. Next: weaker evidence (SeenSlot: made food seen in that store).
+- **Need relief gate (eb68e615).** A need is not acted on while level x 4 < the relief one use gives. Individual 16/45 (pottery
+  and cook-meat seed 900002 lost). Not kept.
+- **Felt-need gate (4ef0850c, as a comment).** A need under a quarter of its trigger is no relief intention (the projection
+  prepares, the felt need relieves). Individual 20/45 (tools 3/3); community nut/fwt 1.63 (from 1.87), made% 233; settlement
+  1.56, made% 78; needs satisfaction up and unmet down in both. Not kept: food per food-work tick fell.
+
+Cause found and not fixed: in community 3 people seed 900002 the baker (17) re-chooses "relieve Thirst" every 20 ticks at thirst
+1 while hunger rises (a risk-averse projection passes the trigger) and never starts baking; the baseline run happened to eat and
+then bake. The community made share depends on this as much as on crops.
+
+Not started: location knowledge of stations (asking, being told) and build-as-route with the depth-2 material gate removed (well,
+micro brewery, helm smithy, stone workshop); upgrades; bounded give-up for the Sheep/Cattle site search and the House BLD-002 loop
+(also "look for a site in the settlement" 1496 times under Make Bread in community 9 people 900003); commitment and waiting;
+durable goods; SpoilSaving on ration; beer Thirst, ReusableValue and sunk-input commitment; Shoot; knowledge transmission.
