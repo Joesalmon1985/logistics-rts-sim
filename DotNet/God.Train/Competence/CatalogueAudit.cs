@@ -64,7 +64,7 @@ namespace God.Train.Competence
 
         const string CatA = "D30CatalogueATests", CatB = "D30CatalogueBTests";
 
-        /// <summary>The functions catalogue A (d30-cata) and B (d30-catb) made mechanically functional, merged on unity/poc b3b80c04.
+        /// <summary>The functions catalogue A (d30-cata) and B (d30-catb) made mechanically functional (merged on unity/poc b3b80c04; market and memorial stone on 9ab399c8).
         /// Rows are "OBJ-nnn", "BLD-nnn" or "R:recipe". Mechanical and reachable only: the planner, autonomous and integrated cells of the
         /// function read no until a run shows otherwise.</summary>
         public static readonly BatchFunction[] BatchFunctions =
@@ -90,6 +90,11 @@ namespace God.Train.Competence
                 new[] { "Fixture_StrategyBoard_SharedPlayNeedsASecondPlayer" }, "play next to someone who plays", false),
             new BatchFunction("A", "Hunting spear on rabbit: Forage tool multiplier x0.7 (provisional); the spear is kept", new[] { "OBJ-020" }, CatA,
                 new[] { "Fixture_HuntingSpear_CatchesRabbitsFaster" }, "USE the spear on a rabbit forage place; the hunter's hut makes raw meat of the rabbit", false),
+            new BatchFunction("A", "Market: a settlement building whose function is 6 fixture slots; an offer at a stall in it is seen by everyone present", new[] { "BLD-036" }, CatA,
+                new[] { "Catalogue_Market_AFixtureVenue_WorkbookCost", "Fixture_Market_StrangersExchange_OfferSeenByEveryonePresent" },
+                "go to a known market to offer or look for offers; it needs Mortar and Blackwood, behind the brain's depth-2 material gate", true),
+            new BatchFunction("A", "Memorial stone: name-the-dead (Inscribe) records a dead person the writer knows; a reader remembers the place and the person", new[] { "OBJ-115" }, CatA,
+                new[] { "Fixture_MemorialStone_NamesTheDead_ReaderRemembers" }, "name a dead relative; remember at a stone", false),
             new BatchFunction("B", "Ferry: made at the ferry yard, installed at a berth, loaded, sailed over water, unloaded (24-unit hold)", new[] { "OBJ-073", "R:1073" }, CatB,
                 new[] { "Fixture_Ferry_MadeInstalledLoadedSailedUnloaded_ThroughPrimitiveControls", "Fixture_Ferry_Refusals_FullBerth_InlandBerth_Dry" },
                 "a movement edge between known berths with a vessel moored at the departure berth (row ticks + water steps x B) and a free slot at the destination; cargo plans: deposit into the hold, sail, TAKE out", true),
@@ -133,8 +138,6 @@ namespace God.Train.Competence
             ("low jump platform", new[] { "OBJ-105" }, "a relief fixture that works; its water-play placement needs a placement-on-water rule"),
         };
 
-        /// <summary>Rows that arrive later on catalogue A's branch (not merged in this audit).</summary>
-        public const string ArriveLater = "BLD-036 Market and the OBJ-115 memorial stone's identity record arrive later on catalogue A's branch";
 
         /// <summary>The source of an NUnit test class under DotNet/God.Runner.Tests (null when missing).</summary>
         static string TestSource(string cls)
@@ -703,7 +706,6 @@ namespace God.Train.Competence
                     + objects.Concat(buildings).Count(j => j["alias_of"] != null) + " alias rows labelled, counted with their parents and not as rows",
                 ["batch_functions"] = fnJ,
                 ["owner_decisions"] = ownJ,
-                ["arrive_later"] = ArriveLater,
                 ["evidence_files"] = new JArray(inp.Files),
                 ["mechanical_fixtures"] = inp.Mech.Count,
                 ["autonomous_seeds"] = new JArray(inp.Auto.Keys),
@@ -741,7 +743,7 @@ namespace God.Train.Competence
             sb.Append("- **Autonomous**: made or used (objects), worked at or completed (buildings), completed (recipes) by the one heuristic person of an individual-tier autonomous run (stations and the chain's raw inputs placed by the fixture; the person acts alone). K/N seeds; yes = every seed.\n");
             sb.Append("- **Integrated**: the same, by anyone, in the main arm of a community or settlement run (the heuristic as configured, nothing scripted). K/N worlds; yes = every world.\n\n");
             sb.Append("Labels: alternative names of one row, alias rows (the catalogue's `aliasOf`: a retired row that survives as another row or as a level of it), and alternative recipes (the same output at the same station). Alias rows are labelled and counted apart (the `aliases` line), never as separate completed rows; a level alias is checked as that level of its parent.\n\n");
-            sb.Append("Catalogue A and B (merged on unity/poc b3b80c04): a row whose function a batch made work names the batch's scripted NUnit fixture in its mechanical cell (`D30CatalogueATests` / `D30CatalogueBTests`; the test passing is checked by the verification set, the audit checks that the test exists). Where that function is the row's only one, its planner cell reads no with the planner need (from D30_CATALOGUE_A.md / D30_CATALOGUE_B.md) until a run shows otherwise; otherwise the row keeps its own planner cell and the function is noted. The functions themselves are listed below with their own six cells.\n\n");
+            sb.Append("Catalogue A and B (merged on unity/poc b3b80c04 and 9ab399c8): a row whose function a batch made work names the batch's scripted NUnit fixture in its mechanical cell (`D30CatalogueATests` / `D30CatalogueBTests`; the test passing is checked by the verification set, the audit checks that the test exists). Where that function is the row's only one, its planner cell reads no with the planner need (from D30_CATALOGUE_A.md / D30_CATALOGUE_B.md) until a run shows otherwise; otherwise the row keeps its own planner cell and the function is noted. The functions themselves are listed below with their own six cells.\n\n");
             sb.Append("## Counts\n\n| Kind | " + string.Join(" | ", cols) + " |\n|---|" + string.Concat(cols.Select(_ => "---|")) + "\n");
             var counts = (JObject)d["counts"];
             foreach (var kind in new[] { "objects", "buildings", "recipes", "aliases" })
@@ -757,7 +759,6 @@ namespace God.Train.Competence
             }
             sb.Append("\n## Catalogue A and B functions (fixture evidence)\n\nMechanically functional through scripted fixtures; physically reachable as the rows' own reachable cells say. Planner, autonomous and integrated read no for each function until a run shows otherwise.\n\n| batch | function | rows | " + string.Join(" | ", cols.Skip(1)) + " |\n|---|---|---|" + string.Concat(cols.Skip(1).Select(_ => "---|")) + "\n");
             foreach (JObject f in (JArray)d["batch_functions"]) sb.Append("| " + C(f["batch"]) + " | " + C(f["function"]) + " | " + string.Join(", ", (JArray)f["rows"]) + " | " + string.Join(" | ", cols.Skip(1).Select(c => Cv(f[c]))) + " |\n");
-            sb.Append("\n" + C(d["arrive_later"]) + ".\n");
             sb.Append("\n## Owner decisions that block rows\n\n| decision | rows | blocker | the rows' cells |\n|---|---|---|---|\n");
             foreach (JObject o in (JArray)d["owner_decisions"]) sb.Append("| " + C(o["decision"]) + " | " + (((JArray)o["rows"]).Count == 0 ? "no catalogue row" : string.Join(", ", (JArray)o["rows"])) + " | " + C(o["blocker"]) + " | " + string.Join("; ", ((JArray)o["row_cells"]).Select(C)) + " |\n");
             Table("Objects", (JArray)d["objects"]);
