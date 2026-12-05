@@ -194,6 +194,8 @@ namespace God.Sim
         BathingPool = 162,    // OBJ-129 (prehistoric) (u)
         // ---- D27 WP2 batch C ----
         TrainingStone = 135,  // OBJ-135 (u; R88 id)
+        // ---- D30 WP1 supplement rows (not workbook rows; God.Catalogue next-ware Prehistoric) ----
+        Arrow = 163,          // OBJ-139 (prehistoric): bow ammunition
     }
 
     /// <summary>How urgently a consumer wants one input ware. Stop means it asks for none.</summary>
@@ -438,6 +440,7 @@ namespace God.Sim
                 case Ware.PottedPlant: return "potted plant";
                 case Ware.BathingPool: return "bathing pool";
                 case Ware.TrainingStone: return "training stone";
+                case Ware.Arrow: return "arrow";
                 default: return "none";
             }
         }

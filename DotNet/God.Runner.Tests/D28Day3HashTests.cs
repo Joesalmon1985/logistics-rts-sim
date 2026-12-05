@@ -24,10 +24,13 @@ namespace God.Runner.Tests
             var got = new List<string>();
             spec.AfterTick = (sim, t) => { if ((t + 1) % sim.State.Setup.TicksPerDay == 0) got.Add(sim.StateHash().ToString("x16")); };
             HeuristicRun.Run(spec);
+            TestContext.WriteLine("day-end hashes " + string.Join(", ", got)); // D30: printed for a re-pin record
             // Set C (owner D29, catalogue commit e4a291c: bread 800, wheat 6 a tended plot, labour halved on 1029/11029/1110/1051) moved
             // all four from B1's values (8942737, research --preset C1 --seed 900001 --hash-every 1): 97ff838c2d0a3db6,
             // cfd51207d9a9f5c2, 08e31a1e4be09a2a, 2afb1f0130956e95 -> the values below (re-pinned on d28-phase3 after e4a291c).
-            CollectionAssert.AreEqual(new[] { "a2ab29e805ab39b4", "9956381d589349c5", "b7de507663d7695d", "457a3e66c4c7296a" }, got);
+            // D30 catalogue A batch 1 (ranged: Shoot rows, the supplement arrow and its recipe) moved all four: a2ab29e805ab39b4, 9956381d589349c5,
+            // b7de507663d7695d, 457a3e66c4c7296a -> the values below.
+            CollectionAssert.AreEqual(new[] { "087a7f642ca3b5df", "2fcbd002be1007f3", "80e4afff46094a05", "478acd70ae831a2e" }, got);
         }
 
         [Test]

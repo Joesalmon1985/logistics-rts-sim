@@ -6,13 +6,13 @@ namespace God.Catalogue
 {
     public enum ArgType { Unused, Int, Ware, WareOrZero, Cat, Channel, Permille, Flag, WaterMode }
 
-    /// <summary>The schema facts the tool checks against (UN0 enums, contracts 23.7): kinds 1-26 (P2-2: Fill; P2-3: Plant, Tend, Harvest; D27 batch C: Train), target kinds, source requirements, argument types.</summary>
+    /// <summary>The schema facts the tool checks against (UN0 enums, contracts 23.7): kinds 1-27 (P2-2: Fill; P2-3: Plant, Tend, Harvest; D27 batch C: Train; D30: Shoot), target kinds, source requirements, argument types.</summary>
     public static class Spec
     {
         public static readonly string[] EffectKinds =
         {
             null, "Forage", "DrinkWash", "Eat", "NeedRelief", "CollectRaw", "Deposit", "Install", "Occupy", "WorkInput", "RecipeWork", "Fuel", "PlaceSite",
-            "Contribute", "Labour", "HoldOut", "Strike", "Equip", "Treat", "Relieve", "Play", "Herd", "Fill", "Plant", "Tend", "Harvest", "Train",
+            "Contribute", "Labour", "HoldOut", "Strike", "Equip", "Treat", "Relieve", "Play", "Herd", "Fill", "Plant", "Tend", "Harvest", "Train", "Shoot",
         };
 
         public static readonly string[] TargetKinds = { "None", "Self", "Npc", "Lot", "Node", "Facing", "Building", "Site", "Fixture", "ForagePlace", "RawNode", "WaterPoint", "Placement" };
@@ -48,6 +48,7 @@ namespace God.Catalogue
             ["Tend"] = new[] { ArgType.Int, ArgType.Unused, ArgType.Unused },    // P2-3: A the tends a full yield takes
             ["Harvest"] = new[] { ArgType.Int, ArgType.Unused, ArgType.Unused }, // P2-3: A the tends a full yield takes (0 = always full)
             ["Train"] = new[] { ArgType.Int, ArgType.Int, ArgType.Int }, // D27 batch C: A 0 strike / 1 evasion, B practice points, C Energy pressure
+            ["Shoot"] = new[] { ArgType.Ware, ArgType.Int, ArgType.Unused }, // D30 WP1: A the ammunition ware, B units one shot spends (0 = 1)
         };
 
         public static ArgType[] ArgTypes(string kind) => Args.TryGetValue(kind, out var a) ? a : null;
