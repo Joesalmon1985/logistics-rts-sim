@@ -463,7 +463,7 @@ namespace God.Sim.Unified
                 int v = (next.Storage - now.Storage) * (full ? 8 : 3) + (next.FixtureSlots - now.FixtureSlots) * 40 - next.Materials.Count * 30 - _g.Distance(_p.Node, x.Node) * 5
                     + (SleepDesign(d) ? PlacesValue(next.SleepSpots - now.SleepSpots, _housing) : 0) // S5: the places it adds, at its housing pressure
                     + (LevelPlans ? UnlockValue((ushort)x.Class, lv + 1) : 0); // D28 batch 3 (slice 8): what the level unlocks
-                if (Trace != null && _p.Tick % 600 == 0) Trace(_p.Actor, "t" + _p.Tick + " UPGRADE " + CatId.Code((ushort)x.Class) + " L" + (lv + 1) + " value " + v + " storage " + (next.Storage - now.Storage) + " fixtures " + (next.FixtureSlots - now.FixtureSlots) + " materials " + next.Materials.Count + " unlock " + (LevelPlans ? UnlockValue((ushort)x.Class, lv + 1) : 0)); // diagnostics only
+                if (Trace != null && (_p.Tick % 600 == 0 || v > 200)) Trace(_p.Actor, "t" + _p.Tick + " UPGRADE " + CatId.Code((ushort)x.Class) + " L" + (lv + 1) + " value " + v + " storage " + (next.Storage - now.Storage) + " fixtures " + (next.FixtureSlots - now.FixtureSlots) + " materials " + next.Materials.Count + " unlock " + (LevelPlans ? UnlockValue((ushort)x.Class, lv + 1) : 0)); // diagnostics only
                 if (v > bv) { bv = v; best = i; }
             }
             if (best >= 0)

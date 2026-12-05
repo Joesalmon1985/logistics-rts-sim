@@ -80,6 +80,63 @@ namespace God.Sim.Unified
         }
 
         /// <summary>
+        /// D30: a carried food or drink a recipe made, whose relief of the planned channel the need takes whole (nothing wasted), is used
+        /// before any other means of the need: the work in it is spent and it keeps less long than the ground's food. Among several, the one
+        /// that keeps the fewest days, then the one relieving most over all its effects (strong beer relieves Thirst as well as Hunger).
+        /// </summary>
+        private void NoteCarriedMade(NeedMeans nm, int lv, HPlanStep s, ref long bestKey, ref HPlanStep best)
+        {
+            if (nm.Amount <= 0 || nm.Amount > lv || !MadeByRecipe(nm.Source)) return;
+            long relief = 0;
+            foreach (var e in nm.Row.Effects)
+            {
+                if (e.Kind == EffectKind.Eat) relief += nm.Channel == NeedChannel.Hunger ? nm.Amount : 0;
+                else if (e.Kind == EffectKind.NeedRelief && e.A >= 0 && e.A < NeedChannels.Count) relief += Min(Need((NeedChannel)e.A), (int)e.B);
+            }
+            if (nm.Channel != NeedChannel.Hunger && relief < nm.Amount) relief = nm.Amount;
+            int keep = KeepDays(State, nm.Source);
+            long key = -(long)(keep < 0 ? 100000 : keep) * 1000000L + relief;
+            if (key <= bestKey) return;
+            bestKey = key; best = s; best.Why = "use made " + nm.Source + " for " + nm.Channel;
+        }
+
+        /// <summary>D30: a carried made food whose row also relieves <paramref name="ch"/> (beer: Thirst beside Hunger), not indexed as a
+        /// means of that channel (the catalogue index keeps a row's first effect): offered to <see cref="NoteCarriedMade"/> the same way.</summary>
+        private void CarriedMadeSide(NeedChannel ch, int lv, int depth, ref long bestKey, ref HPlanStep best)
+        {
+            if (ch == NeedChannel.Hunger) return;
+            foreach (var w in Means.Foods)
+            {
+                if (Carried(w) == 0) continue;
+                var row = SelfRow(w);
+                if (row == null) continue;
+                foreach (var e in row.Effects)
+                {
+                    if (e.Kind != EffectKind.NeedRelief || e.A != (int)ch || e.B <= 0) continue;
+                    var nm = new NeedMeans { Channel = ch, Amount = e.B, Kind = TargetKind.Self, Row = row, Source = w };
+                    var s = new HPlanStep { Kind = HStep.UseSelf, Row = row, Source = w, Effect = row.Effects[0].Kind, Cost = row.Ticks, Depth = depth };
+                    NoteCarriedMade(nm, lv, s, ref bestKey, ref best);
+                    break;
+                }
+            }
+        }
+
+        /// <summary>D30: the ware's use on oneself (its Self row with the ware as source), or null.</summary>
+        private static InteractionDef SelfRow(Ware w)
+        {
+            var o = InteractionBook.Default.OfWare(w);
+            if (o == null) return null;
+            foreach (var r in o.Interactions) if (r.TargetKind == TargetKind.Self && r.Source == SourceReq.Ware && r.SourceArg == (int)w) return r;
+            return null;
+        }
+
+        private bool MadeByRecipe(Ware w)
+        {
+            foreach (var pr in Means.Producers(w)) if (pr.Effect == EffectKind.RecipeWork) return true;
+            return false;
+        }
+
+        /// <summary>
         /// D30: a need candidate at <paramref name="i"/> could not be planned: every later Make candidate of a ware that relieves the need
         /// takes the need's score (making it is now the means of the need), and the later candidates are ranked again.
         /// </summary>

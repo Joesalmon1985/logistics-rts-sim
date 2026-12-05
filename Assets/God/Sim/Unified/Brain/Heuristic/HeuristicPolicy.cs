@@ -894,6 +894,7 @@ namespace God.Sim.Unified
             int lv = Need(ch);
             bool found = false; long bestScore = long.MinValue;
             var makeW = Ware.None; long makeScore = long.MinValue;
+            long madeKey = long.MinValue; var madeStep = default(HPlanStep); // D30: carried made food or drink, used first
             foreach (var nm in Means.ByNeed[(int)ch])
             {
                 if (Off(nm)) continue;
@@ -942,7 +943,11 @@ namespace God.Sim.Unified
                         if (sc > makeScore) { makeScore = sc; makeW = nm.Source; }
                         continue;
                     }
-                    if (slot >= 0) s = new HPlanStep { Kind = HStep.UseSelf, Row = nm.Row, Source = nm.Source, Effect = nm.Row.Effects[0].Kind, Cost = nm.Row.Ticks, Depth = depth, Why = "use " + nm.Source + " for " + ch };
+                    if (slot >= 0)
+                    {
+                        s = new HPlanStep { Kind = HStep.UseSelf, Row = nm.Row, Source = nm.Source, Effect = nm.Row.Effects[0].Kind, Cost = nm.Row.Ticks, Depth = depth, Why = "use " + nm.Source + " for " + ch };
+                        if (Reference) NoteCarriedMade(nm, lv, s, ref madeKey, ref madeStep);
+                    }
                     else if (Provision && ch == NeedChannel.Hunger && StoredFood(nm.Source, out var sf) && (depth >= MaxDepth || !PlanWare(nm.Source, depth + 1, out s) || sf.Cost < s.Cost)) s = sf; // D18: food it saw in a store
                     else if (depth >= MaxDepth || !PlanWare(nm.Source, depth + 1, out s)) continue;
                     if (Better(gain, s.Cost, ref bestScore)) { step = s; found = true; }
@@ -972,6 +977,8 @@ namespace God.Sim.Unified
                     if (Better(gain / 3, s.Cost, ref bestScore)) { step = s; found = true; }
                 }
             }
+            if (Reference) CarriedMadeSide(ch, lv, depth, ref madeKey, ref madeStep);
+            if (madeKey != long.MinValue) { step = madeStep; return true; }
             if (makeW != Ware.None && makeScore > bestScore)
             {
                 var kept = step;
