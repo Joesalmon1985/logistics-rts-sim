@@ -22,9 +22,9 @@ namespace God.Sim.Unified
         /// <summary>D30: legacy default switches (the D28 <c>--p3</c> mask before D30).</summary>
         public const int LegacyMask = 0xf;
         /// <summary>D30: the reference policy's switches (its field defaults): the D28 capabilities folded in; not in it: CropDemand (4),
-        /// GrowFrame (5), StoreVisible (9), ChainOdds (15, an experimental alternative), DepositFood (22). PartialTake (18) stays in it
-        /// only until the motor's carry-sized TAKE lands.</summary>
-        public const int ReferenceMask = 0x3f7dcf;
+        /// GrowFrame (5), StoreVisible (9), ChainOdds (15, an experimental alternative), PartialTake (18, redundant under the motor's
+        /// carry-sized TAKE mask, f88ffc8), DepositFood (22).</summary>
+        public const int ReferenceMask = 0x3b7dcf;
 
         /// <summary>D30 (R160): the legacy planner, as the default before D30 (byte-identical to dc439fc): <c>--policy legacy</c>.</summary>
         public void UseLegacy() { Reference = false; P3Mask = LegacyMask; }
