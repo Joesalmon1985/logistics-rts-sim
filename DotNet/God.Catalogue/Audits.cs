@@ -46,8 +46,25 @@ namespace God.Catalogue
                 var okStage = new[] { "UA-initial", "UB", "Later", "Superseded" };
                 if (!okStage.Contains(r.Stage)) e.Add(r.Id + ": stage " + r.Stage);
             }
+            // D30 WP6: every retired row names the one row that survives it, and only a retired row may
+            foreach (var r in d.Objects.Cast<RowBase>().Concat(d.Buildings))
+            {
+                if (r.Status == "rejected" && string.IsNullOrEmpty(r.AliasOf)) e.Add(r.Id + " " + r.Name + ": a rejected row names the row that survives it (aliasOf)");
+                if (r.AliasOf == null) continue;
+                if (r.Status != "rejected") e.Add(r.Id + " " + r.Name + ": an alias (aliasOf " + r.AliasOf + ") is rejected, never a row of its own");
+                var t = Canonical(d, r.AliasOf);
+                if (t == null) e.Add(r.Id + ": aliasOf " + r.AliasOf + " is no row");
+                else if (t.GetType() != r.GetType()) e.Add(r.Id + ": aliasOf " + r.AliasOf + " is another kind of row");
+                else if (t.AliasOf != null || t.Status == "rejected") e.Add(r.Id + ": aliasOf " + r.AliasOf + ", itself retired (name the surviving row)");
+            }
             return e;
         }
+
+        /// <summary>D30 WP6: the object or building row with this id (null when none).</summary>
+        public static RowBase Canonical(CatalogueDoc d, string id) => d.Objects.Cast<RowBase>().Concat(d.Buildings).FirstOrDefault(x => x.Id == id);
+
+        /// <summary>D30 WP6: the rows that count on their own: every object and building row that is not an alias.</summary>
+        public static IEnumerable<RowBase> Distinct(CatalogueDoc d) => d.Objects.Cast<RowBase>().Concat(d.Buildings).Where(r => r.AliasOf == null);
 
         static void Expect(List<string> e, string what, int got, int want) { if (got != want) e.Add(what + " " + got + " != " + want); }
 
@@ -371,7 +388,7 @@ namespace God.Catalogue
         static int ArgInt(object a) => Spec.Resolve(a, ArgType.Int, null, null, out int v, out _) ? v : -1;
 
         static readonly HashSet<string> SourceKinds = new HashSet<string> { "CollectRaw", "Herd", "Forage", "DrinkWash" };
-        static readonly HashSet<string> UseKinds = new HashSet<string> { "Eat", "Treat", "Equip", "Play", "NeedRelief", "Occupy", "Relieve", "Strike", "Deposit", "DrinkWash", "Fill", "Shoot" }; // P2-2: a vessel's use is to hold water; D30: a launcher shoots
+        static readonly HashSet<string> UseKinds = new HashSet<string> { "Eat", "Treat", "Equip", "Play", "NeedRelief", "Occupy", "Relieve", "Strike", "Deposit", "DrinkWash", "Fill", "Shoot", "Inscribe", "ReadRecord", "Sound" }; // P2-2: a vessel's use is to hold water; D30: a launcher shoots, a token records, an alarm sounds
 
         /// <summary>P2-2: an object with a Fill row of its own (Source Tool = itself) is a vessel: it may be a Tool source without a multiplier.</summary>
         static bool IsVessel(ObjectDefData d) => d.Interactions.Any(i => i.Source == "Tool" && i.Effects.Any(x => x.Kind == "Fill"));

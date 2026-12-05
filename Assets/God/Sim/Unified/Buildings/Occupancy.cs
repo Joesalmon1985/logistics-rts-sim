@@ -28,6 +28,27 @@ namespace God.Sim.Unified
             return b == null ? null : Buildings.LevelOf(s, b);
         }
 
+        /// <summary>
+        /// D30 WP2: the extra sight of a person's place: the occupied building level's Vantage plus, on an installed fixture place
+        /// (the fire warning station), that fixture's Occupy row B. 0 when the person occupies nothing.
+        /// </summary>
+        public static int Vantage(GodState s, Npc npc)
+        {
+            var o = Of(s.Unification, npc.Id);
+            if (o == null) return 0;
+            var b = Buildings.ById(s.Unification, o.Building);
+            int v = b == null ? 0 : Buildings.LevelOf(s, b)?.Vantage ?? 0;
+            if (o.Fixture != 0)
+            {
+                var def = s.Unification.Book.Object((ushort)Fixtures.CatOfLot(s, o.Fixture));
+                if (def != null)
+                    foreach (var r in def.Interactions)
+                        if (r.TargetKind == TargetKind.Fixture) foreach (var e in r.Effects) if (e.Kind == EffectKind.Occupy && e.B > 0) { v += e.B; goto done; }
+            }
+            done:
+            return v;
+        }
+
         /// <summary>The places one target offers: a building's basic spots (<paramref name="fixture"/> 0) or one fixture's.</summary>
         public static int PlacesOf(GodState s, Building b, int fixture, int rowPlaces)
         {

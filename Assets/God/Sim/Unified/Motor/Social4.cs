@@ -13,7 +13,8 @@ namespace God.Sim.Unified
     /// the listener's own brain decides what to believe).</item>
     /// <item>OFFER, ACCEPT or PROMISE with a correlation id and a lot the speaker carries as its first referent: the lot is held out
     /// (<see cref="HoldOut"/>) to the addressee for <c>UN5.HoldOutTicks</c>. The addressee's TAKE of the speaker then moves it
-    /// (<c>MoveReason.HandOver</c>). Nobody is made to give anything back: reciprocity is the brains' business.</item>
+    /// (<c>MoveReason.HandOver</c>). Nobody is made to give anything back: reciprocity is the brains' business. D30 WP3: the lot may
+    /// also be one the speaker displays at a stall it stands at (<see cref="Stalls"/>); the addressee TAKEs it from the stall.</item>
     /// </list>
     /// </summary>
     public static class Social4
@@ -47,14 +48,14 @@ namespace God.Sim.Unified
             }
             if (c.Corr == 0 || t.HoldOutTicks <= 0 || c.R1.Kind != ReferentKind.Lot) return;
             if (c.Gesture != (byte)GestureAct.Offer && c.Gesture != (byte)GestureAct.Accept && c.Gesture != (byte)GestureAct.Promise && c.Gesture != (byte)GestureAct.Surrender) return; // S5: a yield holds the lot out too
-            if (Motor.CarrySlotOf(npc, c.R1.Id) < 0) return;
+            if (!Stalls.Holds(s, npc, c.R1.Id)) return; // D30 WP3: in hand, or displayed at a stall the speaker stands at
             var list = w.HoldOuts;
             for (int i = list.Count - 1; i >= 0; i--)
             {
                 var x = list[i];
                 if (x.Expires < s.Tick || x.Lot == c.R1.Id) { list.RemoveAt(i); continue; }
                 var holder = s.Population.Find(x.Npc);
-                if (holder == null || !holder.Alive || Motor.CarrySlotOf(holder, x.Lot) < 0) list.RemoveAt(i);
+                if (holder == null || !holder.Alive || !Stalls.Holds(s, holder, x.Lot)) list.RemoveAt(i);
             }
             list.Add(new HoldOut { Npc = npc.Id, Lot = c.R1.Id, To = c.Target.Kind == TargetKind.Npc ? c.Target.Id : 0, Corr = c.Corr, Expires = s.Tick + t.HoldOutTicks });
         }

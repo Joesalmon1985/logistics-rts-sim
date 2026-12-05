@@ -36,6 +36,9 @@ namespace God.Catalogue
         public List<string> Corrections { get; set; } = new List<string>();
         public string Status { get; set; }
         public string Reason { get; set; }
+        /// <summary>D30 WP6: the row that survives this one (an alias, a duplicate or a level retired into its design). Set only on a
+        /// rejected row; the validator requires it there, so an alias is never counted as a row of its own (omitted when null).</summary>
+        public string AliasOf { get; set; }
         /// <summary>The workbook's own cell text (superseded wording stays here for traceability; never active content).</summary>
         [JsonPropertyOrder(60)] public Dictionary<string, string> Workbook { get; set; } = new Dictionary<string, string>();
     }

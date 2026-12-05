@@ -19,6 +19,8 @@ namespace God.Sim.Unified
         {
             public Holder From;
             public int Lot, Count, Holder;
+            /// <summary>D30 WP3: the person displaying a held-out stall lot (the giver of a hand-over from a bin; 0 otherwise).</summary>
+            public int Giver;
             public Ware Ware;
             public MoveReason Why;
             public bool Resisted;
@@ -44,6 +46,8 @@ namespace God.Sim.Unified
             if (st != MotorStatus.Accepted || !apply) return st;
             var r = Goods.Move(s, ev, t.From, t.Lot, t.Count, Holder.Carry(npc.Id), t.Why, npc.Id);
             if (!r.Ok) return StatusOf(r.Status);
+            if (t.Giver != 0) // D30 WP3: observed as the hand-over it is (Goods reports carry-to-carry hand-overs only)
+                God.Sim.Social.SocialHooks.OnHandOver(s, ev, new HandOver { Giver = t.Giver, Receiver = npc.Id, Ware = t.Ware, Count = t.Count, Lot = r.IntoLot, Reason = MoveReason.HandOver, FromOwner = r.Before, ToOwner = r.After });
             if (t.Holder != 0)
             {
                 var h = s.Unification.PersonOf(t.Holder);
@@ -68,7 +72,15 @@ namespace God.Sim.Unified
                     if (CarrySlotOf(npc, lot) >= 0) return MotorStatus.Invalid; // already in hand
                     if (FindGround(p, lot, out int node, out var gl)) { t.From = Holder.Ground(node); t.Lot = lot; t.Ware = gl.Ware; t.Why = MoveReason.PickUp; return Count(in c, gl.Count, ref t); }
                     foreach (var b in p.Bins)
-                        if (FindInBin(b, lot, out var bl)) { if (Buildings.BinRuined(s, b.Id)) return MotorStatus.Blocked; /* UN3b hunk (flagged): a ruined building's stores are Blocked */ t.From = Holder.Bin(b.Id); t.Lot = lot; t.Ware = bl.Ware; t.Why = MoveReason.Withdraw; return Count(in c, bl.Count, ref t); }
+                        if (FindInBin(b, lot, out var bl))
+                        {
+                            if (Buildings.BinRuined(s, b.Id)) return MotorStatus.Blocked; /* UN3b hunk (flagged): a ruined building's stores are Blocked */
+                            t.From = Holder.Bin(b.Id); t.Lot = lot; t.Ware = bl.Ware; t.Why = MoveReason.Withdraw;
+                            // D30 WP3: a stall lot held out to the taker by the person displaying it is a hand-over from that person
+                            if (s.Unification.HoldOuts.Count > 0 && HeldOut(s, lot, out var sho) && sho.Npc != npc.Id && (sho.To == 0 || sho.To == npc.Id)
+                                && Stalls.Displayed(s, p.Find(sho.Npc), lot)) { t.Why = MoveReason.HandOver; t.Giver = sho.Npc; }
+                            return Count(in c, bl.Count, ref t);
+                        }
                     // in someone's carry: only bodies within reach can be touched
                     var holder = CarrierNear(s, npc, lot);
                     if (holder == null) return MotorStatus.Invalid;
