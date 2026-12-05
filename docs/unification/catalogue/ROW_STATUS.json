@@ -220,7 +220,7 @@
       },
       "integrated": {
         "value": "no",
-        "evidence": "no run has shown this function (row cells: OBJ-098 partial: 2/21 worlds; e.g. community 9 people seed 900001 (12 d) (made))"
+        "evidence": "no run has shown this function (row cells: OBJ-098 partial: 1/21 worlds; e.g. community 9 people seed 900001 (12 d) (made))"
       }
     },
     {
@@ -576,7 +576,7 @@
       },
       "integrated": {
         "value": "no",
-        "evidence": "no run has shown this function (row cells: OBJ-042 partial: 12/21 worlds; e.g. community 3 people seed 900001 (12 d) (used) | recipe 1056 partial: 1/21 worlds; e.g. settlement three seed 900002 (12 d) (completed))"
+        "evidence": "no run has shown this function (row cells: OBJ-042 partial: 14/21 worlds; e.g. community 3 people seed 900001 (12 d) (used) | recipe 1056 partial: 1/21 worlds; e.g. settlement three seed 900002 (12 d) (completed))"
       }
     }
   ],
@@ -736,11 +736,11 @@
     "objects.mechanical.yes": 130,
     "objects.reachable.yes": 136,
     "objects.planner.no": 18,
-    "objects.autonomous.no": 95,
-    "objects.integrated.no": 89,
+    "objects.autonomous.no": 96,
+    "objects.integrated.no": 87,
     "objects.planner.yes": 97,
-    "objects.autonomous.partial": 17,
-    "objects.integrated.partial": 40,
+    "objects.autonomous.partial": 16,
+    "objects.integrated.partial": 42,
     "objects.autonomous.yes": 25,
     "objects.planner.partial": 22,
     "objects.integrated.yes": 8,
@@ -787,11 +787,11 @@
     "recipes.mechanical.yes": 128,
     "recipes.reachable.yes": 128,
     "recipes.planner.yes": 90,
-    "recipes.autonomous.no": 105,
-    "recipes.integrated.no": 94,
-    "recipes.autonomous.partial": 15,
-    "recipes.integrated.partial": 32,
-    "recipes.autonomous.yes": 8,
+    "recipes.autonomous.no": 106,
+    "recipes.integrated.no": 92,
+    "recipes.autonomous.partial": 13,
+    "recipes.integrated.partial": 34,
+    "recipes.autonomous.yes": 9,
     "recipes.planner.no": 6,
     "recipes.planner.partial": 32,
     "recipes.integrated.yes": 2
@@ -883,8 +883,8 @@
         "evidence": "1/3 seeds; e.g. chain station:BLD-018 seed 900001 (made)"
       },
       "integrated": {
-        "value": "no",
-        "evidence": "0/21 worlds"
+        "value": "partial",
+        "evidence": "1/21 worlds; e.g. community 3 people seed 900003 (12 d) (made and used)"
       }
     },
     {
@@ -913,8 +913,8 @@
         "evidence": "0/3 seeds"
       },
       "integrated": {
-        "value": "no",
-        "evidence": "0/21 worlds"
+        "value": "partial",
+        "evidence": "1/21 worlds; e.g. community 15 people seed 900001 (12 d) (made)"
       }
     },
     {
@@ -1034,7 +1034,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "1/21 worlds; e.g. settlement three seed 900002 (12 d) (made)"
+        "evidence": "2/21 worlds; e.g. settlement three seed 900002 (12 d) (made)"
       }
     },
     {
@@ -1094,7 +1094,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "2/21 worlds; e.g. community 3 people seed 900002 (12 d) (made and used)"
+        "evidence": "1/21 worlds; e.g. community 3 people seed 900002 (12 d) (made and used)"
       }
     },
     {
@@ -1334,7 +1334,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "1/21 worlds; e.g. community 6 people seed 900001 (12 d) (made)"
+        "evidence": "2/21 worlds; e.g. community 3 people seed 900001 (12 d) (made)"
       }
     },
     {
@@ -1424,7 +1424,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "3/21 worlds; e.g. community 3 people seed 900002 (12 d) (used)"
+        "evidence": "3/21 worlds; e.g. community 3 people seed 900001 (12 d) (used)"
       }
     },
     {
@@ -1604,7 +1604,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "14/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)"
+        "evidence": "13/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)"
       }
     },
     {
@@ -1664,7 +1664,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "12/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)"
+        "evidence": "15/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)"
       }
     },
     {
@@ -1694,7 +1694,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "9/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)"
+        "evidence": "10/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)"
       }
     },
     {
@@ -1724,7 +1724,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "8/21 worlds; e.g. settlement one seed 900001 (12 d) (used)"
+        "evidence": "9/21 worlds; e.g. settlement one seed 900001 (12 d) (used)"
       }
     },
     {
@@ -2024,7 +2024,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "16/21 worlds; e.g. community 3 people seed 900001 (12 d) (used)"
+        "evidence": "15/21 worlds; e.g. community 3 people seed 900002 (12 d) (used)"
       }
     },
     {
@@ -2054,7 +2054,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "12/21 worlds; e.g. community 3 people seed 900001 (12 d) (used)"
+        "evidence": "14/21 worlds; e.g. community 3 people seed 900001 (12 d) (used)"
       }
     },
     {
@@ -2174,7 +2174,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "12/21 worlds; e.g. community 9 people seed 900002 (12 d) (made and used)"
+        "evidence": "14/21 worlds; e.g. community 3 people seed 900003 (12 d) (made and used)"
       }
     },
     {
@@ -2264,7 +2264,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "10/21 worlds; e.g. community 15 people seed 900002 (12 d) (made)"
+        "evidence": "9/21 worlds; e.g. settlement one seed 900001 (12 d) (made and used)"
       }
     },
     {
@@ -2294,7 +2294,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "14/21 worlds; e.g. community 3 people seed 900002 (12 d) (made and used)"
+        "evidence": "13/21 worlds; e.g. community 3 people seed 900002 (12 d) (made and used)"
       }
     },
     {
@@ -2444,7 +2444,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "12/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)"
+        "evidence": "13/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)"
       }
     },
     {
@@ -2679,12 +2679,12 @@
         "evidence": "material (Build/Upgrade frame obtains it); obtained by Make 1063"
       },
       "autonomous": {
-        "value": "partial",
-        "evidence": "1/3 seeds; e.g. chain agriculture seed 900003 (made and used)"
+        "value": "no",
+        "evidence": "0/3 seeds"
       },
       "integrated": {
         "value": "partial",
-        "evidence": "6/21 worlds; e.g. community 6 people seed 900001 (12 d) (made and used)"
+        "evidence": "4/21 worlds; e.g. community 6 people seed 900001 (12 d) (made and used)"
       }
     },
     {
@@ -2834,7 +2834,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "8/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)"
+        "evidence": "7/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)"
       }
     },
     {
@@ -3044,7 +3044,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "10/21 worlds; e.g. community 3 people seed 900002 (12 d) (made and used)"
+        "evidence": "14/21 worlds; e.g. community 3 people seed 900002 (12 d) (made and used)"
       }
     },
     {
@@ -3284,7 +3284,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "5/21 worlds; e.g. settlement one seed 900001 (12 d) (made and used)"
+        "evidence": "6/21 worlds; e.g. community 3 people seed 900003 (12 d) (made and used)"
       }
     },
     {
@@ -3734,7 +3734,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "2/21 worlds; e.g. community 9 people seed 900001 (12 d) (made)"
+        "evidence": "1/21 worlds; e.g. community 9 people seed 900001 (12 d) (made)"
       }
     },
     {
@@ -3794,7 +3794,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "13/21 worlds; e.g. community 3 people seed 900002 (12 d) (made and used)"
+        "evidence": "12/21 worlds; e.g. community 3 people seed 900002 (12 d) (made and used)"
       }
     },
     {
@@ -3824,7 +3824,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "3/21 worlds; e.g. community 6 people seed 900002 (12 d) (made and used)"
+        "evidence": "5/21 worlds; e.g. community 3 people seed 900002 (12 d) (made and used)"
       }
     },
     {
@@ -3974,7 +3974,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "8/21 worlds; e.g. settlement one seed 900001 (12 d) (made and used)"
+        "evidence": "7/21 worlds; e.g. settlement one seed 900001 (12 d) (made and used)"
       }
     },
     {
@@ -4094,7 +4094,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "3/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)"
+        "evidence": "5/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)"
       }
     },
     {
@@ -4154,7 +4154,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "5/21 worlds; e.g. settlement one seed 900002 (12 d) (made)"
+        "evidence": "4/21 worlds; e.g. settlement one seed 900002 (12 d) (made)"
       }
     },
     {
@@ -4755,7 +4755,7 @@
       },
       "integrated": {
         "value": "yes",
-        "evidence": "21/21 worlds; e.g. community 3 people seed 900001 (12 d) (made)"
+        "evidence": "21/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)"
       }
     },
     {
@@ -4905,7 +4905,7 @@
       },
       "integrated": {
         "value": "yes",
-        "evidence": "21/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)"
+        "evidence": "21/21 worlds; e.g. community 3 people seed 900001 (12 d) (used)"
       }
     },
     {
@@ -5387,7 +5387,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "5/21 worlds; e.g. settlement one seed 900002 (12 d) (worked at)"
+        "evidence": "6/21 worlds; e.g. settlement one seed 900002 (12 d) (worked at)"
       }
     },
     {
@@ -5447,7 +5447,7 @@
       },
       "integrated": {
         "value": "no",
-        "evidence": "0/21 worlds; nearest: settlement two seed 900003 (12 d) (placed, not completed)"
+        "evidence": "0/21 worlds; nearest: community 9 people seed 900001 (12 d) (placed, not completed)"
       }
     },
     {
@@ -5477,7 +5477,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "3/21 worlds; e.g. community 3 people seed 900002 (12 d) (worked at)"
+        "evidence": "3/21 worlds; e.g. community 3 people seed 900001 (12 d) (worked at)"
       }
     },
     {
@@ -5627,7 +5627,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "9/21 worlds; e.g. community 3 people seed 900001 (12 d) (worked at)"
+        "evidence": "10/21 worlds; e.g. community 3 people seed 900001 (12 d) (worked at)"
       }
     },
     {
@@ -5716,8 +5716,8 @@
         "evidence": "0/3 seeds"
       },
       "integrated": {
-        "value": "no",
-        "evidence": "0/21 worlds; nearest: community 15 people seed 900001 (12 d) (placed, not completed)"
+        "value": "partial",
+        "evidence": "1/21 worlds; e.g. community 15 people seed 900001 (12 d) (built and worked at)"
       }
     },
     {
@@ -5992,7 +5992,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "4/21 worlds; e.g. settlement two seed 900001 (12 d) (worked at)"
+        "evidence": "5/21 worlds; e.g. settlement two seed 900001 (12 d) (worked at)"
       }
     },
     {
@@ -6112,7 +6112,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "1/21 worlds; e.g. settlement three seed 900002 (12 d) (worked at)"
+        "evidence": "2/21 worlds; e.g. settlement three seed 900002 (12 d) (worked at)"
       }
     },
     {
@@ -6172,8 +6172,8 @@
         "evidence": "0/3 seeds"
       },
       "integrated": {
-        "value": "partial",
-        "evidence": "1/21 worlds; e.g. settlement three seed 900003 (12 d) (worked at)"
+        "value": "no",
+        "evidence": "0/21 worlds"
       }
     },
     {
@@ -6509,7 +6509,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "8/21 worlds; e.g. community 15 people seed 900003 (12 d) (worked at)"
+        "evidence": "9/21 worlds; e.g. community 9 people seed 900003 (12 d) (worked at)"
       }
     },
     {
@@ -6659,7 +6659,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "16/21 worlds; e.g. community 3 people seed 900001 (12 d) (worked at)"
+        "evidence": "15/21 worlds; e.g. community 3 people seed 900002 (12 d) (worked at)"
       }
     },
     {
@@ -6689,7 +6689,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "8/21 worlds; e.g. community 3 people seed 900001 (12 d) (worked at)"
+        "evidence": "9/21 worlds; e.g. community 3 people seed 900001 (12 d) (worked at)"
       }
     },
     {
@@ -6719,7 +6719,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "9/21 worlds; e.g. settlement one seed 900001 (12 d) (built)"
+        "evidence": "11/21 worlds; e.g. community 15 people seed 900002 (12 d) (built)"
       }
     },
     {
@@ -6749,7 +6749,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "11/21 worlds; e.g. community 3 people seed 900001 (12 d) (worked at)"
+        "evidence": "12/21 worlds; e.g. community 3 people seed 900001 (12 d) (worked at)"
       }
     },
     {
@@ -6992,7 +6992,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "10/21 worlds; e.g. community 6 people seed 900003 (12 d) (completed)"
+        "evidence": "9/21 worlds; e.g. community 6 people seed 900003 (12 d) (completed)"
       }
     },
     {
@@ -7022,7 +7022,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "12/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)"
+        "evidence": "13/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)"
       }
     },
     {
@@ -7082,7 +7082,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "12/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)"
+        "evidence": "15/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)"
       }
     },
     {
@@ -7142,7 +7142,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "3/21 worlds; e.g. settlement one seed 900002 (12 d) (completed)"
+        "evidence": "4/21 worlds; e.g. settlement one seed 900002 (12 d) (completed)"
       }
     },
     {
@@ -7412,7 +7412,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "2/21 worlds; e.g. community 3 people seed 900002 (12 d) (completed)"
+        "evidence": "1/21 worlds; e.g. community 3 people seed 900002 (12 d) (completed)"
       }
     },
     {
@@ -7502,7 +7502,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "1/21 worlds; e.g. community 6 people seed 900001 (12 d) (completed)"
+        "evidence": "2/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)"
       }
     },
     {
@@ -7861,8 +7861,8 @@
         "evidence": "1/3 seeds; e.g. chain station:BLD-018 seed 900001 (completed)"
       },
       "integrated": {
-        "value": "no",
-        "evidence": "0/21 worlds"
+        "value": "partial",
+        "evidence": "1/21 worlds; e.g. community 3 people seed 900003 (12 d) (completed)"
       }
     },
     {
@@ -8132,7 +8132,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "3/21 worlds; e.g. community 3 people seed 900002 (12 d) (completed)"
+        "evidence": "6/21 worlds; e.g. community 3 people seed 900002 (12 d) (completed)"
       }
     },
     {
@@ -8162,7 +8162,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "7/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)"
+        "evidence": "5/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)"
       }
     },
     {
@@ -8192,7 +8192,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "2/21 worlds; e.g. community 3 people seed 900003 (12 d) (completed)"
+        "evidence": "1/21 worlds; e.g. settlement three seed 900001 (12 d) (completed)"
       }
     },
     {
@@ -8341,8 +8341,8 @@
         "evidence": "0/3 seeds"
       },
       "integrated": {
-        "value": "no",
-        "evidence": "0/21 worlds"
+        "value": "partial",
+        "evidence": "1/21 worlds; e.g. community 15 people seed 900001 (12 d) (completed)"
       }
     },
     {
@@ -8582,7 +8582,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "1/21 worlds; e.g. settlement three seed 900002 (12 d) (completed)"
+        "evidence": "1/21 worlds; e.g. settlement three seed 900003 (12 d) (completed)"
       }
     },
     {
@@ -8672,7 +8672,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "14/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)"
+        "evidence": "13/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)"
       }
     },
     {
@@ -8697,8 +8697,8 @@
         "evidence": "Make frame: recipe 1051 listed as a producer; Charcoal: recipe input (Make frame obtains it)"
       },
       "autonomous": {
-        "value": "partial",
-        "evidence": "2/3 seeds; e.g. chain agriculture seed 900001 (completed)"
+        "value": "yes",
+        "evidence": "3/3 seeds; e.g. chain agriculture seed 900001 (completed)"
       },
       "integrated": {
         "value": "yes",
@@ -8762,7 +8762,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "3/21 worlds; e.g. community 6 people seed 900002 (12 d) (completed)"
+        "evidence": "5/21 worlds; e.g. community 3 people seed 900002 (12 d) (completed)"
       }
     },
     {
@@ -8787,12 +8787,12 @@
         "evidence": "Make frame: recipe 1063 listed as a producer; Plank: material (Build/Upgrade frame obtains it)"
       },
       "autonomous": {
-        "value": "partial",
-        "evidence": "1/3 seeds; e.g. chain agriculture seed 900003 (completed)"
+        "value": "no",
+        "evidence": "0/3 seeds"
       },
       "integrated": {
         "value": "partial",
-        "evidence": "6/21 worlds; e.g. community 6 people seed 900001 (12 d) (completed)"
+        "evidence": "4/21 worlds; e.g. community 6 people seed 900001 (12 d) (completed)"
       }
     },
     {
@@ -9092,7 +9092,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "8/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)"
+        "evidence": "7/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)"
       }
     },
     {
@@ -9122,7 +9122,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "2/21 worlds; e.g. community 15 people seed 900003 (12 d) (completed)"
+        "evidence": "2/21 worlds; e.g. community 6 people seed 900002 (12 d) (completed)"
       }
     },
     {
@@ -9572,7 +9572,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "8/21 worlds; e.g. settlement one seed 900001 (12 d) (completed)"
+        "evidence": "7/21 worlds; e.g. settlement one seed 900001 (12 d) (completed)"
       }
     },
     {
@@ -9692,7 +9692,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "2/21 worlds; e.g. community 9 people seed 900001 (12 d) (completed)"
+        "evidence": "1/21 worlds; e.g. community 9 people seed 900001 (12 d) (completed)"
       }
     },
     {
@@ -10022,7 +10022,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "13/21 worlds; e.g. community 3 people seed 900002 (12 d) (completed)"
+        "evidence": "12/21 worlds; e.g. community 3 people seed 900002 (12 d) (completed)"
       }
     },
     {
@@ -10082,7 +10082,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "14/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)"
+        "evidence": "13/21 worlds; e.g. community 3 people seed 900002 (12 d) (completed)"
       }
     },
     {
@@ -10112,7 +10112,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "5/21 worlds; e.g. settlement one seed 900002 (12 d) (completed)"
+        "evidence": "4/21 worlds; e.g. settlement one seed 900002 (12 d) (completed)"
       }
     },
     {
@@ -10352,7 +10352,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "3/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)"
+        "evidence": "5/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)"
       }
     },
     {
@@ -10592,7 +10592,7 @@
       },
       "integrated": {
         "value": "partial",
-        "evidence": "5/21 worlds; e.g. settlement one seed 900001 (12 d) (completed)"
+        "evidence": "6/21 worlds; e.g. community 3 people seed 900003 (12 d) (completed)"
       }
     },
     {
@@ -10975,7 +10975,7 @@
       "OBJ-060 Tin: no: 0/3 seeds",
       "OBJ-061 Bronze: no: 0/3 seeds",
       "OBJ-062 Steel: no: 0/3 seeds",
-      "OBJ-063 Planks: partial: 1/3 seeds; e.g. chain agriculture seed 900003 (made and used)",
+      "OBJ-063 Planks: no: 0/3 seeds",
       "OBJ-064 Pottery: no: 0/3 seeds",
       "OBJ-065 Brick: no: 0/3 seeds",
       "OBJ-066 Building block: no: 0/3 seeds",
@@ -11147,10 +11147,9 @@
       "1138 Cleaning cloth: no: 0/3 seeds",
       "11008 Cloth (reed): no: 0/3 seeds",
       "1113 Waste basket: no: 0/3 seeds",
-      "1051 Charcoal: partial: 2/3 seeds; e.g. chain agriculture seed 900001 (completed)",
       "1017 Mortar: no: 0/3 seeds",
       "1101 Herbal infusion: partial: 1/3 seeds; e.g. chain station:BLD-054 seed 900001 (completed)",
-      "1063 Planks: partial: 1/3 seeds; e.g. chain agriculture seed 900003 (completed)",
+      "1063 Planks: no: 0/3 seeds",
       "1084 Bedding: no: 0/3 seeds",
       "1092 Bed: no: 0/3 seeds",
       "1097 Stool: no: 0/3 seeds",
@@ -11239,14 +11238,14 @@
     "integrated": [
       "OBJ-001 Battle axe: no: 0/21 worlds",
       "OBJ-002 Heavy battle axe: no: 0/21 worlds",
-      "OBJ-003 Beer: no: 0/21 worlds",
-      "OBJ-004 Blackwood: no: 0/21 worlds",
+      "OBJ-003 Beer: partial: 1/21 worlds; e.g. community 3 people seed 900003 (12 d) (made and used)",
+      "OBJ-004 Blackwood: partial: 1/21 worlds; e.g. community 15 people seed 900001 (12 d) (made)",
       "OBJ-005 Bread paddle: no: 0/21 worlds",
       "OBJ-006 Broad axe: no: 0/21 worlds",
       "OBJ-007 Bronze axe: no: 0/21 worlds",
-      "OBJ-008 Cloth: partial: 1/21 worlds; e.g. settlement three seed 900002 (12 d) (made)",
+      "OBJ-008 Cloth: partial: 2/21 worlds; e.g. settlement three seed 900002 (12 d) (made)",
       "OBJ-009 Coal: no: 0/21 worlds",
-      "OBJ-010 Felling axe: partial: 2/21 worlds; e.g. community 3 people seed 900002 (12 d) (made and used)",
+      "OBJ-010 Felling axe: partial: 1/21 worlds; e.g. community 3 people seed 900002 (12 d) (made and used)",
       "OBJ-011 Fire tongs: no: 0/21 worlds",
       "OBJ-012 Fish: partial: 15/21 worlds; e.g. community 3 people seed 900001 (12 d) (used)",
       "OBJ-013 Fishing rod: no: 0/21 worlds",
@@ -11254,19 +11253,19 @@
       "OBJ-015 Gold ore: no: 0/21 worlds",
       "OBJ-016 Stone: partial: 14/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)",
       "OBJ-017 Mortar: no: 0/21 worlds",
-      "OBJ-018 Hammer: partial: 1/21 worlds; e.g. community 6 people seed 900001 (12 d) (made)",
+      "OBJ-018 Hammer: partial: 2/21 worlds; e.g. community 3 people seed 900001 (12 d) (made)",
       "OBJ-019 Helmet: no: 0/21 worlds",
       "OBJ-020 Hunting spear: no: 0/21 worlds",
-      "OBJ-021 Iron: partial: 3/21 worlds; e.g. community 3 people seed 900002 (12 d) (used)",
+      "OBJ-021 Iron: partial: 3/21 worlds; e.g. community 3 people seed 900001 (12 d) (used)",
       "OBJ-022 Iron ore: no: 0/21 worlds",
       "OBJ-023 Kitchen tools: no: 0/21 worlds",
       "OBJ-025 Helmet mask: no: 0/21 worlds",
       "OBJ-026 Meal: no: 0/21 worlds",
-      "OBJ-027 Meat: partial: 14/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)",
+      "OBJ-027 Meat: partial: 13/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)",
       "OBJ-028 Pick: no: 0/21 worlds",
-      "OBJ-029 Bread: partial: 12/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)",
-      "OBJ-030 Ration: partial: 9/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)",
-      "OBJ-031 Reed: partial: 8/21 worlds; e.g. settlement one seed 900001 (12 d) (used)",
+      "OBJ-029 Bread: partial: 15/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)",
+      "OBJ-030 Ration: partial: 10/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)",
+      "OBJ-031 Reed: partial: 9/21 worlds; e.g. settlement one seed 900001 (12 d) (used)",
       "OBJ-032 Scythe: no: 0/21 worlds",
       "OBJ-033 Sharp axe: no: 0/21 worlds",
       "OBJ-034 Shovel: no: 0/21 worlds",
@@ -11275,17 +11274,17 @@
       "OBJ-037 Warhelm: no: 0/21 worlds",
       "OBJ-038 Warriors axe: no: 0/21 worlds",
       "OBJ-040 Wheat: partial: 20/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)",
-      "OBJ-041 Clay: partial: 16/21 worlds; e.g. community 3 people seed 900001 (12 d) (used)",
-      "OBJ-042 Sheep: partial: 12/21 worlds; e.g. community 3 people seed 900001 (12 d) (used) [owner decision: animal life cycle]",
+      "OBJ-041 Clay: partial: 15/21 worlds; e.g. community 3 people seed 900002 (12 d) (used)",
+      "OBJ-042 Sheep: partial: 14/21 worlds; e.g. community 3 people seed 900001 (12 d) (used) [owner decision: animal life cycle]",
       "OBJ-043 Hay: partial: 18/21 worlds; e.g. community 3 people seed 900002 (12 d) (made and used)",
-      "OBJ-046 Wild eggs: partial: 12/21 worlds; e.g. community 9 people seed 900002 (12 d) (made and used)",
+      "OBJ-046 Wild eggs: partial: 14/21 worlds; e.g. community 3 people seed 900003 (12 d) (made and used)",
       "OBJ-047 Rabbit: partial: 17/21 worlds; e.g. community 3 people seed 900001 (12 d) (used)",
-      "OBJ-049 Cactus fruit: partial: 10/21 worlds; e.g. community 15 people seed 900002 (12 d) (made)",
-      "OBJ-050 Seaweed: partial: 14/21 worlds; e.g. community 3 people seed 900002 (12 d) (made and used)",
+      "OBJ-049 Cactus fruit: partial: 9/21 worlds; e.g. settlement one seed 900001 (12 d) (made and used)",
+      "OBJ-050 Seaweed: partial: 13/21 worlds; e.g. community 3 people seed 900002 (12 d) (made and used)",
       "OBJ-052 Wheat seed: partial: 20/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)",
       "OBJ-053 Raw meat: partial: 14/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)",
       "OBJ-054 Cooked fish: partial: 15/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)",
-      "OBJ-055 Hide: partial: 12/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)",
+      "OBJ-055 Hide: partial: 13/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)",
       "OBJ-056 Wool: partial: 1/21 worlds; e.g. settlement three seed 900002 (12 d) (made and used)",
       "OBJ-057 Copper ore: no: 0/21 worlds",
       "OBJ-058 Copper: no: 0/21 worlds",
@@ -11293,19 +11292,19 @@
       "OBJ-060 Tin: no: 0/21 worlds",
       "OBJ-061 Bronze: no: 0/21 worlds",
       "OBJ-062 Steel: no: 0/21 worlds",
-      "OBJ-063 Planks: partial: 6/21 worlds; e.g. community 6 people seed 900001 (12 d) (made and used)",
+      "OBJ-063 Planks: partial: 4/21 worlds; e.g. community 6 people seed 900001 (12 d) (made and used)",
       "OBJ-064 Pottery: no: 0/21 worlds",
       "OBJ-065 Brick: partial: 5/21 worlds; e.g. settlement two seed 900001 (12 d) (made)",
       "OBJ-066 Building block: no: 0/21 worlds",
       "OBJ-067 Leather: no: 0/21 worlds",
-      "OBJ-068 Stone hammer: partial: 8/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)",
+      "OBJ-068 Stone hammer: partial: 7/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)",
       "OBJ-069 Stone axe: partial: 16/21 worlds; e.g. community 3 people seed 900001 (12 d) (used)",
       "OBJ-070 Stone pick: no: 0/21 worlds",
       "OBJ-071 Wood tongs: no: 0/21 worlds",
       "OBJ-072 Cattle: partial: 2/21 worlds; e.g. settlement two seed 900003 (12 d) (made and used) [owner decision: land vehicles / carts; animal life cycle]",
       "OBJ-073 Ferry: no: 0/21 worlds",
       "OBJ-074 Ship: no: 0/21 worlds",
-      "OBJ-075 Herbs: partial: 10/21 worlds; e.g. community 3 people seed 900002 (12 d) (made and used)",
+      "OBJ-075 Herbs: partial: 14/21 worlds; e.g. community 3 people seed 900002 (12 d) (made and used)",
       "OBJ-076 Sword: no: 0/21 worlds",
       "OBJ-077 Spear: no: 0/21 worlds [owner decision: weapons for hunting]",
       "OBJ-078 Bow: no: 0/21 worlds [owner decision: weapons for hunting]",
@@ -11313,7 +11312,7 @@
       "OBJ-080 Big shield: no: 0/21 worlds",
       "OBJ-081 Small shield: no: 0/21 worlds",
       "OBJ-082 Breastplate: no: 0/21 worlds",
-      "OBJ-083 Light armour: partial: 5/21 worlds; e.g. settlement one seed 900001 (12 d) (made and used)",
+      "OBJ-083 Light armour: partial: 6/21 worlds; e.g. community 3 people seed 900003 (12 d) (made and used)",
       "OBJ-084 Bedding: partial: 1/21 worlds; e.g. settlement two seed 900002 (12 d) (made and used)",
       "OBJ-085 Painting board / easel: no: 0/21 worlds",
       "OBJ-086 Fish basin: no: 0/21 worlds",
@@ -11328,20 +11327,20 @@
       "OBJ-095 Record rack: no: 0/21 worlds",
       "OBJ-096 Rattle alarm: no: 0/21 worlds",
       "OBJ-097 Stool: no: 0/21 worlds",
-      "OBJ-098 Strategy board: partial: 2/21 worlds; e.g. community 9 people seed 900001 (12 d) (made)",
-      "OBJ-100 Infusion pot: partial: 13/21 worlds; e.g. community 3 people seed 900002 (12 d) (made and used)",
-      "OBJ-101 Herbal infusion: partial: 3/21 worlds; e.g. community 6 people seed 900002 (12 d) (made and used)",
+      "OBJ-098 Strategy board: partial: 1/21 worlds; e.g. community 9 people seed 900001 (12 d) (made)",
+      "OBJ-100 Infusion pot: partial: 12/21 worlds; e.g. community 3 people seed 900002 (12 d) (made and used)",
+      "OBJ-101 Herbal infusion: partial: 5/21 worlds; e.g. community 3 people seed 900002 (12 d) (made and used)",
       "OBJ-102 Work surface: no: 0/21 worlds",
       "OBJ-103 Cradle: no: 0/21 worlds",
       "OBJ-104 Wash basin: no: 0/21 worlds",
       "OBJ-105 Low jump platform: no: 0/21 worlds [owner decision: low jump platform]",
-      "OBJ-106 Model hut: partial: 8/21 worlds; e.g. settlement one seed 900001 (12 d) (made and used)",
+      "OBJ-106 Model hut: partial: 7/21 worlds; e.g. settlement one seed 900001 (12 d) (made and used)",
       "OBJ-107 Storage chest: no: 0/21 worlds",
       "OBJ-108 Carved ornament: partial: 8/21 worlds; e.g. community 6 people seed 900003 (12 d) (made and used)",
       "OBJ-109 Grinding stone: no: 0/21 worlds",
-      "OBJ-110 Flour: partial: 3/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)",
+      "OBJ-110 Flour: partial: 5/21 worlds; e.g. community 3 people seed 900001 (12 d) (made and used)",
       "OBJ-111 Food stall: no: 0/21 worlds",
-      "OBJ-112 Water feature: partial: 5/21 worlds; e.g. settlement one seed 900002 (12 d) (made)",
+      "OBJ-112 Water feature: partial: 4/21 worlds; e.g. settlement one seed 900002 (12 d) (made)",
       "OBJ-113 Waste basket: no: 0/21 worlds",
       "OBJ-114 Waste: no: 0/21 worlds",
       "OBJ-115 Memorial stone: no: 0/21 worlds",
@@ -11373,18 +11372,18 @@
       "BLD-011 Bakery: partial: 18/21 worlds; e.g. community 3 people seed 900001 (12 d) (worked at)",
       "BLD-012 Barracks: partial: 8/21 worlds; e.g. settlement one seed 900001 (12 d) (worked at)",
       "BLD-013 Barrier: no: 0/21 worlds",
-      "BLD-014 Charcoal Kiln: partial: 5/21 worlds; e.g. settlement one seed 900002 (12 d) (worked at)",
+      "BLD-014 Charcoal Kiln: partial: 6/21 worlds; e.g. settlement one seed 900002 (12 d) (worked at)",
       "BLD-015 Ferry Yard: no: 0/21 worlds",
-      "BLD-016 Lime Kiln: no: 0/21 worlds; nearest: settlement two seed 900003 (12 d) (placed, not completed)",
-      "BLD-017 Metal Workshop: partial: 3/21 worlds; e.g. community 3 people seed 900002 (12 d) (worked at)",
+      "BLD-016 Lime Kiln: no: 0/21 worlds; nearest: community 9 people seed 900001 (12 d) (placed, not completed)",
+      "BLD-017 Metal Workshop: partial: 3/21 worlds; e.g. community 3 people seed 900001 (12 d) (worked at)",
       "BLD-018 Micro Brewery: partial: 7/21 worlds; e.g. community 3 people seed 900001 (12 d) (worked at)",
       "BLD-019 Reed Yard: partial: 3/21 worlds; e.g. settlement two seed 900002 (12 d) (worked at)",
       "BLD-020 Shipyard: no: 0/21 worlds",
       "BLD-021 Smelting Works: no: 0/21 worlds",
-      "BLD-022 Tavern: partial: 9/21 worlds; e.g. community 3 people seed 900001 (12 d) (worked at)",
+      "BLD-022 Tavern: partial: 10/21 worlds; e.g. community 3 people seed 900001 (12 d) (worked at)",
       "BLD-023 Tower: no: 0/21 worlds",
       "BLD-024 Warehouse: partial: 5/21 worlds; e.g. settlement one seed 900002 (12 d) (worked at)",
-      "BLD-025 Wood Hardener: no: 0/21 worlds; nearest: community 15 people seed 900001 (12 d) (placed, not completed)",
+      "BLD-025 Wood Hardener: partial: 1/21 worlds; e.g. community 15 people seed 900001 (12 d) (built and worked at)",
       "[alias of BLD-017] BLD-026 Ax Workshop: no: 0/21 worlds",
       "[alias of BLD-022] BLD-027 Big Inn: no: 0/21 worlds",
       "[alias of BLD-018] BLD-028 Brewery: no: 0/21 worlds",
@@ -11393,13 +11392,13 @@
       "BLD-031 Battle Arena: no: 0/21 worlds",
       "BLD-032 Cattle Farm: no: 0/21 worlds",
       "BLD-033 Farm: partial: 20/21 worlds; e.g. community 3 people seed 900001 (12 d) (worked at)",
-      "BLD-034 Fortress: partial: 4/21 worlds; e.g. settlement two seed 900001 (12 d) (worked at)",
+      "BLD-034 Fortress: partial: 5/21 worlds; e.g. settlement two seed 900001 (12 d) (worked at)",
       "BLD-035 Helm Smithy: no: 0/21 worlds",
       "BLD-036 Market: no: 0/21 worlds",
       "BLD-037 Training Camp: partial: 5/21 worlds; e.g. settlement one seed 900003 (12 d) (worked at)",
-      "BLD-038 Weaving Mill: partial: 1/21 worlds; e.g. settlement three seed 900002 (12 d) (worked at)",
+      "BLD-038 Weaving Mill: partial: 2/21 worlds; e.g. settlement three seed 900002 (12 d) (worked at)",
       "[alias of BLD-034] BLD-039 Citadel: no: 0/21 worlds",
-      "BLD-040 Coal Mine: partial: 1/21 worlds; e.g. settlement three seed 900003 (12 d) (worked at)",
+      "BLD-040 Coal Mine: no: 0/21 worlds",
       "BLD-041 Gold Mine: partial: 1/21 worlds; e.g. settlement three seed 900003 (12 d) (worked at)",
       "BLD-042 Granite Mine: partial: 4/21 worlds; e.g. settlement two seed 900002 (12 d) (worked at)",
       "BLD-043 Iron Mine: partial: 2/21 worlds; e.g. settlement two seed 900002 (12 d) (worked at)",
@@ -11410,24 +11409,24 @@
       "[alias of BLD-041] BLD-048 Deeper Gold Mine: no: 0/21 worlds",
       "[alias of BLD-043] BLD-049 Deeper Iron Mine: no: 0/21 worlds",
       "BLD-050 Port: no: 0/21 worlds",
-      "BLD-051 Clay gatherer's shelter: partial: 8/21 worlds; e.g. community 15 people seed 900003 (12 d) (worked at)",
+      "BLD-051 Clay gatherer's shelter: partial: 9/21 worlds; e.g. community 9 people seed 900003 (12 d) (worked at)",
       "BLD-052 Shepherd's shelter: partial: 8/21 worlds; e.g. community 15 people seed 900003 (12 d) (worked at)",
-      "BLD-056 Pottery: partial: 16/21 worlds; e.g. community 3 people seed 900001 (12 d) (worked at)",
-      "BLD-057 Stone workshop: partial: 8/21 worlds; e.g. community 3 people seed 900001 (12 d) (worked at)",
-      "BLD-058 Sheep pen: partial: 9/21 worlds; e.g. settlement one seed 900001 (12 d) (built)",
-      "BLD-059 Tannery: partial: 11/21 worlds; e.g. community 3 people seed 900001 (12 d) (worked at)",
+      "BLD-056 Pottery: partial: 15/21 worlds; e.g. community 3 people seed 900002 (12 d) (worked at)",
+      "BLD-057 Stone workshop: partial: 9/21 worlds; e.g. community 3 people seed 900001 (12 d) (worked at)",
+      "BLD-058 Sheep pen: partial: 11/21 worlds; e.g. community 15 people seed 900002 (12 d) (built)",
+      "BLD-059 Tannery: partial: 12/21 worlds; e.g. community 3 people seed 900001 (12 d) (worked at)",
       "BLD-060 Copper Mine: partial: 1/21 worlds; e.g. settlement two seed 900003 (12 d) (worked at)",
       "BLD-061 Primitive forge: no: 0/21 worlds",
       "BLD-063 Road: no: 0/21 worlds",
       "BLD-064 Seed plot: partial: 9/21 worlds; e.g. settlement one seed 900001 (12 d) (worked at)",
       "BLD-065 Tin Mine: partial: 3/21 worlds; e.g. settlement one seed 900001 (12 d) (worked at)",
       "11054 Cooked fish at the hall hearth: no: 0/21 worlds",
-      "11053 Raw meat: partial: 10/21 worlds; e.g. community 6 people seed 900003 (12 d) (completed)",
-      "1053 Raw meat and hide (slaughter a sheep): partial: 12/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)",
+      "11053 Raw meat: partial: 9/21 worlds; e.g. community 6 people seed 900003 (12 d) (completed)",
+      "1053 Raw meat and hide (slaughter a sheep): partial: 13/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)",
       "21053 Raw meat and hide (slaughter cattle): partial: 2/21 worlds; e.g. settlement two seed 900003 (12 d) (completed)",
-      "1029 Bread: partial: 12/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)",
+      "1029 Bread: partial: 15/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)",
       "11029 Bread (flour): no: 0/21 worlds",
-      "11051 Charcoal (kiln): partial: 3/21 worlds; e.g. settlement one seed 900002 (12 d) (completed)",
+      "11051 Charcoal (kiln): partial: 4/21 worlds; e.g. settlement one seed 900002 (12 d) (completed)",
       "1073 Ferry: no: 0/21 worlds",
       "11017 Mortar (lime kiln): no: 0/21 worlds",
       "21017 Mortar (lime kiln, coal): no: 0/21 worlds",
@@ -11436,10 +11435,10 @@
       "11005 Bread paddle (iron): no: 0/21 worlds",
       "1006 Broad axe: no: 0/21 worlds",
       "1007 Bronze axe: no: 0/21 worlds",
-      "1010 Felling axe: partial: 2/21 worlds; e.g. community 3 people seed 900002 (12 d) (completed)",
+      "1010 Felling axe: partial: 1/21 worlds; e.g. community 3 people seed 900002 (12 d) (completed)",
       "1011 Fire tongs: no: 0/21 worlds",
       "1013 Fishing rod: no: 0/21 worlds",
-      "1018 Hammer: partial: 1/21 worlds; e.g. community 6 people seed 900001 (12 d) (completed)",
+      "1018 Hammer: partial: 2/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)",
       "1020 Hunting spear: no: 0/21 worlds",
       "1023 Kitchen tools: no: 0/21 worlds",
       "1028 Pick: no: 0/21 worlds",
@@ -11451,7 +11450,7 @@
       "1077 Spear: no: 0/21 worlds",
       "1080 Big shield: no: 0/21 worlds",
       "1082 Breastplate: no: 0/21 worlds",
-      "1003 Beer: no: 0/21 worlds",
+      "1003 Beer: partial: 1/21 worlds; e.g. community 3 people seed 900003 (12 d) (completed)",
       "1036 Strong beer: no: 0/21 worlds",
       "1074 Ship: no: 0/21 worlds",
       "11021 Iron (smelting works): no: 0/21 worlds",
@@ -11460,14 +11459,14 @@
       "1058 Copper: no: 0/21 worlds",
       "1060 Tin: no: 0/21 worlds",
       "1061 Bronze: no: 0/21 worlds",
-      "1030 Ration (bread): partial: 3/21 worlds; e.g. community 3 people seed 900002 (12 d) (completed)",
-      "11030 Ration (fish): partial: 7/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)",
-      "21030 Ration (meat): partial: 2/21 worlds; e.g. community 3 people seed 900003 (12 d) (completed)",
+      "1030 Ration (bread): partial: 6/21 worlds; e.g. community 3 people seed 900002 (12 d) (completed)",
+      "11030 Ration (fish): partial: 5/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)",
+      "21030 Ration (meat): partial: 1/21 worlds; e.g. settlement three seed 900001 (12 d) (completed)",
       "1035 Snack (fish): no: 0/21 worlds",
       "11035 Snack (meat): no: 0/21 worlds",
       "1026 Meal (fish): no: 0/21 worlds",
       "11026 Meal (meat): no: 0/21 worlds",
-      "1004 Blackwood: no: 0/21 worlds",
+      "1004 Blackwood: partial: 1/21 worlds; e.g. community 15 people seed 900001 (12 d) (completed)",
       "1072 Cattle (breeding): no: 0/21 worlds",
       "1040 Wheat: partial: 20/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)",
       "1019 Helmet: no: 0/21 worlds",
@@ -11475,13 +11474,13 @@
       "1037 Warhelm: no: 0/21 worlds",
       "1008 Cloth: partial: 1/21 worlds; e.g. settlement three seed 900002 (12 d) (completed)",
       "1138 Cleaning cloth: no: 0/21 worlds",
-      "11008 Cloth (reed): partial: 1/21 worlds; e.g. settlement three seed 900002 (12 d) (completed)",
+      "11008 Cloth (reed): partial: 1/21 worlds; e.g. settlement three seed 900003 (12 d) (completed)",
       "1113 Waste basket: no: 0/21 worlds",
       "1054 Cooked fish: partial: 15/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)",
-      "1027 Meat: partial: 14/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)",
+      "1027 Meat: partial: 13/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)",
       "1017 Mortar: no: 0/21 worlds",
-      "1101 Herbal infusion: partial: 3/21 worlds; e.g. community 6 people seed 900002 (12 d) (completed)",
-      "1063 Planks: partial: 6/21 worlds; e.g. community 6 people seed 900001 (12 d) (completed)",
+      "1101 Herbal infusion: partial: 5/21 worlds; e.g. community 3 people seed 900002 (12 d) (completed)",
+      "1063 Planks: partial: 4/21 worlds; e.g. community 6 people seed 900001 (12 d) (completed)",
       "1084 Bedding: partial: 1/21 worlds; e.g. settlement two seed 900002 (12 d) (completed)",
       "1092 Bed: no: 0/21 worlds",
       "1097 Stool: no: 0/21 worlds",
@@ -11490,8 +11489,8 @@
       "1107 Storage chest: no: 0/21 worlds",
       "1103 Cradle: no: 0/21 worlds",
       "1136 Latrine: no: 0/21 worlds",
-      "1068 Stone hammer: partial: 8/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)",
-      "1069 Stone axe: partial: 2/21 worlds; e.g. community 15 people seed 900003 (12 d) (completed)",
+      "1068 Stone hammer: partial: 7/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)",
+      "1069 Stone axe: partial: 2/21 worlds; e.g. community 6 people seed 900002 (12 d) (completed)",
       "1070 Stone pick: no: 0/21 worlds",
       "1093 Sleeping mat: partial: 5/21 worlds; e.g. settlement one seed 900001 (12 d) (completed)",
       "1124 Drum: no: 0/21 worlds",
@@ -11506,11 +11505,11 @@
       "1118 Medicine box: no: 0/21 worlds",
       "1133 Toy box: no: 0/21 worlds",
       "1119 Toy cart: partial: 19/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)",
-      "1106 Model hut: partial: 8/21 worlds; e.g. settlement one seed 900001 (12 d) (completed)",
+      "1106 Model hut: partial: 7/21 worlds; e.g. settlement one seed 900001 (12 d) (completed)",
       "1117 Climbing frame: no: 0/21 worlds",
       "1105 Low jump platform: no: 0/21 worlds",
       "1091 Hoop: no: 0/21 worlds",
-      "1098 Strategy board: partial: 2/21 worlds; e.g. community 9 people seed 900001 (12 d) (completed)",
+      "1098 Strategy board: partial: 1/21 worlds; e.g. community 9 people seed 900001 (12 d) (completed)",
       "1126 Cool storage chest: no: 0/21 worlds",
       "1094 Tally token: no: 0/21 worlds",
       "1130 Message token: no: 0/21 worlds",
@@ -11521,10 +11520,10 @@
       "1005 Bread paddle: no: 0/21 worlds",
       "1064 Pottery: no: 0/21 worlds",
       "1065 Brick: partial: 5/21 worlds; e.g. settlement two seed 900001 (12 d) (completed)",
-      "1100 Infusion pot: partial: 13/21 worlds; e.g. community 3 people seed 900002 (12 d) (completed)",
+      "1100 Infusion pot: partial: 12/21 worlds; e.g. community 3 people seed 900002 (12 d) (completed)",
       "1104 Wash basin: no: 0/21 worlds",
-      "1137 Water jug: partial: 14/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)",
-      "1112 Water feature: partial: 5/21 worlds; e.g. settlement one seed 900002 (12 d) (completed)",
+      "1137 Water jug: partial: 13/21 worlds; e.g. community 3 people seed 900002 (12 d) (completed)",
+      "1112 Water feature: partial: 4/21 worlds; e.g. settlement one seed 900002 (12 d) (completed)",
       "1116 Potted plant: no: 0/21 worlds",
       "1086 Fish basin: no: 0/21 worlds",
       "1122 Pigment: no: 0/21 worlds",
@@ -11532,7 +11531,7 @@
       "1131 Story circle: no: 0/21 worlds",
       "1134 Waste pit: no: 0/21 worlds",
       "1115 Memorial stone: no: 0/21 worlds",
-      "1110 Flour: partial: 3/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)",
+      "1110 Flour: partial: 5/21 worlds; e.g. community 3 people seed 900001 (12 d) (completed)",
       "1109 Grinding stone: no: 0/21 worlds",
       "1066 Building block: no: 0/21 worlds",
       "1129 Bathing pool: no: 0/21 worlds",
@@ -11540,7 +11539,7 @@
       "1056 Wool: partial: 1/21 worlds; e.g. settlement three seed 900002 (12 d) (completed)",
       "1067 Leather: no: 0/21 worlds",
       "1083 Light armour: no: 0/21 worlds",
-      "11083 Light armour (hide garment): partial: 5/21 worlds; e.g. settlement one seed 900001 (12 d) (completed)",
+      "11083 Light armour (hide garment): partial: 6/21 worlds; e.g. community 3 people seed 900003 (12 d) (completed)",
       "11084 Bedding (hide and hay): no: 0/21 worlds",
       "1090 Hide ball: no: 0/21 worlds",
       "1081 Small shield: no: 0/21 worlds",
@@ -11554,7 +11553,7 @@
       "[catalogue A function] Rattle alarm: Sound wakes and alarms everyone within 6 (OBJ-096, R:1096): no: no run has shown this function (row cells: OBJ-096 no: 0/21 worlds | recipe 1096 no: 0/21 worlds)",
       "[catalogue A function] Watch post (fire warning station): Occupy adds vantage 4 to the watcher's sight (OBJ-128, R:1128): no: no run has shown this function (row cells: OBJ-128 no: 0/21 worlds | recipe 1128 no: 0/21 worlds)",
       "[catalogue A function] Stall exchange: Offer at the stall, Accept, both TAKEs are hand-overs (OBJ-111): no: no run has shown this function (row cells: OBJ-111 no: 0/21 worlds)",
-      "[catalogue A function] Shared play: a second player's own game relieves Social for both (OBJ-098): no: no run has shown this function (row cells: OBJ-098 partial: 2/21 worlds; e.g. community 9 people seed 900001 (12 d) (made))",
+      "[catalogue A function] Shared play: a second player's own game relieves Social for both (OBJ-098): no: no run has shown this function (row cells: OBJ-098 partial: 1/21 worlds; e.g. community 9 people seed 900001 (12 d) (made))",
       "[catalogue A function] Hunting spear on rabbit: Forage tool multiplier x0.7 (provisional); the spear is kept (OBJ-020): no: no run has shown this function (row cells: OBJ-020 no: 0/21 worlds)",
       "[catalogue A function] Market: a settlement building whose function is 6 fixture slots; an offer at a stall in it is seen by everyone present (BLD-036): no: no run has shown this function (row cells: BLD-036 no: 0/21 worlds)",
       "[catalogue A function] Memorial stone: name-the-dead (Inscribe) records a dead person the writer knows; a reader remembers the place and the person (OBJ-115): no: no run has shown this function (row cells: OBJ-115 no: 0/21 worlds)",
@@ -11567,7 +11566,7 @@
       "[catalogue B function] Fish basin: made at the pottery, installed, filled with water, stocked with a living fish, watched for Fun (OBJ-086, R:1086): no: no run has shown this function (row cells: OBJ-086 no: 0/21 worlds | recipe 1086 no: 0/21 worlds)",
       "[catalogue B function] Living display fish: captured alive in water near a fisher's shelter; dies out of water at the day end (OBJ-087): no: no run has shown this function (row cells: OBJ-087 no: 0/21 worlds)",
       "[catalogue B function] Cattle draught: a led animal is a plough (Plant x0.4 at the farm) (OBJ-072): no: no run has shown this function (row cells: OBJ-072 partial: 2/21 worlds; e.g. settlement two seed 900003 (12 d) (made and used))",
-      "[catalogue B function] Shearing keeps the sheep: the same lot comes back with 2 wool (OBJ-042, R:1056): no: no run has shown this function (row cells: OBJ-042 partial: 12/21 worlds; e.g. community 3 people seed 900001 (12 d) (used) | recipe 1056 partial: 1/21 worlds; e.g. settlement three seed 900002 (12 d) (completed))"
+      "[catalogue B function] Shearing keeps the sheep: the same lot comes back with 2 wool (OBJ-042, R:1056): no: no run has shown this function (row cells: OBJ-042 partial: 14/21 worlds; e.g. community 3 people seed 900001 (12 d) (used) | recipe 1056 partial: 1/21 worlds; e.g. settlement three seed 900002 (12 d) (completed))"
     ]
   }
 }

@@ -549,6 +549,18 @@ Measured on build 9ab399c8, catalogue A job 3 and R162, with the audit change of
 
   - The run columns read the reference-policy tier runs of the same build: individual, station families, community and settlement,
     seeds 900001-900003 (see "Tier tables on 9ab399c8" below).
+  - **Regenerated on db062dc5** (merge eed27d41): defined 5, mechanical 36, reachable 3, planner 103, autonomous 301,
+    integrated 331. The committed ROW_STATUS is this one, and its run columns read the db062dc5 reference tier runs.
+  - Split of those counts. The alias rows and the 21 catalogue functions are counted apart:
+
+    | column | rows | alias rows | catalogue functions |
+    |---|---|---|---|
+    | defined | 3 | 2 | 0 |
+    | mechanical | 24 | 12 | 0 |
+    | reachable | 2 | 0 | 1 |
+    | planner | 82 | 0 | 21 |
+    | autonomous | 268 | 12 | 21 |
+    | integrated | 298 | 12 | 21 |
   - Reachable: the port (as a row and as the catalogue B function) and waste.
   - Defined: the sun marker, Gamekeeper's Hut and Ranger's Hut (owner decisions), and the two retired alias rows.
 - Test: `CompetenceTests.CatalogueAudit_BatchFunctions_FixturesNamed_PlannerNo_AliasesCountedApart`. With no named functions the audit
@@ -788,3 +800,47 @@ Against the smoke baseline (54440aa4, 3-4 days):
 - Acquisition cooperative is now 3/3 with both social settings; before it was 2/3 and 0/3.
 - Agri, metal, construction and consequences still fail at 12 days for the reasons the smoke gave.
 - Wilderness is now evaluable and fails: no station in 12 days.
+
+## Tier tables and WP5 on db062dc5 (measured 5 Dec)
+
+Build: unity/poc db062dc5, which is 9ab399c8 plus the reference policy's last checkpoint (a failed make returns when its own crop
+ripens; the stack's water vessel is kept). It was merged into d30-bench as eed27d41 and built clean; the runs were made on that
+merge.
+
+- Seeds: 900001-900003, reference policy only. The legacy policy is identical to 9ab399c8 by the brain agent's statement (no
+  legacy pin moved), so its columns are the 9ab399c8 values and were not rerun.
+- The forage-only controls were rerun on the same build.
+
+| tier | reference, db062dc5 | reference, 9ab399c8 | legacy (= 9ab399c8) | cross-check (brain agent, db062dc5) |
+|---|---|---|---|---|
+| individual | autonomous 18/45, mechanical 45/45 | 17/45, 45/45 | 12/45, 45/45 | 18/45: agrees |
+| station families | autonomous 5/69, mechanical 69/69 | 5/69, 69/69 | not run | |
+| community | 1/12 (3 people 1/3); 3 deaths; mean nut/fwt 1.862 | 1/12 | 0/12 | 1/12, 3 deaths, 1.862: agrees |
+| settlement | 0/9 (S2, S3, S5 everywhere); 5 deaths; 68 harvests; mean nut/fwt 1.552 against the controls' 1.92-2.37 | 0/9 | 0/9 | 1.552, 5 deaths, 68 harvests: agrees |
+
+- The individual gain is agriculture: 3/3, where it was 2/3. Every other chain has the same count.
+- In community and settlement the failing criteria are the same as on 9ab399c8:
+  - community: C3 in 10 of the 11 failing worlds;
+  - settlement: S2 (made food 3.4-15.4% of nutrition), S3 and S5 everywhere.
+
+WP5 rerun on db062dc5: only the scenarios whose 12-day result on 9ab399c8 passed or was within one criterion of a pass. 12 days,
+seeds 900001-900003, reference policy, `out/wp5_12`.
+
+| entry | db062dc5 | 9ab399c8 | first failing measure (db062dc5) |
+|---|---|---|---|
+| developed | one 2/3, two 2/3, three 2/3 PASS | the same | needs gap to the control: one 900003 -1.95, two 900001 -1.18. three 900001: one death by starvation |
+| exchange | two: plain 1/3, trade 1/3; three: plain 3/3, trade 3/3 | the same | two 900002: flows one way only (0 -> 1, 32). two 900003: no flow between factions |
+| acquisition | cooperative 3/3 (social0 and social1); aggressive 0/3 (both) | the same | aggressive: no forced take on any seed |
+| agri | FAIL 0/3 | FAIL 0/3 | only C3: nutrition per food-work tick 1.42-1.45 against the control's 1.94-2.35. Crop food 0.9-3.6%; 14-20 harvests |
+| consequences | FAIL 0/9 | FAIL 0/9 | only "a tool wore out and was replaced": no tool wore out (no wear in 12 days; for buildings, no wear rule, M1) |
+
+Not rerun on db062dc5:
+- wilderness: no station, recipe or made food;
+- metal: no ore, bar or tool;
+- construction: no upgrade and no road;
+- investment: NOT EVALUABLE at 12 days, and the no-recipes arm eats more.
+
+**Generations and the 40-day investment: neither run is justified, and neither was made.**
+- Investment: its 12-day form is not evaluable, and the half that can be read at day 12 points the wrong way (the no-recipes arm
+  eats more per person-day).
+- Generations: no shorter entry it builds on passes cleanly. Agri, construction and consequences fail at 12 days.
