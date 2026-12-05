@@ -609,7 +609,7 @@ namespace God.Train.Scenario
             return best;
         }
 
-        static bool Place(GodState s, ScenarioReport rep, SettlementPlan x, ushort cat, int node)
+        internal static bool Place(GodState s, ScenarioReport rep, SettlementPlan x, ushort cat, int node)
         {
             var st = Sites.SiteStatus(s, cat, node, HqRules.On(s) ? x.Faction : -1); // D20: inside a completed own-faction HQ area
             if (st != MotorStatus.Accepted) { rep.AllLegal = false; rep.Problems.Add(CatId.Code(cat) + " at " + node + ": " + st); return false; }
@@ -621,7 +621,7 @@ namespace God.Train.Scenario
         }
 
         /// <summary>An in-settlement building at the legal node nearest the hall (within the settlement radius); false when none is left.</summary>
-        static bool PlaceInside(GodState s, ScenarioReport rep, SettlementPlan x, ushort cat, bool overflow = false)
+        internal static bool PlaceInside(GodState s, ScenarioReport rep, SettlementPlan x, ushort cat, bool overflow = false)
         {
             if (x.HallId == 0) return false;
             var g = s.Territory.Grid; bool hqm = HqRules.On(s); int r = hqm ? x.Radius(s) : s.Tuning.Unification.UN5.SettlementRadius; // D25.7: per HQ

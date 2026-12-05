@@ -1,0 +1,131 @@
+using System.Collections.Generic;
+using System.Linq;
+using God.Sim;
+using God.Sim.Population;
+using God.Sim.Unified;
+using God.Train.Competence;
+using God.Train.Heuristic;
+using Newtonsoft.Json;
+using NUnit.Framework;
+
+namespace God.Runner.Tests
+{
+    /// <summary>
+    /// D30 WP3 (competence benchmarks, individual tier): the harness, not the brain. The one-tribe harness fix (a setup removal at tick 0
+    /// passes the invariants; a later death with no cause still fails), the competence worlds (one adult, the chain's stations, the
+    /// derived stock, nothing else given), the mechanical fixtures (the physics allows every chain), the determinism of the table and the
+    /// read-only observer (no state hash moves). The autonomous results are measurements and are never asserted here.
+    /// </summary>
+    [TestFixture]
+    public class CompetenceTests
+    {
+        const long Seed = 900001;
+
+        [Test]
+        public void OneTribe_World_PassesTheInvariants_ALaterCauselessDeathStillFails()
+        {
+            var spec = RunSetup.FromArgs(new Dictionary<string, string>(), Seed, "heuristic", 2); // --tribes 1 (the default): faction 1 removed at tick 0
+            var sim = RunSetup.Build(spec);
+            var s = sim.State;
+            Assert.Greater(s.Population.Npcs.Count(n => Bodies.IsPerson(n) && !n.Alive && n.DeathCause == DeathCause.None && n.DiedTick == 0), 0, "the harness removed the second faction at tick 0");
+            Assert.IsEmpty(SimInvariants.Check(s), "tick 0");
+            for (int t = 0; t < s.Setup.TicksPerDay; t++) sim.Step(1);
+            Assert.IsEmpty(SimInvariants.Check(s), "day 1 (failed before D30: 'dead npc N has no cause')");
+            var victim = s.Population.Npcs.First(n => Bodies.IsLivingPerson(n));
+            PopulationModule.Kill(s, new EventBuffer(), victim, DeathCause.None);
+            CollectionAssert.Contains(SimInvariants.Check(s), "dead npc " + victim.Id + " has no cause", "a death after tick 0 still needs a cause");
+        }
+
+        [Test]
+        public void Chains_AreDefinedByCatalogueRows()
+        {
+            foreach (var c in CompetenceChains.All())
+            {
+                Assert.Greater(c.Links.Count, 0, c.Key);
+                foreach (var k in c.Links.Where(k => k.Kind == LinkKind.Recipe || k.Kind == LinkKind.Plant || k.Kind == LinkKind.Tend || k.Kind == LinkKind.Harvest))
+                    foreach (var id in k.Recipes) Assert.IsNotNull(CompetenceChains.Recipe(id), c.Key + ": recipe " + id + " is a catalogue row");
+                foreach (var k in c.Links.Where(k => k.Kind == LinkKind.Collect)) Assert.AreNotEqual(0, CompetenceChains.CollectorDesign(k.Ware), c.Key + ": a collector of " + k.Ware);
+                Assert.IsFalse(CompetenceChains.Stock(c).Any(x => x.ware == Ware.Water), c.Key + ": water is never stocked (it travels only in a vessel)");
+            }
+            var agri = CompetenceChains.Get("agriculture");
+            CollectionAssert.AreEquivalent(new[] { ScenarioIds.Farm, ScenarioIds.StoneWorkshop, ScenarioIds.Hearth, CompetenceChains.Well, ScenarioIds.Bakery }, CompetenceChains.Stations(agri));
+            var st = CompetenceChains.Stock(agri).ToDictionary(x => x.ware, x => x.count);
+            Assert.AreEqual(3, st[Ware.WheatSeed], "the crop's seed is stocked (3 batches)");
+            Assert.AreEqual(6, st[Ware.Log], "the charcoal's logs");
+            Assert.IsFalse(st.ContainsKey(Ware.Wheat) || st.ContainsKey(Ware.Flour) || st.ContainsKey(Ware.Charcoal), "what the chain makes is not stocked");
+            Assert.AreEqual(3, CompetenceChains.Stock(CompetenceChains.Get("textiles")).Single(x => x.ware == Ware.Sheep).count, "a recipe that returns its input (sheep to wool) still needs it stocked");
+        }
+
+        [Test]
+        public void World_OneAdult_TheChainsStations_TheDerivedStock()
+        {
+            foreach (var c in CompetenceChains.All())
+            {
+                var w = CompetenceWorld.Build(c, Seed, 2);
+                var s = w.Sim.State;
+                var living = s.Population.Npcs.Where(Bodies.IsLivingPerson).ToList();
+                Assert.AreEqual(1, living.Count, c.Key + ": one person");
+                Assert.AreEqual(w.Person, living[0].Id);
+                Assert.AreEqual(LifeStage.Adult, living[0].Stage, c.Key);
+                Assert.IsEmpty(w.Missing, c.Key + ": the world holds the chain (world seed " + w.WorldSeed + ")");
+                CollectionAssert.AreEquivalent(CompetenceChains.Stations(c), w.Stations.Select(x => x.design), c.Key + ": every station, once");
+                foreach (var x in w.Stations)
+                {
+                    var b = Buildings.ById(s.Unification, x.id);
+                    Assert.IsNotNull(b, c.Key + " " + CatId.Code(x.design));
+                    Assert.AreEqual(x.design, b.Cat);
+                }
+                var hall = Buildings.ById(s.Unification, w.HallId);
+                var bin = Goods.BinById(s.Population, hall.Storage);
+                foreach (var (ware, count) in CompetenceChains.Stock(c))
+                    Assert.GreaterOrEqual(bin.Lots.Where(l => l.Ware == ware).Sum(l => l.Count), count, c.Key + ": " + ware + " in the hall store");
+                foreach (var (ware, count) in c.Carry)
+                    Assert.GreaterOrEqual(living[0].Carry.Where(l => !l.Empty && l.Ware == ware).Sum(l => l.Count), count, c.Key + ": " + ware + " carried");
+                Assert.IsEmpty(SimInvariants.Check(s), c.Key + ": invariants at tick 0");
+            }
+        }
+
+        [Test]
+        public void Mechanical_EveryChain_ThePhysicsAllowsIt()
+        {
+            // scripted fixtures (brain off, the twelve controls): a mechanical fact about the world, not autonomous behaviour
+            var bad = new List<string>();
+            foreach (var c in CompetenceChains.All())
+            {
+                var r = ChainScript.Run(c, Seed, new Dictionary<string, string>());
+                TestContext.WriteLine(c.Key + ": " + (r.Pass ? "PASS" : "FAIL " + r.FirstMissing + " " + string.Join(" | ", r.Script)));
+                if (!r.Pass) bad.Add(c.Key + ": " + r.FirstMissing + " " + string.Join(" | ", r.Script));
+            }
+            Assert.IsEmpty(bad);
+        }
+
+        [Test]
+        public void Table_IsDeterministic()
+        {
+            var pass = new Dictionary<string, string>();
+            var a = CompetenceCommand.Run(CompetenceChains.All(), Seed, 0, "both", false, pass);
+            var b = CompetenceCommand.Run(CompetenceChains.All(), Seed, 0, "both", false, pass);
+            Assert.AreEqual(CompetenceCommand.Text(a), CompetenceCommand.Text(b), "the same seed gives the same table");
+            Assert.AreEqual(JsonConvert.SerializeObject(a), JsonConvert.SerializeObject(b), "and the same JSON (state hashes included)");
+            TestContext.WriteLine(CompetenceCommand.Text(a));
+        }
+
+        [Test]
+        public void Observer_AndProbe_DoNotChangeTheStateHash()
+        {
+            foreach (var key in new[] { "agriculture", "cook-fish", "construction" })
+            {
+                var c = CompetenceChains.Get(key);
+                var observed = CompetenceCommand.Autonomous(c, Seed, 3, new Dictionary<string, string>(), full: true, probe: true, observe: true);
+                var bare = CompetenceCommand.Autonomous(c, Seed, 3, new Dictionary<string, string>(), full: true, probe: false, observe: false);
+                Assert.AreEqual(bare.Ticks, observed.Ticks, key);
+                Assert.AreEqual(bare.StateHash, observed.StateHash, key + ": the observer and the planner probe are read-only");
+            }
+        }
+
+        static class ScenarioIds
+        {
+            public static readonly ushort Farm = CatId.Building(33), StoneWorkshop = CatId.Building(57), Hearth = CatId.Building(54), Bakery = CatId.Building(11);
+        }
+    }
+}
