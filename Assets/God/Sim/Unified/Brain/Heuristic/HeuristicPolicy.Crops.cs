@@ -58,6 +58,12 @@ namespace God.Sim.Unified
             // harvest a crop it planted that it believes ripe (the most pressing: the crop rots)
             int h = CropField((i, d) => d.HarvestRow != null && CropAt(_m.Memory[i].Id, 2) >= 0 && CropAt(_m.Memory[i].Id, 2) <= tick, out _, 2 * CropRange); // its own crop: worth a longer walk
             if (h >= 0) _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 2, Score = go - opportunity / 2 });
+            // D30 (reference): a further crop (seed fetched, laid out, a Grow frame, tending) is worth only the food its eating still
+            // needs beyond what it knows is on the way (harvested, unprocessed, standing): finishing that comes first
+            int goNew = go;
+            if (Reference && CropField((i, d) => true, out var near, int.MaxValue / 2) >= 0) // any field it knows (tending walks 2 x CropRange)
+                goNew = go * CropUncovered(near) / 1000;
+            bool further = goNew > 0;
             // plant: a seed laid out goes in at once; else a carried seed is laid out while Hunger is a standing concern
             int p = CropField((i, d) => CropAt(_m.Memory[i].Id, 0) >= 0, out _);
             bool hs = HungerStanding(hunger);
@@ -66,16 +72,16 @@ namespace God.Sim.Unified
             else if (GrowFrame)
             {
                 if (Growing || CropField((i, d) => CropAt(_m.Memory[i].Id, 3) <= tick && CropTrigger(hs, d) && InputsKnown(d.Crop, 1), out _) >= 0)
-                    _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 5, Score = (ChainOdds ? ChainScaled(go, -1, _m.StackGoal == HGoal.Crop && _m.Stack.Count > 0) : go) - opportunity });
+                    _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 5, Score = (ChainOdds ? ChainScaled(goNew, -1, _m.StackGoal == HGoal.Crop && _m.Stack.Count > 0) : goNew) - opportunity });
             }
-            else if (CropField((i, d) => CarriesCropInputs(d.Crop) && CropAt(_m.Memory[i].Id, 3) <= tick && CropTrigger(hs, d), out _) >= 0)
-                _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 1, Score = go - opportunity });
+            else if (further && CropField((i, d) => CarriesCropInputs(d.Crop) && CropAt(_m.Memory[i].Id, 3) <= tick && CropTrigger(hs, d), out _) >= 0)
+                _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 1, Score = goNew - opportunity });
             // R133: no seed in hand: fetch one first (an ordinary withdrawal from a store it may use, or wild seed at a seed plot)
-            else if (SeedFetch && CropField((i, d) => CropAt(_m.Memory[i].Id, 3) <= tick && CropTrigger(hs, d), out var fd) >= 0 && SeedStep(fd.Crop, out _))
-                _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 4, Score = go - opportunity });
+            else if (further && SeedFetch && CropField((i, d) => CropAt(_m.Memory[i].Id, 3) <= tick && CropTrigger(hs, d), out var fd) >= 0 && SeedStep(fd.Crop, out _))
+                _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 4, Score = goNew - opportunity });
             // tend: only when cheap (at the field already) and it has a crop growing there
             int t = CropField((i, d) => d.TendRow != null && CropAt(_m.Memory[i].Id, 2) > tick && CropAt(_m.Memory[i].Id, 1) <= tick && (_g.Distance(_p.Node, _m.Memory[i].Node) <= 1 || TendWorth && TendWorthIt(i, d)), out _, TendWorth ? 2 * CropRange : 0); // D28 TendWorth: or worth the walk
-            if (t >= 0) _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 3, Score = go - opportunity / 2 });
+            if (t >= 0 && further) _cands.Add(new Cand { Goal = HGoal.Crop, Arg = 3, Score = goNew - opportunity / 2 });
         }
 
         private bool PlanCrop(int arg, out HPlanStep step)

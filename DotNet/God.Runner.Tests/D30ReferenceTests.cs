@@ -185,15 +185,19 @@ namespace God.Runner.Tests
         {
             int people = int.TryParse(System.Environment.GetEnvironmentVariable("D30PEOPLE"), out int pp) ? pp : 6;
             int days = int.TryParse(System.Environment.GetEnvironmentVariable("D30DAYS"), out int dd) ? dd : 4;
-            var w = God.Train.Competence.CommunityWorld.Build(people, 900001, days, false);
+            long seed = long.TryParse(System.Environment.GetEnvironmentVariable("D30SEED"), out long sd) ? sd : 900001;
+            var w = God.Train.Competence.CommunityWorld.Build(people, seed, days, false);
             var s = w.Sim.State;
             var pol = (HeuristicPolicy)s.Unification.BrainRuntime.Policy;
             var judge = new Dictionary<string, int>(); var chosen = new Dictionary<string, int>();
             var rx = new System.Text.RegularExpressions.Regex(@"^t\d+ CHOOSE ((Make|Crop):\d+) score -?\d+ step (\S+) \S+ '([^']*)'");
             var jx = new System.Text.RegularExpressions.Regex(@"^t\d+ JUDGE frame \d+ (\S+ \S+ \S+ \S+)");
             var digits = new System.Text.RegularExpressions.Regex(@"\d+");
+            var grep = System.Environment.GetEnvironmentVariable("D30GREP")?.Split('|'); // optional: also print matching lines (D30ACTOR: one person)
+            int who = int.TryParse(System.Environment.GetEnvironmentVariable("D30ACTOR"), out int wa) ? wa : -1, printed = 0;
             pol.Trace = (id, line) =>
             {
+                if (grep != null && (who < 0 || id == who) && grep.Any(line.Contains) && printed++ < 3000) TestContext.WriteLine(id + " " + (line.Length > 400 ? line.Substring(0, 400) : line));
                 var m = rx.Match(line);
                 if (m.Success) { string k = m.Groups[2].Value + " " + m.Groups[3].Value + " '" + digits.Replace(m.Groups[4].Value, "#") + "'"; chosen[k] = chosen.TryGetValue(k, out int c) ? c + 1 : 1; return; }
                 var j = jx.Match(line);

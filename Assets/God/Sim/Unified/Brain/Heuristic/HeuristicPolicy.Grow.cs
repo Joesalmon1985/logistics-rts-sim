@@ -155,6 +155,47 @@ namespace God.Sim.Unified
                 }
         }
 
+        /// <summary>
+        /// D30 (reference): the share (permille) of a further crop's food the person still needs, on its own knowledge. Its own eating
+        /// over the time a new crop takes to become food (the crop's growing ticks and a day) less the food it knows is already on the
+        /// way: the crop's outputs and what its recipes make of them (flour) carried or seen in stores, and the crops it has standing.
+        /// 1000: nothing known covers it; 0: what it knows of covers its eating until a new crop would be ready (finish that first).
+        /// </summary>
+        private int CropUncovered(DesignMeans d)
+        {
+            var crop = d.Crop;
+            if (crop == null) return 1000;
+            long per = 0, supply = 0; // the food of one planting, and the food known to be on the way
+            foreach (var o in crop.Outputs)
+            {
+                int n = o.Count;
+                foreach (var q in crop.Inputs) if (q.Ware == o.Ware) n -= q.Count; // the seed kept back
+                if (n <= 0) continue;
+                FoodOf(o.Ware, 0, out long nut, out _);
+                if (nut <= 0) continue;
+                per += nut * n;
+                supply += nut * KnownStock(o.Ware);
+                var users = Means.UsersOf(o.Ware);
+                if (users != null)
+                    foreach (var ru in users)
+                    {
+                        if (ru.Made == o.Ware || Means.Foods.Contains(ru.Made)) continue; // made foods count in the eating, not here
+                        FoodOf(ru.Made, 1, out long n2, out _);
+                        if (n2 > 0) supply += n2 * KnownStock(ru.Made);
+                    }
+            }
+            if (per <= 0) return 1000;
+            int standing = 0;
+            foreach (var kv in _m.Crop) if ((kv.Key & 3) == 2 && kv.Value > _p.Tick) standing++; // its own crops not yet ripe
+            supply += per * standing;
+            long horizon = crop.GrowTicks + DayTicks;
+            long eat = (long)_m.Rate[(int)NeedChannel.Hunger] * horizon / 1000;
+            long left = eat - supply;
+            if (Trace != null && _p.Tick % 300 == 0) Trace(_p.Actor, "t" + _p.Tick + " COVER per " + per + " supply " + supply + " standing " + standing + " eat " + eat); // diagnostics only
+            if (left <= 0) return 0;
+            return left >= per ? 1000 : (int)(left * 1000 / per);
+        }
+
         // ---------------------------------------------------------------- slice 1: the Grow frame
 
         /// <summary>The root Grow frame of a Crop:5 intention: the nearest remembered field worth planting whose crop inputs it knows.</summary>
