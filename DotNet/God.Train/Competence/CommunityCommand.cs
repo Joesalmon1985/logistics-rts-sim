@@ -335,7 +335,8 @@ namespace God.Train.Competence
                 if (w.Families.Count > 0) sb.AppendLine("  families: " + string.Join(" | ", w.Families));
                 sb.AppendLine("  labour by class (main | control): " + string.Join(", ", m.LabourByClass.Select(kv => kv.Key + " " + kv.Value + " | " + (w.Control?.LabourByClass.TryGetValue(kv.Key, out long cv) == true ? cv : 0))));
                 sb.AppendLine($"  specialisation (main): {m.Workers} workers, {m.DistinctMainClasses} distinct main classes, mean HHI {m.MeanConcentration.ToString("0.00", ci)}");
-                sb.AppendLine("  construction (main): " + Pick(m, "build ") + "; investment: " + Pick(m, "invest ") + "; maintenance: no wear or repair rule in the sim");
+                sb.AppendLine("  construction (main): " + Pick(m, "build ") + "; investment: " + Pick(m, "invest ") + "");
+                sb.AppendLine($"  maintenance (main): tool replacement: {Cnt(m, "maint worn out")} worn out, {Cnt(m, "maint replaced")} replaced, {Cnt(m, "maint replacement labour ticks")} labour ticks; buildings: no wear rule, owner question M1");
                 sb.AppendLine("  waste (main): " + Pick(m, "waste ") + "; surplus food (nutrition) start " + m.FoodStockStart + " end " + m.FoodStockEnd + "; eaten forage " + m.NutritionEatenForage + " made " + m.NutritionEatenMade);
                 sb.AppendLine("  sharing (main): " + string.Join(", ", m.Sharing.Where(kv => kv.Value != 0).Select(kv => kv.Key + " " + kv.Value)));
                 if (m.SharingPairs.Count > 0) sb.AppendLine("    top: " + string.Join("; ", m.SharingPairs.Take(6)));
