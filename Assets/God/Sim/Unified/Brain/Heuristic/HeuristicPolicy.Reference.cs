@@ -130,6 +130,48 @@ namespace God.Sim.Unified
             return null;
         }
 
+        /// <summary>
+        /// D30: units of a spoiling ware it expects to lose: what it knows it holds (carried and seen in stores) beyond what it will
+        /// eat or use (its own eating rate, its stack; uses for <paramref name="besides"/> left out) within the ware's keep days.
+        /// 0 for a ware that keeps.
+        /// </summary>
+        private int AtRisk(Ware w, Ware besides)
+        {
+            int keep = KeepDaysOf(w);
+            if (keep < 0) return 0;
+            int ticks = Max(keep * DayTicksI, DayTicksI / 2);
+            int r = KnownStock(w) - ExpectedUseBesides(w, ticks, besides);
+            return r > 0 ? r : 0;
+        }
+
+        /// <summary>
+        /// D30: what making one batch of a food that keeps longer than its inputs saves: per input that spoils sooner, the nutrition of
+        /// the units at risk it would take (half, the food scale of <see cref="GoodValueCore"/>). A ration from cooked fish that would
+        /// rot before it is eaten is worth that fish; with nothing at risk it is worth nothing by this rule (no flat bonus).
+        /// </summary>
+        private int SpoilSaving(Ware outW)
+        {
+            if (!Means.Foods.Contains(outW)) return 0;
+            int keepOut = KeepDaysOf(outW), best = 0;
+            foreach (var pr in Means.Producers(outW))
+            {
+                if (pr.Effect != EffectKind.RecipeWork || !KnowsRecipe(pr.Recipe)) continue;
+                int save = 0;
+                foreach (var q in pr.Recipe.Inputs)
+                {
+                    int keep = KeepDaysOf(q.Ware);
+                    if (keep < 0 || keepOut >= 0 && keepOut <= keep) continue;
+                    int risk = AtRisk(q.Ware, outW);
+                    if (risk <= 0) continue;
+                    var o = InteractionBook.Default.OfWare(q.Ware);
+                    if (o == null || o.Nutrition <= 0) continue;
+                    save += Min(risk, q.Count) * o.Nutrition / 2;
+                }
+                if (save > best) best = save;
+            }
+            return best;
+        }
+
         private bool MadeByRecipe(Ware w)
         {
             foreach (var pr in Means.Producers(w)) if (pr.Effect == EffectKind.RecipeWork) return true;

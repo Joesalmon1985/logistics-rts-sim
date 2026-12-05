@@ -276,6 +276,7 @@ namespace God.Sim.Unified
             if (SocialWP4) v = Max(v, ArmsValue(w)); // D30 WP4 (social agent): a weapon is worth its owner's experience of conflict
             if (PreserveSpoiling) { int pv = PreserveValue(w); if (pv > v) { v = pv; if (_purposeOff == 0) PreserveChosen++; } } // D19 WP3 (b) (counted for its own value only)
             if (Reference) v = Max(v, PurposeValue(w, 0)); // D30: the value of a feasible purpose (a vessel of something valued)
+            if (Reference) v = Max(v, SpoilSaving(w)); // D30: a keeping food is worth the food it saves from spoiling
             return v;
         }
 
@@ -382,6 +383,7 @@ namespace God.Sim.Unified
             var o = InteractionBook.Default.OfWare(x);
             // D19 WP3 (b): a held surplus that will spoil before it is used is forgone at no cost by preserving it
             if (PreserveSpoiling && depth == 1 && KeepDaysOf(x) >= 0 && Carried(x) > ExpectedUseBesides(x, Max(KeepDaysOf(x) * DayTicksI, DayTicksI / 2), Ware.None)) return 0;
+            if (Reference && depth == 1 && AtRisk(x, Ware.None) > 0) return 0; // D30: a unit it would lose to spoiling anyway costs nothing to use
             if (o != null && o.Nutrition > 0) return o.Nutrition / 2;
             foreach (var pr in Means.Producers(x)) if (pr.Effect != EffectKind.RecipeWork) return RawInputCost;
             if (CropChains) { int cc = CropCost(x); if (cc > 0) return cc; } // D28 slice 2: a crop output costs its growing
