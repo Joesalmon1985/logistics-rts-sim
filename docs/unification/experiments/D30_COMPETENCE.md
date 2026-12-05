@@ -1,6 +1,7 @@
 # D30 WP3: competence benchmarks (individual, community and settlement tiers)
 
-Individual tier first table: build a8e4f6f, seed 900001. Multi-seed, community and settlement tables: build bf638a5. 5 Dec 2026.
+Individual tier first table: build a8e4f6f, seed 900001. Multi-seed, community and settlement tables: build 7bc4436 (bf638a5 merged
+with unity/poc 9d141d3, the carry-sized TAKE mask). 5 Dec 2026.
 
 ## Run
 
@@ -109,13 +110,16 @@ Tool effect, mechanical: one log collection took 23 ticks with the felling axe a
   - the one-tribe fix
   - the read-only observer
 
-## Individual tier over three seeds (bf638a5)
+## Individual tier after the TAKE-mask merge (7bc4436)
 
-`competence.ps1 -Seeds 900001,900002,900003`, 19 s. Autonomous 9/42, mechanical 42/42.
+The MECHANICS agent's carry-sized TAKE legality mask (unity/poc 9d141d3) changed the autonomous results. Before the merge (bf638a5),
+three seeds gave autonomous 9/42 (agriculture 0/3, armour 2/3). After the merge, agriculture passes on every seed.
+
+`competence.ps1 -Seeds 900001,900002,900003`, 20 s. Autonomous 13/42, mechanical 42/42.
 
 ```
 chain        mech   auto     per seed (autonomous)
-agriculture  3/3    0/3      flour 1110 | tend | flour 1110
+agriculture  3/3    3/3      P | P | P
 pottery      3/3    0/3      charcoal 1051 | charcoal 1051 | charcoal 1051
 water        3/3    0/3      fill vessel | fill vessel | fill vessel
 textiles     3/3    0/3      wool 1056 | wool 1056 | wool 1056
@@ -126,12 +130,13 @@ ration       3/3    1/3      P | cooked fish 1054 | cooked fish 1054
 mining       3/3    0/3      collect IronOre | collect IronOre | collect IronOre
 metallurgy   3/3    0/3      charcoal 1051 | charcoal 1051 | charcoal 1051
 tools        3/3    0/3      felling axe 1010 | felling axe 1010 | felling axe 1010
-armour       3/3    2/3      P | P | use (Equipped)
+armour       3/3    3/3      P | P | P
 weapon       3/3    0/3      iron spear 1077 | iron spear 1077 | iron spear 1077
 construction 3/3    0/3      upgrade placed | site placed | upgrade placed
 ```
 
-Seed 900001 flattered ration and armour: they pass 1/3 and 2/3.
+Seed 900001 alone gives 5/14. Agriculture now passes on day 5.32 with 12 bread made: 4.48 nutrition per station labour tick, and 6.91
+per chain-goal tick against foraging's 1.56. Seed 900001 flatters ration, which passes on 1 seed of 3.
 
 ## Community tier
 
@@ -191,34 +196,35 @@ The tick-0 state hash of the two arms is equal (test).
 | C5 | at least one harvest (main) |
 | C6 | every child alive at the start is alive at the end (main) |
 
-**Result** (`-Tier community -Seeds 900001,900002,900003`, 4 days, 21 s): **1/12 PASS**.
+**Result** (`-Tier community -Seeds 900001,900002,900003`, 4 days, 20 s, build 7bc4436): **0/12 PASS**. Before the merge (bf638a5)
+it was 1/12: 3 people on seed 900001 passed.
 
 | people | passes | failing criteria by seed (900001, 900002, 900003) |
 |---|---|---|
-| 3 | 1/3 | PASS (seed 900001); C2,C3,C4; C2,C3 |
-| 6 | 0/3 | C3,C4; C2,C3,C4; C2,C3 |
+| 3 | 0/3 | C3,C5; C3,C4; C3 |
+| 6 | 0/3 | C2,C3,C4; C2,C3,C4; C3 |
 | 9 | 0/3 | C2,C3,C4; C3,C4; C3 |
-| 15 | 0/3 | C3,C4; C2,C3,C4; C2,C3 |
+| 15 | 0/3 | C2,C3,C4; C3,C4; C2,C3 |
 
 Seed 900001, main arm against the control:
 
 | people | needs % | nutrition / person-day | made % | nutrition / food-work tick | harvests | units shared (kin) | mean HHI |
 |---|---|---|---|---|---|---|---|
-| 3 | 78.7 vs 77.5 | 796 vs 338 | 88.0 | 2.55 vs 2.42 | 2 | 5 (5) | 0.78 vs 0.40 |
-| 6 | 78.4 vs 79.4 | 440 vs 412 | 15.2 | 1.22 vs 2.17 | 4 | 11 (8) | 0.48 vs 0.59 |
-| 9 | 75.7 vs 79.7 | 431 vs 408 | 0.0 | 1.21 vs 1.94 | 7 | 17 (0) | 0.43 vs 0.73 |
-| 15 | 77.3 vs 79.9 | 552 vs 419 | 45.0 | 1.56 vs 1.97 | 9 | 64 (13) | 0.44 vs 0.71 |
+| 3 | 78.3 vs 77.5 | 616 vs 338 | 81.2 | 2.27 vs 2.42 | 0 | 2 (2) | 0.50 vs 0.40 |
+| 6 | 76.5 vs 79.4 | 373 vs 404 | 0.0 | 0.94 vs 1.99 | 4 | 15 (3) | 0.42 vs 0.60 |
+| 9 | 75.7 vs 79.4 | 436 vs 404 | 0.0 | 1.20 vs 1.85 | 7 | 21 (1) | 0.41 vs 0.73 |
+| 15 | 75.8 vs 79.9 | 433 vs 426 | 0.0 | 1.17 vs 2.00 | 9 | 24 (0) | 0.44 vs 0.73 |
 
 Reading:
 - Nobody died, and every child lived (C1 and C6 hold everywhere).
-- Every main arm farms (C5 holds).
-- The heuristic community eats more nutrition per person-day than the forage-only control in 7 of 12 worlds. But it gets less
-  nutrition per food-work tick in 11 of 12 (C3 fails): its Make and crop goals cost more walking and waiting than they return within
+- Every main arm of 6 or more people harvests.
+- The heuristic community eats more nutrition per person-day than the forage-only control in 9 of 12 worlds. But it gets less
+  nutrition per food-work tick in all 12 (C3 fails): its Make and crop goals cost more walking and waiting than they return within
   4 days.
-- At 15 people (seed 900001), the people's main labour classes cover 5 of the 7 classes.
-- Most sharing goes through the stores between non-kin. In the 15-person world, beer made by one mother reached her own children and
-  the other family's children.
-- In the `--grow 1` run (6 and 15 people, seed 900001), each child came of age knowing 0-2 recipes and 1-5 designs. Their parents knew
+- Made food is often 0% of the diet in the larger worlds. Their harvests are not yet eaten as bread within 4 days.
+- At 15 people (seed 900001), the people's main labour classes cover 4 of the 7 classes.
+- Most sharing goes through the stores, between non-kin.
+- In the `--grow 1` run (6 and 15 people, seed 900001), each child came of age knowing 0-2 recipes and 0-4 designs. Their parents knew
   122 recipes and 46 designs: the founders' full grant.
 
 ## Settlement tier
@@ -253,13 +259,13 @@ Every world is paired with the same forage-only control.
 | S4 | at least one construction site is completed (main) |
 | S5 | the food stock at the end is at least the food stock at the start (main) |
 
-**Result** (`-Tier settlement`, seed 900001, 4 days, 40 s): **0/3 PASS**.
+**Result** (`-Tier settlement`, seed 900001, 4 days, 32 s, build 7bc4436): **0/3 PASS**.
 
 | world | alive | needs % | nutrition / food-work tick | made % | sites completed | food stock start → end | result |
 |---|---|---|---|---|---|---|---|
-| one | 50/50 | 77.6 vs 76.8 | 1.60 vs 2.23 | 15.5 | 5 | 37,200 → 30,470 | FAIL S2,S3,S5 |
-| two | 79/80 (1 wound death) | 77.8 vs 77.4 | 1.53 vs 2.30 | 19.0 | 8 | 48,000 → 42,710 | FAIL S2,S3,S5 |
-| three | 90/90 | 77.7 vs 78.3 | 1.36 vs 2.20 | 21.5 | 13 | 54,000 → 78,340 | FAIL S2,S3 |
+| one | 50/50 | 77.6 vs 76.8 | 1.63 vs 2.22 | 16.6 | 5 | 37,200 → 31,100 | FAIL S2,S3,S5 |
+| two | 79/80 (1 wound death) | 77.6 vs 77.4 | 1.50 vs 2.30 | 18.6 | 8 | 48,000 → 54,840 | FAIL S2,S3 |
+| three | 90/90 | 77.7 vs 78.3 | 1.35 vs 2.20 | 21.1 | 14 | 54,000 → 81,850 | FAIL S2,S3 |
 
 Other observations:
 - No settlement world harvested within 4 days. Farm labour was 0, 240 and 420 ticks.
