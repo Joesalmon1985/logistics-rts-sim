@@ -399,6 +399,38 @@ namespace God.Sim.Unified
             return true;
         }
 
+        /// <summary>D30 (station location knowledge): the listener is seen carrying a made good (not a raw ware, not a food); the teller
+        /// remembers a station whose recipe takes it, or takes what that recipe makes (two steps: the mill and the bakery for wheat).
+        /// Returns that station's memory index (rotating over the ones it knows), or -1. Only what the teller sees and remembers.</summary>
+        private int StationForShown(int e)
+        {
+            if (_p.EntityShows == null || _g.Distance(_p.Node, _p.EntityNode[e]) > 2) return -1;
+            _shownStations.Clear();
+            for (int k = 0; k < Percept.StoreShows; k++)
+            {
+                var w = _p.EntityShows[e * Percept.StoreShows + k];
+                if (w == Ware.None || Means.RawWares.Contains(w) || Means.Foods.Contains(w)) continue;
+                foreach (var r in Catalogue.Recipes)
+                {
+                    if (r.GrowTicks > 0 || !Takes(r, w)) continue;
+                    AddShownStation(r.Station);
+                    foreach (var o in r.Outputs)
+                        if (o.Ware != w)
+                            foreach (var r2 in Catalogue.Recipes) if (r2.GrowTicks == 0 && Takes(r2, o.Ware)) AddShownStation(r2.Station);
+                }
+            }
+            if (_shownStations.Count == 0) return -1;
+            return _shownStations[(_m.TellNext & 0x7FFFFFFF) % _shownStations.Count];
+        }
+
+        private void AddShownStation(ushort design)
+        {
+            int k = Known(TargetKind.Building, design);
+            if (k >= 0 && _m.Memory[k].AvoidUntil <= _p.Tick && !_shownStations.Contains(k)) _shownStations.Add(k);
+        }
+
+        private readonly System.Collections.Generic.List<int> _shownStations = new System.Collections.Generic.List<int>();
+
         private readonly System.Collections.Generic.List<int> _topics = new System.Collections.Generic.List<int>();
         /// <summary>D28 WP2: per perceived class (catalogue ids and 3000 + ware fit below 8192), the call that last added a place
         /// topic for it and that topic's index (a scratch, never state).</summary>
@@ -445,13 +477,61 @@ namespace God.Sim.Unified
                 v -= _g.Distance(_p.Node, t.Node) * 4;
                 if (v > bs) { bs = v; best = i; }
             }
-            if (best < 0) return false;
+            if (best < 0) return Reference && SearchStation(opportunity, tick, out step, out score);
             score = bs - opportunity;
             if (score <= 0) return false;
             var tb = m.Told[best];
             step = new HPlanStep { Kind = HStep.Explore, Node = tb.Node, Mem = -1, Cost = _g.Distance(_p.Node, tb.Node) * 7, Why = "see a told place" };
             return true;
         }
+
+        /// <summary>D30 (station location knowledge, search): it carries a made good (not raw, not food) that a recipe it knows takes,
+        /// and it knows no station of any such recipe (neither seen nor told): it goes to look among the buildings it remembers, the one
+        /// it saw longest ago first (seeing a station there makes it a memory). Its own memory and sight only.</summary>
+        private bool SearchStation(int opportunity, long tick, out HPlanStep step, out int score)
+        {
+            step = default; score = 0;
+            var m = _m;
+            bool want = false;
+            for (int s = 0; s < ObsSchema.CarrySlots && !want; s++)
+            {
+                var w = _carryWare[s];
+                if (_carryCount[s] <= 0 || w == Ware.None || Means.RawWares.Contains(w) || Means.Foods.Contains(w)) continue;
+                // a known recipe takes it and its station is unknown, or (two steps) the station is known but none of the stations that
+                // take what it makes is (the mill is known, the bakery not); and no known route uses it already
+                bool missing = false, usable = false;
+                foreach (var r in Catalogue.Recipes)
+                {
+                    if (r.GrowTicks > 0 || !Takes(r, w) || !KnowsRecipe(r)) continue;
+                    if (!StationKnown(r.Station)) { missing = true; continue; }
+                    foreach (var o in r.Outputs)
+                    {
+                        if (o.Ware == w) continue;
+                        if (Means.Foods.Contains(o.Ware)) { usable = true; continue; }
+                        foreach (var r2 in Catalogue.Recipes)
+                            if (r2.GrowTicks == 0 && Takes(r2, o.Ware) && KnowsRecipe(r2)) { if (StationKnown(r2.Station)) usable = true; else missing = true; }
+                    }
+                }
+                want = missing && !usable;
+            }
+            if (!want) return false;
+            int best = -1; long oldest = long.MaxValue;
+            for (int i = 0; i < m.Memory.Count; i++)
+            {
+                var x = m.Memory[i];
+                if (x.Kind != TargetKind.Building || x.AvoidUntil > tick || _g.Distance(_p.Node, x.Node) < 4) continue;
+                if (x.Seen < oldest) { oldest = x.Seen; best = i; }
+            }
+            if (best < 0) return false;
+            var tb = m.Memory[best];
+            score = VisitBase + m.P.Curiosity / 8 + 120 - _g.Distance(_p.Node, tb.Node) * 4 - opportunity;
+            if (score <= 0) return false;
+            StationSearches++;
+            step = new HPlanStep { Kind = HStep.Explore, Node = tb.Node, Mem = -1, Cost = _g.Distance(_p.Node, tb.Node) * 7, Why = "look for a station" };
+            return true;
+        }
+        public long StationSearches;
+        private bool StationKnown(ushort design) => Known(TargetKind.Building, design) >= 0 || ToldOf(design) >= 0;
 
         private bool DesignCollects(Ware w)
         {
