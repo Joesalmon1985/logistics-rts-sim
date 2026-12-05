@@ -123,6 +123,56 @@ namespace God.Runner.Tests
             }
         }
 
+        /// <summary>D30 WP6: one station family per building with recipes, every recipe of it a link (crop recipes planted and harvested);
+        /// each family's links are independent (one failing link does not hide the others).</summary>
+        [Test]
+        public void StationFamilies_OnePerStation_EveryRecipeALink()
+        {
+            var fam = CompetenceChains.Families();
+            var withRecipes = God.Sim.Unified.Catalogue.Buildings.Where(b => b.Recipes.Count > 0).Select(b => "station:" + CatId.Code(b.CatId)).ToList();
+            CollectionAssert.AreEquivalent(withRecipes, fam.Select(c => c.Key));
+            foreach (var c in fam)
+            {
+                Assert.IsTrue(c.Independent, c.Key);
+                var b = God.Sim.Unified.Catalogue.Buildings.First(x => "station:" + CatId.Code(x.CatId) == c.Key);
+                var linked = new HashSet<int>(c.Links.Where(k => k.Recipes != null).SelectMany(k => k.Recipes.Select(x => (int)x)));
+                foreach (var r in b.Recipes) Assert.IsTrue(linked.Contains(r.Id), c.Key + ": recipe " + r.Id + " is a link");
+                Assert.AreEqual(c.Key, CompetenceChains.Get(c.Key).Key, "a family is found by its key");
+            }
+        }
+
+        /// <summary>D30 WP6: the audit with no run results reads "not measured" in the three run columns, never yes; it is deterministic;
+        /// evidence of a fixture names the fixture and moves only the mechanical column.</summary>
+        [Test]
+        public void CatalogueAudit_NotMeasuredWithoutEvidence_EachColumnItsOwnSource()
+        {
+            var cat = CatalogueAudit.CatalogueJson();
+            var worlds = new List<string> { "one" };
+            var a = CatalogueAudit.Build(cat, new CatalogueAudit.Inputs(), worlds, Seed);
+            var b = CatalogueAudit.Build(cat, new CatalogueAudit.Inputs(), worlds, Seed);
+            Assert.AreEqual(a.ToString(), b.ToString(), "deterministic");
+            Assert.AreEqual(cat["objects"].Count(), a["objects"].Count());
+            Assert.AreEqual(cat["buildings"].Count(), a["buildings"].Count());
+            Assert.Greater(a["recipes"].Count(), 100);
+            foreach (var kind in new[] { "objects", "buildings", "recipes" })
+                foreach (var row in a[kind])
+                    foreach (var col in new[] { "mechanical", "autonomous", "integrated" })
+                        CollectionAssert.Contains(new[] { CatalogueAudit.NotMeasured, "n/a" }, row[col]["value"].ToString(), kind + " " + row["id"] + " " + col);
+            var bread = a["objects"].First(r => r["name"].ToString() == "Bread");
+            Assert.AreEqual(CatalogueAudit.Yes, bread["defined"]["value"].ToString());
+
+            var ev = new Evidence(); ev.Made.Add("Bread"); ev.Recipes.Add(1029);
+            var inp = new CatalogueAudit.Inputs(); inp.Mech.Add(("bread-fixture seed 1", ev));
+            var c = CatalogueAudit.Build(cat, inp, worlds, Seed);
+            var bread2 = c["objects"].First(r => r["name"].ToString() == "Bread");
+            Assert.AreEqual(CatalogueAudit.Yes, bread2["mechanical"]["value"].ToString());
+            StringAssert.Contains("bread-fixture", bread2["mechanical"]["evidence"].ToString());
+            foreach (var col in new[] { "defined", "reachable", "planner" }) Assert.AreEqual(bread[col].ToString(), bread2[col].ToString(), col + " does not read the fixture");
+            Assert.AreEqual(CatalogueAudit.NotMeasured, bread2["autonomous"]["value"].ToString());
+            Assert.AreEqual(CatalogueAudit.Yes, c["recipes"].First(r => r["id"].ToString() == "1029")["mechanical"]["value"].ToString());
+            StringAssert.Contains("Outstanding rows per column", CatalogueAudit.Markdown(c));
+        }
+
         static class ScenarioIds
         {
             public static readonly ushort Farm = CatId.Building(33), StoneWorkshop = CatId.Building(57), Hearth = CatId.Building(54), Bakery = CatId.Building(11);
