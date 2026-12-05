@@ -22,7 +22,10 @@ namespace God.Train.Competence
     /// </summary>
     public static class CommunityCommand
     {
-        public const int CommunityDays = 4, GrowDays = 7, SettlementDays = 4;
+        /// <summary>D30 WP6 (lead correction): the standard horizon covers two crop-to-food cycles. The measured cycle: one person needs
+        /// 5.32 days from planting to eating bread (individual tier, agriculture, seed 900001; wheat grows 3 days); two cycles are 10.6 days,
+        /// so 12 days. The first <see cref="ShortDays"/> days are reported alongside as the investment phase (never judged).</summary>
+        public const int CommunityDays = 12, GrowDays = 7, SettlementDays = 12, ShortDays = 4;
         public static readonly int[] DefaultSizes = { 3, 6, 9, 15 };
 
         public static readonly string[] CommunityCriteria =
@@ -63,6 +66,16 @@ namespace God.Train.Competence
             public SortedDictionary<string, long> Flows = new SortedDictionary<string, long>(StringComparer.Ordinal);
             public List<string> Grown = new List<string>();
             public ulong StateHash;
+            /// <summary>D30 WP6: food-work ticks by activity class, forage side and chain side; nutrition obtained per class; abandoned
+            /// chain episodes; the crop-to-food cycle seen; invested, not yet eaten (food equivalent; never part of C3/S3).</summary>
+            public SortedDictionary<string, long> FoodWorkForageSide = new SortedDictionary<string, long>(StringComparer.Ordinal), FoodWorkChainSide = new SortedDictionary<string, long>(StringComparer.Ordinal);
+            public SortedDictionary<string, long> NutritionByClass = new SortedDictionary<string, long>(StringComparer.Ordinal);
+            public long ChainEpisodesAbandoned, ChainEpisodesCompleted, AbandonedTicks;
+            public double FirstPlantedDay = -1, FirstHarvestDay = -1, FirstCropFoodEatenDay = -1;
+            public long InvestedCropsStart, InvestedStockStart, InvestedCropsEnd, InvestedStockEnd;
+            public Evidence Evidence;
+            /// <summary>The same run at day <see cref="ShortDays"/> (the investment phase), reported, never judged.</summary>
+            public Arm Short;
         }
 
         public sealed class WorldResult
@@ -70,7 +83,7 @@ namespace God.Train.Competence
             public string Tier, Label, Scenario; public long Seed; public int Days;
             public List<string> Families = new List<string>(), Stations = new List<string>(), Stocked = new List<string>(), Missing = new List<string>();
             public Arm Main, Control;
-            public List<string> Failed = new List<string>();
+            public List<string> Failed = new List<string>(), ShortFailed = new List<string>();
             public bool Pass;
         }
 
@@ -112,7 +125,7 @@ namespace God.Train.Competence
 
         public static Report RunCommunity(List<int> sizes, List<long> seeds, int days, bool grow, Dictionary<string, string> pass)
         {
-            int d = days > 0 ? days : grow ? GrowDays : CommunityDays;
+            int d = days > 0 ? days : Math.Max(CommunityDays, grow ? GrowDays : 0);
             var rep = new Report { Tier = "community", Seeds = seeds, Days = d, Grow = grow, Criteria = CommunityCriteria, Options = OptText(pass) };
             foreach (int n in sizes)
                 foreach (long seed in seeds)
@@ -167,7 +180,8 @@ namespace God.Train.Competence
             var heur = s.Unification.BrainRuntime.Policy as HeuristicPolicy;
             var obs = observe ? new CommunityObserver(s, w) : null;
             var events = new List<SimEvent>();
-            long end = (long)days * s.Setup.TicksPerDay;
+            long tpd = s.Setup.TicksPerDay, end = (long)days * tpd, shortEnd = days > ShortDays ? (long)ShortDays * tpd : -1;
+            Arm shortArm = null;
             for (long t = 0; t < end; t++)
             {
                 sim.Step(1);
@@ -175,12 +189,24 @@ namespace God.Train.Competence
                 obs.Tick(heur);
                 events.Clear(); sim.DrainInto(events);
                 foreach (var ev in events) obs.OnEvent(ev);
+                if (t + 1 == shortEnd) shortArm = MakeArm(w, obs, ShortDays);
             }
-            var r = new Arm { Arm_ = w.ForageOnly ? "control" : "main", Ran = true, Days = days, StateHash = sim.StateHash() };
+            var r = observe ? MakeArm(w, obs, days) : new Arm { Arm_ = w.ForageOnly ? "control" : "main", Ran = true, Days = days };
+            r.StateHash = sim.StateHash();
+            if (!observe) { r.PeopleStart = w.People.Count; r.AliveEnd = w.People.Count(id => s.Population.Find(id)?.Alive == true); }
+            r.Short = shortArm;
+            r.Seconds = Math.Round(sw.Elapsed.TotalSeconds, 1);
+            return r;
+        }
+
+        /// <summary>The measures so far (read from the observer; the observer keeps running).</summary>
+        static Arm MakeArm(CommunityWorld w, CommunityObserver obs, int days)
+        {
+            var s = w.Sim.State;
+            var r = new Arm { Arm_ = w.ForageOnly ? "control" : "main", Ran = true, Days = days, StateHash = w.Sim.StateHash() };
             r.PeopleStart = w.People.Count; r.ChildrenStart = w.Children.Count;
             r.AliveEnd = w.People.Count(id => s.Population.Find(id)?.Alive == true);
             r.ChildrenAliveEnd = w.Children.Count(id => s.Population.Find(id)?.Alive == true);
-            if (obs == null) return r;
             long G(string k) => obs.P3.C.TryGetValue(k, out long v) ? v : 0;
             r.NeedSatisfaction = obs.NeedChannelSamples > 0 ? Math.Round(100.0 * obs.NeedSum / obs.NeedChannelSamples / 1000, 2) : 0;
             r.UnmetShare = obs.NeedSamples > 0 ? Math.Round(100.0 * obs.UnmetSamples / obs.NeedSamples, 2) : 0;
@@ -208,9 +234,30 @@ namespace God.Train.Competence
             for (int c = 0; c < CommunityObserver.Classes.Length; c++) r.LabourByClass[CommunityObserver.Classes[c]] = obs.Labour.Values.Sum(a => a[c]);
             foreach (var kv in obs.Flows) r.Flows[kv.Key] = kv.Value;
             r.Grown = new List<string>(obs.Grown);
-            r.Seconds = Math.Round(sw.Elapsed.TotalSeconds, 1);
+            var f = obs.Food; double tpd = s.Setup.TicksPerDay;
+            for (int c = 0; c < FoodWorkBreakdown.Activities.Length; c++)
+            {
+                string k = FoodWorkBreakdown.Activities[c];
+                if (f.ForageSide[c] > 0) r.FoodWorkForageSide[k] = f.ForageSide[c];
+                if (f.ChainSide[c] > 0) r.FoodWorkChainSide[k] = f.ChainSide[c];
+                if (f.Nutrition[c] > 0) r.NutritionByClass[k] = (long)Math.Round(f.Nutrition[c]);
+            }
+            r.ChainEpisodesAbandoned = f.Abandoned; r.ChainEpisodesCompleted = f.Completed; r.AbandonedTicks = f.AbandonedTicks;
+            r.FirstPlantedDay = f.FirstPlanted < 0 ? -1 : Math.Round(f.FirstPlanted / tpd, 2);
+            r.FirstHarvestDay = f.FirstHarvest < 0 ? -1 : Math.Round(f.FirstHarvest / tpd, 2);
+            r.FirstCropFoodEatenDay = f.FirstCropFoodEaten < 0 ? -1 : Math.Round(f.FirstCropFoodEaten / tpd, 2);
+            var inv = f.Invested();
+            r.InvestedCropsStart = (long)obs.InvestedStart.crops; r.InvestedStockStart = (long)obs.InvestedStart.stock;
+            r.InvestedCropsEnd = (long)inv.crops; r.InvestedStockEnd = (long)inv.stock;
+            r.Evidence = Copy(obs.Ev);
             return r;
         }
+
+        static Evidence Copy(Evidence e) => new Evidence
+        {
+            Recipes = new SortedSet<int>(e.Recipes), Planted = new SortedSet<int>(e.Planted), Made = new SortedSet<string>(e.Made, StringComparer.Ordinal), Used = new SortedSet<string>(e.Used, StringComparer.Ordinal),
+            Stored = new SortedSet<string>(e.Stored, StringComparer.Ordinal), Buildings = new SortedSet<string>(e.Buildings, StringComparer.Ordinal), Placed = new SortedSet<string>(e.Placed, StringComparer.Ordinal), Completed = new SortedSet<string>(e.Completed, StringComparer.Ordinal),
+        };
 
         static long Cnt(Arm a, string k) => a != null && a.Counts.TryGetValue(k, out long v) ? v : 0;
 
@@ -218,24 +265,33 @@ namespace God.Train.Competence
         {
             var m = w.Main; var c = w.Control;
             if (m == null || !m.Ran || c == null || !c.Ran) { w.Failed.Add("error: " + (m?.Error ?? c?.Error)); w.Pass = false; return; }
-            if (w.Tier == "community")
+            w.Failed.AddRange(Fails(w.Tier, m, c));
+            // the investment phase (the first ShortDays days of the same runs): the same criteria, reported for information, never judged
+            if (m.Short != null && c.Short != null) w.ShortFailed.AddRange(Fails(w.Tier, m.Short, c.Short));
+            w.Pass = w.Failed.Count == 0;
+        }
+
+        static List<string> Fails(string tier, Arm m, Arm c)
+        {
+            var f = new List<string>();
+            if (tier == "community")
             {
-                if (m.Counts.Keys.Any(k => k.StartsWith("deaths ", StringComparison.Ordinal) && k != "deaths OldAge")) w.Failed.Add("C1");
-                if (m.MadeShare < 10) w.Failed.Add("C2");
-                if (!(m.NutritionPerFoodWorkTick > c.NutritionPerFoodWorkTick)) w.Failed.Add("C3");
-                if (m.NeedSatisfaction < c.NeedSatisfaction - 1.0) w.Failed.Add("C4");
-                if (Cnt(m, "farm harvests") < 1) w.Failed.Add("C5");
-                if (m.ChildrenAliveEnd < m.ChildrenStart) w.Failed.Add("C6");
+                if (m.Counts.Keys.Any(k => k.StartsWith("deaths ", StringComparison.Ordinal) && k != "deaths OldAge")) f.Add("C1");
+                if (m.MadeShare < 10) f.Add("C2");
+                if (!(m.NutritionPerFoodWorkTick > c.NutritionPerFoodWorkTick)) f.Add("C3");
+                if (m.NeedSatisfaction < c.NeedSatisfaction - 1.0) f.Add("C4");
+                if (Cnt(m, "farm harvests") < 1) f.Add("C5");
+                if (m.ChildrenAliveEnd < m.ChildrenStart) f.Add("C6");
             }
             else
             {
-                if (m.AliveEnd * 10 < m.PeopleStart * 9) w.Failed.Add("S1");
-                if (m.MadeShare < 25) w.Failed.Add("S2");
-                if (!(m.NutritionPerFoodWorkTick > c.NutritionPerFoodWorkTick)) w.Failed.Add("S3");
-                if (Cnt(m, "build sites completed") < 1) w.Failed.Add("S4");
-                if (m.FoodStockEnd < m.FoodStockStart) w.Failed.Add("S5");
+                if (m.AliveEnd * 10 < m.PeopleStart * 9) f.Add("S1");
+                if (m.MadeShare < 25) f.Add("S2");
+                if (!(m.NutritionPerFoodWorkTick > c.NutritionPerFoodWorkTick)) f.Add("S3");
+                if (Cnt(m, "build sites completed") < 1) f.Add("S4");
+                if (m.FoodStockEnd < m.FoodStockStart) f.Add("S5");
             }
-            w.Pass = w.Failed.Count == 0;
+            return f;
         }
 
         // ---------------------------------------------------------------- output
@@ -253,19 +309,22 @@ namespace God.Train.Competence
             sb.AppendLine(string.Format(ci, "{0,-11}{1,-8}{2,-8}{3,7}{4,7}{5,7}{6,8}{7,7}{8,8}{9,6}{10,7}{11,8}{12,9}{13,9}{14,7}{15,6}  {16}",
                 "world", "seed", "arm", "alive", "needs", "unmet", "nut/pd", "made%", "nut/fwt", "harv", "recipe", "unit-st", "shared", "kin", "HHI", "build", "result"));
             foreach (var w in rep.Worlds)
-                foreach (var a in new[] { w.Main, w.Control })
+                foreach (var a in new[] { w.Main?.Short, w.Control?.Short, w.Main, w.Control })
                 {
                     if (a == null) continue;
                     if (!a.Ran) { sb.AppendLine(string.Format(ci, "{0,-11}{1,-8}{2,-8}ERROR {3}", w.Label, w.Seed, a.Arm_, a.Error)); continue; }
-                    string res = a == w.Main ? (w.Pass ? "PASS" : "FAIL " + string.Join(",", w.Failed)) : "";
+                    bool sh = a == w.Main?.Short || a == w.Control?.Short;
+                    string res = a == w.Main ? (w.Pass ? "PASS" : "FAIL " + string.Join(",", w.Failed))
+                        : a == w.Main?.Short ? "investment phase, day " + a.Days + " (not judged; would fail: " + (w.ShortFailed.Count == 0 ? "none" : string.Join(",", w.ShortFailed)) + ")" : sh ? "investment phase" : "";
                     sb.AppendLine(string.Format(ci, "{0,-11}{1,-8}{2,-8}{3,7}{4,7:0.0}{5,7:0.0}{6,8:0.0}{7,7:0.0}{8,8:0.000}{9,6}{10,7}{11,8}{12,9}{13,9}{14,7:0.00}{15,6}  {16}",
-                        w.Label, w.Seed, a.Arm_, a.AliveEnd + "/" + a.PeopleStart, a.NeedSatisfaction, a.UnmetShare, a.NutritionPerPersonDay, a.MadeShare, a.NutritionPerFoodWorkTick,
+                        w.Label, w.Seed, (sh ? "d" + a.Days + " " : "") + a.Arm_, a.AliveEnd + "/" + a.PeopleStart, a.NeedSatisfaction, a.UnmetShare, a.NutritionPerPersonDay, a.MadeShare, a.NutritionPerFoodWorkTick,
                         Cnt(a, "farm harvests"), Cnt(a, "craft recipes"), Cnt(a, "transport unit-steps"), a.Sharing.TryGetValue("units all", out long u) ? u : 0, a.Sharing.TryGetValue("units kin", out long k) ? k : 0,
                         a.MeanConcentration, Cnt(a, "build sites completed"), res));
                 }
             sb.AppendLine();
             sb.AppendLine("needs = mean need satisfaction %; unmet = % of samples with a need at 800+; nut/pd = nutrition eaten per person-day; made% = made share of it;");
             sb.AppendLine("nut/fwt = nutrition eaten per food-work tick; harv = harvests; recipe = recipes completed; unit-st = transport unit-steps; shared/kin = units passed between people (all/kin); HHI = mean labour concentration.");
+            sb.AppendLine($"Rows \"d{ShortDays} main/control\" are the same runs read at day {ShortDays}: the investment phase, reported alongside, never judged.");
             sb.AppendLine();
             foreach (var w in rep.Worlds)
             {
@@ -280,6 +339,14 @@ namespace God.Train.Competence
                 if (m.SharingPairs.Count > 0) sb.AppendLine("    top: " + string.Join("; ", m.SharingPairs.Take(6)));
                 if (m.ChildrenStart > 0 || m.Births > 0) sb.AppendLine($"  children (main): {m.ChildrenAliveEnd}/{m.ChildrenStart} alive, births {m.Births}, carried samples {Cnt(m, "child carried samples")}/{Cnt(m, "child samples")}" + (m.Grown.Count > 0 ? "; " + string.Join("; ", m.Grown) : ""));
                 if (m.Flows.Count > 0) sb.AppendLine("  flows between settlements (units): " + string.Join(", ", m.Flows.OrderByDescending(kv => kv.Value).Take(6).Select(kv => kv.Key + " " + kv.Value)));
+                foreach (var a in new[] { m, w.Control })
+                {
+                    if (a == null || !a.Ran) continue;
+                    sb.AppendLine($"  food-work ticks ({a.Arm_}), forage side: " + Join(a.FoodWorkForageSide) + "; chain side: " + Join(a.FoodWorkChainSide));
+                    sb.AppendLine($"    chain episodes completed {a.ChainEpisodesCompleted}, abandoned {a.ChainEpisodesAbandoned} ({a.AbandonedTicks} ticks); nutrition obtained by class: " + Join(a.NutritionByClass));
+                    sb.AppendLine($"    crop-to-food cycle: first planted day {D(a.FirstPlantedDay)}, first harvest day {D(a.FirstHarvestDay)}, first crop food eaten day {D(a.FirstCropFoodEatenDay)}");
+                    sb.AppendLine($"    invested, not yet eaten (food equivalent, never in C3/S3): standing crops {a.InvestedCropsStart} -> {a.InvestedCropsEnd}, unprocessed food stock {a.InvestedStockStart} -> {a.InvestedStockEnd}");
+                }
                 var deaths = m.Counts.Where(kv => kv.Key.StartsWith("deaths ", StringComparison.Ordinal)).ToList();
                 if (deaths.Count > 0) sb.AppendLine("  deaths (main): " + string.Join(", ", deaths.Select(kv => kv.Key.Substring(7) + " " + kv.Value)));
             }
@@ -290,6 +357,9 @@ namespace God.Train.Competence
             }
             return sb.ToString();
         }
+
+        static string Join(SortedDictionary<string, long> d) => d.Count == 0 ? "none" : string.Join(", ", d.Select(kv => kv.Key + " " + kv.Value));
+        static string D(double d) => d < 0 ? "never" : d.ToString("0.00", CultureInfo.InvariantCulture);
 
         static string Pick(Arm a, string prefix) => string.Join(", ", a.Counts.Where(kv => kv.Key.StartsWith(prefix, StringComparison.Ordinal)).Select(kv => kv.Key.Substring(prefix.Length) + " " + kv.Value).DefaultIfEmpty("none"));
     }

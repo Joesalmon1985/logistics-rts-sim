@@ -31,6 +31,8 @@ namespace God.Train.Competence
         private int _lastStartTicks;
         public readonly SortedDictionary<string, long> Goals = new SortedDictionary<string, long>(StringComparer.Ordinal);
         public long DiedTick = -1;
+        /// <summary>D30 WP6: the person's own use of catalogue rows (the row audit's evidence).</summary>
+        public readonly Evidence Ev = new Evidence();
 
         public CompetenceObserver(GodState s, ChainDef c, int person, IEnumerable<int> stationIds)
         {
@@ -38,6 +40,7 @@ namespace God.Train.Competence
             _stations = new HashSet<int>(stationIds);
             _products = new HashSet<Ware>(c.Products);
             Links = c.Links.Select(k => new LinkCount { Name = k.Name }).ToList();
+            Ev.Who = id => id == person;
         }
 
         private void Hit(LinkKind kind, long tick, Func<ChainLink, bool> match, long units = 0)
@@ -56,7 +59,7 @@ namespace God.Train.Competence
             if (UseFirstTick < 0) { UseFirstTick = tick; LabourAtUse = LabourTicks; }
         }
 
-        public bool Passed => UseFirstTick >= 0 && (_c.Use != UseKind.Stored || _stored.Count == _products.Count);
+        public bool Passed => _c.Use == UseKind.Made ? Links.All(l => l.Count > 0) : UseFirstTick >= 0 && (_c.Use != UseKind.Stored || _stored.Count == _products.Count);
 
         /// <summary>The person's goal this tick (diagnostics: what the person did instead).</summary>
         public void Sample(HeuristicPolicy heur, Npc n)
@@ -73,6 +76,7 @@ namespace God.Train.Competence
 
         public void OnEvent(SimEvent e, long tick)
         {
+            Ev.OnEvent(_s, e);
             switch (e)
             {
                 case NpcDied d when d.Npc == _person: DiedTick = tick; break;
@@ -137,7 +141,7 @@ namespace God.Train.Competence
         public string FirstMissing()
         {
             for (int i = 0; i < Links.Count; i++) if (Links[i].Count == 0) return Links[i].Name;
-            return UseFirstTick < 0 ? "use (" + _c.Use + ")" : null;
+            return _c.Use == UseKind.Made ? null : UseFirstTick < 0 ? "use (" + _c.Use + ")" : null;
         }
     }
 }

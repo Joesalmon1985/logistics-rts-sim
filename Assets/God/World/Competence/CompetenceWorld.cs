@@ -24,6 +24,10 @@ namespace God.Train.Competence
         /// <summary>What could not be provided (a design with no legal node, stock beyond the store's room): the world's own limits.</summary>
         public List<string> Missing = new List<string>();
         public int Removed;
+        /// <summary>D30 WP6: stations set to a higher level for a station family (completed upgrades, like the scenario's placed buildings).</summary>
+        public List<string> Raised = new List<string>();
+        /// <summary>D30 WP6: stock that found no store room and was laid on the ground at the hall (ware and units).</summary>
+        public List<string> Grounded = new List<string>();
         /// <summary>The world's seed: the run's seed, or the first one after it (up to <see cref="SeedTries"/>) whose geography holds every
         /// station of the chain in the developed faction's area (mines need a mountain deposit there). Recorded and reported.</summary>
         public long WorldSeed;
@@ -87,6 +91,17 @@ namespace God.Train.Competence
                 w.Stations.Add((d, node, g.Distance(node, best.Hall), b.id, true));
             }
 
+            // a station family's station at the level its recipes need (a completed upgrade, through the sim's own level setter)
+            if (chain.StationLevel > 1)
+                foreach (var st in w.Stations)
+                {
+                    if (!Catalogue.Recipes.Any(r => r.Station == st.design && r.MinLevel > 1)) continue;
+                    var b = Buildings.ById(s.Unification, st.id);
+                    var def = Catalogue.Building(st.design);
+                    byte lv = (byte)Math.Min(chain.StationLevel, def?.Levels.Count ?? 1);
+                    if (b != null && b.Level < lv) { Buildings.SetLevel(s, b, lv); w.Raised.Add(CatId.Code(st.design) + " L" + lv); }
+                }
+
             // one person: the kept settlement's founder; the other founders are removed before the first tick (as the harness removes unused factions)
             if (chain.SiteDesign != 0 && Candidate(s, rep, best, chain.SiteDesign) < 0) w.Missing.Add(CatId.Code(chain.SiteDesign) + ": no legal site node in the settlement");
             w.Person = best.Founders.Count > 0 ? best.Founders[0] : 0;
@@ -97,11 +112,28 @@ namespace God.Train.Competence
 
             // goods: the derived raw inputs in the hall store, the carried vessel
             var hall = Buildings.ById(s.Unification, best.HallId);
+            // the hall store first; what does not fit goes to the settlement's other stores nearest the hall (D30 WP6: station families)
+            var stores = new List<God.Sim.Unified.Building> { hall };
+            stores.AddRange(best.Buildings.Where(b => b.id != best.HallId).OrderBy(b => b.hallDist).ThenBy(b => b.id).Select(b => Buildings.ById(s.Unification, b.id)).Where(b => b != null && b.Storage != 0));
             foreach (var (ware, count) in CompetenceChains.Stock(chain))
             {
-                int n = Math.Min(count, Buildings.Room(s, hall));
-                if (n > 0) { Goods.Produce(s, null, Holder.Bin(hall.Storage), ware, n, -1, 0, Owner.None, ProduceReason.Founder, 0, 0); w.Stocked.Add((ware, n)); }
-                if (n < count) w.Missing.Add("stock " + ware + ": " + n + " of " + count + " (hall store room)");
+                int left = count, put = 0;
+                foreach (var b in stores)
+                {
+                    if (left <= 0) break;
+                    int n = Math.Min(left, Buildings.Room(s, b));
+                    if (n <= 0) continue;
+                    Goods.Produce(s, null, Holder.Bin(b.Storage), ware, n, -1, 0, Owner.None, ProduceReason.Founder, 0, 0);
+                    left -= n; put += n;
+                }
+                if (left > 0 && hall != null) // no store room left: the rest lies on the ground at the hall (a fixture's setup; noted)
+                {
+                    Goods.Produce(s, null, Holder.Ground(hall.Node), ware, left, -1, 0, Owner.None, ProduceReason.Founder, 0, 0);
+                    w.Grounded.Add(ware + " " + left);
+                    put += left; left = 0;
+                }
+                if (put > 0) w.Stocked.Add((ware, put));
+                if (left > 0) w.Missing.Add("stock " + ware + ": " + put + " of " + count + " (store room)");
             }
             foreach (var (ware, count) in chain.Carry)
             {

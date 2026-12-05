@@ -42,6 +42,8 @@ namespace God.Train.Competence
         ToolUsed,
         /// <summary>Construction: the person's site completed and an upgrade completed.</summary>
         Built,
+        /// <summary>D30 WP6 station families: every link reached (each recipe made at least once); no use required.</summary>
+        Made,
     }
 
     public sealed class ChainLink
@@ -78,6 +80,10 @@ namespace God.Train.Competence
         /// <summary>Construction: the design whose new site the chain builds (the world needs a legal node for it near the hall).</summary>
         public ushort SiteDesign;
         public string Note;
+        /// <summary>D30 WP6 station families: the links are independent (every recipe's inputs stocked; a failing link does not stop the
+        /// fixture); <see cref="StationLevel"/> is the level the station is set to (the highest MinLevel of its recipes).</summary>
+        public bool Independent;
+        public byte StationLevel;
         public bool Food => Use == UseKind.Eaten;
         public override string ToString() => Key;
     }
@@ -175,7 +181,39 @@ namespace God.Train.Competence
             return l;
         }
 
-        public static ChainDef Get(string key) => All().FirstOrDefault(c => c.Key == key) ?? throw new ArgumentException("unknown chain " + key + "; chains: " + string.Join(", ", All().Select(c => c.Key)));
+        public static ChainDef Get(string key) => All().Concat(Families()).FirstOrDefault(c => c.Key == key) ?? throw new ArgumentException("unknown chain " + key + "; chains: " + string.Join(", ", All().Select(c => c.Key)) + ", stations (the station families)");
+
+        /// <summary>
+        /// D30 WP6: one chain per station family, read from the catalogue: every building with recipes gives a chain
+        /// <c>station:BLD-xxx</c> whose links are its recipes, one link each (crop recipes: plant, tend, harvest), independent (every
+        /// recipe's inputs are stocked, once), the station set to the highest MinLevel of its recipes, a water jug carried when a recipe
+        /// needs water. PASS = every link reached (made); the product's use is not required. More rows get real evidence; nothing is
+        /// inferred.
+        /// </summary>
+        public static List<ChainDef> Families()
+        {
+            var l = new List<ChainDef>();
+            foreach (var b in Catalogue.Buildings)
+            {
+                var rs = Catalogue.Recipes.Where(r => r.Station == b.CatId).OrderBy(r => r.Id).ToList();
+                if (rs.Count == 0) continue;
+                var c = new ChainDef
+                {
+                    Key = "station:" + CatId.Code(b.CatId), Title = "every recipe of " + CatId.Code(b.CatId) + " made once", Use = UseKind.Made, Days = 4, Batches = 1, Independent = true,
+                    Products = rs.SelectMany(r => r.Outputs).Select(q => q.Ware).Distinct().ToArray(),
+                    StationLevel = (byte)Math.Max(1, rs.Max(r => (int)r.MinLevel)),
+                };
+                if (rs.Any(r => r.Inputs.Any(q => q.Ware == Ware.Water))) { c.Links.Add(Fill()); c.Carry.Add((Ware.WaterJug, 1)); }
+                foreach (var r in rs)
+                {
+                    if (r.Crop) { c.Links.Add(new ChainLink("plant " + r.Id, LinkKind.Plant) { Recipes = new[] { r.Id } }); c.Links.Add(new ChainLink("harvest " + r.Id, LinkKind.Harvest) { Recipes = new[] { r.Id } }); }
+                    else c.Links.Add(R(string.Join("+", r.Outputs.Select(q => q.Ware.ToString())) + " " + r.Id, r.Id));
+                }
+                if (rs.Any(r => r.Crop)) c.Days = 6;
+                l.Add(c);
+            }
+            return l;
+        }
 
         public static RecipeDef Recipe(ushort id)
         {
@@ -235,7 +273,7 @@ namespace God.Train.Competence
                     var r = Recipe(k.Recipes[0]);
                     foreach (var q in r.Inputs)
                     {
-                        if (q.Ware == Ware.Water || earlier.Contains(q.Ware)) continue;
+                        if (q.Ware == Ware.Water || !c.Independent && earlier.Contains(q.Ware)) continue;
                         need[q.Ware] = (need.TryGetValue(q.Ware, out int n) ? n : 0) + q.Count * c.Batches;
                     }
                 }

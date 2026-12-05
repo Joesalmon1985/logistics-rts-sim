@@ -38,6 +38,8 @@ namespace God.Train.Competence
             public int Person, Settlement; public long WorldSeed;
             public List<string> Stations = new List<string>(), Stocked = new List<string>(), Missing = new List<string>();
             public List<string> Probe = new List<string>(), Goals = new List<string>(), Script = new List<string>();
+            /// <summary>D30 WP6: the catalogue rows this run actually made, used, stored, worked at, placed and completed.</summary>
+            public Evidence Evidence;
         }
 
         public sealed class ChainResult { public string Chain, Title, Use, SecondPerson, Note; public RunResult Mechanical, Autonomous; }
@@ -64,11 +66,12 @@ namespace God.Train.Competence
             string mode = Opt("mode", "both");
             bool full = Opt("full", "0") != "0";
             var keys = Opt("chain", "all");
-            var chains = keys == "all" ? CompetenceChains.All() : keys.Split(',').Select(k => CompetenceChains.Get(k.Trim())).ToList();
+            var chains = keys == "all" ? CompetenceChains.All() : keys == "stations" ? CompetenceChains.Families() : keys.Split(',').Select(k => CompetenceChains.Get(k.Trim())).ToList();
+            string stem = keys == "stations" ? "competence_stations" : "competence"; // D30 WP6: the station families are their own table and file
             var pass = new Dictionary<string, string>(a, StringComparer.Ordinal);
             foreach (var k in new[] { "tier", "chain", "seed", "seeds", "days", "mode", "out", "build", "full" }) pass.Remove(k);
             var sw = Stopwatch.StartNew();
-            if (seeds.Count > 1) return MultiSeed(chains, seeds, days, mode, full, pass, Opt("build", "unlabelled"), Opt("out", null), o, sw);
+            if (seeds.Count > 1) return MultiSeed(chains, seeds, days, mode, full, pass, Opt("build", "unlabelled"), Opt("out", null), o, sw, stem);
             var rep = Run(chains, seed, days, mode, full, pass);
             rep.Build = Opt("build", "unlabelled");
             rep.Seconds = sw.Elapsed.TotalSeconds;
@@ -77,14 +80,14 @@ namespace God.Train.Competence
             if (outDir != null)
             {
                 Directory.CreateDirectory(outDir);
-                File.WriteAllText(Path.Combine(outDir, "competence.json"), JsonConvert.SerializeObject(rep, Formatting.Indented));
-                File.WriteAllText(Path.Combine(outDir, "competence.txt"), Text(rep));
+                File.WriteAllText(Path.Combine(outDir, stem + ".json"), JsonConvert.SerializeObject(rep, Formatting.Indented));
+                File.WriteAllText(Path.Combine(outDir, stem + ".txt"), Text(rep));
             }
             return mode == "mech" ? (rep.Chains.All(c => c.Mechanical != null && c.Mechanical.Pass) ? 0 : 1) : rep.AllAutonomousPass ? 0 : 1;
         }
 
         /// <summary>D30: several seeds (one seed can flatter or damn a policy): per chain K/N PASS per mode and each seed's cell; every report in the JSON.</summary>
-        static int MultiSeed(List<ChainDef> chains, List<long> seeds, int days, string mode, bool full, Dictionary<string, string> pass, string build, string outDir, TextWriter o, Stopwatch sw)
+        static int MultiSeed(List<ChainDef> chains, List<long> seeds, int days, string mode, bool full, Dictionary<string, string> pass, string build, string outDir, TextWriter o, Stopwatch sw, string stem)
         {
             var reps = seeds.Select(sd => { var r = Run(chains, sd, days, mode, full, pass); r.Build = build; return r; }).ToList();
             double secs = sw.Elapsed.TotalSeconds;
@@ -94,8 +97,8 @@ namespace God.Train.Competence
             if (outDir != null)
             {
                 Directory.CreateDirectory(outDir);
-                File.WriteAllText(Path.Combine(outDir, "competence.json"), JsonConvert.SerializeObject(reps, Formatting.Indented));
-                File.WriteAllText(Path.Combine(outDir, "competence.txt"), text);
+                File.WriteAllText(Path.Combine(outDir, stem + ".json"), JsonConvert.SerializeObject(reps, Formatting.Indented));
+                File.WriteAllText(Path.Combine(outDir, stem + ".txt"), text);
             }
             bool all = mode == "mech" ? reps.All(r => r.Chains.All(c => c.Mechanical != null && c.Mechanical.Pass)) : reps.All(r => r.AllAutonomousPass);
             return all ? 0 : 1;
@@ -112,14 +115,16 @@ namespace God.Train.Competence
             sb.AppendLine("MECHANICAL = scripted fixture through the twelve controls (brain off). AUTONOMOUS = the heuristic person alone. Never pooled.");
             sb.AppendLine("Per seed: P = autonomous PASS, else the first failing link.");
             sb.AppendLine();
-            sb.AppendLine(string.Format(ci, "{0,-13}{1,-7}{2,-7}  {3}", "chain", "mech", "auto", "per seed (autonomous)"));
+            int cw = Math.Max(13, r0.Chains.Max(c => c.Chain.Length) + 2);
+            string fmt = "{0,-" + cw + "}{1,-7}{2,-7}  {3}";
+            sb.AppendLine(string.Format(ci, fmt, "chain", "mech", "auto", "per seed (autonomous)"));
             for (int i = 0; i < r0.Chains.Count; i++)
             {
                 var cs = reps.Select(r => r.Chains[i]).ToList();
                 int km = cs.Count(c => c.Mechanical != null && c.Mechanical.Pass), ka = cs.Count(c => c.Autonomous != null && c.Autonomous.Pass);
                 string M(int k, Func<ChainResult, RunResult> f) => cs.All(c => f(c) == null) ? "-" : k + "/" + cs.Count;
                 var cells = reps.Select(r => { var a = r.Chains[i].Autonomous; return a == null ? "-" : !a.Ran ? "error" : a.Pass ? "P" : a.FirstMissing; });
-                sb.AppendLine(string.Format(ci, "{0,-13}{1,-7}{2,-7}  {3}", r0.Chains[i].Chain, M(km, c => c.Mechanical), M(ka, c => c.Autonomous), string.Join(" | ", cells)));
+                sb.AppendLine(string.Format(ci, fmt, r0.Chains[i].Chain, M(km, c => c.Mechanical), M(ka, c => c.Autonomous), string.Join(" | ", cells)));
             }
             return sb.ToString();
         }
@@ -191,11 +196,12 @@ namespace God.Train.Competence
             {
                 Mode = mode, Chain = c.Key, Ran = true, Ticks = ticks, DaysRun = (double)ticks / tpd, Person = w.Person, Settlement = w.Settlement, WorldSeed = w.WorldSeed,
                 Stations = w.Stations.Select(x => CatId.Code(x.design) + " d" + x.dist + (x.added ? " (added)" : "")).ToList(),
-                Stocked = w.Stocked.Select(x => x.ware + " " + x.count).Concat(w.Carried.Select(x => x.ware + " " + x.count + " carried")).ToList(),
+                Stocked = w.Stocked.Select(x => x.ware + " " + x.count).Concat(w.Carried.Select(x => x.ware + " " + x.count + " carried")).Concat(w.Grounded.Select(x => x + " of it on the ground at the hall (no store room)")).Concat(w.Raised.Select(x => "station raised to " + x)).ToList(),
                 Missing = new List<string>(w.Missing),
             };
             if (obs == null) return r;
             r.Pass = obs.Passed;
+            r.Evidence = obs.Ev;
             r.Links = obs.Links;
             r.FirstMissing = obs.Passed ? null : obs.FirstMissing() ?? "use (" + c.Use + ")";
             r.Uses = obs.UseCount; r.MadeUnits = obs.MadeUnits; r.LabourTicks = obs.LabourTicks; r.LabourToFirstUse = obs.LabourAtUse;

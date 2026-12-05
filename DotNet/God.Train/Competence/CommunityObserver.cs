@@ -45,6 +45,10 @@ namespace God.Train.Competence
         public long NeedSamples, NeedSum, NeedChannelSamples, UnmetSamples;
         public readonly long[] ChannelSum = new long[NeedChannels.Count], ChannelN = new long[NeedChannels.Count];
         public long FoodStockStart, GroundUnitsStart;
+        /// <summary>D30 WP6: where the food-work ticks go (C3/S3 explained), and the rows the run used (the row audit's integration evidence).</summary>
+        public readonly FoodWorkBreakdown Food;
+        public readonly Evidence Ev = new Evidence();
+        public (double crops, double stock) InvestedStart;
 
         public CommunityObserver(GodState s, CommunityWorld w)
         {
@@ -56,6 +60,8 @@ namespace God.Train.Competence
             _foods = new HashSet<Ware>(new CatalogueMeans().Foods);
             FoodStockStart = FoodStock();
             GroundUnitsStart = GroundUnits();
+            Food = new FoodWorkBreakdown(s);
+            InvestedStart = Food.Invested();
         }
 
         private void Inc(string k, long by = 1) => C[k] = (C.TryGetValue(k, out long v) ? v : 0) + by;
@@ -102,6 +108,7 @@ namespace God.Train.Competence
         public void Tick(HeuristicPolicy heur)
         {
             P3.Tick(heur);
+            Food.Tick(heur);
             bool sample = _s.Tick % 60 == 0;
             foreach (var n in _s.Population.Npcs)
             {
@@ -140,6 +147,8 @@ namespace God.Train.Competence
         public void OnEvent(SimEvent e)
         {
             P3.OnEvent(e);
+            Food.OnEvent(e);
+            Ev.OnEvent(_s, e);
             Social.OnEvent(e);
             switch (e)
             {
