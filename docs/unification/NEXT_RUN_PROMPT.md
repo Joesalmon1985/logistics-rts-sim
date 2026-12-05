@@ -1,6 +1,6 @@
-# Next run prompt (after 4 Dec: owner answers on food physics and take legality, then why production collapses after the founders, the Phase 3 food chain and the next 1,000-day matrix)
+# Next run prompt (after 5 Dec: owner D30, the reference policy, the competence tiers and the completed catalogue mechanics; next: make the chains run in groups)
 
-To start the next run, open a new Claude Code session in `C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs` and paste the block below. The plan in force is the checklist: its D21 Roadmap section at the top, then the "3 Dec run plan" and the "4 Dec run" blocks. **The section "State at hand-over (4 Dec)" below this block is the current truth. Where the older "State at hand-over (3 Dec, evening)" or the block's FACTS (pins, coverage, open items) and WORK items (A0 to P2-8) disagree with it, the 4 Dec section wins.** The D19 12-hour plan that this prompt replaced is in git history (24fa245).
+To start the next run, open a new Claude Code session in `C:\Users\joesa\Documents\Cursor\RhytmDrama\wt-lrs` and paste the block below. The plan in force is the checklist: its D21 Roadmap section at the top, then the "3 Dec run plan", "4 Dec run" and "5 Dec run" blocks. **The section "State at hand-over (5 Dec)" below this block is the current truth. Where the "State at hand-over (4 Dec)", the older sections, or the block's FACTS (pins, coverage, open items) and WORK items (A0 to P2-8) disagree with it, the 5 Dec section wins.** The block itself was written before D28 and D30; read it for the working rules only. The D19 12-hour plan that this prompt replaced is in git history (24fa245).
 
 ```
 You are the lead of the "God of the Island" headless artificial-life run
@@ -24,11 +24,11 @@ GOAL AND PHASE ORDER (owner D21 and D25.1; it controls everything)
 Neural training stays paused until Phase 4.
 
 READ FIRST, and nothing else up front:
-0. This file's "State at hand-over (4 Dec)" (below the block; it wins over
-   everything older), then docs/unification/experiments/D28_SUMMARY.md,
-   docs/civdiv/OWNER_DECISION_REGISTER.md D28 (and D26, D27), and
-   LEAD_RULINGS R132-R158. The "State at hand-over (3 Dec, evening)"
-   section is background only.
+0. This file's "State at hand-over (5 Dec)" (below the block; it wins over
+   everything older), then docs/unification/OWNER_DIRECTION_2026-12-05_D30.md,
+   docs/civdiv/OWNER_DECISION_REGISTER.md D30, LEAD_RULINGS R159-R174,
+   and the six D30_*.md result documents it names. The 4 Dec and older
+   "State at hand-over" sections are background only.
 1. CLAUDE.md.
 2. docs/civdiv/OWNER_DECISION_REGISTER.md D23-D25 (D25 = owner answers of
    2 Dec; they override earlier lead defaults).
@@ -264,9 +264,242 @@ WORKING RULES
 - Owner questions go in LEAD_RULINGS with a default; keep working.
 ```
 
+## State at hand-over (5 Dec)
+
+Self-contained: read this first; it wins over the 4 Dec section and everything older. Authority: owner D30 (WP1-WP6), verbatim in `docs/unification/OWNER_DIRECTION_2026-12-05_D30.md`, register D30.1-D30.9. Lead rulings R159-R174. Result documents, all under `docs/unification/experiments/`: `D30_MECHANICS.md` (WP1 mechanics), `D30_CATALOGUE_A.md` and `D30_CATALOGUE_B.md` (WP1 catalogue), `D30_REFERENCE_POLICY.md` (WP2), `D30_COMPETENCE.md` (WP3, WP5 preparation, WP6 audit), `D30_SOCIAL.md` (WP4); the six-column audit is `docs/unification/catalogue/ROW_STATUS.md`. Every number below names the commit or build it was measured on. Everything here is the hand-written heuristic: nothing is learned or evolved; personality values are assigned; "observed strategy" is a count of what a person did; inherited characteristics are reported only where the docs measured them (they did not today). Mechanical fixture evidence (a scripted person, brain off) is never pooled with autonomous evidence (the heuristic person).
+
+### Where things stand
+
+- **`unity/poc` head at the time of writing: 59776f69** (D30_SOCIAL.md checkpoint 2). The lead merges the remaining branches and this documentation last; see `git log --oneline dc439fc..unity/poc` (100 commits at 59776f69, merges included). Neural training stays paused; no Unity work was done (D30 scope).
+- **Method:** six streams in worktrees plus this documentation branch, merged by the lead one at a time in a fixed order, each stream re-pinning once on its turn (R174, as R142 on 3 and 4 Dec).
+- **Full suite:** none is recorded in any result document for 5 Dec. Targeted sets and `sim-health.ps1` only (below). The lead's final full suite: LEAD-VERIFY (5 Dec), see DEV_LOG.
+
+**Per work package: on `unity/poc` (59776f69) and only on a branch**
+
+| WP | on `unity/poc` | only on a branch, not merged at the time of writing |
+|---|---|---|
+| WP1 mechanics | carry-sized TAKE mask, runner default (`--take-mask carry`, 9d141d3a); explicit food accounting, runner default (`--food-accounting explicit`: catalogue servings, no portions multiplier, keep days, made food spoils; 0317466f, merged with the R161 ration batch at 54e1e72e); water cycle proven physical (`D30WaterCycleTests`, no code change); maintenance audit (faeae49d: the workbook defines no building decay or repair; tool wear is the only maintenance; owner question M1) | none (`d30-mech` has nothing ahead of `unity/poc`) |
+| WP1 catalogue A | checkpoint 1 (6fa1ee44): bow and sling Shoot rows, arrow OBJ-139 and recipe 1139, founder gear names the catalogue spear; checkpoint 2 (a56d117b): tally and message tokens (Inscribe, ReadRecord), rattle alarm (Sound), fire warning station as a watch post (vantage 4), stall exchange (Offer, Accept, both TAKEs hand-overs), shared play, hunting spear on rabbit (x0.7), alias rows (`aliasOf`, 14 rows) | `d30-cata` 09ec157e: market BLD-036 as a venue (R171) and the memorial stone naming the dead (Inscribe 2, ReadRecord; familiarity +100, provisional). Pins not re-measured there |
+| WP1 catalogue B | merged at b3b80c04: ferry, ship, ferry yard, shipyard, port (EffectKind 40 Transport), passengers (ferry 4, ship 10 places), fish basin and living display fish (EffectKind 41 Capture; dies out of water at day end), cattle draught as a plough (Plant x0.4), shearing keeps the same sheep; legacy pins re-pinned on the coordinator's ruling (bb2b3fbe) | `d30-catb` 7a2fa307, 5ab1ee1e, a4c26b5b: coast-site measurement and **R162** (Coast designs may stand on a shore water point). Moves the D27 dev3 and D28 C1 pins and developed-world layouts; every developed-world table must be re-run after it |
+| WP2 reference policy | the reference policy is the default (R160; 41c09324, 64209bc8, 2db4d4f8); checkpoint 3 (ac940542, merged at a9068d7c): crop cover as a share of own eating, DepositFood at the seed plot (crop fragility fix c02e0b02), made food first, SpoilSaving, memo fix | `d28-phase3` e63a10bf, 49e2a051: a failed make returns when its own crop ripens; the water vessel of the stack is kept; `D30_Diagnostics_SettlementGrain`; the grain finding (below). Agent: "Legacy and default pins unchanged" |
+| WP3 competence | `god-train competence` and `AgentScripts/competence.ps1`: individual tier (chains, mechanical and autonomous), community tier (3-15 people), settlement tier (worlds one, two, three), each against a forage-only control; station families | none |
+| WP4 social | SocialWP4 (`--social 1`, default off): coercion by relatedness, odds, witnesses and memory; retaliation, defence and flight from one deterrence estimate (R166); possession by memory (R165); kin help after a fetch; exchange route, reneging and witness cost (27ae207e); `god-train social`. Blow strength by body is the runner default (R164) | none (`d30-social` = 59776f69) |
+| WP5 integrated | the ten scenario entries prepared with fixed criteria (`-Tier wp5`), world keys `agri` and `metal`, `--community-obs 1` on `heuristic` and `research`; smoke baseline at 54440aa4 | no 12-day or generations run was made for any entry |
+| WP6 audit | six-column `god-train row-status` (51cd4dae; catalogue A and B fixture evidence a205e1a7); abandonment causes (356f8e9b); maintenance line (7cb082c9) | the run columns were not re-measured after catalogue A/B, reference checkpoint 3, blow by body or social checkpoint 2 |
+
+### Pins (on `unity/poc` 59776f69)
+
+| pin | value at 4 Dec hand-over | value at 59776f69 | note |
+|---|---|---|---|
+| D18 default 2d (`PinnedDefault2dValue`) | `453a14c7106517c2` | `f22dc021b8011923` | default policy |
+| OldDefault (`PinnedOldDefault2dValue`) | `188b2c4c66ba0317` | `7b1a76aef9be2349` | the legacy pin (R168): `--policy legacy`, `--food-accounting legacy`, flat blow |
+| `--hq 0` (`PinnedPreHq2dValue`) | `c352e90da4dfe433` | `838cf1571a9e0413` | a default-policy pin (R168) |
+| D27 dev3 (`dev:3,full:1,stock:2`, 2 days) | `11049080434491345349` | `2600098898453825264` | also `D28_MemoCrossCheck` |
+| D28 C1 day ends 1-4 | `a2ab29e805ab39b4`, `9956381d589349c5`, `b7de507663d7695d`, `457a3e66c4c7296a` | `22b200145aa158c7`, `2415682c173986f0`, `f3891ba9bba9750e`, `8db7196c438e95b0` | |
+| legacy neutrality (M4, M5, F1, Demog*) | | unchanged all day | every stream reports them passing without edit |
+
+History of the D18 default on 5 Dec, old -> new (full text in the pin comment in `DotNet/God.Runner.Tests/D18Tests.cs`): `453a14c7106517c2` -> `1e297072d98f6f75` (TAKE mask) -> `e939234d138f3563` (catalogue A batch 1) -> `9a99607603016970` (reference default, R160) -> `0842c397573cd894` (explicit food accounting and R161) -> `da55ee86c5fdf7ef` (catalogue A batches 2-4, hunting spear) -> `e5a3a1cc319d92d7` (catalogue B) -> `57693053d312d215` (reference checkpoint 3) -> `f22dc021b8011923` (blow by body). OldDefault: `188b2c4c66ba0317` -> `d89ada54bc1c947f` -> `b28906f0fcd91834` -> `7b1a76aef9be2349` (catalogue rows inserted mid-catalogue renumber the indexes, so catalogue batches move the legacy pin too, R161). `--hq 0`: `c352e90da4dfe433` -> `f45b0998050998d0` -> `933742264b9d91c5` -> `4f3ef0cb5bd67fd6` -> `01effb08e8aeeb70` -> `139d54a471d778ec` -> `fd41d727e003f021` -> `838cf1571a9e0413`.
+
+**Bench exactness references:** p12 / p72 / p225 were last measured at 6b8d1025 (`fdf85a102088bcc3`, `676eb91781197cb3`, `49e06319fa63a092`, mechanics agent, clean build); every batch merged after it (catalogue A checkpoint 2, catalogue B, reference checkpoint 3, blow by body) can move them and none re-measured them. **p450, p600 and p1200 were not re-measured on 5 Dec at all**; their set C values (`5db4904b807d2aff`, `9aa7584a3bf77ada`, `7bec4c9f5378f8e1`) are stale. Re-measure all six before relying on them.
+
+**Pending pin moves on branches:** R162 (`d30-catb`) moves the D27 dev3 pin and the D28 C1 day ends (measured on its own base, not on 59776f69); the market and memorial stone (`d30-cata`) add a catalogue row and were not re-measured; `d28-phase3` e63a10bf reports no pin move.
+
+### Verification recorded in the result documents (targeted only; no full suite)
+
+| stream, build | what ran |
+|---|---|
+| mechanics, 6b8d1025 (clean build) | compile 0 errors; 182/182 God.Runner (Static, Brain_Budget, D18, D19, D20, D27, D28Day3Hash, D28Bound, D28Batch2, LiveRunEquivalence, HealthCommand, D30*, UN2Motor, UN2Interface, WP4, Neutrality, M4LifeCycle, DemogConception, SaveLoad, Determinism, CompetenceTests, P22Water, P22Catalogue, P23Crop, Catalogue_*); God.Sim 54/54; health PASS (66 s) |
+| catalogue B, merge with 2db4d4f8 | God.Sim 176/176; God.Runner 643 passed, 1 failed (`H1_H2_H3`, the known gate); health PASS. On the a56d117b merge: 485/487, the 2 failures being the legacy pins then held, since re-pinned (bb2b3fbe) |
+| reference checkpoint 3, ac940542 | R151 C1/C6 20 days `--policy legacy` identical; 128/128 runner and 19/19 sim tests (Static*, Brain_Budget, D18, D20, D27Scenario, D28Day3, D28Memo, D28Planning, D28Batch2, LiveRunEquivalence, HealthCommand, D30*, WP4*, Neutrality, Demog*); compile 0 errors; health PASS (crops 22 planted, 15 harvested; 2.4% made) |
+| social checkpoint 2, 1318413e | R151: `--blow-by-body 0` reproduces a9068d7c on C1 and C6, 20 of 20 day hashes; OldDefault unchanged. No test count is given in `D30_SOCIAL.md` for this checkpoint |
+| TAKE mask, 9d141d3a | 122 passed, 1 failed (`Motor_Scale_NoAllPairs`, machine-sensitive, loaded machine); health PASS |
+
+Known failing gate: `HeuristicBrainTests.H1_H2_H3` ("Expected >= 2, was 1"; R115). Machine-sensitive: `World_Scale_NoAllPairs`, `Motor_Scale_NoAllPairs` (R153), `LabAll_UnderSixtySecondsOnOneCore`.
+
+### Competence results (autonomous unless marked; 3 seeds 900001-900003; reference = the default policy, legacy = `--policy legacy`)
+
+**Individual tier.** Mechanical: every chain 3/3 on every build (45/45 with weapon-threat; station families 63/63). Autonomous totals:
+
+| build | reference (default) | legacy | source |
+|---|---|---|---|
+| e1a8e75a (food accounting, reference default) | 15/45 (strict 15/45) | 12/45 (strict 12/45) | `D30_COMPETENCE.md`, WP6 table |
+| ac940542 (reference checkpoint 3) | 17/45 | 12/45 | `D30_REFERENCE_POLICY.md` checkpoint 3 |
+| e63a10bf (`d28-phase3` only) | 18/45 (agriculture 3/3) | not stated | `d28-phase3` commit message and doc |
+
+Per chain at e1a8e75a (reference, with the first failing link):
+
+| chain | reference | legacy | first failing link (reference) |
+|---|---|---|---|
+| agriculture | 2/3 | 3/3 | flour 1110 on 900003 (3/3 again on e63a10bf, branch only) |
+| pottery | 1/3 | 0/3 | a pot and a jug made, neither filled; charcoal 1051 |
+| water | 3/3 | 0/3 | |
+| textiles | 0/3 | 0/3 | wool 1056 |
+| cook-fish, cook-meat | 3/3 each | 3/3 each | |
+| beer | 0/3 | 0/3 | beer 1003 (strong beer made instead, not drunk) |
+| ration | 0/3 | 0/3 | ration 11030, cooked fish 1054 (a ration loses nutrition under R161) |
+| mining | 0/3 | 0/3 | collect IronOre |
+| metallurgy | 0/3 | 0/3 | charcoal 1051 (the iron bar has "no value") |
+| tools | 0/3 | 0/3 | felling axe 1010, use |
+| armour | 3/3 | 3/3 | |
+| weapon (lone) | no purpose: not made (3/3) | the same | never a PASS (R170) |
+| weapon-threat | 0/3 | 0/3 | iron spear 1077 ("input cost exceeds value") |
+| construction | 0/3 | 0/3 | upgrade placed / site placed |
+
+Station families (e1a8e75a): reference 5/63 (Farm 3/3, Bakery 1/3, Brewery 1/3), legacy 3/63.
+
+**Community tier** (12 days, 3, 6, 9 and 15 people, 3 seeds, each world against the forage-only control; criteria C1-C6 fixed in code before any result, R170):
+
+| build | reference | legacy |
+|---|---|---|
+| e1a8e75a | 1/12 PASS (3 people, 900001) | 0/12 |
+| ac940542 | 1/12; mean nutrition per food-work tick 1.90; made% sum 325 | 0/12; 1.74; 221 |
+| e63a10bf (branch only) | 1/12; 1.87; 359 | not stated |
+
+C3 (nutrition per food-work tick above the control) fails in almost every world. At e1a8e75a, all 12 worlds summed: main arms eat 675,460 against the controls' 667,690 (+1%) but spend 417,125 food-work ticks against 308,074 (+35%); the chain side's 174,989 ticks are 53.1% wait, 27.7% farm, 8.4% walk; 1,962 chain episodes abandoned against 438 completed (68% of chain-side ticks).
+
+**Settlement tier** (12 days, worlds one (50 people), two (80), three (90), 3 seeds; criteria S1-S5):
+
+| build | reference | legacy |
+|---|---|---|
+| e1a8e75a | 0/9 (S2, S3, S5 fail everywhere; S1, S4 hold everywhere) | 0/9 (S2, S3, S5 fail everywhere) |
+| ac940542 | 0/9; mean nutrition per food-work tick 1.57; made% sum 76; harvests 65 | 0/9; 1.72; 107; harvests 19 |
+| e63a10bf (branch only) | 0/9; 1.58; 78; harvests 67 | 1.72; 107 (as before) |
+
+At e1a8e75a, 9 worlds summed: the same nutrition as the controls (4,511,470 against 4,509,140) for 39% more food-work ticks; chain side 70.5% wait; 12,076 abandoned against 486 completed chain episodes (88% of chain-side ticks); made food 2.9-14.0% of the diet; the food stock falls in all 9 worlds. The reference harvests more than legacy but is behind it on food per food-work tick and made share in this tier.
+
+**WP5 scenario baseline (smoke only, build 54440aa4; before reference checkpoint 3, catalogue B and social checkpoint 2):**
+
+| entry | days | reference | legacy | first failing measure |
+|---|---|---|---|---|
+| developed | 3 | one 3/3, two 2/3, three 2/3 PASS | 3/3 each | needs 1.40 and 1.51 below the control (two and three, 900003) |
+| wilderness | 3 | NOT EVALUABLE 3/3 | NOT EVALUABLE 3/3 | window is day 12; a shelter by day 0.2-0.4, no station or recipe yet |
+| agri | 3 | FAIL 0/3 | FAIL 0/3 | C3 1.15-1.59 against 2.36-2.61; no harvest yet (expected at 3 days) |
+| metal (seeds 900002, 900007, 900013) | 4 | FAIL 0/3 | FAIL 0/3 | no ore collected, no bar, no metal tool |
+| construction | 4 | FAIL 0/3 | FAIL 0/3 | no upgrade and no road completed |
+| exchange | 4 | plain 1/3 + 1/3, trade 1/3 + 1/3 | 2/3 + 2/3 each | flows between factions in one direction only, or none |
+| investment | 4 | NOT EVALUABLE 3/3 | NOT EVALUABLE 3/3 | needs 40 days |
+| acquisition | 4 | social 0: cooperative 2/3, aggressive 0/3; social 1: 0/3, 0/3 | social 0: 0/3, 0/3; social 1: 3/3, 1/3 | no forced take of a person's goods |
+| consequences | 4 | FAIL 0/9 | FAIL 0/9 | no tool wore out, so replacement cannot be shown; spoiled 17-54% of made food |
+| generations | 4 | NOT EVALUABLE 3/3 | NOT EVALUABLE 3/3 | all founders alive at day 4 |
+
+Social checkpoint 2 (reference policy, 5 seeds, 4-day smoke): acquisition cooperative 5/5 with `--social 1` against 3/5 without; aggressive 0/5 in both arms; exchange 1/5 and 2/5 (two, three worlds) with `--social 1`, 1/5 and 1/5 without.
+
+**Six-column audit** (`ROW_STATUS.md` at 59776f69; generated after the catalogue A and B merge, a205e1a7; the run columns still read the e1a8e75a competence files, no tier was re-run for it). Catalogue 137 objects, 49 buildings, 128 recipes, 721 interaction rows; 14 alias rows counted apart.
+
+| kind | defined | mechanical | reachable | planner | autonomous | integrated |
+|---|---|---|---|---|---|---|
+| objects | yes 137, no 1 | yes 130, no 7, n/a 1 | yes 135, no 2, n/a 1 | yes 97, partial 22, no 18, n/a 1 | yes 25, partial 18, no 94, n/a 1 | yes 7, partial 45, no 85, n/a 1 |
+| buildings | yes 49, no 3 | yes 32, no 17, n/a 3 | yes 47, no 2, n/a 3 | yes 46, no 3, n/a 3 | yes 12, partial 7, no 30, n/a 3 | yes 5, partial 32, no 12, n/a 3 |
+| recipes | yes 128 | yes 128 | yes 127, no 1 | yes 90, partial 32, no 6 | yes 7, partial 17, no 104 | yes 1, partial 33, no 94 |
+| aliases | yes 12, n/a 2 | no 12, n/a 2 | yes 12, n/a 2 | yes 12, n/a 2 | no 12, n/a 2 | no 12, n/a 2 |
+
+Outstanding entries per column (rows plus the catalogue A/B function lines; the file lists each with its blocker): defined 6, mechanical 36, reachable 9, planner 100, autonomous 301, integrated 332.
+- **Defined (6):** sun marker OBJ-099, Gamekeeper's Hut BLD-003, Ranger's Hut BLD-007 (owner decisions); market BLD-036 (deferred R130 on `unity/poc`; implemented on `d30-cata`, R171); OBJ-120 and BLD-062 (retired aliases).
+- **Mechanical (36), all "no fixture", none failed:** six wild forage foods (mushrooms, roots, wild eggs, wild vegetables, cactus fruit, seaweed) and waste; 17 buildings (fisher's shelter, clay gatherer's shelter, reed yard, sentry, barracks, barrier, tower, battle arena, fortress, training camp, warehouse, gold, granite, copper and tin mines, road, seed plot); 12 retired level rows (no fixture upgrades a building).
+- **Reachable (9):** ship OBJ-074 and recipe 1074, shipyard BLD-020, port BLD-050 (no legal Coast node in worlds one, two, three on seed 900001; R162 on `d30-catb` addresses this), waste OBJ-114 (no producer row), and the four catalogue B function lines that contain them.
+- **Planner (100):** every weapon (axes, sword, spear, bow, sling, arrows) and armour piece (helmets, shields: defence is not a value the planner reads); copper, tin, bronze, steel; the records, storage chest, cool storage chest, waste basket, stall, wash basin, bathing pool, medicine box, notice board, toy box, training stone; every catalogue A and B function (ferry, ship, yards, port, passengers, fish basin, living fish, draught, kept sheep, tokens, alarm, watch post, stall exchange, shared play, hunting spear) by its planner need.
+- **Autonomous (301) and integrated (332):** everything not made or used by the one person (25 objects, 12 buildings, 7 recipes yes) or in the community and settlement main arms (7 objects, 5 buildings, 1 recipe yes in all 21 worlds).
+
+### Intelligence limitations (exact, from the result documents)
+
+- **Which chains fail and where** (reference, e1a8e75a; table above): textiles at wool 1056; beer at 1003 (strong beer chosen at the same station and not drunk); ration at 11030 (2 cooked fish for one ration of 500 does not pay; keeping 30 days is not valued); mining at collect IronOre; metallurgy at charcoal 1051 (iron bar "no value"); tools at the felling axe; weapon-threat at the iron spear ("input cost exceeds value": one felt blow is worth tens in `ArmsValue`); construction at the level-2 upgrade (a lone person's L2 upgrade scores 0 or less); pottery at charcoal or an unfilled vessel.
+- **Grain does not reach a mill or a bakery in groups.** Settlement world one, seed 900001, 12 days (`d28-phase3` 49e2a051, branch only): reference 9 harvests (54 wheat), legacy 3 (16); wheat stored / laid out / baked / eaten 0 / 0 / 0 / 0 under both; at the end 27 carried, 15 in the field bin, 12 on the ground (reference). The harvesters know the wheat recipes but no station for them is reachable to them; no rule makes a person store wheat; the crop score still counts it. A gate on the planter's own knowledge was tried and dropped: settlement waste stopped but the community tier fell to 0/12 (in a community the planter often knows no recipe while another person bakes: 3 people, seed 900002, 88 plantings, 17 bakes). The settlement made share comes from fish and meat, not grain. Where the community tiers' bread comes from (harvest or starting stock) is not stated in the result documents.
+- **Durable goods have no value without a felt use.** A felling axe is valued only after three past uses of its row (ToolLife, BetterTools); an expected-use rate was tried and set aside (it lost pottery and ration). Weapons are valued only through SocialWP4 (`ArmsValue`, off by default); armour's defence is not read. So iron bars, smelting charcoal and ore collection have no purpose in reach.
+- **The depth-2 construction-material gate.** `StationReachableCore` needs every level-1 material known at depth 2, and `WareKnownCore` stops before recipes at depth 2 (`HeuristicPolicy.Make.cs`). Any design needing Mortar (charcoal kiln, helm smithy, smelting works, barracks, the market) or unseen Blackwood (lime kiln, micro brewery) is never reachable.
+- **Never-used buildings** (`D30_CATALOGUE_A.md`, by reading code, no run): Well (no value for a new water point; not counted as used), Charcoal Kiln and Lime Kiln (depth-2 gate), Micro Brewery (beer valued by its first effect only; Blackwood), Helm Smithy (depth-2 gate; helmets valued 0), Stone workshop (flour valued only through BreadPlan, which is now deleted; grinding stone valued after 3 flour runs), Road (built in HQ runs, not counted as used). The market joins the depth-2 group.
+- **Knowledge transmission to children.** The community observer records each child's known recipes and designs at adulthood against its parents', but no result document reports the numbers. The reference doc lists "communication of recipes and places beyond Tell" as not evaluated, and its grain finding says a crop's purpose needs what others do with it (knowledge transmission, exchange).
+- **Idle chain work.** 53-71% of chain-side food-work ticks are "wait" (the goal is held, the body does nothing visible); the breakdown does not yet say why. Abandonment causes (356f8e9b, smoke, seed 900001): mostly "goal changed" (to Crop and Upgrade) and "interrupted by a need, resumed"; in settlement world one also 71 "input missing on arrival".
+- **Collective defence never pays.** Defends 0 everywhere (social checkpoint 2: defence value p50 -103, p90 142, max 235, positive in 167 of 541 estimates, against everyday goals at 250-900); stand-bys 0 because threats are rare. Retaliation and flight by estimate do occur (b-plenty 134 retaliations; community 15 people 24 deterrence flees).
+- **Exchange is rare.** Completed exchanges 0 (0-1) per community run with `--social 1`; the exchange route fails mostly for lack of a holder showing the ware (`exch_no_holder` 1,426 per run) or of something cheap enough to give (2,232); scenario e (complementary goods) never trades because the food holder has no use for logs. Stalls are not sought by the planner.
+- **Other open causes** (`D30_REFERENCE_POLICY.md`): bread inputs laid out but rarely worked (54 input steps against 17 recipe-work steps at 9 people); "obtain sheep/cattle -> look for a site" never ends, and House BLD-002 loops the same way; harvest displaces held work; no tool wore out in any community or settlement run.
+
+### World findings
+
+- **Metal is geographically scarce.** On seeds 900001-900003 faction 0 can place an iron mine only on 900002 and a coal, copper or gold mine on none; a tin mine on all three. Over the first 13 seeds, 3 can make an iron tool (900002, 900007, 900013) and none bronze. Mining in the individual tier runs on world seed 900007 (no legal mine node on 900001-900006).
+- **Coast berths.** Without R162: no ferry yard, shipyard or port has a legal node on any of 120 world-seed combinations; they stand only where the scenario places them. Every shipped world has one water body, the sea. Seeds with at least 2 standing berths: world one 0/20, two 8/20, three 14/20; with R162 (`d30-catb`): 4/20, 18/20, 20/20.
+- **No shore inside wilderness start areas** on any of 20 seeds (120 faction-seeds): a berth there needs an HQ founded at the coast later.
+- **Recipes are at 128 of 128 recipe knowledge bits.** The next recipe needs `BrainState.RecipeBits` raised, a state-format change (saved minds and the hash).
+- **Mid-catalogue row insertion renumbers the fixed indexes** (objects and buildings ordered by CatId; `CatalogueRefConverter.IndexOf`; recipe positions as knowledge bits), so every catalogue batch moved every pin, the legacy OldDefault included (inferred by bisect, not traced line by line). **Recommendation (not done):** append new interaction rows and recipes after all existing ones, as D20 does for its late rows; pins would then move only through behaviour.
+- Scenario world three reports "no room for BLD-033 in faction 2" (geography).
+
+### New commands and options (one line each; older ones in the 4 Dec table)
+
+| command or option | usage |
+|---|---|
+| `--take-mask carry\|whole` | runner default `carry` (the TAKE bit is set if a one-unit take is legal); `whole` is the historical whole-lot probe. Tuning default stays historical, so bare `SimTuning` fixtures keep the old mask unless they set `UN2.TakeMaskCarry = 1`. |
+| `--food-accounting explicit\|legacy` | runner default `explicit` (catalogue servings, keep days, no `--food-portions` effect); `legacy` is the x6 portions per step, food never spoils. |
+| `--policy legacy` | the planner before D30 (mask `0xf`); the default is the reference policy (mask `0x3b7dcf`, LevelPlans on). `competence --policy both` runs default then legacy. |
+| `--blow-by-body 0` | the historical flat blow (the default scales by age stage and health, R164). |
+| `--social 1` | SocialWP4 (default off). |
+| `god-train competence` | `--tier individual\|community\|settlement\|wp5`, `--chain ...\|stations`, `--seeds a,b,c`, `--days N`, `--mode both\|auto\|mech`, `--sizes`, `--worlds one,two,three\|agri\|metal`, `--scenario <name>\|list`, `--seed-search 1` (metal). Wrapper `AgentScripts/competence.ps1` (`-Tier`, `-Chain`, `-Seeds`, `-Days`, `-Mode`, `-Sizes`, `-Worlds`, `-Scenario`, `-Policy both`, `-Extra`, `-NoBuild`, `-Out`). Exit 0 only when every selected autonomous chain passes. |
+| `god-train row-status` | the six-column audit: `row-status [--in out/competence] [--out docs/unification/catalogue] [--worlds one,two,three] [--seed 900001]`; the old E1 table with `--e1 1 --run <heuristic.json>`. |
+| `god-train social` | WP4 benches: `social [--seeds 900001-900005] [--days 6] [--workers 2] [--scen a,b-plenty,...] [--arms 0,1] [--json FILE]`; community worlds `--community 15\|one\|two\|three [--scarce 1]`. |
+| `--community-obs 1` | on `heuristic` (adds `Community` to the result JSON) and `research` (`community_eras.jsonl`, `--era-days 100`); proven read-only. |
+| `--know-every N` | 0 and 1 both give every founder every recipe; nobody needs N above every person id (`--know-every 1000000000`). |
+| scenario `deposits:1,metal:1` | used by the WP5 `metal` world key (`dev:1,full:1,deposits:1,metal:1,stock:6,founders:10`). |
+
+### OPEN OWNER QUESTIONS (defaults in force until answered)
+
+1. **Building wear and repair (M1):** should buildings, furnishings or roads lose condition (cause, rate, effect of low condition, the repair USE with its materials and labour)? Blocks maintenance in WP3/WP5 and the "consequences" scenario. *Default: no decay; `Building.Condition` stays 1000.*
+2. **Animal life cycle:** should kept sheep and cattle eat and drink (how much, from hay, pasture or the enclosure basin), age and die, and should sheep breed? Blocks OBJ-042 Sheep and OBJ-072 Cattle husbandry rows. *Default: stocked living wares with no life cycle.*
+3. **Land vehicles:** add a workbook row for a cart, sledge or pack animal (capacity, speed, draught need), or rule that draught means ploughing only? Blocks OBJ-072 draught hauling. *Default: ploughing only.*
+4. **Gamekeeper's Hut and Ranger's Hut:** what does each physically do (rabbit regrowth or a game deposit; replanting or slower depletion of wood nodes), or reject them? Blocks BLD-003 and BLD-007. *Default: not defined.*
+5. **Sun marker:** a new percept (time of day read from an installed marker) or a decoration? Blocks OBJ-099. *Default: deferred; the brain reads the exact tick.*
+6. **Seasons and weather for crops:** wanted, and with which numbers? No catalogue row; blocks any seasonal crop rule. *Default: none.*
+7. **Weapons for hunting:** should spear OBJ-077, bow OBJ-078 and sling OBJ-079 also hunt? Blocks a game row for them (R172). *Default: only the hunting spear hunts.*
+8. **Story circle, climbing frame, low jump platform:** add a content or skill mechanic (stories, music), a need cost (energy), and a placement-on-water rule respectively? Blocks the remaining details of OBJ-131, OBJ-117, OBJ-105. *Default: relief fixtures as they are.*
+9. **Provisional numbers to confirm:** keep days (Bread 4, Beer 10, StrongBeer 20, CookedFish 2, Meat 2, HerbalInfusion 1, Ration 30, Snack 3, Meal 2); ration inputs (2 CookedFish or 2 Meat -> 1 Ration of 500, R161); arrow recipe 1139 (1 log + 1 stone -> 4 arrows, 120 ticks), bow range 3, sling range 2; hunting spear x0.7 on rabbit; plough x0.4; passenger places (ferry 4, ship 10); market slots (6) and labour (500); familiarity +100 from a memorial; blow by body (child 500, elder 750, wounded x 500). *Default: in force as provisional.*
+10. **The water-point rule:** confirm that water points are inexhaustible and that water becomes a ledger unit only when drawn into a vessel (R161 (4)). *Default: as declared.*
+11. **Raising the recipe knowledge bits** above 128 (a state-format change: saved minds and the hash) before any new recipe. *Default: no new recipe until decided.*
+12. **Still open from 4 Dec** (numbering of the 4 Dec list): 1 (b) eight field plots for about 225 founders; 3 release of the dead everywhere; 4 trait scale; 5 heritable personality and E1; 6 land turnover (now partly M1); 7 overlay outside research; 9 building level in the percept; 10 never-used buildings (now diagnosed, still unused); 11 (b)-(e) `stock:N`, lifescale, finite-forage collapse, provisional values; 13 the Unity questions (out of D30 scope).
+
+**4 Dec questions settled by D30:** 2 (carry-sized TAKE: approved, applied as the runner default); 1 (a) (should portions compound: no, explicit servings, R161); 8 (made food never spoils: made food now spoils after its keep days under the default); 12 (ration side effect: replaced by R161's 2-input rations); 11 (a) (retirements of sun marker, gamekeeper's and ranger's huts: replaced by questions 4 and 5 above, no retirement); R130's market deferral (superseded, R171; implemented on `d30-cata`).
+
+### Recommended next steps, in order
+
+0. **Start:** `git log --oneline dc439fc..unity/poc`; run `AgentScripts/sim-health.ps1` redirected to a file (must PASS); check the lead's final full-suite line in DEV_LOG (LEAD-VERIFY, 5 Dec).
+1. **Merge what is still on branches, one at a time, each with its own re-pin (R174) and the R169 test set:** `d28-phase3` (e63a10bf, 49e2a051), `d30-cata` (09ec157e market and memorial stone), `d30-catb` (R162). After R162, re-run every developed-world table (individual, community, settlement, WP5 smoke) and regenerate `ROW_STATUS.md`; nothing measured before R162 on developed worlds is comparable after it. Re-measure all six bench hashes.
+2. **Grain to food in groups (brain):** a crop's purpose must come from what others do with it: tell or remember station locations, store wheat where a baker can find it, and make the baker fetch from stores. Keep it generic over catalogue rows, no per-ware code. Measure on settlement world one with `D30_Diagnostics_SettlementGrain` and the community tier (it must not fall below 1/12).
+3. **Remove the depth-2 construction-material gate** (deeper material lookup, bounded) and value durable goods by expected use and defence; then upgrades. These unlock metallurgy, mining, tools, the kilns, the helm smithy and the market. Judge on the competence tiers (R159).
+4. **Explain the "wait" ticks** (53-71% of chain-side food-work ticks) and the abandoned episodes, then cut them; this is the C3/S3 gap.
+5. **Run the WP5 entries at their real lengths** only where the smaller tiers pass (12 days for agri, construction, exchange, acquisition; 40 days for investment; generations by `research --community-obs 1`). Do not repeat long runs of known failures.
+6. **Owner answers** to the questions above, then their mechanics as single recorded batches; number new rows after all existing ones (append) so pins move only through behaviour; raise the recipe bits first if a recipe is added.
+7. **Social:** defence and exchange stay rare by the estimates; revisit only after the economy produces surpluses worth exchanging or defending. Report observed strategies by assigned personality, never as evolved.
+
+### Commands to reproduce the 5 Dec tables
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File AgentScripts/competence.ps1 -Seeds 900001,900002,900003            # individual tier, default policy
+powershell -NoProfile -ExecutionPolicy Bypass -File AgentScripts/competence.ps1 -Seeds 900001,900002,900003 -Extra '--policy','legacy' -Out out/competence_legacy
+powershell -NoProfile -ExecutionPolicy Bypass -File AgentScripts/competence.ps1 -Chain stations -Seeds 900001,900002,900003
+powershell -NoProfile -ExecutionPolicy Bypass -File AgentScripts/competence.ps1 -Tier community -Seeds 900001,900002,900003      # 12 days, 3/6/9/15 people
+powershell -NoProfile -ExecutionPolicy Bypass -File AgentScripts/competence.ps1 -Tier settlement -Seeds 900001,900002,900003     # worlds one,two,three, about 5-6 min
+powershell -NoProfile -ExecutionPolicy Bypass -File AgentScripts/competence.ps1 -Tier wp5 -Scenario list
+powershell -NoProfile -ExecutionPolicy Bypass -File AgentScripts/competence.ps1 -Tier wp5 -Scenario <name> -Policy both [-Days N]
+god-train competence --tier wp5 --scenario metal --seed-search 1
+god-train row-status --in out/competence --out docs/unification/catalogue
+god-train social --seeds 900001-900005 --days 6 --arms 0,1          # benches; add --community 15|one|two|three [--scarce 1]
+powershell -NoProfile -ExecutionPolicy Bypass -File AgentScripts/sim-health.ps1 -Out out/health > out/health.txt
+god-train chain-bound --forage-measured 2.241 --forage-finite 0.963    # prints the E (explicit), P6 and P1 cases
+```
+
+### Worktrees and branches of 5 Dec
+
+| worktree | branch | state at 59776f69 |
+|---|---|---|
+| `wt-lrs-d30-mech` | `d30-mech` | merged (nothing ahead) |
+| `wt-lrs-d28-phase3` | `d28-phase3` | 2 commits ahead (e63a10bf, 49e2a051) |
+| `wt-lrs-d30-cata` | `d30-cata` | 1 commit ahead (09ec157e) plus a merge |
+| `wt-lrs-d30-catb` | `d30-catb` | 3 commits ahead (R162) |
+| `wt-lrs-d30-bench` | `d30-bench` | merged |
+| `wt-lrs-d30-social` | `d30-social` | = `unity/poc` |
+| `wt-lrs-d30-docs` | `d30-docs` | this hand-over |
+
+Untracked root files that must never be committed: `CommunalStore.cs`, `Employment.cs`, `HeuristicPolicy.Make.cs` (empty).
+
 ## State at hand-over (4 Dec)
 
-Self-contained: read this first; it wins over the 3 Dec section below and over the block's older FACTS and WORK. Authority: owner D28 (WP1-WP6) and its addendum (A1-A7), register D28.1-D28.16, verbatim in `docs/unification/OWNER_DIRECTION_2026-12-04_D28.md` and `..._D28_ADDENDUM.md`; owner D29 (set C, late 4 Dec). Lead rulings R134-R158 (R154-R158: the evening of 4 Dec). Owner summary: `docs/unification/experiments/D28_SUMMARY.md`. Detail: DEV_LOG "4 Dec 2026", `D28_PERF_BASELINE.md`, `D28_PERF_OPTIMISATION.md` (sections "Day-3 hash investigation" and "Final idle-machine benchmark (A6)"; raw `d28/a6_*.csv`, `d28/b3_release_evidence.md`), `D28_LONGRUN_AUDIT.md`, `D28_LONGRUN_RUNBOOK.md`, `D28_LONG_EXPERIMENTS.md`, `D28_PHASE3_DESIGN.md`, `D28_PHASE3_RESULTS.md`, `D28_EVOLUTION_AUDIT.md`, `catalogue/ROW_STATUS.md`, `UNITY_LIVE_VIEW.md` (owner how-to for the Unity live view) and `tools/replay-viewer/README.md` (at the repo root: History tab, era replays, person lineage) (all others under `docs/unification/` unless noted). `d28/b3_estimate_30k.md` and every loaded-machine timing in batch 3 are superseded by the A6 section.
+**Background since 5 Dec: the 5 Dec section above wins where they differ.** Superseded in particular: its pins and bench references, its owner questions 1 (a), 2, 8, 11 (a) and 12 (settled by D30, see the 5 Dec list), and its next steps 1, 2 and 4 (the TAKE ruling is applied; BreadPlan is deleted; the retire rule is superseded, R159). It wins over the 3 Dec section below and over the block's older FACTS and WORK. Authority: owner D28 (WP1-WP6) and its addendum (A1-A7), register D28.1-D28.16, verbatim in `docs/unification/OWNER_DIRECTION_2026-12-04_D28.md` and `..._D28_ADDENDUM.md`; owner D29 (set C, late 4 Dec). Lead rulings R134-R158 (R154-R158: the evening of 4 Dec). Owner summary: `docs/unification/experiments/D28_SUMMARY.md`. Detail: DEV_LOG "4 Dec 2026", `D28_PERF_BASELINE.md`, `D28_PERF_OPTIMISATION.md` (sections "Day-3 hash investigation" and "Final idle-machine benchmark (A6)"; raw `d28/a6_*.csv`, `d28/b3_release_evidence.md`), `D28_LONGRUN_AUDIT.md`, `D28_LONGRUN_RUNBOOK.md`, `D28_LONG_EXPERIMENTS.md`, `D28_PHASE3_DESIGN.md`, `D28_PHASE3_RESULTS.md`, `D28_EVOLUTION_AUDIT.md`, `catalogue/ROW_STATUS.md`, `UNITY_LIVE_VIEW.md` (owner how-to for the Unity live view) and `tools/replay-viewer/README.md` (at the repo root: History tab, era replays, person lineage) (all others under `docs/unification/` unless noted). `d28/b3_estimate_30k.md` and every loaded-machine timing in batch 3 are superseded by the A6 section.
 
 ### Where things stand
 
@@ -462,25 +695,25 @@ Time per day follows the living, not history: on the 3,000-day run s/day fell fr
 
 ### Owner questions to raise (defaults in force until answered)
 
-1. **Food-chain physics (R139): ANSWERED by D29, set C applied (see "Set C batch" above). Still open: should portions compound (bread -> ration), and land (8 plots for about 225 founders; `farms:N` exists, R140). Original question, for the record:** Apply candidate set A (made bread and meat nutrition x1.5), B (A + crop and bakery tool savings doubled), C (bread 800, tended wheat 6 a plot, recipe labour halved) or D (C + carry x2 + tools doubled), or keep set 0? Each set probably moves the D18/D27 pins. The long runs make this the central question: the developed economy does not sustain itself across generations. *Default: set 0, nothing applied; the 6-portion runner default stays (R149).* Side questions: (a) should portions compound (bread -> ration turns 1 portion into 6; snack and meal already lose nutrition at 6 portions)? *Default: unchanged.* (b) developed3 has 8 field plots for about 225 founders, enough bread for about 40-57 people at 6 portions: intended? *Default: unchanged; `farms:N` exists as a labelled scenario option (R140).*
-2. **Take legality: now the FIRST question to raise (4 Dec evening, after BreadPlan).** With the knowledge and worth blocks opened by BreadPlan (`--p3 0x80000f`, farms:4, seed 900004, agent report), 285 wheat takes were planned and only 15 submitted: every wheat lot was too heavy to lift whole on 427 person-ticks at a field bin, liftable on 6; with the brain-side PartialTake added, takes reach 5/5 seeds but only 1/5 bakes. The mask is now the hard block on the bread chain. May the motor's legality mask test a carry-sized TAKE instead of the whole lot? Not physics, but it changes a gate every brain sees, and it blocks wheat leaving field bins. *Default: unchanged; the brain-side PartialTake switch stays retired.* **Measured evidence under set C** (planner agent report, "Set C diagnosis"): on farms:4 field-bin wheat lots exceed carry from about day 8 (14-18 units, weight 28-36, against carry 12); in P' people with a planned wheat take stood at a field bin holding wheat on 199 person-ticks and the whole-lot mask forbade the take on all 199 (only 2 of 103 planned takes submitted). In the default arm B the chain stops earlier (bakery, water vessel, recipe knowledge), so the ruling alone would not make B bake; the diagnosis ranked a brain-side water-step fix first, and BreadPlan then tried it and found this ruling the next hard block (above). PartialTake was never exercised in these runs (neither proven nor disproven).
+1. **[5 Dec: side question (a) settled by D30, explicit servings and no compounding, R161; (b) still open.]** **Food-chain physics (R139): ANSWERED by D29, set C applied (see "Set C batch" above). Still open: should portions compound (bread -> ration), and land (8 plots for about 225 founders; `farms:N` exists, R140). Original question, for the record:** Apply candidate set A (made bread and meat nutrition x1.5), B (A + crop and bakery tool savings doubled), C (bread 800, tended wheat 6 a plot, recipe labour halved) or D (C + carry x2 + tools doubled), or keep set 0? Each set probably moves the D18/D27 pins. The long runs make this the central question: the developed economy does not sustain itself across generations. *Default: set 0, nothing applied; the 6-portion runner default stays (R149).* Side questions: (a) should portions compound (bread -> ration turns 1 portion into 6; snack and meal already lose nutrition at 6 portions)? *Default: unchanged.* (b) developed3 has 8 field plots for about 225 founders, enough bread for about 40-57 people at 6 portions: intended? *Default: unchanged; `farms:N` exists as a labelled scenario option (R140).*
+2. **[5 Dec: SETTLED by D30: the carry-sized TAKE is approved and is the runner default, `--take-mask carry`.]** **Take legality: now the FIRST question to raise (4 Dec evening, after BreadPlan).** With the knowledge and worth blocks opened by BreadPlan (`--p3 0x80000f`, farms:4, seed 900004, agent report), 285 wheat takes were planned and only 15 submitted: every wheat lot was too heavy to lift whole on 427 person-ticks at a field bin, liftable on 6; with the brain-side PartialTake added, takes reach 5/5 seeds but only 1/5 bakes. The mask is now the hard block on the bread chain. May the motor's legality mask test a carry-sized TAKE instead of the whole lot? Not physics, but it changes a gate every brain sees, and it blocks wheat leaving field bins. *Default: unchanged; the brain-side PartialTake switch stays retired.* **Measured evidence under set C** (planner agent report, "Set C diagnosis"): on farms:4 field-bin wheat lots exceed carry from about day 8 (14-18 units, weight 28-36, against carry 12); in P' people with a planned wheat take stood at a field bin holding wheat on 199 person-ticks and the whole-lot mask forbade the take on all 199 (only 2 of 103 planned takes submitted). In the default arm B the chain stops earlier (bakery, water vessel, recipe knowledge), so the ruling alone would not make B bake; the diagnosis ranked a brain-side water-step fix first, and BreadPlan then tried it and found this ruling the next hard block (above). PartialTake was never exercised in these runs (neither proven nor disproven).
 3. **Release of the dead everywhere.** Turn `--release-dead` on for ordinary runs, tests and pins, in one recorded re-pin batch? *Default: research mode only (R144).*
 4. **Trait scale.** Map the -100..100 traits to 0..1000 for the heuristic personality, need multipliers and neural temperature? Moves every pin and changes who people are. *Default: not fixed (R146); no claim of inherited personality.*
 5. **Heritable personality and the first evolution experiment.** Run E1 "heritable heuristic temperament" (personality from the genotype, no keyed draw, a null-control arm, 10 seeds x 1,000 days; 1,000-day runs now work) once question 4 is answered? Keep Darwinian inheritance (nothing learned written back; Lamarckian only as a labelled arm) as the default? *Default: E1 not run; Darwinian.* The audit's other questions (body phenotypes unused, neural parameter shape, mutation rate 40 per 10k, a cost of thinking) are in `D28_EVOLUTION_AUDIT.md` section 9 with defaults.
 6. **Land turnover** in long runs: expiry of ordinary sites, decay of buildings, decay of durable ground goods? Territory is frozen from about day 30 to day 3,000. *Default: none; nothing proposed (R148).*
 7. **Overlay outside research mode.** Turn the inert overlay off for all heuristic-only runs? *Default: on outside research mode; always on for mixed and trained brains (R145).*
-8. **Made food never spoils** (bread, meat, cooked fish, beer, wheat, flour keep for ever; forage spoils in 1-10 days). Intended? *Default: unchanged (R134).*
+8. **[5 Dec: settled by D30 WP1: made food spoils after its catalogue keep days under the default; numbers provisional.]** **Made food never spoils** (bread, meat, cooked fish, beer, wheat, flour keep for ever; forage spoils in 1-10 days). Intended? *Default: unchanged (R134).*
 9. **Building levels not in the percept.** *Default: unchanged; the LevelPlans switch learns a level from the station's answer (R135).*
 10. **Never-used building types** (seven in the final runs: Well, Charcoal Kiln, Lime Kiln, Micro Brewery, Helm Smithy, Stone workshop, Road): accept as mechanical-only for now, or prioritise their use? *Default: no change; they stay mechanical rows awaiting Phase 3.*
 11. **Carried over from 3 Dec:**
-    - (a) retirements of the sun marker, gamekeeper's hut and ranger's hut. *Default: not retired.*
+    - (a) **[5 Dec: replaced by the 5 Dec questions 4 and 5; no retirement.]** retirements of the sun marker, gamekeeper's hut and ranger's hut. *Default: not retired.*
     - (b) `stock:N` endowments in developed scenarios. *Default: kept; smelting is still from endowed ore.*
     - (c) lifescale (founders die by about day 64; long-run lifespans 40-71 days). *Default: unchanged.*
     - (d) finite-forage collapse of developed worlds (C3: about 90-100 alive after 30 days, 52-148 for 900 days). *Default: flags unchanged.*
     - (e) provisional values (cattle, cover, vantage, practice, Energy, workbook-TBD costs, water container and farm numbers). *Default: in force.*
     - (f) store visibility: owner answered "Not yet" on 3 Dec; `Percept.StoreShows = 3` stays (R138). Not reopened.
     - The 3 Dec question 5 (more planning for the heuristic) was answered by D28 WP4.
-12. **Ration side effect of set C.** A ration (1030) now has less nutrition than the bread it is made from (part of question 1's compounding side question). *Default: unchanged.*
+12. **[5 Dec: settled by D30 and R161: 2 cooked fish or 2 meat -> 1 ration.]** **Ration side effect of set C.** A ration (1030) now has less nutrition than the bread it is made from (part of question 1's compounding side question). *Default: unchanged.*
 13. **Unity live view (new 4 Dec evening; lead's/owner's call):** (a) incremental GC off gave +13% ticks/s in the headless player but may cause frame hitches that headless runs cannot measure. *Default: incremental GC stays on.* (b) Install the IL2CPP module and try an IL2CPP player (not tried; module not installed). *Default: Mono.* (c) Commit the about 100 Unity-generated `.meta` files for existing Sim/Tests files that are untracked in `wt-lrs-d28-unity` (`unity/poc` lacks them)? *Default: not committed.* (d) First windowed run by the owner with the first-minute checks in `docs/unification/UNITY_LIVE_VIEW.md`; nobody has run the windowed player or clicked the menu buttons by hand.
 
 ### Recommended next steps (keep the D21 phase order; finish existing work before new scope; neural training stays paused)
