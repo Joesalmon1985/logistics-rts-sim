@@ -22,9 +22,9 @@ namespace God.Sim.Unified
         /// <summary>D30: legacy default switches (the D28 <c>--p3</c> mask before D30).</summary>
         public const int LegacyMask = 0xf;
         /// <summary>D30: the reference policy's switches (its field defaults): the D28 capabilities folded in; not in it: CropDemand (4),
-        /// GrowFrame (5), StoreVisible (9), ChainOdds (15, an experimental alternative), PartialTake (18, superseded by the motor's
-        /// carry-sized TAKE), DepositFood (22).</summary>
-        public const int ReferenceMask = 0x3b7dcf;
+        /// GrowFrame (5), StoreVisible (9), ChainOdds (15, an experimental alternative), DepositFood (22). PartialTake (18) stays in it
+        /// only until the motor's carry-sized TAKE lands.</summary>
+        public const int ReferenceMask = 0x3f7dcf;
 
         /// <summary>D30 (R160): the legacy planner, as the default before D30 (byte-identical to dc439fc): <c>--policy legacy</c>.</summary>
         public void UseLegacy() { Reference = false; P3Mask = LegacyMask; }
@@ -95,6 +95,99 @@ namespace God.Sim.Unified
                 x.Score = c.Score; _cands[j] = x; any = true; NeedMakes++;
             }
             if (any) _cands.Sort(i + 1, _cands.Count - i - 1, CandOrder.Instance);
+        }
+
+        /// <summary>D30: purposes followed below a ware (an input of an input of something valued: two steps).</summary>
+        public const int PurposeDepth = 2;
+        /// <summary>D30 experimental alternative (off): an input is also worth its feasible recipe uses on its own (a standalone Make of the
+        /// intermediate). Off: an intermediate is made only as a step of the plan of the product (the goal stack nests it).</summary>
+        public bool RecipePurposes;
+        private int _purposeOff;
+
+        /// <summary>D30: a ware's value for its own uses only (eaten, worn, used, a tool), without its purposes.</summary>
+        private int DirectValue(Ware w)
+        {
+            _purposeOff++;
+            try { return GoodValueCore(w); } finally { _purposeOff--; }
+        }
+
+        /// <summary>
+        /// D30: what one more unit of the ware is worth as a step of a feasible purpose (0: none): the best of
+        /// <list type="bullet">
+        /// <item>an input of a recipe the person knows, at a station it can reach, whose other inputs it knows a means of, for an output
+        /// it values (its own use, or in turn a purpose, <see cref="PurposeDepth"/> steps): the output's value per unit of the input;</item>
+        /// <item>a vessel: what the vessel holds when filled at a point it knows (the held ware's own relief, or its purpose).</item>
+        /// </list>
+        /// An intermediate is worth something only while such a purpose is feasible, not because it appears in a valued recipe.
+        /// </summary>
+        private int PurposeValue(Ware w, int depth)
+        {
+            if (_purposeOff > 0 || depth >= PurposeDepth) return 0;
+            int best = 0;
+            var users = RecipePurposes ? Means.UsersOf(w) : null;
+            if (users != null)
+                foreach (var ru in users)
+                {
+                    if (ru.Made == w) continue;
+                    int ov = 0; bool known = false;
+                    for (int i = 0; i < ru.Producers.Length; i++)
+                    {
+                        var r = ru.Producers[i].Recipe;
+                        if (!KnowsRecipe(r) || RouteBlocked(r) || !StationReachable(ru.Producers[i].Cat)) continue;
+                        bool others = true;
+                        foreach (var q in r.Inputs) if (q.Ware != w && !WareKnown(q.Ware, 1)) { others = false; break; }
+                        if (!others) continue;
+                        if (!known) { ov = Max(DirectValue(ru.Made), PurposeValue(ru.Made, depth + 1)); known = true; }
+                        if (ov <= 0) break;
+                        int outN = 0;
+                        foreach (var q in r.Outputs) if (q.Ware == ru.Made) outN += Means.OutCount(q);
+                        int v = (int)((long)ov * Max(outN, 1) / Max(ru.Units[i], 1));
+                        if (v > best) best = v;
+                        break;
+                    }
+                }
+            foreach (var fr in Means.FillsOf(w))
+            {
+                if (Known(fr.Kind, fr.Cat) < 0 || VesselCapacity(fr.Ware) > 0) continue; // a point it knows; no vessel for it in hand yet
+                int hv = Max(ReliefValue(fr.Ware), PurposeValue(fr.Ware, depth + 1));
+                if (hv > best) best = hv;
+            }
+            return best;
+        }
+
+        /// <summary>D30: what using the ware on oneself relieves now and soon (the Self rows with it as their source: drinking water).</summary>
+        private int ReliefValue(Ware w)
+        {
+            _reliefRows.Clear();
+            for (int c = 0; c < NeedChannels.Count; c++) foreach (var nm in Means.ByNeed[c]) if (nm.Kind == TargetKind.Self && nm.Source == w) _reliefRows.Add(nm);
+            return _reliefRows.Count == 0 ? 0 : PressValue(_reliefRows, 0);
+        }
+        private readonly System.Collections.Generic.List<NeedMeans> _reliefRows = new System.Collections.Generic.List<NeedMeans>();
+
+        /// <summary>
+        /// D30: the hand reserve of food, for drink: a person carrying an empty vessel that a known point fills with something that
+        /// relieves thirst wants it filled (the same score as the food reserve, by thirst). Arg: the channel + 1 (0 is the food reserve).
+        /// </summary>
+        private void AddStockDrink(int opportunity)
+        {
+            const int ch = (int)NeedChannel.Thirst;
+            foreach (var w in Means.FillWares)
+            {
+                if (!Relieves(w, ch) || Carried(w) > 0) continue;
+                bool vessel = false;
+                foreach (var pr in Means.Producers(w)) if (pr.Effect == EffectKind.Fill && Carried(pr.Vessel) > 0 && Known(pr.Kind, pr.Cat) >= 0) { vessel = true; break; }
+                if (!vessel) continue;
+                _cands.Add(new Cand { Goal = HGoal.StockFood, Arg = ch + 1, Score = 120 + _m.P.RiskAversion / 5 + Need(NeedChannel.Thirst) / 4 - opportunity });
+                return;
+            }
+        }
+
+        private bool PlanStockDrink(int channel, out HPlanStep step)
+        {
+            step = default; bool ok = false;
+            foreach (var w in Means.FillWares)
+                if (Relieves(w, channel) && PlanWare(w, 1, out var s) && (!ok || s.Cost < step.Cost)) { ok = true; step = s; }
+            return ok;
         }
 
         private sealed class CandOrder : System.Collections.Generic.IComparer<Cand>

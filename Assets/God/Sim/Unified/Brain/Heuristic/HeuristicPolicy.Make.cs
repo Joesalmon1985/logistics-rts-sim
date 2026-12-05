@@ -273,6 +273,7 @@ namespace God.Sim.Unified
                 v = Max(v, f);
             }
             if (PreserveSpoiling) { int pv = PreserveValue(w); if (pv > v) { v = pv; PreserveChosen++; } } // D19 WP3 (b)
+            if (Reference) v = Max(v, PurposeValue(w, 0)); // D30: the value of a feasible purpose (an input or a vessel of something valued)
             return v;
         }
 

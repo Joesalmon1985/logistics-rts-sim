@@ -128,6 +128,26 @@ namespace God.Runner.Tests
             Assert.AreEqual(0, l.Bread, "legacy: no bread");
         }
 
+        /// <summary>Diagnostics: one competence chain (env D30CHAIN, D30DAYS, D30REF=0 for legacy, D30GREP filter) with the planner trace.</summary>
+        [Test, Explicit("diagnostics")]
+        public void D30_Diagnostics_CompetenceChain()
+        {
+            var c = God.Train.Competence.CompetenceChains.Get(System.Environment.GetEnvironmentVariable("D30CHAIN") ?? "agriculture");
+            int days = int.TryParse(System.Environment.GetEnvironmentVariable("D30DAYS"), out int d) ? d : 4;
+            var args = new Dictionary<string, string>();
+            if (System.Environment.GetEnvironmentVariable("D30REF") == "0") args["policy"] = "legacy"; var p3e = System.Environment.GetEnvironmentVariable("D30P3"); if (p3e != null) args["p3"] = p3e;
+            var w = God.Train.Competence.CompetenceWorld.Build(c, 900001, days, args);
+            var s = w.Sim.State;
+            var pol = (HeuristicPolicy)s.Unification.BrainRuntime.Policy;
+            var grep = (System.Environment.GetEnvironmentVariable("D30GREP") ?? "CHOOSE|NOPLAN|FAIL").Split('|');
+            int n = 0;
+            pol.Trace = (id, line) => { if (id == w.Person && grep.Any(line.Contains) && n++ < 3000) TestContext.WriteLine(line.Length > 260 ? line.Substring(0, 260) : line); };
+            if (c.Products.Length > 0) pol.ProbeWare = c.Products[0];
+            long end = days * s.Setup.TicksPerDay;
+            for (long t = 0; t < end; t++) w.Sim.Step(1);
+            TestContext.WriteLine("probe " + string.Join(", ", pol.MakeProbe.OrderBy(kv => kv.Key).Select(kv => kv.Key + " " + kv.Value)) + "; routes set aside " + pol.RoutesSetAside + ", need makes " + pol.NeedMakes);
+        }
+
         [Test]
         public void D30_Diagnostics_BreadFromField()
         {

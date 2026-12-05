@@ -508,6 +508,7 @@ namespace God.Sim.Unified
                 if (KinFood && m.Ward != 0 && m.WardMine) want++; // D18 option: a portion kept for its own infant
                 if (food < want) _cands.Add(new Cand { Goal = HGoal.StockFood, Score = 120 + P.RiskAversion / 5 + Need(NeedChannel.Hunger) / 4 - opportunity });
             }
+            if (Reference) AddStockDrink(opportunity); // D30: a reserve of drink in a carried vessel
             // ---- D18 storage (off by default): processed food that keeps, beyond the hand reserve, goes to a store ----
             if (Provision)
             {
@@ -838,6 +839,7 @@ namespace God.Sim.Unified
                 case HGoal.Relieve: return PlanNeed((NeedChannel)arg, 0, out step);
                 case HGoal.StockFood:
                 {
+                    if (arg > 0) return PlanStockDrink(arg - 1, out step); // D30
                     bool ok = false; var best = default(HPlanStep);
                     foreach (var w in Means.ForageFoods)
                         if (PlanWare(w, 1, out var s) && (!ok || s.Cost < best.Cost)) { ok = true; best = s; }

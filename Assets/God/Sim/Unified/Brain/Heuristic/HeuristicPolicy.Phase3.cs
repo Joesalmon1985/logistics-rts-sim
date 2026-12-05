@@ -76,7 +76,7 @@ namespace God.Sim.Unified
         /// <summary>D28 batch 3: a TAKE from a building with a count is submitted when in reach even if the legality mask (which probes a
         /// whole-lot take) does not allow TAKE: same-ware lots merge in a bin and soon weigh more than a carry, while a part of the lot is a
         /// take the motor accepts. The motor still decides; a refusal is learned from as any.</summary>
-        public bool PartialTake; // D30: not in the reference policy (see D30_REFERENCE_POLICY.md)
+        public bool PartialTake = true; // D30: in the reference policy until the motor's carry-sized TAKE lands (then deleted)
         /// <summary>D28 batch 3, slice 7: a tool is worth the work it saves over its life at the person's own rate of use: per use the row's
         /// ticks (a recipe row: the station's least recipe labour) times the saving over the best tool carried, times the uses it expects
         /// (its own count of uses the tool would have shortened so far, at most the tool's catalogue uses), as value
