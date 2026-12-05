@@ -416,6 +416,9 @@ namespace God.Sim.Unified
         /// <summary>Its own experience of conflict (threats made or met, blows dealt or felt): what makes a weapon worth having to it.</summary>
         public int ArmsUse;
         public const int SocialCap = 16;
+        /// <summary>D30 WP4 batch 2: blows it dealt to a person since it last forgave them (a quarrel answered is worth less answering again), and
+        /// what it put in a building (building id -> units it believes are still there: its own memory of deposits, not ownership).</summary>
+        public readonly Dictionary<int, int> Blows = new Dictionary<int, int>(), Deposited = new Dictionary<int, int>();
 
         // ---- S6: crowding and new places (its own percept: others near where it drinks, eats and sleeps) ----
         /// <summary>Crowding belief 0-1000; where it last lay under a roof at night; a chosen new place (water point node, -1 none), since
@@ -521,6 +524,7 @@ namespace God.Sim.Unified
                 h.Add(0x5D30); AddMap(ref h, Yielded); AddMap(ref h, Coercer); AddMap(ref h, Helped);
                 h.Add(StandAgainst); h.Add(StandVictim); h.Add(StandSeen); h.Add(ArmsUse);
             }
+            if (Blows.Count > 0 || Deposited.Count > 0) { h.Add(0x5D31); AddMap(ref h, Blows); AddMap(ref h, Deposited); } // D30 WP4 batch 2 (SocialWP4 only)
             if (SitesSeen.Count > 0) { h.Add(0x5D26); h.Add(SitesSeen.Count); foreach (var x in SitesSeen) x.AddTo(ref h); } // D26.3 (SiteNeeds only)
             if (SiteMiss.Count > 0 || TerrainKnown != 0)
             {

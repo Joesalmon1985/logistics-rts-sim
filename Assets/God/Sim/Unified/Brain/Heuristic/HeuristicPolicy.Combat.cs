@@ -96,9 +96,11 @@ namespace God.Sim.Unified
             var m = _m;
             if (st == MotorStatus.Accepted && m.LastControl == Prim.Use && m.LastEffect == EffectKind.Deposit && m.LastTargetKind == TargetKind.Building)
                 m.MyStores.Add(m.LastTargetId);
+            if (SocialWP4) DepositMemoryWp4(st); // D30 WP4: what it put where (its own memory; no ownership)
             // S5: a blow dealt in return satisfies part of the grudge (revenge is not endless; forgiveness shortens it)
             if (st == MotorStatus.Accepted && m.LastControl == Prim.Use && m.LastEffect == EffectKind.Strike && m.LastTargetKind == TargetKind.Npc && m.Grudge.TryGetValue(m.LastTargetId, out int g))
             {
+                if (SocialWP4) Bump(m.Blows, m.LastTargetId, 1); // D30 WP4: this quarrel has been answered once more
                 g -= RevengeSatisfies + m.P.Forgiveness / 2;
                 if (g <= 0) { m.Grudge.Remove(m.LastTargetId); m.GrudgeWhy.Remove(m.LastTargetId); } else m.Grudge[m.LastTargetId] = g;
             }
@@ -113,7 +115,7 @@ namespace God.Sim.Unified
             if (m.Grudge.Count > 0)
             {
                 _keys.Clear(); _keys.AddRange(m.Grudge.Keys); _keys.Sort();
-                foreach (var k in _keys) { int g = m.Grudge[k] - 1 - P.Forgiveness / 250; if (g <= 0) { m.Grudge.Remove(k); m.GrudgeWhy.Remove(k); } else m.Grudge[k] = g; }
+                foreach (var k in _keys) { int g = m.Grudge[k] - 1 - P.Forgiveness / 250; if (g <= 0) { m.Grudge.Remove(k); m.GrudgeWhy.Remove(k); if (SocialWP4) m.Blows.Remove(k); } else m.Grudge[k] = g; }
             }
             if (m.OutsiderHostility > 0) m.OutsiderHostility -= 1 + P.Forgiveness / 250;
             if (m.OutsiderHostility < 0) m.OutsiderHostility = 0;
@@ -170,6 +172,7 @@ namespace God.Sim.Unified
                 int risk = (1000 - odds) / 2 + injury / 2; // the chance of losing the exchange, half of it a wound
                 // retaliation is immediate (a blow just felt outweighs routine work); gain-driven strikes pay the opportunity cost
                 int score = baseValue * aggr / 1000 - risk * P.RiskAversion / 1000 - (grudge > 0 ? 0 : opportunity / 2) - EntField(e, FDist) * 20;
+                if (SocialWP4 && !Wp4BatchOneRetaliation) score = RetaliateScoreWp4(e, id, grudge, gain, myAttack, injury, aggr);
                 if (score > 0) { StrikeCandidates++; _cands.Add(new Cand { Goal = HGoal.Strike, Arg = id, Score = score }); }
             }
             // ---- take: a sleeping outsider's carry (it cannot resist) or a store it never stocked

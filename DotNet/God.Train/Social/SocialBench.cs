@@ -94,6 +94,7 @@ namespace God.Train.Social
 
         public static int Command(Dictionary<string, string> a, System.IO.TextWriter o, System.IO.TextWriter e)
         {
+            if (a.ContainsKey("community")) return SocialCommunity.Command(a, o, e); // the WP3 community and settlement worlds
             var seeds = God.Train.Honesty.SeedPolicy.ParseSeeds(a.TryGetValue("seeds", out var sv) ? sv : "900001-900003");
             int days = a.TryGetValue("days", out var dv) ? int.Parse(dv) : 3;
             int workers = a.TryGetValue("workers", out var wv) ? int.Parse(wv) : 2;
@@ -111,12 +112,13 @@ namespace God.Train.Social
 
         private static RunOut Run(Scen sc, long seed, int social, int days)
         {
-            var args = new Dictionary<string, string> { ["tribes"] = "1", ["persons"] = sc.Persons.ToString(), ["days"] = days.ToString(), ["social"] = social.ToString() };
+            var args = new Dictionary<string, string> { ["tribes"] = "1", ["persons"] = sc.Persons.ToString(), ["days"] = days.ToString(), ["social"] = (social == 2 ? 1 : social).ToString() }; // arm 2: SocialWP4 with the batch-1 retaliation rule (diagnostics)
             if (sc.Famine) { args["forage-stock"] = "1"; args["forage-regen"] = "0"; args["forage-places"] = "1"; } else if (sc.Scarce) { args["forage-stock"] = "2"; args["forage-regen"] = "1"; }
             var spec = RunSetup.FromArgs(args, seed, "heuristic");
             var sim = RunSetup.Build(spec);
             var s = sim.State;
             var heur = s.Unification.BrainRuntime.Policy as HeuristicPolicy;
+            if (social == 2) heur.Wp4BatchOneRetaliation = true;
             var dbg = Environment.GetEnvironmentVariable("SOCIALDEBUG"); if (!string.IsNullOrEmpty(dbg)) heur.Trace = (id, line) => { if (line.Contains(dbg)) Console.Error.WriteLine(sc.Key + " " + seed + " s" + social + " " + id + " " + line); };
             var ids = s.Population.Npcs.Where(n => Bodies.IsLivingPerson(n) && s.Unification.PersonOf(n.Id) != null).Select(n => n.Id).OrderBy(x => x).ToList();
             var r = new RunOut { Scen = sc.Key, Seed = seed, Social = social };
@@ -156,6 +158,7 @@ namespace God.Train.Social
             var idset = new HashSet<int>(ids);
             bool personalitySet = false;
             var events = new List<SimEvent>();
+            var pairs = new Dictionary<long, int>(); // blows per unordered pair of people (a quarrel's length)
             long end = (long)days * s.Setup.TicksPerDay;
             var book = InteractionBook.Default;
             for (long t = 0; t < end; t++)
@@ -182,6 +185,7 @@ namespace God.Train.Social
                     {
                         if (r.P.TryGetValue(st.Target, out var pt)) pt.WoundsIn++;
                         if (r.P.TryGetValue(st.Actor, out var pa)) pa.StrikesOut++;
+                        long pk = Math.Min(st.Actor, st.Target) * 1000000L + Math.Max(st.Actor, st.Target); pairs[pk] = (pairs.TryGetValue(pk, out var pv) ? pv : 0) + 1;
                     }
                     else if (ev is ItemMoved im && im.FromKind == HolderKind.Carry && im.ToKind == HolderKind.Carry)
                     {
@@ -207,13 +211,16 @@ namespace God.Train.Social
                 p.Held = p.Alive && n.Carry != null ? n.Carry.Where(l => !l.Empty && l.Ware != ArmsWare).Sum(l => l.Count) : 0;
                 if (!p.Alive) { r.Deaths++; if (n != null && n.DeathCause == DeathCause.Wound) r.WoundDeaths++; }
             }
+            foreach (var pv2 in pairs.Values) { string b = pv2 == 1 ? "q_1" : pv2 <= 3 ? "q_2_3" : pv2 <= 9 ? "q_4_9" : pv2 <= 29 ? "q_10_29" : "q_30up"; r.C[b] = (r.C.TryGetValue(b, out var bv) ? bv : 0) + 1; }
+            r.C["q_max"] = pairs.Count == 0 ? 0 : pairs.Values.Max(); r.C["q_pairs"] = pairs.Count;
             r.GiniNutrition = Gini(ids.Select(id => (double)r.P[id].Nutrition));
             r.GiniHeld = Gini(ids.Select(id => (double)r.P[id].Held));
             void C(string k, long v) => r.C[k] = v;
             C("threats", heur.Threats); C("yields", heur.Yields); C("refusals", heur.Refusals5); C("escalations", heur.Escalations); C("back_offs", heur.BackOffs);
             C("retaliations", heur.RetaliationsChosen); C("defends", heur.DefendsChosen + heur.KinDefendsChosen); C("takes", heur.TakesTried); C("retreats", heur.RetreatEpisodes);
             C("offers", heur.OffersMade); C("exchanges", heur.ExchangesDone); C("food_asked", heur.FoodAsked); C("shares_kin", heur.SharesToKin); C("shares_other", heur.SharesToOther);
-            C("stand_bys", heur.Wp4StandBys); C("flees", heur.Wp4Flees); C("witnessed", heur.Wp4ThreatsWitnessed); C("yield_grudges", heur.Wp4YieldGrudges); C("dem_near", heur.Wp4DemandNear); C("dem_wanted", heur.Wp4DemandWanted); C("dem_positive", heur.Wp4DemandPositive);
+            C("stand_bys", heur.Wp4StandBys); C("flees", heur.Wp4Flees); C("witnessed", heur.Wp4ThreatsWitnessed); C("yield_grudges", heur.Wp4YieldGrudges); C("dem_near", heur.Wp4DemandNear); C("dem_wanted", heur.Wp4DemandWanted); C("dem_positive", heur.Wp4DemandPositive); C("ret_declined", heur.Wp4RetaliateDeclined); C("kin_fetches", heur.Wp4KinFetches);
+            for (int i = 0; i < HeuristicPolicy.TradeAuditNames.Length; i++) if (heur.TradeAudit[i] > 0) C("trade_" + HeuristicPolicy.TradeAuditNames[i], heur.TradeAudit[i]);
             return r;
         }
 
@@ -225,12 +232,14 @@ namespace God.Train.Social
             return acc / (n * sum);
         }
 
-        private static readonly string[] Shown = { "threats", "yields", "refusals", "escalations", "retaliations", "defends", "stand_bys", "flees", "takes", "exchanges", "shares_kin", "shares_other" };
+        private static long Sum(List<RunOut> rs, string k) => rs.Sum(x => x.C.TryGetValue(k, out var v) ? v : 0);
+
+        private static readonly string[] Shown = { "threats", "yields", "refusals", "escalations", "retaliations", "defends", "stand_bys", "flees", "takes", "exchanges", "shares_kin", "shares_other", "kin_fetches", "food_asked", "offers" };
 
         private static void Print(System.IO.TextWriter o, List<Scen> scens, RunOut[] outs, int days, int nseeds)
         {
             var ci = System.Globalization.CultureInfo.InvariantCulture;
-            o.WriteLine("D30 WP4 social benchmarks: " + days + " days, " + nseeds + " seeds per arm; social 0 = SocialWP4 off (dc439fc behaviour), 1 = on. Hand-written heuristic: assigned personality (label) vs what happened.");
+            o.WriteLine("D30 WP4 social benchmarks: " + days + " days, " + nseeds + " seeds per arm; social 0 = SocialWP4 off (dc439fc behaviour), 1 = on. Per run: median (min-max) over seeds. Hand-written heuristic: assigned personality (label) vs what happened.");
             foreach (var sc in scens)
             {
                 o.WriteLine();
@@ -238,10 +247,11 @@ namespace God.Train.Social
                 foreach (int arm in outs.Where(x => x.Scen == sc.Key).Select(x => x.Social).Distinct().OrderBy(x => x))
                 {
                     var rs = outs.Where(x => x.Scen == sc.Key && x.Social == arm).ToList();
-                    string Range(Func<RunOut, double> f, string fmt) { var vs = rs.Select(f).ToList(); return vs.Average().ToString(fmt, ci) + " (" + vs.Min().ToString(fmt, ci) + "-" + vs.Max().ToString(fmt, ci) + ")"; }
+                    string Range(Func<RunOut, double> f, string fmt) { var vs = rs.Select(f).OrderBy(v => v).ToList(); double med = vs.Count % 2 == 1 ? vs[vs.Count / 2] : (vs[vs.Count / 2 - 1] + vs[vs.Count / 2]) / 2; return med.ToString(fmt, ci) + " (" + vs.Min().ToString(fmt, ci) + "-" + vs.Max().ToString(fmt, ci) + ")"; }
                     o.WriteLine("  social " + arm + ": " + string.Join(", ", Shown.Select(k => k + " " + Range(x => x.C.TryGetValue(k, out var v) ? v : 0, "0.#")))
                         + "; deaths " + Range(x => x.Deaths, "0.#") + " (wound " + Range(x => x.WoundDeaths, "0.#") + "), births " + Range(x => x.Births, "0.#")
                         + "; Gini nutrition " + Range(x => x.GiniNutrition, "0.00") + ", holdings " + Range(x => x.GiniHeld, "0.00"));
+                    o.WriteLine("    quarrels (pairs by blows exchanged, summed over seeds): 1: " + Sum(rs, "q_1") + ", 2-3: " + Sum(rs, "q_2_3") + ", 4-9: " + Sum(rs, "q_4_9") + ", 10-29: " + Sum(rs, "q_10_29") + ", 30+: " + Sum(rs, "q_30up") + "; longest " + Range(x => x.C.TryGetValue("q_max", out var v) ? v : 0, "0") + "; retaliations declined " + Range(x => x.C.TryGetValue("ret_declined", out var v) ? v : 0, "0"));
                     o.WriteLine("    {0,-26} {1,5} {2,7} {3,8} {4,7} {5,7} {6,6} {7,6} {8,6} {9,6} {10,6} {11,6}", "role (per person, mean over seeds)", "alive", "nutr", "busy", "n/100b", "held", "hlth", "woundI", "strkO", "handI", "handO", "grabI/O");
                     foreach (var lab in rs.SelectMany(x => x.Roles.Values.Select(v => v.Label)).Distinct())
                     {

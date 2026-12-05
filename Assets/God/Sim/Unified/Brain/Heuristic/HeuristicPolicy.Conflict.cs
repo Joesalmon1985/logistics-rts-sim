@@ -46,7 +46,7 @@ namespace God.Sim.Unified
         private void PerceiveConflict(long tick)
         {
             var m = _m; var p = _p;
-            if (SocialWP4) SelfMind(); // D30 WP4
+            if (SocialWP4) { SelfMind(); SeeMyDepositsWp4(); } // D30 WP4
             if (p.EntityStruck == null) return;
             for (int e = 0; e < p.EntityCount; e++)
             {
@@ -456,7 +456,7 @@ namespace God.Sim.Unified
             witnesses = 0;
             int id = _p.EntityId[e], node = _p.EntityNode[e];
             bool outsider = EntField(e, FKin) == 0;
-            long ours = myAttack * 2L, theirs = VisibleAttack(e) * 2L;
+            long ours = (long)myAttack * OwnBody(), theirs = (long)VisibleAttack(e) * VisibleBody(e); // D30 WP4: by body (own stage and health; the other's visible stage)
             for (int f = 0; f < _p.EntityCount; f++)
             {
                 if (!IsNpc(f) || !Awake(f) || f == e) continue;
@@ -466,13 +466,30 @@ namespace God.Sim.Unified
                 bool mine = Tied(fid);
                 if (!mine) witnesses++;
                 if (d > 2) continue;
-                int a = VisibleAttack(f) * 2;
+                int a = VisibleAttack(f) * VisibleBody(f);
                 bool group = EntField(f, FKin) != 0;
                 if (mine || outsider && group) ours += a;
                 else if (!outsider && group) theirs += a / 2;
                 else theirs += a;
             }
             return (int)(ours * 1000 / (ours + theirs));
+        }
+
+        /// <summary>WP4: the permille of a full blow its own body gives (its own life stage and health: self-knowledge), 1000 when blows do not
+        /// depend on the body (<c>UN8.BlowByBody</c> 0).</summary>
+        private int OwnBody()
+        {
+            var me = State.Population.Find(_p.Actor);
+            return me == null ? 1000 : StrikeHandler.BodyPermille(State, me);
+        }
+
+        /// <summary>WP4: the same for a perceived person, from what is visible: its life stage only (another's health is not perceived).</summary>
+        private int VisibleBody(int e)
+        {
+            var tu = State.Tuning.Unification.UN8;
+            if (tu.BlowByBody == 0) return 1000;
+            int st = Look(e) & Percept.Look.StageMask;
+            return st == 2 ? tu.ChildBlowPermille : st == 3 ? tu.ElderBlowPermille : 1000;
         }
 
         /// <summary>WP4: the chance (permille) that the person yields, as it estimates it: its odds, moved by how this person answered it before.</summary>
@@ -613,6 +630,87 @@ namespace God.Sim.Unified
             m.ArmsUse++;
             step.Why = "escalate a dispute";
             return true;
+        }
+
+        /// <summary>D30 WP4 batch 2: grudge (before forgiveness) toward a person it finds at a store where what it put there has gone.</summary>
+        public int StoreTheftGrudge = 400;
+        public long Wp4DepositsGone, Wp4DepositThievesBlamed;
+
+        /// <summary>WP4: possession by memory. A deposit it made into a building is remembered (the ware); taking from that building itself
+        /// forgets it (it took its own back, or used it).</summary>
+        private void DepositMemoryWp4(MotorStatus st)
+        {
+            var m = _m;
+            if (st != MotorStatus.Accepted || m.LastTargetKind != TargetKind.Building) return;
+            if (m.LastControl == Prim.Use && m.LastEffect == EffectKind.Deposit && m.LastSource != Ware.None)
+            {
+                if (!m.Deposited.ContainsKey(m.LastTargetId) && m.Deposited.Count >= HeuristicMind.SocialCap)
+                {
+                    int lo = int.MaxValue; foreach (var k in m.Deposited.Keys) if (k < lo) lo = k; // forget the oldest-numbered building (order-free)
+                    m.Deposited.Remove(lo);
+                }
+                m.Deposited[m.LastTargetId] = (int)m.LastSource;
+            }
+            else if (m.LastControl == Prim.Take) m.Deposited.Remove(m.LastTargetId);
+        }
+
+        /// <summary>WP4: a store it put something in, seen close (its shown wares, fewer than the shown maximum so the list is whole), no
+        /// longer shows that ware: it is gone. An awake person it is not tied to standing at the store is taken for the taker: a grudge (as aftera theft from its hands), less trust, coercion remembered. The memory is dropped either way.</summary>
+        private void SeeMyDepositsWp4()
+        {
+            var m = _m;
+            if (m.Deposited.Count == 0 || _p.EntityShows == null) return;
+            for (int e = 0; e < _p.EntityCount; e++)
+            {
+                if (_p.EntityKind[e] != SpatialKind.Building) continue;
+                int b = _p.EntityId[e];
+                if (!m.Deposited.TryGetValue(b, out int ware) || _g.Distance(_p.Node, _p.EntityNode[e]) > 2) continue;
+                int shown = 0; bool there = false;
+                for (int k = 0; k < Percept.StoreShows; k++) { var w = _p.EntityShows[e * Percept.StoreShows + k]; if (w == Ware.None) continue; shown++; if ((int)w == ware) there = true; }
+                if (there || shown >= Percept.StoreShows) continue;
+                m.Deposited.Remove(b); Wp4DepositsGone++;
+                int thief = 0, td = 99;
+                for (int f = 0; f < _p.EntityCount; f++)
+                {
+                    if (!IsNpc(f) || !Awake(f)) continue;
+                    int id = _p.EntityId[f], d = _g.Distance(_p.EntityNode[f], _p.EntityNode[e]);
+                    if (d > 1 || Tied(id) || (Look(f) & Percept.Look.Infant) != 0) continue;
+                    if (d < td || d == td && id < thief) { td = d; thief = id; }
+                }
+                if (thief == 0) continue;
+                Wp4DepositThievesBlamed++;
+                int g = StoreTheftGrudge * (1000 - m.P.Forgiveness / 2) / 1000;
+                int old = m.Grudge.TryGetValue(thief, out int gv) ? gv : 0;
+                if (g > old) { m.Grudge[thief] = g; m.GrudgeWhy[thief] = StrikeWhy.Theft; }
+                AddTrust(thief, -WitnessTrust); Bump(m.Coercer, thief, 1);
+            }
+        }
+
+        /// <summary>D30 WP4 batch 2: weight of a witness to its answering a blow (others see it does not take blows quietly).</summary>
+        public int WitnessDeter = 30;
+        public long Wp4RetaliateDeclined;
+        /// <summary>Diagnostics only (set by <c>god-train social</c> arm 2, never by a run spec): SocialWP4 with the retaliation rule of batch 1 (the
+        /// S5 rule), to show the quarrel lengths before and after.</summary>
+        public bool Wp4BatchOneRetaliation;
+
+        /// <summary>WP4: retaliation as an estimate. Answering a blow is worth its deterrence (this person, and the untied people who see it, strike
+        /// it less), by its grudge and reciprocity; a quarrel it has already answered with its own blows is worth less answering again (2 / (2 +
+        /// blows dealt since it last forgave), so a chain ends), and less to a forgiving person. Against that: the chance of losing the exchange (a
+        /// wound), and the cooperation it would spend (help received, trust, familiarity, believed relatedness). Plus any visible gain.</summary>
+        private int RetaliateScoreWp4(int e, int id, int grudge, int gain, int myAttack, int injury, int aggr)
+        {
+            var m = _m; var P = m.P;
+            int odds = QuarrelOdds(e, myAttack, out int witnesses);
+            int blows = Get(m.Blows, id);
+            int deter = grudge * (400 + P.Reciprocity) / 1000 * 2 / (2 + blows) * (1000 - P.Forgiveness / 2) / 1000;
+            deter += witnesses * WitnessDeter * P.Reciprocity / 1000 / (1 + blows);
+            int risk = (1000 - odds) / 2 + injury / 2;
+            int fam = m.Familiar.TryGetValue(id, out int fv) ? fv : 0, trust = TrustOf(id);
+            int coop = (Get(m.Helped, id) * 60 + (trust > 0 ? trust / 2 : 0) + fam / 16) * (500 + P.Sociability) / 1000 + Related(id) * (500 + P.Nurturing) / 2000;
+            int score = (gain * odds / 1000 + deter) * aggr / 1000 - risk * P.RiskAversion / 1000 - coop - EntField(e, FDist) * 20;
+            if (score <= 0) Wp4RetaliateDeclined++;
+            if (Trace != null) Trace(_p.Actor, "WP4 retaliate? " + id + " grudge " + grudge + " blows " + blows + " deter " + deter + " odds " + odds + " wit " + witnesses + " coop " + coop + " score " + score);
+            return score;
         }
 
         /// <summary>WP4: what a weapon better than the one it holds is worth to it (0 when the option is off, it holds one as good, or it has

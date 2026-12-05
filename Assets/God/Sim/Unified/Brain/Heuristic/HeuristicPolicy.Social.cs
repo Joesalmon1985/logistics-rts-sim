@@ -304,7 +304,7 @@ namespace God.Sim.Unified
                 case HGoal.Trade: step = _tradeStep; return true;
                 case HGoal.Share:
                     step = _shareStep;
-                    if (step.Kind == HStep.UseEntity) { if (KinData.RHat(State.Population.Find(_p.Actor)?.Mind, step.TargetId) > 0) SharesToKin++; else SharesToOther++; } // D30 WP4 counters (observer only)
+                    if (step.Kind == HStep.UseEntity && step.Effect == EffectKind.Eat && step.TargetKind == TargetKind.Npc) { if (KinData.RHat(State.Population.Find(_p.Actor)?.Mind, step.TargetId) > 0) SharesToKin++; else SharesToOther++; } // D30 WP4 counters (observer only)
                     return true;
                 case HGoal.Fulfil: return PlanFulfil(arg, out step);
             }
@@ -674,6 +674,11 @@ namespace God.Sim.Unified
 
         // ---- sharing food ----
 
+        /// <summary>D30 WP4: how long (ticks) a request for food from a relative or helper is remembered (time to fetch some), and the effort
+        /// fetching costs against sharing from hand.</summary>
+        public int KinFetchTicks = 900, KinFetchEffort = 80;
+        public long Wp4KinFetches;
+
         private bool ShareAction(int opportunity, long tick, out HPlanStep step, out int score)
         {
             step = default; score = 0;
@@ -691,7 +696,9 @@ namespace God.Sim.Unified
                     if ((look & Percept.Look.Infant) != 0) continue;
                     bool knows = id == m.Bond || (look & Percept.Look.Kin) != 0 || m.Familiar.TryGetValue(id, out int f) && f >= 30;
                     int d = _g.Distance(_p.Node, _p.EntityNode[e]);
-                    if (!knows || d > 3 || (EntField(e, FBits) & Percept.Bits.Carrying) == 0) continue;
+                    // D30 WP4: a relative or someone who helped it before is asked even with empty hands (it can fetch food)
+                    bool fetcher = SocialWP4 && (Tied(id) || Get(m.Helped, id) > 0);
+                    if (!knows || d > 3 || (EntField(e, FBits) & Percept.Bits.Carrying) == 0 && !fetcher) continue;
                     bool shows = false;
                     if (_p.EntityShows != null) for (int k = 0; k < Percept.StoreShows; k++) { var sw = _p.EntityShows[e * Percept.StoreShows + k]; if (sw != Ware.None && Means.Foods.Contains(sw)) shows = true; }
                     int rank = d - (shows ? 10 : 0);
@@ -704,8 +711,20 @@ namespace God.Sim.Unified
                     return true;
                 }
             }
+            // D30 WP4: asked by a relative or by someone who helped it, with no food in hand: fetch some for them (the provisioning an infant in
+            // its care gets; the asker's hunger is known from the asking only, another's hunger is not seen)
+            if (SocialWP4 && m.ShareTo != 0 && food == Ware.None && tick - m.ShareSeen < KinFetchTicks && (Tied(m.ShareTo) || Get(m.Helped, m.ShareTo) > 0))
+            {
+                int kin = Related(m.ShareTo) * (500 + P.Nurturing) / 1000 + (m.ShareTo == m.Bond ? 150 : 0);
+                int back = Get(m.Helped, m.ShareTo) * 40; if (back > 200) back = 200;
+                kin += back * P.Reciprocity / 1000 + TrustOf(m.ShareTo) / 5 - Get(m.Coercer, m.ShareTo) * 30;
+                score = ShareBase + P.Nurturing / 4 + kin - Need(NeedChannel.Hunger) * 2 / 3 - KinFetchEffort - opportunity;
+                if (score <= 0 || !FetchFood(out step)) { score = 0; return false; }
+                step.Why = "fetch food for one who asked"; Wp4KinFetches++;
+                return true;
+            }
             // share: a person it knows asked, and it has food to spare
-            if (m.ShareTo != 0 && food != Ware.None && tick - m.ShareSeen < 300)
+            if (m.ShareTo != 0 && food != Ware.None && tick - m.ShareSeen < (SocialWP4 && (Tied(m.ShareTo) || Get(m.Helped, m.ShareTo) > 0) ? KinFetchTicks : 300))
             {
                 int e = NpcSlot(m.ShareTo);
                 if (e < 0) return false;
@@ -719,10 +738,10 @@ namespace God.Sim.Unified
                     kin = Related(m.ShareTo) * (500 + P.Nurturing) / 1000;
                     int back = Get(m.Helped, m.ShareTo) * 40; if (back > 200) back = 200;
                     kin += back * P.Reciprocity / 1000 + TrustOf(m.ShareTo) / 5 - Get(m.Coercer, m.ShareTo) * 30;
-                    if (Related(m.ShareTo) > 0) Wp4KinShares++;
                 }
                 score = ShareBase + P.Nurturing / 4 + P.Sociability / 5 + bond + kin + fam - Need(NeedChannel.Hunger) * 2 / 3 - (foodHeld <= 1 ? 120 : 0) - opportunity;
                 if (score <= 0) return false;
+                if (SocialWP4 && Related(m.ShareTo) > 0) Wp4KinShares++;
                 var row = Means.FeedRows[(int)food];
                 step = new HPlanStep { Kind = HStep.UseEntity, Mem = -1, Node = _p.EntityNode[e], TargetKind = TargetKind.Npc, TargetId = m.ShareTo, Row = row, Source = food, Effect = EffectKind.Eat,
                     Cost = _g.Distance(_p.Node, _p.EntityNode[e]) * 7 + row.Ticks, Why = "share food" };
