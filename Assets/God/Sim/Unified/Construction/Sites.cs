@@ -34,7 +34,7 @@ namespace God.Sim.Unified
         /// <paramref name="actor"/> (the pure query behind the resolver's validation and UN2's <c>LegalPlacement</c> seam): a
         /// building design whose rule is staged (<c>Settlement</c>, <c>Road</c>) is <c>Disabled</c>; the node must be land and
         /// walkable (<c>BadSite</c>) and satisfy the row's rule (coast node, terrain of the hex; settlement-only rows need UN5's
-        /// development area) (<c>BadSite</c>); it must hold no building or site on it or on a neighbour, and no water point, forage
+        /// development area) (<c>BadSite</c>); it must hold no building or site on it or on a neighbour, and no water point (waived for raw collectors and Coast designs, R122/R162), forage
         /// place or raw node on it (<c>Occupied</c>), and lie within touch of the actor (<c>OutOfReach</c>). Knowledge is the
         /// resolver's check (<c>NotKnown</c>), not this rule's.
         /// </summary>
@@ -83,9 +83,10 @@ namespace God.Sim.Unified
             }
             if (hq && def.Placement != PlacementRule.Settlement && faction >= 0 && !HqRules.InArea(s, faction, node)) return MotorStatus.BadSite; // D20.3
             var ix = u.Index;
-            // R122: a raw collector (an open yard on its terrain or coast) may stand on a natural water point; the point stays usable
+            // R122: a raw collector (an open yard on its terrain or coast) may stand on a natural water point; the point stays usable.
+            // R162: so may every design placed by the Coast rule (a berth belongs at the water; most shore nodes hold a water point)
             var blocking = SpatialKind.Building | SpatialKind.Site | SpatialKind.ForagePlace | SpatialKind.RawNode;
-            if (!IsRawCollector(def)) blocking |= SpatialKind.WaterPoint;
+            if (!WaivesWaterPoint(def)) blocking |= SpatialKind.WaterPoint;
             if (ix.Any(s, node, blocking)) return MotorStatus.Occupied;
             for (int d = 0; d < 6; d++)
             {
@@ -94,6 +95,10 @@ namespace God.Sim.Unified
             }
             return MotorStatus.Accepted;
         }
+
+        /// <summary>R122 / R162: a design that may stand on a natural water point (the point stays usable): a raw collector, or any
+        /// design placed by the <c>Coast</c> rule. Every other design is refused on a water point.</summary>
+        public static bool WaivesWaterPoint(BuildingDef def) => IsRawCollector(def) || def != null && def.Placement == PlacementRule.Coast;
 
         /// <summary>R122: a raw collector is a design whose level 1 collects a ware and is placed by terrain or coast (as
         /// <see cref="World.CollectorOf"/>). It is an open yard: it may stand on a natural water point, which stays usable.</summary>

@@ -198,6 +198,40 @@ namespace God.Sim.Unified
             return (int)(left * 1000 / eat); // the share of its eating still uncovered (one planting more than covers it)
         }
 
+        /// <summary>D30: the earliest tick a crop it planted ripens whose output goes into the made ware within two recipe steps (wheat
+        /// into bread, or through flour), by its own belief (<see cref="HeuristicMind.Crop"/>); -1 none growing.</summary>
+        private long OwnCropRipeFor(Ware made)
+        {
+            long best = -1;
+            var mem = _m.Memory;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                var x = mem[i];
+                if (x.Kind != TargetKind.Building) continue;
+                var d = Means.Design((ushort)x.Class);
+                if (d == null || d.Crop == null) continue;
+                long r = CropAt(x.Id, 2);
+                if (r <= _p.Tick || best >= 0 && r >= best) continue;
+                bool feeds = false;
+                foreach (var o in d.Crop.Outputs) if (YieldsNotInput(d.Crop, o.Ware) && GoesInto(o.Ware, made, 2)) { feeds = true; break; }
+                if (feeds) best = r;
+            }
+            return best;
+        }
+
+        /// <summary>D30: the ware is an input of a known recipe of <paramref name="made"/>, or of one of its inputs (to <paramref name="depth"/> steps).</summary>
+        private bool GoesInto(Ware w, Ware made, int depth)
+        {
+            if (depth <= 0) return false;
+            foreach (var pr in Means.Producers(made))
+            {
+                if (pr.Effect != EffectKind.RecipeWork || pr.Recipe == null || !KnowsRecipe(pr.Recipe)) continue;
+                foreach (var q in pr.Recipe.Inputs)
+                    if (q.Ware == w || q.Ware != made && GoesInto(w, q.Ware, depth - 1)) return true;
+            }
+            return false;
+        }
+
         // ---------------------------------------------------------------- slice 1: the Grow frame
 
         /// <summary>The root Grow frame of a Crop:5 intention: the nearest remembered field worth planting whose crop inputs it knows.</summary>

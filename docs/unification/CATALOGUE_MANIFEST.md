@@ -241,7 +241,7 @@ Columns: ID; WB row; name; build/upgrade cost; upgrade from; produces / enables;
 | BLD-033 | 37 | Farm | 1 blackwood + 3 stone + 4 wood | - | 3 wheat + 1 wheat seed | As required / space allows | Later | G | implemented |
 | BLD-034 | 38 | Fortress | 9 blackwood + 4 stone + 2 mortar + 5 wood | - | Defence | As required / space allows | Later | H | implemented |
 | BLD-035 | 39 | Helm Smithy | 1 blackwood + 2 stone + 2 mortar + 3 wood + 3 reed | - | 1 helmet; 1 helmet mask; 1 warhelm | As required / space allows | Later |  | implemented |
-| BLD-036 | 40 | Market | 3 blackwood + 5 stone + 3 mortar + 3 wood + 4 reed | - | Physical meeting and exchange location; not automatic trade | Food stalls; notice board; work surfaces | Later | C | deferred |
+| BLD-036 | 40 | Market | 3 blackwood + 5 stone + 3 mortar + 3 wood + 4 reed | - | Physical meeting and exchange location; not automatic trade | Food stalls; notice board; work surfaces | Later | C | implemented |
 | BLD-037 | 41 | Training Camp | 4 gold + 4 stone + 6 mortar + 6 wood + 3 reed | - | Train attack and defence | Training stones; gear storage | Later | EH | implemented |
 | BLD-038 | 42 | Weaving Mill | 2 stone + 5 wood + 2 reed | - | 1 cloth; 1 waste basket; 1 cleaning cloth | As required / space allows | UB |  | implemented |
 | BLD-039 | 43 | Citadel | TBD | Fortress | Upgrade Fortress | As required / space allows | Later | FH | rejected |

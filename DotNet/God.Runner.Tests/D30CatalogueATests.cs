@@ -494,6 +494,154 @@ namespace God.Runner.Tests
             Assert.IsEmpty(Bad(f));
         }
 
+        // ---------------------------------------------------------------- Job 3: the market (BLD-036) and the memorial stone (OBJ-115)
+
+        const ushort Market = 2036, MemorialCat = 1115;
+
+        [Test]
+        public void Catalogue_Market_AFixtureVenue_WorkbookCost()
+        {
+            var d = Cat.Building(Market);
+            Assert.IsNotNull(d, "BLD-036 is active");
+            Assert.AreEqual(PlacementRule.InSettlement, d.Placement);
+            Assert.AreEqual(6, d.Levels[0].FixtureSlots, "6 stall places (provisional)");
+            Assert.AreEqual(0, d.Levels[0].Storage, "no store: not automatic trade");
+            CollectionAssert.AreEquivalent(new[] { (Ware.Blackwood, 3), (Ware.Stone, 5), (Ware.Mortar, 3), (Ware.Log, 3), (Ware.Reed, 4) },
+                d.Levels[0].Materials.Select(m => (m.Ware, (int)m.Count)).ToArray(), "the workbook's cost");
+            Assert.AreEqual(0, d.Recipes.Count);
+            Assert.IsTrue(d.Interactions.Any(r => r.TargetKind == TargetKind.Placement && r.Effects[0].Kind == EffectKind.PlaceSite), "placed as a normal site");
+            Assert.IsTrue(d.Interactions.Any(r => r.TargetKind == TargetKind.Building && r.Effects[0].Kind == EffectKind.Install && r.Effects[0].A == 0), "furnishings installed");
+        }
+
+        /// <summary>Places a site of <paramref name="design"/> near <paramref name="near"/>, contributes its materials and labours it through USE until complete.</summary>
+        static UBuilding BuildBySite(PrimitiveFixture f, Npc a, ushort design, int near)
+        {
+            var def = Cat.Building(design);
+            Knowledge.Learn(f.Rec(a).Brain, KnowledgeKind.Design, CatId.Row(design));
+            var g = f.Grid;
+            int site = Enumerable.Range(0, g.Count).Where(n => g.IsLand(n) && Sites.SiteStatus(f.S, design, n) == MotorStatus.Accepted && Enumerable.Range(0, g.Count).Any(m => m != n && g.Distance(m, n) == 1 && g.IsLand(m) && Motor.Passable(f.S, m)))
+                .OrderBy(n => g.Distance(n, near)).ThenBy(n => n).First();
+            int stand = Enumerable.Range(0, g.Count).First(m => m != site && g.Distance(m, site) == 1 && g.IsLand(m) && Motor.Passable(f.S, m));
+            f.Place(a, stand); f.U.Index.MarkDirty();
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Placement, site), design: design), "place the site");
+            var x = f.U.Sites.Single(q => q.Design == design && q.Node == site);
+            foreach (var m in def.Levels[0].Materials)
+                for (int k = 0; k < m.Count; k++) { Rest(f); Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Site, x.Id), src: Give(f, a, m.Ware, 1)), "contribute " + m.Ware); }
+            int uses = 0;
+            while (f.U.Sites.Any(q => q.Id == x.Id)) { Rest(f); Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Site, x.Id)), "labour"); Assert.Less(++uses, 400); }
+            return f.U.Buildings.Single(b => b.Cat == design && b.Node == site);
+        }
+
+        static bool SeesOffer(PrimitiveFixture f, Npc viewer, Npc holder)
+        {
+            var p = new Percept(); Percept.Encode(f.S, viewer.Id, ref p);
+            for (int e = 0; e < p.EntityCount; e++)
+                if (p.EntityKind[e] == SpatialKind.Npc && p.EntityId[e] == holder.Id)
+                    return (p.V[ObsSchema.OffsetOf("entities") + e * ObsSchema.EntityFields + 3] & Percept.Bits.HeldOutToMe) != 0;
+            return false; // not in sight
+        }
+
+        /// <summary>
+        /// Fixture, the market as a venue: built as a normal site (place, contribute the workbook's cost, labour), two food stalls
+        /// installed in it. A seller and a buyer of two factions who have never met: the seller, at its stall, OFFERs a stocked lot to
+        /// anyone present (correlation 41); the buyer and a third person present both see it held out to them; a person far away does
+        /// not. The buyer ACCEPTs holding out a log; both TAKEs are hand-overs. No store, no price, nothing automatic.
+        /// </summary>
+        [Test]
+        public void Fixture_Market_StrangersExchange_OfferSeenByEveryonePresent()
+        {
+            var f = Fx2(); Rest(f);
+            int v = Site(f);
+            Build(f, Hall, v); // the settlement the market belongs to
+            var ppl = f.People();
+            var a = ppl.First(n => (int)n.Faction == 0); var b = ppl.First(n => (int)n.Faction == 1);
+            var c = ppl.First(n => n != a && n != b); var d = ppl.Last(n => n != a && n != b && n != c);
+            SendAway(f, v, a, b, c, d);
+            Assert.AreNotEqual(a.Faction, b.Faction);
+            Assert.AreEqual(0, God.Sim.Social.SocialView.Familiarity(a.Mind, b.Id), "the seller has never met the buyer");
+            Assert.AreEqual(0, God.Sim.Social.SocialView.Familiarity(b.Mind, a.Id), "nor the buyer the seller");
+            var market = BuildBySite(f, a, Market, v);
+            Assert.AreEqual(6, Fixtures.Slots(f.S, market));
+            byte install = Cat.Building(Market).Interactions.First(r => r.Effects[0].Kind == EffectKind.Install && r.Effects[0].A == 0).Slot;
+            f.Place(a, f.Grid.Neighbour(market.Node, 0) >= 0 && f.Grid.IsLand(f.Grid.Neighbour(market.Node, 0)) ? f.Grid.Neighbour(market.Node, 0) : At(f, market.Node, 1)); f.U.Index.MarkDirty();
+            int stall = Give(f, a, Ware.FoodStall), other = Give(f, a, Ware.FoodStall);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Building, market.Id), stall, install), "a stall in the market");
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Building, market.Id), other, install), "a second stall place");
+            Assert.AreEqual(2, Fixtures.Count(f.S, market));
+            var box = Fixtures.ContainerOf(f.U, stall);
+            int cloth = Give(f, a, Ware.Cloth, 2);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Fixture, stall), cloth, RowSlot(StallCat, EffectKind.Deposit)), "stock the stall");
+            int shown = Goods.BinById(f.S.Population, box.Bin).Lots.First(l => !l.Empty && l.Ware == Ware.Cloth).Id;
+            int nb = Between(f, market.Node, a.Node), nc = At(f, market.Node, 1, a.Node, nb);
+            f.Place(b, nb); f.Place(c, nc); f.Place(d, FarFrom(f, market.Node)); f.U.Index.MarkDirty();
+            int log = Give(f, b, Ware.Log, 1);
+            Assert.IsFalse(SeesOffer(f, b, a)); Assert.IsFalse(SeesOffer(f, c, a));
+
+            Do(f, a, Gesture(a, null, GestureAct.Offer, shown, Ware.Cloth, Ware.Log, 1, 41));
+            Assert.AreEqual(1, f.U.HoldOuts.Count, "the stall lot is held out to anyone present");
+            Assert.AreEqual(0, f.U.HoldOuts[0].To);
+            Assert.IsTrue(SeesOffer(f, b, a), "the buyer sees the offer");
+            Assert.IsTrue(SeesOffer(f, c, a), "a third person present sees it too");
+            Assert.IsFalse(SeesOffer(f, d, a), "someone far from the market does not");
+
+            Do(f, b, Gesture(b, a, GestureAct.Accept, log, Ware.Log, Ware.Cloth, 2, 41));
+            Assert.AreEqual(MotorStatus.Accepted, Take(f, b, T(TargetKind.Lot, shown)), "the buyer takes the cloth from the stall");
+            Assert.AreEqual(MoveReason.HandOver, f.Of<ItemMoved>().Last().Reason);
+            Assert.AreEqual(MotorStatus.Accepted, Take(f, a, T(TargetKind.Npc, b.Id)), "the seller takes the log");
+            Assert.AreEqual(MoveReason.HandOver, f.Of<ItemMoved>().Last().Reason);
+            Assert.AreEqual(2, CarryCount(b, Ware.Cloth)); Assert.AreEqual(1, CarryCount(a, Ware.Log)); Assert.AreEqual(0, CarryCount(b, Ware.Log));
+            Assert.IsEmpty(Bad(f), "conserved");
+        }
+
+        /// <summary>
+        /// Fixture: a memorial stone installed in a hall. The writer believes a dead person (c) its mother and knew another dead
+        /// person (d) well; it names on the stone (USE slot 3) the one believed kin. A person who knows no dead refuses (NotEnough). A
+        /// reader of another faction remembers at the stone (slot 1, the relief row): it keeps the stone's place and the named person
+        /// in its social memory; a blank stone read before gave nothing. The record is hashed and lives on the stone's lot.
+        /// </summary>
+        [Test]
+        public void Fixture_MemorialStone_NamesTheDead_ReaderRemembers()
+        {
+            var f = Fx2(); Rest(f);
+            int v = Site(f);
+            var hall = Build(f, Hall, v);
+            var ppl = f.People();
+            var a = ppl.First(n => (int)n.Faction == 0); var b = ppl.First(n => (int)n.Faction == 1);
+            var c = ppl.First(n => n != a && n != b); var d = ppl.Last(n => n != a && n != b && n != c);
+            SendAway(f, v, a, b);
+            Assert.IsNotNull(a.Mind?.Social, "social memory on"); Assert.IsNotNull(b.Mind?.Social);
+            // the writer's own memory (fixture setup): c believed its mother, d a well-known acquaintance
+            if (a.Mind.Kin == null) a.Mind.Kin = new KinMind();
+            a.Mind.Kin.Beliefs.Add(new KinBelief { Other = c.Id, Role = KinRole.Mother, Confidence = 1000, Source = KinSource.Born });
+            a.Mind.Kin.Beliefs.Sort((x, y) => x.Other.CompareTo(y.Other));
+            int ri = God.Sim.Social.SocialMemory.Touch(a.Mind.Social, d.Id, (int)f.S.Tick, 1200, 0, 600, out _, out _);
+            Assert.GreaterOrEqual(ri, 0);
+            PopulationModule.Kill(f.S, new EventBuffer { CurrentTick = f.S.Tick }, c, DeathCause.Accident);
+            PopulationModule.Kill(f.S, new EventBuffer { CurrentTick = f.S.Tick }, d, DeathCause.Accident);
+            f.Place(a, At(f, hall.Node, 1)); f.Place(b, At(f, hall.Node, 1, a.Node)); f.U.Index.MarkDirty();
+            int stone = Give(f, a, Ware.MemorialStone);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Building, hall.Id), stone, InstallSlot), "install the stone");
+            byte remember = RowSlot(MemorialCat, EffectKind.NeedRelief), name = RowSlot(MemorialCat, EffectKind.Inscribe);
+            Assert.AreEqual(3, name);
+
+            int famBefore = God.Sim.Social.SocialView.Familiarity(b.Mind, c.Id);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, b, T(TargetKind.Fixture, stone), 0, remember), "a blank stone: the remembering still relieves");
+            Assert.AreEqual(famBefore, God.Sim.Social.SocialView.Familiarity(b.Mind, c.Id), "and names no one");
+            Assert.AreEqual(MotorStatus.NotEnough, Use(f, b, T(TargetKind.Fixture, stone), 0, name), "b knows no dead person to name");
+
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Fixture, stone), 0, name, check: true), "a names its dead");
+            Assert.IsTrue(Inscriptions.Of(f.S, stone, out var rec));
+            Assert.AreEqual(Inscription.Identity, rec.Kind);
+            Assert.AreEqual(c.Id, rec.Person, "the one believed kin, before the better-known non-kin");
+            Assert.AreEqual((byte)KinRole.Mother, rec.Role, "the writer's believed role kept on the stone");
+            Assert.AreEqual(hall.Node, rec.Node);
+
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, b, T(TargetKind.Fixture, stone), 0, remember, check: true), "b remembers at the stone");
+            Assert.IsTrue(Knows(f, b, hall.Node, MemorialCat), "b knows where the stone stands");
+            Assert.AreEqual(famBefore + ReadRecordHandler.NameFamiliarity, God.Sim.Social.SocialView.Familiarity(b.Mind, c.Id), "and keeps the named person in memory");
+            Assert.IsEmpty(Bad(f));
+        }
+
         // ---------------------------------------------------------------- hunting (coordinator addition)
 
         /// <summary>

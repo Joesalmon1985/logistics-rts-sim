@@ -7730,7 +7730,7 @@
       "fixApplied": [],
       "corrections": [],
       "status": "implemented",
-      "reason": "Phase 2 (D21.2): stone workshop 2 stone -> 1; installed, standing at it relieves Social 100 and Room 100 (provisional; the identity record is not modelled)",
+      "reason": "Phase 2 (D21.2): stone workshop 2 stone -> 1; installed, standing at it relieves Social 100 and Room 100 (provisional); D30 catalogue A: the identity record: a person names on it a dead person it knows (Inscribe 2, its own kin beliefs and social memory, its believed kin role kept), and anyone remembering at it (slot 1, a ReadRecord after the relief; a stone with no name reads nothing) remembers the stone's place and keeps the named person in social memory (familiarity +100, provisional)",
       "def": {
         "ware": "MemorialStone",
         "weight": 15,
@@ -7759,6 +7759,9 @@
                 "kind": "NeedRelief",
                 "a": "Room",
                 "b": 100
+              },
+              {
+                "kind": "ReadRecord"
               }
             ]
           },
@@ -7774,6 +7777,21 @@
               {
                 "kind": "Install",
                 "a": 1
+              }
+            ]
+          },
+          {
+            "name": "name-the-dead",
+            "target": "Fixture",
+            "targetCat": "OBJ-115",
+            "slot": 3,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 60,
+            "effects": [
+              {
+                "kind": "Inscribe",
+                "a": 2
               }
             ]
           }
@@ -17216,10 +17234,204 @@
       "fix": [
         "C"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "D27 WP2 batch B (lead, R130): blocked, staged until Phase 3: a hand-over needs no venue and exchange places are Phase 3; a market now would have no physical function (no superficial rows, D27.3)",
+      "fixApplied": [
+        "C"
+      ],
+      "corrections": [
+        "C: not automatic trade: an offer is a gesture made at a stall, a hand-over a separate TAKE; the market only gathers the stalls"
+      ],
+      "status": "implemented",
+      "reason": "D30 catalogue A (direction of 5 Dec: markets and physical exchange; supersedes the R130 deferral): a meeting and exchange place in a settlement, 3 blackwood + 5 stone + 3 mortar + 3 wood + 4 reed (workbook) + 500 labour; 6 fixture slots for its furnishings (food stalls, notice board, work surfaces; provisional): a person at an installed stall holds its goods out (Offer), everyone present sees it, the goods move by TAKE (hand-over); no store, no prices, nothing automatic",
+      "def": {
+        "founder": false,
+        "placement": "InSettlement",
+        "capabilities": [
+          "Fixtures"
+        ],
+        "levels": [
+          {
+            "level": 1,
+            "labour": 500,
+            "materials": [
+              {
+                "ware": "Blackwood",
+                "count": 3
+              },
+              {
+                "ware": "Stone",
+                "count": 5
+              },
+              {
+                "ware": "Mortar",
+                "count": 3
+              },
+              {
+                "ware": "Log",
+                "count": 3
+              },
+              {
+                "ware": "Reed",
+                "count": 4
+              }
+            ],
+            "storage": 0,
+            "sleepSpots": 0,
+            "fixtureSlots": 6,
+            "collectRadius": 0
+          }
+        ],
+        "interactions": [
+          {
+            "name": "place",
+            "target": "Placement",
+            "targetCat": "BLD-036",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "PlaceSite",
+                "a": "BLD-036",
+                "b": 1
+              }
+            ]
+          },
+          {
+            "name": "contribute-blackwood",
+            "target": "Site",
+            "targetCat": "BLD-036",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Blackwood",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Blackwood",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-stone",
+            "target": "Site",
+            "targetCat": "BLD-036",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Stone",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Stone",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-mortar",
+            "target": "Site",
+            "targetCat": "BLD-036",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Mortar",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Mortar",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-log",
+            "target": "Site",
+            "targetCat": "BLD-036",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Log",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Log",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "contribute-reed",
+            "target": "Site",
+            "targetCat": "BLD-036",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "Reed",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Contribute",
+                "a": "Reed",
+                "b": 0
+              }
+            ]
+          },
+          {
+            "name": "labour",
+            "target": "Site",
+            "targetCat": "BLD-036",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "labour-tool",
+            "target": "Site",
+            "targetCat": "BLD-036",
+            "slot": 1,
+            "source": "Tool",
+            "sourceArg": "OBJ-068",
+            "reach": 1,
+            "ticks": 30,
+            "effects": [
+              {
+                "kind": "Labour",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "install",
+            "target": "Building",
+            "targetCat": "BLD-036",
+            "slot": 2,
+            "source": "Any",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 0
+              }
+            ]
+          }
+        ],
+        "recipes": [],
+        "endowment": []
+      },
       "workbook": {
         "cost": "3 blackwood + 5 stone + 3 mortar + 3 wood + 4 reed",
         "upgradeFrom": "",
