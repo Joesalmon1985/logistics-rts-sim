@@ -136,13 +136,15 @@ namespace God.Runner.Tests
             int days = int.TryParse(System.Environment.GetEnvironmentVariable("D30DAYS"), out int d) ? d : 4;
             var args = new Dictionary<string, string>();
             if (System.Environment.GetEnvironmentVariable("D30REF") == "0") args["policy"] = "legacy"; var p3e = System.Environment.GetEnvironmentVariable("D30P3"); if (p3e != null) args["p3"] = p3e;
-            var w = God.Train.Competence.CompetenceWorld.Build(c, 900001, days, args);
+            long seed = long.TryParse(System.Environment.GetEnvironmentVariable("D30SEED"), out long sd) ? sd : 900001;
+            var w = God.Train.Competence.CompetenceWorld.Build(c, seed, days, args);
             var s = w.Sim.State;
             var pol = (HeuristicPolicy)s.Unification.BrainRuntime.Policy;
             var grep = (System.Environment.GetEnvironmentVariable("D30GREP") ?? "CHOOSE|NOPLAN|FAIL").Split('|');
             int n = 0;
             pol.Trace = (id, line) => { if (id == w.Person && grep.Any(line.Contains) && n++ < 3000) TestContext.WriteLine(line.Length > 260 ? line.Substring(0, 260) : line); };
             if (c.Products.Length > 0) pol.ProbeWare = c.Products[0];
+            if (System.Enum.TryParse<Ware>(System.Environment.GetEnvironmentVariable("D30PROBE") ?? "", out var pw)) pol.ProbeWare = pw;
             long end = days * s.Setup.TicksPerDay;
             for (long t = 0; t < end; t++) w.Sim.Step(1);
             TestContext.WriteLine("probe " + string.Join(", ", pol.MakeProbe.OrderBy(kv => kv.Key).Select(kv => kv.Key + " " + kv.Value)) + "; routes set aside " + pol.RoutesSetAside + ", need makes " + pol.NeedMakes);
@@ -209,6 +211,81 @@ namespace God.Runner.Tests
             foreach (var kv in chosen.OrderByDescending(kv => kv.Value).Take(40)) TestContext.WriteLine(kv.Value + " " + kv.Key);
             TestContext.WriteLine("== judged frames (kind, step, effect, status)");
             foreach (var kv in judge.OrderByDescending(kv => kv.Value).Take(40)) TestContext.WriteLine(kv.Value + " " + kv.Key);
+        }
+
+        /// <summary>Diagnostics (explicit): where the grain goes in a settlement world (D30WORLD, default "one"; D30SEED; D30DAYS, default 12;
+        /// D30REF=0 legacy). Every unit of Wheat, Flour and Bread: produced by reason, consumed by reason and by the holder it left from
+        /// (carried, ground, a store, a bench's input, a bench's output, ...), the moves between holder kinds, what is left where at the
+        /// end; and per person, for the first ten who harvest: harvests, wheat taken, laid out, flour and bread made, eaten.</summary>
+        [Test, Explicit]
+        public void D30_Diagnostics_SettlementGrain()
+        {
+            string key = System.Environment.GetEnvironmentVariable("D30WORLD") ?? "one";
+            int days = int.TryParse(System.Environment.GetEnvironmentVariable("D30DAYS"), out int dd) ? dd : 12;
+            long seed = long.TryParse(System.Environment.GetEnvironmentVariable("D30SEED"), out long sd) ? sd : 900001;
+            var args = new Dictionary<string, string>();
+            if (System.Environment.GetEnvironmentVariable("D30REF") == "0") args["policy"] = "legacy";
+            var w = int.TryParse(System.Environment.GetEnvironmentVariable("D30PEOPLE"), out int people) // D30PEOPLE: a community world instead
+                ? God.Train.Competence.CommunityWorld.Build(people, seed, days, false, args)
+                : God.Train.Competence.CommunityWorld.BuildSettlement(key, seed, days, false, args);
+            if (people > 0) key = people + " people";
+            var s = w.Sim.State; var p = s.Population;
+            var grep = System.Environment.GetEnvironmentVariable("D30GREP")?.Split('|'); // optional: matching trace lines (D30ACTOR: one person)
+            int who = int.TryParse(System.Environment.GetEnvironmentVariable("D30ACTOR"), out int wa) ? wa : -1, printed = 0;
+            if (grep != null) ((HeuristicPolicy)s.Unification.BrainRuntime.Policy).Trace = (id, line) => { if ((who < 0 || id == who) && grep.Any(line.Contains) && printed++ < 3000) TestContext.WriteLine(id + " " + (line.Length > 300 ? line.Substring(0, 300) : line)); };
+            var track = new HashSet<Ware> { Ware.Wheat, Ware.Flour, Ware.Bread };
+            var holder = new Dictionary<int, string>(); // lot -> holder kind, as of the start of the tick
+            var tally = new SortedDictionary<string, long>();
+            void Add(string k, long n) { tally.TryGetValue(k, out long v); tally[k] = v + n; }
+            string BinCat(int bin) { var b = Goods.BinById(p, bin); return b == null ? "bin?" : b.Kind.ToString(); }
+            void Snapshot()
+            {
+                holder.Clear();
+                foreach (var g in p.Lots) if (!g.Lot.Empty && track.Contains(g.Lot.Ware)) holder[g.Lot.Id] = "ground";
+                foreach (var b in p.Bins) foreach (var l in b.Lots) if (!l.Empty && track.Contains(l.Ware)) holder[l.Id] = b.Kind.ToString();
+                foreach (var n in p.Living) if (n.Carry != null) foreach (var l in n.Carry) if (!l.Empty && track.Contains(l.Ware)) holder[l.Id] = "carried";
+            }
+            var person = new SortedDictionary<int, long[]>(); // harvests, wheat taken, wheat laid out, flour made, bread made, wheat/flour/bread eaten
+            var order = new List<int>();
+            long[] Of(int id) { if (!person.TryGetValue(id, out var a)) person[id] = a = new long[6]; return a; }
+            var ev = new List<SimEvent>();
+            long end = (long)days * s.Setup.TicksPerDay;
+            for (long t = 0; t < end; t++)
+            {
+                Snapshot();
+                w.Sim.Step(1);
+                ev.Clear(); w.Sim.DrainInto(ev);
+                foreach (var e in ev)
+                {
+                    switch (e)
+                    {
+                        case CropHarvested h: Add("harvests", 1); if (!order.Contains(h.Actor)) order.Add(h.Actor); Of(h.Actor)[0]++; break;
+                        case Produced pr when track.Contains(pr.Ware):
+                            Add(pr.Ware + " produced " + pr.Reason, pr.Count);
+                            if (pr.Reason == ProduceReason.Crafted && pr.Ware == Ware.Flour) Of(pr.Npc)[3] += pr.Count;
+                            if (pr.Reason == ProduceReason.Crafted && pr.Ware == Ware.Bread) Of(pr.Npc)[4] += pr.Count;
+                            break;
+                        case Consumed c when track.Contains(c.Ware):
+                            Add(c.Ware + " consumed " + c.Reason + " from " + (holder.TryGetValue(c.Lot, out var hk) ? hk : "?"), c.Count);
+                            if (c.Reason == ConsumeReason.Eaten) Of(c.Npc)[5] += c.Count;
+                            break;
+                        case ItemMoved m when track.Contains(m.Ware):
+                            Add(m.Ware + " moved " + (m.FromKind == HolderKind.Bin ? BinCat(m.FromId) : m.FromKind.ToString()) + " -> " + (m.ToKind == HolderKind.Bin ? BinCat(m.ToId) : m.ToKind.ToString()), m.Count);
+                            if (m.Ware == Ware.Wheat && m.FromKind == HolderKind.Bin && BinCat(m.FromId) == "Storage" && m.ToKind != HolderKind.Bin) Of(m.Actor)[1] += m.Count;
+                            if (m.Ware == Ware.Wheat && m.ToKind == HolderKind.Bin && BinCat(m.ToId) == "WorkInput") Of(m.Actor)[2] += m.Count;
+                            break;
+                    }
+                }
+            }
+            foreach (var g in p.Lots) if (!g.Lot.Empty && track.Contains(g.Lot.Ware)) Add(g.Lot.Ware + " left on the ground", g.Lot.Count);
+            foreach (var b in p.Bins) foreach (var l in b.Lots) if (!l.Empty && track.Contains(l.Ware)) Add(l.Ware + " left in " + b.Kind, l.Count);
+            foreach (var n in p.Living) if (n.Carry != null) foreach (var l in n.Carry) if (!l.Empty && track.Contains(l.Ware)) Add(l.Ware + " left carried", l.Count);
+            TestContext.WriteLine("== grain ledger, world " + key + " seed " + seed + " " + days + " days" + (args.ContainsKey("policy") ? " legacy" : " reference"));
+            foreach (var kv in tally) TestContext.WriteLine(kv.Value + "\t" + kv.Key);
+            TestContext.WriteLine("== the first ten who harvest: harvests, wheat taken from a store, wheat laid out, flour made, bread made, grain eaten");
+            foreach (int id in order.Take(10)) TestContext.WriteLine(id + "\t" + string.Join("\t", Of(id)));
+            long rest = 0; foreach (var kv in person) if (!order.Take(10).Contains(kv.Key)) for (int k = 0; k < 6; k++) rest += kv.Value[k];
+            TestContext.WriteLine("others (sum of all columns) " + rest);
         }
 
         [Test]
