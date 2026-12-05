@@ -1,6 +1,7 @@
 using System.Linq;
 using God.Runner.Tests.Support;
 using God.Sim;
+using God.Sim.Comms;
 using God.Sim.Learning;
 using God.Sim.Population;
 using God.Sim.Unified;
@@ -8,6 +9,7 @@ using NUnit.Framework;
 using static God.Runner.Tests.Support.UN3bWorld;
 using Cat = God.Sim.Unified.Catalogue;
 using TargetKind = God.Sim.Unified.TargetKind;
+using UBuilding = God.Sim.Unified.Building;
 
 namespace God.Runner.Tests
 {
@@ -211,6 +213,340 @@ namespace God.Runner.Tests
             Assert.AreEqual(h1, h2, "deterministic");
             Assert.AreEqual(s1, s2);
             Assert.AreEqual(h1, SaveFile.FromJson(s1).ToSim().StateHash(), "save and load keep the hash");
+        }
+
+        // ---------------------------------------------------------------- WP2 information, communication and alarm objects
+
+        const ushort Hall = 2001, TallyCat = 1094, MessageCat = 1130, AlarmCat = 1096, WatchCat = 1128;
+
+        /// <summary>Every need channel active (the alarm's Safety pressure needs it), a carry for furnishings.</summary>
+        static PrimitiveFixture Fx2() => PrimitiveFixture.Create(61, 2, t => { t.Unification.Needs.ActiveMask = 0xFFF; t.Population.CarryWeight = 40; t.Unification.UN5.CarryStrength = 40; });
+
+        static byte RowSlot(ushort cat, EffectKind k) => Cat.Object(cat).Interactions.First(r => r.Effects.Count > 0 && r.Effects[0].Kind == k).Slot;
+
+        static byte InstallSlot => Cat.Building(Hall).Interactions.First(r => r.Effects.Count > 0 && r.Effects[0].Kind == EffectKind.Install && r.Effects[0].A == 0).Slot;
+
+        /// <summary>Makes one unit at the carpenter through USE (the recipe's inputs laid in its input bin) and TAKEs it: the carried lot.</summary>
+        static int Craft(PrimitiveFixture f, Npc a, UBuilding carp, ushort recipe)
+        {
+            var r = Cat.Building(Carpenter).Recipes.Single(x => x.Id == recipe);
+            int inBin = Workstations.InputBin(carp), outBin = Workstations.OutputBin(carp);
+            foreach (var q in r.Inputs) GiveBin(f, inBin, q.Ware, q.Count);
+            byte work = Cat.Building(Carpenter).Interactions.First(x => x.Effects.Count > 0 && x.Effects[0].Kind == EffectKind.RecipeWork).Slot;
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Building, carp.Id), 0, work, recipe, check: true), "make " + recipe);
+            var w = r.Outputs.Single().Ware;
+            int made = Goods.BinById(f.S.Population, outBin).Lots.First(l => !l.Empty && l.Ware == w).Id;
+            Assert.AreEqual(MotorStatus.Accepted, Take(f, a, T(TargetKind.Lot, made)), "take the " + w);
+            return CarryLot(a, w);
+        }
+
+        static bool Knows(PrimitiveFixture f, Npc n, int node, int cls) => f.U.PersonOf(n.Id).Brain.Places.Any(p => p.Node == node && p.Class == cls);
+
+        [Test]
+        public void Catalogue_InformationRows_HandlersAndRecipes()
+        {
+            Assert.AreEqual(Inscription.Count, Cat.Object(TallyCat).Interactions.Single(r => r.Effects[0].Kind == EffectKind.Inscribe).Effects[0].A, "a tally counts a lot");
+            Assert.AreEqual(TargetKind.Lot, Cat.Object(TallyCat).Interactions.Single(r => r.Effects[0].Kind == EffectKind.Inscribe).TargetKind);
+            var mark = Cat.Object(MessageCat).Interactions.Single(r => r.Effects[0].Kind == EffectKind.Inscribe);
+            Assert.AreEqual(Inscription.Place, mark.Effects[0].A, "a message token marks a place"); Assert.AreEqual(TargetKind.Node, mark.TargetKind); Assert.AreEqual(6, mark.Reach, "reach 6 (provisional)");
+            foreach (var c in new[] { TallyCat, MessageCat }) Assert.AreEqual(TargetKind.Self, Cat.Object(c).Interactions.Single(r => r.Effects[0].Kind == EffectKind.ReadRecord).TargetKind);
+            var shake = Cat.Object(AlarmCat).Interactions.Single(r => r.Effects[0].Kind == EffectKind.Sound);
+            Assert.AreEqual(6, shake.Effects[0].A, "range 6 (provisional)"); Assert.AreEqual(200, shake.Effects[0].B, "Safety 200 (provisional)");
+            var watch = Cat.Object(WatchCat).Interactions.Single(r => r.Effects[0].Kind == EffectKind.Occupy);
+            Assert.AreEqual(1, watch.Effects[0].A, "one watcher"); Assert.AreEqual(4, watch.Effects[0].B, "vantage 4 (provisional)");
+            Assert.AreEqual(Ware.RattleAlarm, Cat.Object(AlarmCat).Ware); Assert.AreEqual(Ware.FireWatch, Cat.Object(WatchCat).Ware);
+            CollectionAssert.AreEquivalent(new[] { Ware.Log, Ware.Reed, Ware.FiredPottery }, Cat.Building(Carpenter).Recipes.Single(r => r.Id == AlarmCat).Inputs.Select(q => q.Ware).ToArray());
+            CollectionAssert.AreEquivalent(new[] { Ware.Log, Ware.Reed }, Cat.Building(Carpenter).Recipes.Single(r => r.Id == WatchCat).Inputs.Select(q => q.Ware).ToArray());
+            foreach (var k in new[] { EffectKind.Inscribe, EffectKind.ReadRecord, EffectKind.Sound })
+            {
+                Assert.AreEqual("UN3b", EffectRegistry.OwnerOf(k));
+                Assert.IsTrue(EffectRegistry.Table.IsRegistered(k), k + " has a registered handler");
+            }
+            // no other Occupy row offers sight (the hook adds nothing elsewhere)
+            foreach (var o in Cat.Objects) foreach (var r in o.Interactions) foreach (var e in r.Effects)
+                if (e.Kind == EffectKind.Occupy && o.CatId != WatchCat) Assert.AreEqual(0, e.B, CatId.Code(o.CatId) + " offers no vantage");
+        }
+
+        /// <summary>
+        /// Fixture: a message token made at the carpenter, a place marked on it (USE on the hall's node within reach 6; a bare node
+        /// refuses), handed over physically (DROP, the other TAKEs it), read (USE on self): only then does the reader remember the hall.
+        /// </summary>
+        [Test]
+        public void Fixture_MessageToken_Marked_HandedOver_Read()
+        {
+            var f = Fx2(); Rest(f);
+            int v = Site(f);
+            var carp = Build(f, Carpenter, v);
+            var a = f.Person(0); var b = f.Person(1);
+            SendAway(f, v, a, b);
+            f.Place(a, f.Grid.Neighbour(v, 0)); f.U.Index.MarkDirty();
+            int token = Craft(f, a, carp, MessageCat);
+            Assert.Greater(token, 0, "a message token in the carry");
+            var hall = Build(f, Hall, At(f, a.Node, 4, v));
+            int bare = -1;
+            for (int x = 0; x < f.Grid.Count && bare < 0; x++) if (f.Grid.IsLand(x) && f.Grid.Distance(x, a.Node) == 2 && Inscriptions.ClassAt(f.S, x) == 0) bare = x;
+            Assert.GreaterOrEqual(bare, 0, "a bare node in reach");
+            byte markSlot = RowSlot(MessageCat, EffectKind.Inscribe), readSlot = RowSlot(MessageCat, EffectKind.ReadRecord);
+            Assert.AreEqual(MotorStatus.NotEnough, Use(f, a, T(TargetKind.Self, 0), token, readSlot), "a blank token reads nothing");
+            Assert.AreEqual(MotorStatus.NoInteraction, Use(f, a, T(TargetKind.Node, bare), token, markSlot), "nothing to mark on a bare node");
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Node, hall.Node), token, markSlot, check: true), "mark the hall");
+            Assert.IsTrue(Inscriptions.Of(f.S, token, out var rec));
+            Assert.AreEqual(hall.Node, rec.Node); Assert.AreEqual(Hall, rec.Class); Assert.AreEqual(a.Id, rec.Writer);
+
+            // the message travels only as the token does
+            f.Place(b, a.Node); f.U.Index.MarkDirty();
+            Assert.IsFalse(Knows(f, b, hall.Node, Hall), "b does not know the hall yet");
+            Assert.AreEqual(MotorStatus.Accepted, Drop(f, a, token), "a lays the token down");
+            int lying = f.S.Population.Lots.First(g => !g.Lot.Empty && g.Lot.Ware == Ware.MessageToken).Lot.Id;
+            Assert.AreEqual(MotorStatus.Accepted, Take(f, b, T(TargetKind.Lot, lying)), "b picks it up");
+            int held = CarryLot(b, Ware.MessageToken);
+            Assert.IsTrue(Inscriptions.Of(f.S, held, out var moved), "the record follows the token");
+            Assert.AreEqual(hall.Node, moved.Node);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, b, T(TargetKind.Self, 0), held, readSlot, check: true), "b reads it");
+            Assert.IsTrue(Knows(f, b, hall.Node, Hall), "b remembers the hall's place");
+            Assert.IsEmpty(Bad(f));
+        }
+
+        /// <summary>Fixture: a tally token counts a lot on the ground (node, ware, count), the reader remembers where; the record ends with the token.</summary>
+        [Test]
+        public void Fixture_TallyToken_CountsALot_RecordEndsWithTheToken()
+        {
+            var f = Fx2(); Rest(f);
+            int v = Site(f);
+            var carp = Build(f, Carpenter, v);
+            var a = f.Person(0);
+            SendAway(f, v, a);
+            f.Place(a, f.Grid.Neighbour(v, 0)); f.U.Index.MarkDirty();
+            int token = Craft(f, a, carp, TallyCat);
+            int pile = Goods.Produce(f.S, null, Holder.Ground(a.Node), Ware.Stone, 5, -1, 0, Owner.None, ProduceReason.Placed, 0, 0);
+            Assert.AreEqual(MotorStatus.Invalid, Use(f, a, T(TargetKind.Lot, token), token, RowSlot(TallyCat, EffectKind.Inscribe)), "a token does not count itself");
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Lot, pile), token, RowSlot(TallyCat, EffectKind.Inscribe), check: true), "count the stones");
+            Assert.IsTrue(Inscriptions.Of(f.S, token, out var rec));
+            Assert.AreEqual(Inscription.Count, rec.Kind); Assert.AreEqual((short)Ware.Stone, rec.Ware); Assert.AreEqual(5, rec.Amount); Assert.AreEqual(a.Node, rec.Node);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Self, 0), token, RowSlot(TallyCat, EffectKind.ReadRecord)), "read the tally");
+            Assert.IsTrue(Knows(f, a, a.Node, Percept.ClassOfWare(f.U.Book, Ware.Stone)), "the pile's place is remembered");
+            // the token worn out (the ledger's Wear): its record goes with it
+            Assert.IsTrue(Goods.Consume(f.S, null, Holder.Carry(a.Id), token, 1, ConsumeReason.Wear, a.Id));
+            Assert.IsFalse(Inscriptions.Of(f.S, token, out _), "no record outlives its token");
+            Assert.AreEqual(0, f.U.Inscriptions.Count);
+            Assert.IsEmpty(Bad(f));
+        }
+
+        /// <summary>
+        /// Fixture: a rattle alarm made (with fired pottery), installed in a hall and shaken: the sleeper within 6 wakes, gains Safety
+        /// and remembers the alarm's place; a person 7 away hears nothing. The shaker is not alarmed by its own alarm.
+        /// </summary>
+        [Test]
+        public void Fixture_RattleAlarm_WakesAndAlarmsWithinRange_NotBeyond()
+        {
+            var f = Fx2(); Rest(f);
+            int v = Site(f);
+            var carp = Build(f, Carpenter, v);
+            var a = f.Person(0); var b = f.Person(1); var c = f.Person(2);
+            SendAway(f, v, a, b, c);
+            f.Place(a, f.Grid.Neighbour(v, 0)); f.U.Index.MarkDirty();
+            int alarm = Craft(f, a, carp, AlarmCat);
+            var hall = Build(f, Hall, At(f, a.Node, 1, v));
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Building, hall.Id), alarm, InstallSlot), "install the alarm");
+            Assert.AreEqual(0, CarryCount(a, Ware.RattleAlarm));
+            int near = At(f, hall.Node, 5, v, a.Node), far = At(f, hall.Node, 7, v, a.Node);
+            f.Place(b, near); f.Place(c, far); f.U.Index.MarkDirty();
+            Assert.AreEqual(MotorStatus.Accepted, f.Submit(f.C(Prim.Sleep, b))); Assert.IsTrue(b.Action.Asleep);
+            Assert.AreEqual(MotorStatus.Accepted, f.Submit(f.C(Prim.Sleep, c))); Assert.IsTrue(c.Action.Asleep);
+            int fearB = b.Drives[Drive.Fear], fearC = c.Drives[Drive.Fear], fearA = a.Drives[Drive.Fear];
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Fixture, alarm), 0, RowSlot(AlarmCat, EffectKind.Sound), check: true), "shake the alarm");
+            Assert.IsFalse(b.Action.Asleep, "the sleeper within 6 wakes");
+            Assert.Greater(b.Drives[Drive.Fear], fearB, "and is alarmed (Safety)");
+            Assert.IsTrue(Knows(f, b, hall.Node, AlarmCat), "and remembers where the alarm sounded");
+            Assert.IsTrue(c.Action.Asleep, "7 away: not heard");
+            Assert.AreEqual(fearC, c.Drives[Drive.Fear]);
+            Assert.IsFalse(Knows(f, c, hall.Node, AlarmCat));
+            Assert.LessOrEqual(a.Drives[Drive.Fear], fearA, "the shaker is not alarmed by its own alarm");
+            Assert.IsEmpty(Bad(f));
+        }
+
+        /// <summary>Fixture: a fire warning station installed in a hall; the person who stands at it (USE: watch) sees 4 nodes further, and not after leaving.</summary>
+        [Test]
+        public void Fixture_FireWatch_TheWatcherSeesFurther()
+        {
+            var f = Fx2(); Rest(f);
+            int v = Site(f);
+            var carp = Build(f, Carpenter, v);
+            var a = f.Person(0);
+            SendAway(f, v, a);
+            f.Place(a, f.Grid.Neighbour(v, 0)); f.U.Index.MarkDirty();
+            int watch = Craft(f, a, carp, WatchCat);
+            var hall = Build(f, Hall, At(f, a.Node, 1, v));
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Building, hall.Id), watch, InstallSlot), "install the station");
+            var p0 = new Percept(); Percept.Encode(f.S, a.Id, ref p0);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Fixture, watch), 0, RowSlot(WatchCat, EffectKind.Occupy), check: true), "stand watch");
+            var o = Occupancy.Of(f.U, a.Id);
+            Assert.IsNotNull(o); Assert.AreEqual(watch, o.Fixture);
+            Assert.AreEqual(4, Occupancy.Vantage(f.S, a));
+            var p1 = new Percept(); Percept.Encode(f.S, a.Id, ref p1);
+            Assert.AreEqual(p0.Sight + 4, p1.Sight, "4 nodes further (provisional)");
+            Assert.AreEqual(MotorStatus.Occupied, Use(f, a, T(TargetKind.Fixture, watch), 0, RowSlot(WatchCat, EffectKind.Install)), "not taken down while someone stands at it");
+            Assert.IsTrue(new[] { Prim.StepBack, Prim.StepLeft, Prim.StepRight, Prim.StepForward }.Any(k => f.Submit(f.C(k, a)) == MotorStatus.Accepted), "a steps away");
+            Run(f, a, true); f.Step();
+            Assert.IsNull(Occupancy.Of(f.U, a.Id), "off the station, no watch");
+            var p2 = new Percept(); Percept.Encode(f.S, a.Id, ref p2);
+            Assert.AreEqual(p0.Sight, p2.Sight);
+            Assert.IsEmpty(Bad(f));
+        }
+
+        // ---------------------------------------------------------------- WP3 markets and physical exchange
+
+        const ushort StallCat = 1111;
+
+        static PrimitiveControl Gesture(Npc a, Npc to, GestureAct act, int lot, Ware w, Ware ask, short askCount, uint corr) =>
+            new PrimitiveControl
+            {
+                Control = Prim.Gesture, Actor = a.Id, Target = to != null ? new TargetRef(TargetKind.Npc, to.Id) : default, Gesture = (byte)act,
+                R1 = new Referent { Kind = ReferentKind.Lot, Id = lot, Ware = (short)w }, R2 = new Referent { Kind = ReferentKind.Ware, Ware = (short)ask }, Quantity = askCount, Corr = corr,
+            };
+
+        static void Do(PrimitiveFixture f, Npc a, PrimitiveControl c) { Assert.AreEqual(MotorStatus.Accepted, f.Submit(c)); Run(f, a, true); }
+
+        /// <summary>A food stall installed in a hall and stocked (USE: stock) with <paramref name="count"/> cloth by <paramref name="a"/>: the displayed lot.</summary>
+        static int Stock(PrimitiveFixture f, Npc a, UBuilding hall, int count, out int stall)
+        {
+            stall = Give(f, a, Ware.FoodStall);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Building, hall.Id), stall, InstallSlot), "install the stall");
+            var box = Fixtures.ContainerOf(f.U, stall);
+            Assert.IsNotNull(box, "the stall holds goods");
+            int cloth = Give(f, a, Ware.Cloth, count);
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Fixture, stall), cloth, RowSlot(StallCat, EffectKind.Deposit)), "stock the stall");
+            return Goods.BinById(f.S.Population, box.Bin).Lots.First(l => !l.Empty && l.Ware == Ware.Cloth).Id;
+        }
+
+        static bool SeesHeldOut(PrimitiveFixture f, Npc viewer, Npc holder)
+        {
+            var p = new Percept(); Percept.Encode(f.S, viewer.Id, ref p);
+            int e = Enumerable.Range(0, p.EntityCount).Single(k => p.EntityKind[k] == SpatialKind.Npc && p.EntityId[k] == holder.Id);
+            return (p.V[ObsSchema.OffsetOf("entities") + e * ObsSchema.EntityFields + 3] & Percept.Bits.HeldOutToMe) != 0;
+        }
+
+        /// <summary>
+        /// Fixture, the whole exchange through primitives: the seller stocks a stall and, standing at it, OFFERs a displayed lot (asking
+        /// one log, correlation 31); the buyer sees it held out, ACCEPTs by holding out its log under the same correlation; the buyer
+        /// TAKEs the cloth from the stall (a hand-over, observed), the seller TAKEs the log from the buyer (a hand-over). Two goods
+        /// moved, none made or destroyed; the code priced and enforced nothing.
+        /// </summary>
+        [Test]
+        public void Fixture_Stall_OfferDisplayed_AcceptHeldOut_BothTakesAreHandOvers()
+        {
+            var f = Fx2(); Rest(f);
+            int v = Site(f);
+            var hall = Build(f, Hall, v);
+            var a = f.Person(0); var b = f.Person(1);
+            SendAway(f, v, a, b);
+            f.Place(a, f.Grid.Neighbour(v, 0)); f.Place(b, f.Grid.Neighbour(v, 1)); f.U.Index.MarkDirty();
+            int shown = Stock(f, a, hall, 2, out _);
+            int log = Give(f, b, Ware.Log, 1);
+            int clothA = CarryCount(a, Ware.Cloth), clothB = CarryCount(b, Ware.Cloth), logA = CarryCount(a, Ware.Log), logB = CarryCount(b, Ware.Log);
+            Assert.IsFalse(SeesHeldOut(f, b, a));
+            Do(f, a, Gesture(a, b, GestureAct.Offer, shown, Ware.Cloth, Ware.Log, 1, 31));
+            Assert.AreEqual(1, f.U.HoldOuts.Count, "the displayed lot is held out");
+            Assert.AreEqual(shown, f.U.HoldOuts[0].Lot); Assert.AreEqual(b.Id, f.U.HoldOuts[0].To);
+            Assert.IsTrue(SeesHeldOut(f, b, a), "the buyer sees the stall lot held out to it");
+            var heard = f.Of<God.Sim.Social.GestureMade>().Last();
+            Assert.AreEqual(GestureAct.Offer, heard.Act);
+            Do(f, b, Gesture(b, a, GestureAct.Accept, log, Ware.Log, Ware.Cloth, 2, 31));
+            Assert.AreEqual(2, f.U.HoldOuts.Count, "the payment is held out under the same correlation");
+            Assert.IsTrue(SeesHeldOut(f, a, b));
+
+            Assert.AreEqual(MotorStatus.Accepted, Take(f, b, T(TargetKind.Lot, shown)), "the buyer takes the cloth from the stall");
+            var m1 = f.Of<ItemMoved>().Last();
+            Assert.AreEqual(MoveReason.HandOver, m1.Reason, "a hand-over from the stall"); Assert.AreEqual(HolderKind.Bin, m1.FromKind); Assert.AreEqual(2, m1.Count);
+            Assert.AreEqual(MotorStatus.Accepted, Take(f, a, T(TargetKind.Npc, b.Id)), "the seller takes the log");
+            var m2 = f.Of<ItemMoved>().Last();
+            Assert.AreEqual(MoveReason.HandOver, m2.Reason); Assert.AreEqual(Ware.Log, m2.Ware);
+            Assert.AreEqual(clothB + 2, CarryCount(b, Ware.Cloth)); Assert.AreEqual(clothA, CarryCount(a, Ware.Cloth));
+            Assert.AreEqual(logA + 1, CarryCount(a, Ware.Log)); Assert.AreEqual(logB - 1, CarryCount(b, Ware.Log));
+            Assert.IsEmpty(Bad(f), "conserved");
+        }
+
+        /// <summary>
+        /// Fixture: the stall is a place, not a lock or a coordinator. Away from the stall the seller cannot hold its lots out; a lot
+        /// held out to someone else is, for the buyer, a plain withdrawal (no title: nothing refuses it), not a hand-over.
+        /// </summary>
+        [Test]
+        public void Fixture_Stall_OfferNeedsTheSellerAtTheStall_OtherTakesAreWithdrawals()
+        {
+            var f = Fx2(); Rest(f);
+            int v = Site(f);
+            var hall = Build(f, Hall, v);
+            var a = f.Person(0); var b = f.Person(1); var c = f.Person(2);
+            SendAway(f, v, a, b, c);
+            f.Place(a, f.Grid.Neighbour(v, 0)); f.Place(b, f.Grid.Neighbour(v, 1)); f.Place(c, f.Grid.Neighbour(v, 2)); f.U.Index.MarkDirty();
+            int shown = Stock(f, a, hall, 2, out _);
+            f.Place(a, At(f, v, 3)); f.U.Index.MarkDirty();
+            Do(f, a, Gesture(a, b, GestureAct.Offer, shown, Ware.Cloth, Ware.Log, 1, 7));
+            Assert.AreEqual(0, f.U.HoldOuts.Count, "away from the stall nothing is held out");
+            f.Place(a, f.Grid.Neighbour(v, 0)); f.U.Index.MarkDirty();
+            Do(f, a, Gesture(a, c, GestureAct.Offer, shown, Ware.Cloth, Ware.Log, 1, 8));
+            Assert.AreEqual(1, f.U.HoldOuts.Count); Assert.AreEqual(c.Id, f.U.HoldOuts[0].To);
+            Assert.IsFalse(SeesHeldOut(f, b, a), "held out to c, not to b");
+            Assert.AreEqual(MotorStatus.Accepted, Take(f, b, T(TargetKind.Lot, shown), quantity: 1), "b takes a cloth anyway");
+            Assert.AreEqual(MoveReason.Withdraw, f.Of<ItemMoved>().Last().Reason, "a withdrawal, not a hand-over");
+            Assert.AreEqual(MotorStatus.Accepted, Take(f, c, T(TargetKind.Lot, shown)), "c takes the rest");
+            Assert.AreEqual(MoveReason.HandOver, f.Of<ItemMoved>().Last().Reason, "to c it is the hand-over offered");
+            Assert.IsEmpty(Bad(f));
+        }
+
+        // ---------------------------------------------------------------- WP4 recreation
+
+        /// <summary>
+        /// Fixture: a strategy board game (OBJ-098, USE on self) alone relieves Fun only; a second person's own game beside it within the
+        /// play window makes it shared play: Social relieved for the later player (and, D26, the earlier one). No consent flag.
+        /// </summary>
+        [Test]
+        public void Fixture_StrategyBoard_SharedPlayNeedsASecondPlayer()
+        {
+            var f = Fx2(); Rest(f);
+            int v = Site(f);
+            var a = f.Person(0); var b = f.Person(1);
+            SendAway(f, v, a, b);
+            f.Place(a, v); f.Place(b, f.Grid.Neighbour(v, 0)); f.U.Index.MarkDirty();
+            int ba = Give(f, a, Ware.StrategyBoard), bb = Give(f, b, Ware.StrategyBoard);
+            foreach (var n in new[] { a, b }) Needs.Apply(f.S, n, NeedChannel.Social, 800);
+            byte play = RowSlot(1098, EffectKind.Play);
+            int from = f.Events.Count;
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Self, 0), ba, play), "a plays alone");
+            Assert.IsTrue(f.Events.Skip(from).OfType<NeedRelieved>().Any(e => e.Actor == a.Id && e.Channel == NeedChannel.Fun));
+            Assert.IsFalse(f.Events.Skip(from).OfType<NeedRelieved>().Any(e => e.Channel == NeedChannel.Social), "alone: no company");
+            from = f.Events.Count;
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, b, T(TargetKind.Self, 0), bb, play), "b plays beside a");
+            Assert.IsTrue(f.Events.Skip(from).OfType<NeedRelieved>().Any(e => e.Actor == b.Id && e.Channel == NeedChannel.Social), "shared play relieves Social");
+            if (f.S.Tuning.Unification.D26.PlayMutualSocial > 0)
+                Assert.IsTrue(f.Events.Skip(from).OfType<NeedRelieved>().Any(e => e.Actor == a.Id && e.Channel == NeedChannel.Social), "and the earlier player's");
+            Assert.AreEqual(1, CarryCount(a, Ware.StrategyBoard), "the board is kept");
+            Assert.IsEmpty(Bad(f));
+        }
+
+        /// <summary>Determinism: a record is state: hashed (a marked token changes the hash), saved and loaded with the same hash.</summary>
+        [Test]
+        public void Fixture_Record_HashedAndSaved()
+        {
+            ulong Run(bool mark, out string save)
+            {
+                var f = Fx2(); Rest(f);
+                int v = Site(f);
+                var a = f.Person(0);
+                SendAway(f, v, a);
+                f.Place(a, f.Grid.Neighbour(v, 0)); f.U.Index.MarkDirty();
+                var hall = Build(f, Hall, v);
+                int token = Give(f, a, Ware.MessageToken);
+                if (mark) Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Node, hall.Node), token, RowSlot(MessageCat, EffectKind.Inscribe)));
+                else Assert.AreEqual(MotorStatus.Accepted, f.Submit(f.C(Prim.Wait, a)));
+                f.Step(30);
+                save = f.Save();
+                return f.Hash();
+            }
+            ulong h1 = Run(true, out var s1), h2 = Run(true, out var s2);
+            Assert.AreEqual(h1, h2, "deterministic"); Assert.AreEqual(s1, s2);
+            Assert.AreEqual(h1, SaveFile.FromJson(s1).ToSim().StateHash(), "save and load keep the record and the hash");
+            Assert.AreEqual(1, SaveFile.FromJson(s1).ToSim().State.Unification.Inscriptions.Count, "the record is saved");
         }
     }
 }

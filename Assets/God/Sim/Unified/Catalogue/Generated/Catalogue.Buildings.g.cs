@@ -1513,6 +1513,8 @@ namespace God.Sim.Unified
                         new RecipeDef(1126, 2055, new WareQty[] { new WareQty(Ware.Log, 3), new WareQty(Ware.Stone, 2) }, new WareQty[] { new WareQty(Ware.CoolChest, 1) }, 150, 0), // Cool storage chest
                         new RecipeDef(1094, 2055, new WareQty[] { new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.TallyToken, 1) }, 45, 0), // Tally token
                         new RecipeDef(1130, 2055, new WareQty[] { new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.MessageToken, 1) }, 45, 0), // Message token
+                        new RecipeDef(1096, 2055, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Reed, 1), new WareQty(Ware.FiredPottery, 1) }, new WareQty[] { new WareQty(Ware.RattleAlarm, 1) }, 90, 0), // Rattle alarm
+                        new RecipeDef(1128, 2055, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Reed, 1) }, new WareQty[] { new WareQty(Ware.FireWatch, 1) }, 90, 0), // Fire warning station
                         new RecipeDef(1111, 2055, new WareQty[] { new WareQty(Ware.Log, 3), new WareQty(Ware.Cloth, 1) }, new WareQty[] { new WareQty(Ware.FoodStall, 1) }, 150, 0), // Food stall
                         new RecipeDef(1071, 2055, new WareQty[] { new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.WoodTongs, 1) }, 60, 0), // Wood tongs
                         new RecipeDef(1005, 2055, new WareQty[] { new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.BreadPaddle, 1) }, 60, 0), // Bread paddle

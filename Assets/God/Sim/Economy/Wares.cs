@@ -196,6 +196,8 @@ namespace God.Sim
         TrainingStone = 135,  // OBJ-135 (u; R88 id)
         // ---- D30 WP1 supplement rows (not workbook rows; God.Catalogue next-ware Prehistoric) ----
         Arrow = 163,          // OBJ-139 (prehistoric): bow ammunition
+        RattleAlarm = 110,    // OBJ-096 (u; R88 id): D30 WP2
+        FireWatch = 164,      // OBJ-128 (prehistoric) (u): D30 WP2, the fire warning station
     }
 
     /// <summary>How urgently a consumer wants one input ware. Stop means it asks for none.</summary>
@@ -270,6 +272,7 @@ namespace God.Sim
                 case Ware.Scythe: case Ware.Shovel:
                 case Ware.Cattle: case Ware.WaterFeature: case Ware.PottedPlant: case Ware.BathingPool:
                 case Ware.TrainingStone:
+                case Ware.RattleAlarm: case Ware.FireWatch: // D30 WP2
                     return true;
                 default: return false;
             }
@@ -441,6 +444,8 @@ namespace God.Sim
                 case Ware.BathingPool: return "bathing pool";
                 case Ware.TrainingStone: return "training stone";
                 case Ware.Arrow: return "arrow";
+                case Ware.RattleAlarm: return "rattle alarm";
+                case Ware.FireWatch: return "fire warning station";
                 default: return "none";
             }
         }
