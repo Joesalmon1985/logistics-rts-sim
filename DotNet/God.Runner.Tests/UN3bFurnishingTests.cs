@@ -330,10 +330,11 @@ namespace God.Runner.Tests
             Assert.AreEqual(1, f.S.Population.Lots.Where(x => x.Lot.Ware == Ware.Waste).Sum(x => x.Lot.Count), "the waste lies on the ground");
             Assert.Greater(Need(f, a, NeedChannel.Hygiene), 0, "a person nearby feels it (Hygiene)"); Assert.Greater(Need(f, a, NeedChannel.Room), 0, "and Room");
             // a plain outdoor relief (a test row on a node: the UA catalogue has none, recorded)
-            var row = new InteractionDef(TargetKind.Node, 0, 1, SourceReq.EmptyHand, 0, 1, 30, new EffectDef(EffectKind.Relieve, (short)NeedChannel.Bladder, 1000, 0));
+            // D30 catalogue B: Node slots 1 and 2 are the ferry's and the ship's sail rows, so this test row takes the free slot 3
+            var row = new InteractionDef(TargetKind.Node, 0, 3, SourceReq.EmptyHand, 0, 1, 30, new EffectDef(EffectKind.Relieve, (short)NeedChannel.Bladder, 1000, 0));
             f.UseTables(new InteractionBook(God.Sim.Unified.Catalogue.Objects, God.Sim.Unified.Catalogue.Buildings, row), EffectRegistry.Table);
             SetNeed(f, b, NeedChannel.Bladder, 700);
-            Assert.AreEqual(MotorStatus.Accepted, Use(f, b, T(TargetKind.Node, b.Node), 0, 1));
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, b, T(TargetKind.Node, b.Node), 0, 3));
             Assert.AreEqual(0, Need(f, b, NeedChannel.Bladder));
             var l = f.S.Population.Ledger;
             Assert.AreEqual(22, l.ProducedBy(ProduceReason.Excreted, Ware.Waste), "every unit booked");

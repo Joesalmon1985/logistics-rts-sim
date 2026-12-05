@@ -71,8 +71,8 @@ OBJ-069,1069,Stone axe,object,UA-initial,implemented,E
 OBJ-070,1070,Stone pick,object,UB,implemented,E
 OBJ-071,1071,Wood tongs,object,UB,implemented,E
 OBJ-072,1072,Cattle,object,Later,implemented,F
-OBJ-073,1073,Ferry,object,Later,deferred,I
-OBJ-074,1074,Ship,object,Later,deferred,I
+OBJ-073,1073,Ferry,object,Later,implemented,I
+OBJ-074,1074,Ship,object,Later,implemented,I
 OBJ-075,1075,Herbs,object,UA-initial,implemented,D
 OBJ-076,1076,Sword,object,Later,implemented,H
 OBJ-077,1077,Spear,object,Later,implemented,H
@@ -84,8 +84,8 @@ OBJ-082,1082,Breastplate,object,Later,implemented,H
 OBJ-083,1083,Light armour,object,UB,implemented,F
 OBJ-084,1084,Bedding,object,UA-initial,implemented,
 OBJ-085,1085,Painting board / easel,object,UB,implemented,G
-OBJ-086,1086,Fish basin,object,Later,deferred,
-OBJ-087,1087,Living display fish,object,Later,deferred,F
+OBJ-086,1086,Fish basin,object,Later,implemented,
+OBJ-087,1087,Living display fish,object,Later,implemented,F
 OBJ-088,1088,Drink counter,object,UB,implemented,E
 OBJ-089,1089,Cooking grate,object,Later,implemented,
 OBJ-090,1090,Hide ball,object,UB,implemented,
@@ -152,12 +152,12 @@ BLD-011,2011,Bakery,building,Later,implemented,
 BLD-012,2012,Barracks,building,Later,implemented,BH
 BLD-013,2013,Barrier,building,Later,implemented,H
 BLD-014,2014,Charcoal Kiln,building,UB,implemented,
-BLD-015,2015,Ferry Yard,building,Later,deferred,
+BLD-015,2015,Ferry Yard,building,Later,implemented,
 BLD-016,2016,Lime Kiln,building,UB,implemented,
 BLD-017,2017,Metal Workshop,building,Later,implemented,FG
 BLD-018,2018,Micro Brewery,building,Later,implemented,
 BLD-019,2019,Reed Yard,building,UB,implemented,
-BLD-020,2020,Shipyard,building,Later,deferred,
+BLD-020,2020,Shipyard,building,Later,implemented,
 BLD-021,2021,Smelting Works,building,Later,implemented,
 BLD-022,2022,Tavern,building,Later,implemented,BF
 BLD-023,2023,Tower,building,Later,implemented,H
@@ -187,7 +187,7 @@ BLD-046,2046,Deep Iron Mine,building,Later,rejected,F
 BLD-047,2047,Deeper Coal Mine,building,Later,rejected,F
 BLD-048,2048,Deeper Gold Mine,building,Later,rejected,F
 BLD-049,2049,Deeper Iron Mine,building,Later,rejected,F
-BLD-050,2050,Port,building,Later,deferred,C
+BLD-050,2050,Port,building,Later,implemented,C
 BLD-051,2051,Clay gatherer's shelter,building,UA-initial,implemented,FG
 BLD-052,2052,Shepherd's shelter,building,UA-initial,implemented,FG
 BLD-053,2053,Hay gatherer's shelter,building,UA-initial,implemented,FG
