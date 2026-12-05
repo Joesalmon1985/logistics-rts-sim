@@ -250,9 +250,17 @@ namespace God.Runner.Tests
             long[] Of(int id) { if (!person.TryGetValue(id, out var a)) person[id] = a = new long[6]; return a; }
             var ev = new List<SimEvent>();
             long end = (long)days * s.Setup.TicksPerDay;
+            long[] carryH = new long[4], carryO = new long[4]; // units, samples, wheat units, lots
             for (long t = 0; t < end; t++)
             {
                 Snapshot();
+                if (t % 100 == 0)
+                    foreach (var n in p.Living)
+                    {
+                        var a = order.Contains(n.Id) ? carryH : carryO;
+                        if (n.Carry != null) foreach (var l in n.Carry) if (!l.Empty) { a[0] += l.Count; a[3]++; if (l.Ware == Ware.Wheat) a[2] += l.Count; }
+                        a[1]++;
+                    }
                 w.Sim.Step(1);
                 ev.Clear(); w.Sim.DrainInto(ev);
                 foreach (var e in ev)
@@ -271,6 +279,8 @@ namespace God.Runner.Tests
                             break;
                         case ItemMoved m when track.Contains(m.Ware):
                             Add(m.Ware + " moved " + (m.FromKind == HolderKind.Bin ? BinCat(m.FromId) : m.FromKind.ToString()) + " -> " + (m.ToKind == HolderKind.Bin ? BinCat(m.ToId) : m.ToKind.ToString()), m.Count);
+                            if (m.FromKind == HolderKind.Carry && m.ToKind == HolderKind.Carry) Add(m.Ware + " handed over " + m.FromId + " -> " + m.ToId, m.Count);
+                            if (m.Ware == Ware.Wheat) Add("Wheat moved by " + m.Actor + (order.Contains(m.Actor) ? " (harvester)" : "") + ": " + (m.FromKind == HolderKind.Bin ? BinCat(m.FromId) : m.FromKind.ToString()) + " -> " + (m.ToKind == HolderKind.Bin ? BinCat(m.ToId) : m.ToKind.ToString()), m.Count);
                             if (m.Ware == Ware.Wheat && m.FromKind == HolderKind.Bin && BinCat(m.FromId) == "Storage" && m.ToKind != HolderKind.Bin) Of(m.Actor)[1] += m.Count;
                             if (m.Ware == Ware.Wheat && m.ToKind == HolderKind.Bin && BinCat(m.ToId) == "WorkInput") Of(m.Actor)[2] += m.Count;
                             break;
@@ -286,6 +296,38 @@ namespace God.Runner.Tests
             foreach (int id in order.Take(10)) TestContext.WriteLine(id + "\t" + string.Join("\t", Of(id)));
             long rest = 0; foreach (var kv in person) if (!order.Take(10).Contains(kv.Key)) for (int k = 0; k < 6; k++) rest += kv.Value[k];
             TestContext.WriteLine("others (sum of all columns) " + rest);
+            // fact 1: the stations of the grain's recipes, per harvester (known, remembered, told, existing, distance)
+            var pol2 = (HeuristicPolicy)s.Unification.BrainRuntime.Policy;
+            var grid = s.Territory.Grid;
+            var grainRecipes = God.Sim.Unified.Catalogue.Recipes.Where(r => r.Inputs.Any(q => q.Ware == Ware.Wheat || q.Ware == Ware.Flour)).ToList();
+            TestContext.WriteLine("== stations of the grain recipes (world): " + string.Join("; ", grainRecipes.Select(r => r.Id + " " + string.Join("+", r.Inputs.Select(q => q.Ware)) + " -> " + string.Join("+", r.Outputs.Select(q => q.Ware)) + " at " + CatId.Code(r.Station) + " minLv" + r.MinLevel
+                + ": " + s.Unification.Buildings.Count(b => b.Cat == r.Station) + " built" + (s.Unification.Buildings.Any(b => b.Cat == r.Station) ? " (levels " + string.Join(",", s.Unification.Buildings.Where(b => b.Cat == r.Station).Select(b => b.Level)) + ")" : ""))));
+            TestContext.WriteLine("Wheat is a raw ware (carried raw wares go to a store): " + new CatalogueMeans().RawWares.Contains(Ware.Wheat));
+            foreach (int id in order.Take(10))
+            {
+                var n = p.Npcs.FirstOrDefault(x => x.Id == id); if (n == null || !n.Alive) { TestContext.WriteLine(id + " dead"); continue; }
+                var brain = w.Sim.State.Unification.PersonOf(id)?.Brain; var mind = pol2.MindOf(id);
+                var sb = new System.Text.StringBuilder(id + " at " + n.Node + ":");
+                foreach (var r in grainRecipes)
+                {
+                    int ri = UnifiedLife.RecipeIndex(r);
+                    bool knows = brain != null && ri >= 0 && Knowledge.Knows(brain, KnowledgeKind.Recipe, ri);
+                    var built = s.Unification.Buildings.Where(b => b.Cat == r.Station).ToList();
+                    int nearest = built.Count == 0 ? -1 : built.Min(b => grid.Distance(n.Node, b.Node));
+                    int remembered = mind == null ? 0 : mind.Memory.Count(x => x.Kind == God.Sim.Unified.TargetKind.Building && x.Class == r.Station);
+                    int told = mind == null ? 0 : mind.Told.Count(x => x.Class == r.Station);
+                    bool design = brain != null && Knowledge.KnowsDesign(brain, r.Station);
+                    sb.Append(" r" + r.Id + (knows ? " known" : " unknown") + " design" + (design ? "+" : "-") + " built " + built.Count + " nearest " + nearest + " remembered " + remembered + " told " + told + ";");
+                }
+                int units = n.Carry?.Where(l => !l.Empty).Sum(l => l.Count) ?? 0, wheat = n.Carry?.Where(l => !l.Empty && l.Ware == Ware.Wheat).Sum(l => l.Count) ?? 0;
+                sb.Append(" carries " + units + " units (" + wheat + " wheat) in " + (n.Carry?.Count(l => !l.Empty) ?? 0) + " lots");
+                TestContext.WriteLine(sb.ToString());
+            }
+            // fact 2: stores: room and whether any holds wheat
+            var stores = s.Unification.Buildings.Where(b => b.Storage != 0).Select(b => (b, bin: Goods.BinById(p, b.Storage))).Where(x => x.bin != null).ToList();
+            TestContext.WriteLine("== stores " + stores.Count + ": full (weight at cap) " + stores.Count(x => x.bin.WeightCap > 0 && x.bin.Weight >= x.bin.WeightCap) + ", mean fill " + (stores.Count == 0 ? 0 : stores.Sum(x => x.bin.WeightCap > 0 ? x.bin.Weight * 100 / x.bin.WeightCap : 0) / stores.Count) + "%");
+            TestContext.WriteLine("carry occupancy, mean units carried per person-sample (harvesters | others): " + (carryH[1] == 0 ? 0 : carryH[0] * 100 / carryH[1]) / 100.0 + " | " + (carryO[1] == 0 ? 0 : carryO[0] * 100 / carryO[1]) / 100.0
+                + "; of it wheat (harvesters): " + (carryH[1] == 0 ? 0 : carryH[2] * 100 / carryH[1]) / 100.0 + "; mean lots (h | o): " + (carryH[1] == 0 ? 0 : carryH[3] * 100 / carryH[1]) / 100.0 + " | " + (carryO[1] == 0 ? 0 : carryO[3] * 100 / carryO[1]) / 100.0);
         }
 
         [Test]
