@@ -6,7 +6,9 @@ namespace God.Sim.Population
     /// <summary>Why a lot moved (10-31 reserved).</summary>
     public enum MoveReason : byte { PickUp = 1, Drop = 2, Deposit = 3, Withdraw = 4, HandOver = 5, EstateIn = 6, EstateOut = 7, Claim = 8, DeathSpill = 9, Deliver = 10, AvatarDrop = 11, Confiscate = 12, // F1 (contracts 7.1): 10 C1 haul, 11 D5, 12 C9
         // UN0 (contracts 23.4): unified moves; 13 BinTransfer stays contracts 22.3's (industry); 19-31 reserved
-        Contribute = 14, Install = 15, Uninstall = 16, WorkInput = 17, Grab = 18 }
+        Contribute = 14, Install = 15, Uninstall = 16, WorkInput = 17, Grab = 18,
+        // D30 WP1: a shot projectile leaves the shooter's carry and lands on the target's node (the range is the shot row's reach, checked by its handler)
+        Shot = 19 }
 
     /// <summary>Who owns a moved lot at its destination. A lot on the ground is always ownerless, whatever the rule.</summary>
     public enum OwnerRule : byte { Keep = 0, ToReceiver = 1, ToBinOwner = 2, Set = 3 }

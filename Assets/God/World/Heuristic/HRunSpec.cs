@@ -57,7 +57,7 @@ namespace God.Train.Heuristic
         public int Provision = 1; // R108 / D19.12: P is the unified default (--provision 0: the old default)
         /// <summary>Founder gear: 1 in N founders (founder id % N == 0) starts carrying one of each <see cref="GearWares"/> (0 = none).</summary>
         public int GearEvery;
-        public string GearWares = "Spear,StoneHammer";
+        public string GearWares = "IronSpear,StoneHammer"; // D30 (catalogue A): the catalogue spear (OBJ-077); the legacy Spear (19) has no unified row
         /// <summary>Initial knowledge: 1 in N adult founders (id % N == 0) starts knowing <see cref="KnowWhat"/> ("recipes", "designs",
         /// "both"); the others start without it (1 = every adult founder knows, today's start rule).</summary>
         public int KnowEvery = 1;

@@ -664,7 +664,7 @@ namespace God.Sim.Unified
                     new InteractionDef[]
                     {
                         new InteractionDef(TargetKind.Npc, 0, 3, SourceReq.Ware, (int)Ware.Bow, 3, 15,
-                            new EffectDef(EffectKind.Strike, (short)3, (short)100, (short)0)),
+                            new EffectDef(EffectKind.Shoot, (short)Ware.Arrow, (short)1, (short)0)),
                         new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.Bow, 0, 10,
                             new EffectDef(EffectKind.Equip, (short)0, (short)0, (short)0))
                     }),
@@ -674,7 +674,7 @@ namespace God.Sim.Unified
                     new InteractionDef[]
                     {
                         new InteractionDef(TargetKind.Npc, 0, 3, SourceReq.Ware, (int)Ware.Sling, 2, 15,
-                            new EffectDef(EffectKind.Strike, (short)2, (short)100, (short)0)),
+                            new EffectDef(EffectKind.Shoot, (short)Ware.Stone, (short)1, (short)0)),
                         new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.Sling, 0, 10,
                             new EffectDef(EffectKind.Equip, (short)0, (short)0, (short)0))
                     }),
@@ -1203,6 +1203,12 @@ namespace God.Sim.Unified
                     {
                         new InteractionDef(TargetKind.Self, 0, 1, SourceReq.Ware, (int)Ware.CleaningCloth, 0, 30,
                             new EffectDef(EffectKind.NeedRelief, (short)6, (short)200, (short)0))
+                    }),
+                // OBJ-139 Arrow
+                new ObjectDef(1139, Ware.Arrow, false, 1, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
                     }),
             };
         }
