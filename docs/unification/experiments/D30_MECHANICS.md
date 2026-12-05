@@ -258,6 +258,15 @@ C1 and C3. The accounting option itself is proven with the catalogue held fixed:
 4. compare: 5/5 day-end hashes identical on C1 and on C3; `events_daily.csv`, `events_tail.jsonl`, `hashes.csv`, `lineage.jsonl`,
    `population_daily.csv`, `stats.csv`, `stats_long.csv` byte-identical (`run.json` records the option, `memory.csv` is wall clock).
 
+**Open verification debt: R151 for `--food-accounting legacy` at 20 days (5 Dec close-out).**
+- What was run: C1 and C3 (seed 900001, `--hash-every 1`) for 6 days against dc439fc, and 5 days after each merge. R151 asks for 20 days at a re-pin. The 20-day proof was not run and was not re-run later.
+- Why it cannot be run on the final head directly: later catalogue batches moved OldDefault on purpose (R161: shared catalogue content moves legacy runs too), so the final head with `--food-accounting legacy` is not expected to match the build before the change.
+- What does hold: the legacy neutrality pins (M4, M5, F1, Demog*, Neutrality) never moved on 5 Dec; the reference-policy stream's R151 on C1 and C6 for 20 days (`--policy legacy`) was identical across its own changes.
+- To close it: compare the last commit before the change, f88ffc88 (0317466f's parent), with 0317466f run with `--food-accounting legacy`. `--policy` does not exist at either commit (it came with R160 at 2db4d4f8); the default policy there is already the legacy planner, so no policy option is passed.
+  1. `git worktree add ..\wt-r151-ref f88ffc88` and `git worktree add ..\wt-r151-bis 0317466f`; in each, `dotnet build DotNet/God.Train -c Release -o REF` (resp. `BIS`).
+  2. `REF\god-train research --preset C1|C3 --seed 900001 --days 20 --hash-every 1 --out ...` and `BIS\god-train research --preset C1|C3 --seed 900001 --days 20 --hash-every 1 --food-accounting legacy --out ...`.
+  3. Pass: 20/20 day-end hashes identical on C1 and on C3; every output file byte-identical except `run.json` and `memory.csv`.
+
 ### Competence after the 2db4d4f8 merge (`competence.ps1 -NoBuild -Seeds 900001,900002,900003`, build 6b8d1025)
 
 Autonomous 15/42 (pre-merge unity/poc 2db4d4f8: 17/42), mechanical 42/42. (The denominator 42 was the chain set at that time (chains x 3 seeds); it is 45 since the bench added chains. The measured numbers are unchanged (corrected 5 Dec close-out).) The same build with `-Extra '--food-accounting','legacy'`
