@@ -16,7 +16,7 @@ namespace God.Runner.Tests
         {
             target.Health = 1000000; target.Injury = 0;
             int h0 = target.Health;
-            StrikeHandler.Hit(f.S, null, striker, target, 2, 0, ControlOrigin.Fixture, StrikeHandler.BodyPermille(f.S, striker));
+            StrikeHandler.Hit(f.S, null, striker, target, 2, 0, ControlOrigin.Fixture); // the blow applies the striker's body itself
             return h0 - target.Health;
         }
 

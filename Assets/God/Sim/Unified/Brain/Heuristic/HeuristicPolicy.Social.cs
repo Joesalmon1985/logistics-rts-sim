@@ -304,6 +304,7 @@ namespace God.Sim.Unified
                 case HGoal.Trade: step = _tradeStep; return true;
                 case HGoal.Share:
                     step = _shareStep;
+                    if (SocialWP4 && step.Kind == HStep.None && step.Why == FetchWhy) { if (!FetchFood(out step)) return false; step.Why = FetchWhy; Wp4KinFetches++; return true; } // D30 WP4
                     if (step.Kind == HStep.UseEntity && step.Effect == EffectKind.Eat && step.TargetKind == TargetKind.Npc) { if (KinData.RHat(State.Population.Find(_p.Actor)?.Mind, step.TargetId) > 0) SharesToKin++; else SharesToOther++; } // D30 WP4 counters (observer only)
                     return true;
                 case HGoal.Fulfil: return PlanFulfil(arg, out step);
@@ -678,6 +679,7 @@ namespace God.Sim.Unified
         /// fetching costs against sharing from hand.</summary>
         public int KinFetchTicks = 900, KinFetchEffort = 80;
         public long Wp4KinFetches;
+        private const string FetchWhy = "fetch food for one who asked";
 
         private bool ShareAction(int opportunity, long tick, out HPlanStep step, out int score)
         {
@@ -719,8 +721,8 @@ namespace God.Sim.Unified
                 int back = Get(m.Helped, m.ShareTo) * 40; if (back > 200) back = 200;
                 kin += back * P.Reciprocity / 1000 + TrustOf(m.ShareTo) / 5 - Get(m.Coercer, m.ShareTo) * 30;
                 score = ShareBase + P.Nurturing / 4 + kin - Need(NeedChannel.Hunger) * 2 / 3 - KinFetchEffort - opportunity;
-                if (score <= 0 || !FetchFood(out step)) { score = 0; return false; }
-                step.Why = "fetch food for one who asked"; Wp4KinFetches++;
+                if (score <= 0) { score = 0; return false; }
+                step = new HPlanStep { Kind = HStep.None, Why = FetchWhy }; // planned in PlanSocial (planning may change memory: not while scoring)
                 return true;
             }
             // share: a person it knows asked, and it has food to spare

@@ -47,6 +47,9 @@ What changes the outcome of a blow, a wound or resistance in the sim as it is (c
   elder 750, and x 500 when its health is below 500 permille (provisional values, integers, factors multiplied). Tuning
   default 0 (the historical flat blow); the runner sets 1 unless `--blow-by-body 0`. Fixture tests:
   `D30BlowByBodyTests` (child, elder, wounded, historical, runner option). Hunger and energy do not scale blows.
+  Shots (`EffectKind.Shoot`, catalogue agent A's ranged combat) use the same body permille: it is applied inside `StrikeHandler.Hit`, which a shot
+  also goes through (no edit to `EffectHandlers.D30.cs`). In the quarrel odds a shown ware counts as arms when its first person-targeted
+  row strikes or shoots (read from the catalogue row, so ranged arms count once the brain can use them).
 - **What a decision sees:** its own life stage and health (self-knowledge), the other's visible arms (`EntityShows`) and
   visible life stage (`Look & StageMask`). Another's health, wounds and unconsciousness are not in the percept (not widened).
 - **The Spear has no unified strike row** (only `Military` stats); `StrikeRow(Spear)` is null and it adds nothing to a blow.
@@ -178,6 +181,22 @@ arm 1 = batch 2:
 | c-hungry | 84 (0-169) -> 0 (0-88) | 0/0/3/0/0 -> 2/0/1/0/0 | 0 -> 0 |
 | a3 | 0 (0-34) -> 0 (0-0) | 0/0/1/0/0 -> 1/0/0/0/0 | 0 -> 0 |
 
+Rerun on the merged reference default policy (unity/poc 2db4d4f8 + this batch, blows by body on; `out/d30s/cp2.txt`),
+6 days, seeds 900001-900005, arms 0 (off) / 2 (batch-1 retaliation) / 1 (batch 2), median (min-max):
+
+| Scenario | retaliation choices 0 / 2 / 1 | pairs by blows 1 / 2-3 / 4-9 / 10-29 (arm 2 -> arm 1) | longest quarrel 2 -> 1 | deaths 0 / 2 / 1 |
+|---|---|---|---|---|
+| b-plenty | 0 / 207 (31-609) / 146 (9-321) | 1/0/7/6 -> 5/2/12/2 | 14 (7-16) -> 9 (7-13) | 0 / 1 (1-4) / 1 (0-4) |
+| c-nokin | 0 / 0 (0-217) / 0 (0-35) | 0/0/2/0 -> 1/0/0/0 | 0 (0-8) -> 0 (0-1) | 0 / 0 (0-1) / 0 |
+| c-kin-ret | 0 / 0 (0-223) / 0 (0-225) | 2/0/4/1 -> 2/3/5/0 | 0 (0-10) -> 0 (0-8) | 0 / 0 (0-2) / 0 (0-3) |
+| c-hungry | 0 / 34 (0-169) / 0 (0-87) | 0/0/2/0 -> 2/0/1/0 | 0 (0-9) -> 1 (0-4) | 0 / 0 (0-1) / 0 |
+| a3 | 0 / 0 (0-34) / 0 | 0/0/1/0 -> 1/0/0/0 | 0 (0-7) -> 0 (0-1) | 0 / 0 (0-1) / 0 |
+
+Material consequences (mean per role over 5 seeds, nutrition in 6 days, off -> on): c-hungry exploiter 1018 -> 1574 (2.4
+units handed over), victims 1464 -> 1325; a3 hawk 994 -> 1346, dove 2146 -> 1706; b-plenty hawks alive 1.00 -> 0.85,
+retaliators 1.00 -> 0.75 (health 984 -> 608): in the 12-person plentiful world the quarrels cost the quarrellers, not the
+doves. d (kin in need): shares to kin 0 (0-9) off, 0 (0-5) on; fetches 0 (0-56); no material change.
+
 Quarrels are shorter (no pair reaches 10 blows except one in b-plenty) and more end after one blow; the remaining long
 ones are between retaliators (reciprocity 900, forgiveness 100), as their assigned values imply.
 
@@ -207,3 +226,26 @@ hungry log holder wants food and offers when the food holder is within reach and
 `offer_no_want` 108-732, `offer_no_give` 0-983, `offer_partner_too_far` 0-289, `offer_score_low` 0-92, 0 offers made. A real
 double coincidence needs the food holder to want logs for a plan at that moment, which the fixture cannot force; left to the
 market work of catalogue agent A.
+
+### Voluntary exchange and reneging: design against catalogue A's entry points (not wired yet)
+
+Catalogue A (d30-cata 537eea05, not on unity/poc yet) gives: GESTURE Offer (correlation id, R1 = lot offered, R2 = ware
+asked, Quantity heard 0-9; to a person or to anyone, from a stall within touch or a lot in hand), GESTURE Accept (same id,
+R1 = own payment lot held out), then each side TAKEs what is held out to it (both moves `MoveReason.HandOver`, reported to
+`SocialHooks.OnHandOver`); a stall lot not held out to the taker is a plain Withdraw. Planned use, wired and measured on my
+turn in the merge order, all behind SocialWP4 and all from the person's own estimates:
+
+- Own value of a ware: what the person's own plans and needs give it now (hunger for food, a plan input, a tool for its
+  work), minus what it already holds for that purpose. Surplus = held beyond that purpose.
+- Offer: surplus ware X for ware Y when own value(Y) - own value(X) clears an effort margin; to a seen person who showed Y
+  (EntityShows) and is trusted above a floor, else to anyone from a stall. Quantity from own estimate, capped at 9.
+- Accept: when own value(X received) - own value(payment) > 0, scaled down by the offerer's grudge and up by trust and
+  past exchanges kept; never when the offerer coerced me recently.
+- Reneging (individual choice, never forced): after the other side has taken what I held out, keep my part when the gain of
+  keeping x (1 - expected repeat dealings) beats the trust and reputation lost, weighted by being seen (witnesses within
+  sight) and by assigned reciprocity; a hawkish or low-reciprocity personality reneges more often only through these numbers.
+- Outcomes from `OnHandOver`: both moves completed -> trust up, `Helped`-like credit for the partner; I held out and the
+  partner took without handing over -> theft grudge (same 400 x (1 - forgiveness / 2)), trust down, coercion remembered;
+  witnesses who saw the one-sided move lower their trust in the reneger (reputation by sight, no broadcast).
+- Measures: offers, accepts, completed, reneged, grudges from reneging, exchanges per pair over time; scenario e redone as
+  a real double coincidence (each holder lacks what the other holds and wants it for its own plan).

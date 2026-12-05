@@ -442,7 +442,7 @@ namespace God.Sim.Unified
                 var w = _p.EntityShows[e * Percept.StoreShows + k];
                 if (w == Ware.None) continue;
                 var o = book.OfWare(w);
-                if (o != null && o.StrikeAttack > best && StrikeRow(w) != null) best = o.StrikeAttack;
+                if (o != null && o.StrikeAttack > best && ArmsRow(w)) best = o.StrikeAttack; // any row that harms a person (strike or shot)
             }
             return best;
         }
@@ -473,6 +473,17 @@ namespace God.Sim.Unified
                 else theirs += a;
             }
             return (int)(ours * 1000 / (ours + theirs));
+        }
+
+        /// <summary>WP4: whether a ware has an interaction row that harms a person (its first person-targeted row strikes or shoots), read from
+        /// the catalogue generically, so a ranged weapon counts in the odds as a held weapon does.</summary>
+        private static bool ArmsRow(Ware w)
+        {
+            var book = InteractionBook.Default;
+            int r = Resolver.Match(book, TargetKind.Npc, 0, 0, w == Ware.None ? 0 : 1, w, out _);
+            if (r < 0) return false;
+            var row = book.Row(r);
+            return row.Effects.Count > 0 && (row.Effects[0].Kind == EffectKind.Strike || row.Effects[0].Kind == EffectKind.Shoot);
         }
 
         /// <summary>WP4: the permille of a full blow its own body gives (its own life stage and health: self-knowledge), 1000 when blows do not

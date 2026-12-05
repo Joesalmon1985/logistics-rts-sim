@@ -34,7 +34,9 @@ namespace God.Runner.Tests
             // a41d6b4dd7e4aaf2, 3d937bbbee4093f9, 805bd8ba219fa7df -> the values below.
             // D30 WP2 reference policy default (R160) moved all four: 0470941b2539cdb1, cbf6d93ffe4424a5, dd551b4a0be0c33f, 6bd607df04afc328
             // -> the values below (on f88ffc8 the same step was eb0c6e022a763b64.. -> 62390f17ce7affc9..); --policy legacy keeps the old run.
-            CollectionAssert.AreEqual(new[] { "27627f04e898899b", "8b8c46995b0235e9", "18cdac4604b3eb48", "42ec446737eb1410" }, got);
+            // D30 WP4 blow by body (runner default) moved all four: 27627f04e898899b, 8b8c46995b0235e9, 18cdac4604b3eb48, 42ec446737eb1410 ->
+            // the values below; --blow-by-body 0 reproduces them (R151 on C1 and C6, D30_SOCIAL.md).
+            CollectionAssert.AreEqual(new[] { "9727ec961d9c9d6e", "db1727a9ab02a281", "4ca6e87913aa74b1", "b9168a9f8f45e046" }, got);
         }
 
         [Test]
