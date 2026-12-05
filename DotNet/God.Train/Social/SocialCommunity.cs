@@ -132,7 +132,7 @@ namespace God.Train.Social
                 void C(string k, long v) => r.C[k] = v;
                 C("threats", heur.Threats); C("yields", heur.Yields); C("refusals", heur.Refusals5); C("escalations", heur.Escalations); C("retaliations_chosen", heur.RetaliationsChosen);
                 C("takes", heur.TakesTried); C("offers", heur.OffersMade); C("exchanges", heur.ExchangesDone); C("food_asked", heur.FoodAsked); C("shares_kin", heur.SharesToKin); C("shares_other", heur.SharesToOther);
-                C("kin_fetches", heur.Wp4KinFetches); C("stand_bys", heur.Wp4StandBys); C("ret_declined", heur.Wp4RetaliateDeclined);
+                C("kin_fetches", heur.Wp4KinFetches); C("stand_bys", heur.Wp4StandBys); C("defends", heur.DefendsChosen + heur.KinDefendsChosen); C("blows_seen", heur.Wp4BlowsWitnessed); C("bully_defend_calls", heur.Wp4BullyDefends); C("defend_not_worth", heur.Wp4DefendNotWorth); C("witnessed", heur.Wp4ThreatsWitnessed); C("stand_set", heur.Wp4StandSet); C("stand_gone", heur.Wp4StandGone); C("stand_adjacent", heur.Wp4StandAdjacent); C("stand_not_worth", heur.Wp4StandNotWorth); C("ret_declined", heur.Wp4RetaliateDeclined);
             }
             return r;
         }
@@ -158,7 +158,7 @@ namespace God.Train.Social
                 long Lv(Out x, string k) => x.Ledger != null && x.Ledger.TryGetValue(k, out var v) ? v : 0;
                 o.WriteLine();
                 o.WriteLine("social " + arm + ": deaths " + M(x => x.Deaths) + " (wound " + M(x => x.WoundDeaths) + "), births " + M(x => x.Births) + "; Gini nutrition " + M(x => x.GiniNutr, "0.00") + ", holdings " + M(x => x.GiniHeld, "0.00"));
-                o.WriteLine("  acts: " + string.Join(", ", new[] { "threats", "yields", "refusals", "escalations", "retaliations_chosen", "takes", "offers", "exchanges", "food_asked", "shares_kin", "shares_other", "kin_fetches", "stand_bys" }.Select(k => k + " " + M(x => Cv(x, k)))));
+                o.WriteLine("  acts: " + string.Join(", ", new[] { "threats", "yields", "refusals", "escalations", "retaliations_chosen", "takes", "offers", "exchanges", "food_asked", "shares_kin", "shares_other", "kin_fetches", "stand_bys", "witnessed", "stand_set", "stand_gone", "stand_adjacent", "stand_not_worth", "blows_seen", "bully_defend_calls", "defend_not_worth", "defends" }.Select(k => k + " " + M(x => Cv(x, k)))));
                 o.WriteLine("  ledger units: " + string.Join(", ", new[] { "units direct kin", "units direct non-kin", "units store kin", "units store non-kin", "units ground kin", "units ground non-kin", "child fed units", "exchanges" }.Select(k => k + " " + M(x => Lv(x, k)))));
                 o.WriteLine("  blows by assigned aggression (striker -> struck, summed over seeds): " + string.Join(", ", rs.SelectMany(x => x.StrikesByClass).GroupBy(kv => kv.Key).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => g.Key + " " + g.Sum(kv => kv.Value))));
                 o.WriteLine("    {0,-12} {1,-8} {2,-12} {3,5} {4,5} {5,7} {6,6} {7,6} {8,6} {9,6} {10,6} {11,6} {12,6}", "assigned", "inherit", "observed", "n", "alive", "nutr", "held", "hlth", "woundI", "strkO", "grabI", "gave", "got");

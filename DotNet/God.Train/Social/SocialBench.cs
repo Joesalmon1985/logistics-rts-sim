@@ -219,7 +219,7 @@ namespace God.Train.Social
             C("threats", heur.Threats); C("yields", heur.Yields); C("refusals", heur.Refusals5); C("escalations", heur.Escalations); C("back_offs", heur.BackOffs);
             C("retaliations", heur.RetaliationsChosen); C("defends", heur.DefendsChosen + heur.KinDefendsChosen); C("takes", heur.TakesTried); C("retreats", heur.RetreatEpisodes);
             C("offers", heur.OffersMade); C("exchanges", heur.ExchangesDone); C("food_asked", heur.FoodAsked); C("shares_kin", heur.SharesToKin); C("shares_other", heur.SharesToOther);
-            C("stand_bys", heur.Wp4StandBys); C("flees", heur.Wp4Flees); C("witnessed", heur.Wp4ThreatsWitnessed); C("yield_grudges", heur.Wp4YieldGrudges); C("dem_near", heur.Wp4DemandNear); C("dem_wanted", heur.Wp4DemandWanted); C("dem_positive", heur.Wp4DemandPositive); C("ret_declined", heur.Wp4RetaliateDeclined); C("kin_fetches", heur.Wp4KinFetches);
+            C("stand_bys", heur.Wp4StandBys); C("blows_seen", heur.Wp4BlowsWitnessed); C("bully_defend_calls", heur.Wp4BullyDefends); C("defend_not_worth", heur.Wp4DefendNotWorth); C("stand_set", heur.Wp4StandSet); C("stand_gone", heur.Wp4StandGone); C("stand_adjacent", heur.Wp4StandAdjacent); C("stand_not_worth", heur.Wp4StandNotWorth); C("flees", heur.Wp4Flees); C("witnessed", heur.Wp4ThreatsWitnessed); C("yield_grudges", heur.Wp4YieldGrudges); C("dem_near", heur.Wp4DemandNear); C("dem_wanted", heur.Wp4DemandWanted); C("dem_positive", heur.Wp4DemandPositive); C("ret_declined", heur.Wp4RetaliateDeclined); C("kin_fetches", heur.Wp4KinFetches);
             for (int i = 0; i < HeuristicPolicy.TradeAuditNames.Length; i++) if (heur.TradeAudit[i] > 0) C("trade_" + HeuristicPolicy.TradeAuditNames[i], heur.TradeAudit[i]);
             return r;
         }
@@ -234,7 +234,7 @@ namespace God.Train.Social
 
         private static long Sum(List<RunOut> rs, string k) => rs.Sum(x => x.C.TryGetValue(k, out var v) ? v : 0);
 
-        private static readonly string[] Shown = { "threats", "yields", "refusals", "escalations", "retaliations", "defends", "stand_bys", "flees", "takes", "exchanges", "shares_kin", "shares_other", "kin_fetches", "food_asked", "offers" };
+        private static readonly string[] Shown = { "threats", "yields", "refusals", "escalations", "retaliations", "defends", "stand_bys", "blows_seen", "bully_defend_calls", "defend_not_worth", "flees", "takes", "exchanges", "shares_kin", "shares_other", "kin_fetches", "food_asked", "offers" };
 
         private static void Print(System.IO.TextWriter o, List<Scen> scens, RunOut[] outs, int days, int nseeds)
         {

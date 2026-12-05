@@ -73,8 +73,17 @@ namespace God.Sim.Unified
                     akin = Tied(id) || akin && !vgroup; // an attacker of its group on an outsider: not its quarrel
                 }
                 int fam = m.Familiar.TryGetValue(victim, out int fv) ? fv : 0;
+                bool bully = false;
+                if (SocialWP4 && !Tied(id))
+                {
+                    // D30 WP4: a blow seen on one who is not striking back is remembered as coercion (capped); one seen to coerce
+                    // BullyCoercions times is a common danger: a stranger it strikes is worth standing for (collective defence)
+                    if (ve >= 0 && p.EntityStruck[ve] != id && Get(m.Coercer, id) < BullyCoercions + 1) { Bump(m.Coercer, id, 1); Wp4BlowsWitnessed++; }
+                    bully = Get(m.Coercer, id) >= BullyCoercions && ve >= 0 && p.EntityStruck[ve] != id;
+                }
                 if (akin && !vkin) continue; // its own kin struck an outsider: not its quarrel
-                if (!vkin && fam < 50 && (ve < 0 || EntField(ve, FKin) == 0)) continue; // a stranger struck a stranger
+                if (!vkin && fam < 50 && (ve < 0 || EntField(ve, FKin) == 0) && !bully) continue; // a stranger struck a stranger
+                if (bully && !vkin) Wp4BullyDefends++;
                 if (vkin)
                 {
                     int g = KinGrudge * (500 + m.P.Nurturing / 2) / 1000;
@@ -217,11 +226,20 @@ namespace God.Sim.Unified
                     Count(_p.EntityNode[e], 3, m.DefendAgainst, out int kinNear, out int othersNear);
                     bool akin = EntField(e, FKin) != 0;
                     int allies = akin ? othersNear : kinNear, foes = akin ? kinNear : othersNear;
-                    int odds = Odds(allies, myAttack, foes + 1);
+                    int odds = SocialWP4 ? DefendOddsWp4(e, myAttack) : Odds(allies, myAttack, foes + 1);
                     int baseV = m.DefendKin ? DefendKinBase + P.Nurturing / 2 : DefendOtherBase + P.Sociability / 3 + (m.Familiar.TryGetValue(m.DefendVictim, out int fv) ? (fv > 400 ? 200 : fv / 2) : 0);
                     int risk = (1000 - odds) / 2 + injury / 2;
                     int v = baseV * odds / 1000 * (700 + P.Aggression / 2) / 1000 - risk * P.RiskAversion / 1000 - EntField(e, FDist) * 15;
-                    if (v > 0) _cands.Add(new Cand { Goal = HGoal.Defend, Arg = m.DefendAgainst, Score = v });
+                    if (SocialWP4)
+                    {
+                        // D30 WP4: the harm it may avert, in the units of its own needs (a wound to itself is DefendHarm), as much as the victim
+                        // matters to it: its relatedness by its nurturing, its company or ward, a familiar by its sociability, and against one seen
+                        // to coerce, its reciprocity (a coercer unchecked is its own danger later); by its odds; less its own risk and the walk
+                        baseV = DefendCareWp4(m.DefendVictim, m.DefendAgainst);
+                        v = DefendHarm * baseV / 1000 * odds / 1000 - risk * P.RiskAversion / 1000 - EntField(e, FDist) * 15;
+                    }
+                    if (v > 0) _cands.Add(new Cand { Goal = HGoal.Defend, Arg = m.DefendAgainst, Score = v }); else if (SocialWP4) Wp4DefendNotWorth++;
+                    if (SocialWP4 && Trace != null) Trace(_p.Actor, "WP4 defend? " + m.DefendAgainst + " kin " + m.DefendKin + " base " + baseV + " odds " + odds + " risk " + risk + " dist " + EntField(e, FDist) + " aggr " + P.Aggression + " ra " + P.RiskAversion + " v " + v);
                 }
             }
             if (SocialWP4) AddStandByWp4(opportunity, tick, myAttack, injury); // D30 WP4
@@ -276,9 +294,10 @@ namespace God.Sim.Unified
             {
                 // D30 WP4: stand by a person threatened
                 int ve = NpcSlot(-arg);
-                if (ve < 0) return false;
+                int node = ve >= 0 ? _p.EntityNode[ve] : m.StandNode - 1;
+                if (node < 0) return false;
                 Wp4StandBys++;
-                step = new HPlanStep { Kind = HStep.Follow, Node = _p.EntityNode[ve], Mem = -1, Cost = _g.Distance(_p.Node, _p.EntityNode[ve]) * 7, Why = "stand by a person threatened" };
+                step = new HPlanStep { Kind = HStep.Follow, Node = node, Mem = -1, Cost = _g.Distance(_p.Node, node) * 7, Why = "stand by a person threatened" };
                 return true;
             }
             if (goal == HGoal.Defend)
@@ -408,7 +427,11 @@ namespace God.Sim.Unified
         /// the base value of standing by a person threatened, the trust a witnessed threat costs, how far a witness counts.</summary>
         public int WitnessCost = 40, YieldMemory = 120, StandByBase = 220, WitnessTrust = 60, WitnessRange = 4;
         /// <summary>WP4 counters (policy side).</summary>
-        public long Wp4DemandNear, Wp4DemandWanted, Wp4DemandPositive, Wp4Demands, Wp4DemandsInGroup, Wp4Flees, Wp4StandBys, Wp4ThreatsWitnessed, Wp4YieldGrudges, Wp4InGroupTakes, Wp4KinShares;
+        public long Wp4DemandNear, Wp4DemandWanted, Wp4DemandPositive, Wp4Demands, Wp4DemandsInGroup, Wp4Flees, Wp4StandBys, Wp4ThreatsWitnessed, Wp4YieldGrudges, Wp4InGroupTakes, Wp4KinShares, Wp4StandSet, Wp4StandGone, Wp4StandAdjacent, Wp4StandNotWorth, Wp4BlowsWitnessed, Wp4BullyDefends, Wp4DefendNotWorth;
+        /// <summary>WP4: coercions seen (threats, thefts, blows not returned) after which a person is a danger to strangers too.</summary>
+        public int BullyCoercions = 2;
+        /// <summary>WP4: a blow averted from itself, in the units of its needs (defence weighs a blow to another by how much it matters to it).</summary>
+        public int DefendHarm = 1000;
 
         private God.Sim.Cognition.NpcMind _selfMind;
         private void SelfMind() { var self = State.Population.Find(_p.Actor); _selfMind = self?.Mind; }
@@ -451,6 +474,41 @@ namespace God.Sim.Unified
         /// who are on its side (its relatives and company; its own group against an outsider) against the other's visible arms and those near
         /// it who would side with it (its own group, or, inside one group, half of the unrelated bystanders). Witnesses: awake people within
         /// <see cref="WitnessRange"/> of the other, not tied to it.</summary>
+        /// <summary>WP4: its odds stepping in against attacker <paramref name="e"/>: itself, the victim and those tied to it near the attacker,
+        /// against the attacker and those of the attacker's group by sight; strangers it cannot place are not counted on either side.
+        /// Arms and bodies as visible (the same terms as <see cref="QuarrelOdds"/>).</summary>
+        /// <summary>WP4: how much a blow to <paramref name="victim"/> by <paramref name="attacker"/> matters to it, permille of a blow to
+        /// itself (capped at 1000).</summary>
+        private int DefendCareWp4(int victim, int attacker)
+        {
+            var m = _m; var P = m.P;
+            int care = Related(victim) * (500 + P.Nurturing) / 1000;
+            if (victim == m.Bond || victim == m.Ward) care += 250 * (500 + P.Nurturing) / 1000;
+            int fam = m.Familiar.TryGetValue(victim, out int fv) ? (fv > 400 ? 200 : fv / 2) : 0;
+            care += fam * (500 + P.Sociability) / 1000;
+            if (Get(m.Coercer, attacker) >= BullyCoercions) care += P.Reciprocity / 4;
+            return care > 1000 ? 1000 : care;
+        }
+
+        private int DefendOddsWp4(int e, int myAttack)
+        {
+            var m = _m;
+            int node = _p.EntityNode[e];
+            bool attackerGroup = EntField(e, FKin) != 0;
+            long ours = (long)myAttack * OwnBody(), theirs = (long)VisibleAttack(e) * VisibleBody(e);
+            for (int f = 0; f < _p.EntityCount; f++)
+            {
+                if (!IsNpc(f) || !Awake(f) || f == e) continue;
+                if ((Look(f) & Percept.Look.Infant) != 0) continue;
+                int fid = _p.EntityId[f];
+                if (_g.Distance(node, _p.EntityNode[f]) > 2) continue;
+                int a = VisibleAttack(f) * VisibleBody(f);
+                if (fid == m.DefendVictim || Tied(fid)) ours += a;
+                else if (attackerGroup && EntField(f, FKin) != 0) theirs += a;
+            }
+            return (int)(ours * 1000 / (ours + theirs));
+        }
+
         private int QuarrelOdds(int e, int myAttack, out int witnesses)
         {
             witnesses = 0;
@@ -551,15 +609,28 @@ namespace God.Sim.Unified
         {
             var m = _m; var P = m.P;
             if (m.StandAgainst == 0) return;
-            if (tick - m.StandSeen >= DefendTicks) { m.StandAgainst = 0; m.StandVictim = 0; return; }
+            if (tick - m.StandSeen >= DefendTicks) { m.StandAgainst = 0; m.StandVictim = 0; m.StandNode = 0; return; }
             int ve = NpcSlot(m.StandVictim), ae = NpcSlot(m.StandAgainst);
-            if (ve < 0 || ae < 0 || EntField(ve, FDist) <= 1) return;
+            int dist, odds;
+            if (ve < 0 || ae < 0)
+            {
+                // out of sight: go to where the threat was heard (its memory of the place, not a sighting); the odds it expects are
+                // its own against one demander
+                if (m.StandNode == 0 || m.StandNode - 1 == _p.Node) { Wp4StandGone++; return; }
+                dist = _g.Distance(_p.Node, m.StandNode - 1);
+                odds = Odds(1, myAttack, 1);
+            }
+            else
+            {
+                if (EntField(ve, FDist) <= 1) { Wp4StandAdjacent++; return; }
+                dist = EntField(ve, FDist);
+                odds = QuarrelOdds(ae, myAttack, out _);
+            }
             int r = Related(m.StandVictim), fam = m.Familiar.TryGetValue(m.StandVictim, out int fv) ? (fv > 400 ? 200 : fv / 2) : 0;
             int tie = r + (m.StandVictim == m.Bond ? 250 : 0) + fam;
-            int odds = QuarrelOdds(ae, myAttack, out _);
-            int v = (StandByBase + tie) * (500 + P.Nurturing / 2 + P.Reciprocity / 2) / 1000 - ((1000 - odds) / 2 + injury / 2) * P.RiskAversion / 1000 - EntField(ve, FDist) * 15;
+            int v = (StandByBase + tie) * (500 + P.Nurturing / 2 + P.Reciprocity / 2) / 1000 - ((1000 - odds) / 2 + injury / 2) * P.RiskAversion / 1000 - dist * 15;
             v -= opportunity / 2;
-            if (v > 0) _cands.Add(new Cand { Goal = HGoal.Defend, Arg = -m.StandVictim, Score = v });
+            if (v > 0) _cands.Add(new Cand { Goal = HGoal.Defend, Arg = -m.StandVictim, Score = v }); else Wp4StandNotWorth++;
         }
 
         /// <summary>WP4: a threat overheard (not addressed to it): less trust in the one who made it, remembered; stand by one tied to it.</summary>
@@ -571,7 +642,7 @@ namespace God.Sim.Unified
             Wp4ThreatsWitnessed++;
             if (!Tied(h.Speaker)) { AddTrust(h.Speaker, -WitnessTrust); Bump(m.Coercer, h.Speaker, 1); }
             bool tied = Tied(victim) || m.Familiar.TryGetValue(victim, out int fv) && fv >= 50;
-            if (tied && !Tied(h.Speaker)) { m.StandAgainst = h.Speaker; m.StandVictim = victim; m.StandSeen = tick; }
+            if (tied && !Tied(h.Speaker)) { m.StandAgainst = h.Speaker; m.StandVictim = victim; m.StandSeen = tick; m.StandNode = h.SpeakerNode + 1; Wp4StandSet++; }
         }
 
         /// <summary>WP4: the answer to a threat (yield, refuse, or refuse and walk away), by the expected cost of each.</summary>

@@ -249,3 +249,21 @@ turn in the merge order, all behind SocialWP4 and all from the person's own esti
   witnesses who saw the one-sided move lower their trust in the reneger (reputation by sight, no broadcast).
 - Measures: offers, accepts, completed, reneged, grudges from reneging, exchanges per pair over time; scenario e redone as
   a real double coincidence (each holder lacks what the other holds and wants it for its own plan).
+
+### Collective defence: why stand-bys and defends were 0 (batch 3, measured before the next merge; re-measure on my turn)
+
+Gate counters (`stand_set`, `stand_gone`, `stand_adjacent`, `stand_not_worth`, `blows_seen`, `bully_defend_calls`,
+`defend_not_worth`) on 15 plentiful (12 days, seeds 900001-900003) and the bench scenarios (4 days) showed three causes:
+1. Threats are rare (0-1 per run in the community worlds; takes from stores carry no risk), so a stand-by is rarely called
+   for; when it was, the victim was out of sight (`stand_gone` 43). Now a person goes to where the threat was heard (its
+   memory of the place, `StandNode`) and is counted `stand_not_worth` when the walk outweighs it (24).
+2. A blow between strangers was never anyone's quarrel. Now a blow seen on one who is not striking back is remembered as
+   coercion (`Coercer`, capped at 3); against one seen to coerce `BullyCoercions` (2) times, a stranger struck is worth
+   defending (`bully_defend_calls` 0-24 per run).
+3. The defence value lost to routine goals. With SocialWP4 it is now the harm averted (`DefendHarm` 1000 = a blow to
+   itself, in the units of its needs) x how much the victim matters to it (relatedness x nurturing, company or ward, a
+   familiar x sociability, reciprocity against a coercer; capped at 1000) x its odds (itself, the victim and those tied to
+   it near the attacker against the attacker and the attacker's group by sight; strangers it cannot place on neither side),
+   less its own risk x risk aversion and the walk. Traced values for siblings: care 370-530, odds 500, value -160..+94,
+   against routine goals at 250-900: defends stay 0 in these runs. That is the estimate's verdict, not a gate: a sibling's
+   fight several steps away is worth less to these people than eating or building. Not forced.

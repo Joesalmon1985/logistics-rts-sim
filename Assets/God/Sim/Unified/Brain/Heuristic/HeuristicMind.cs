@@ -411,7 +411,7 @@ namespace God.Sim.Unified
         /// received from a person in exchanges (reciprocity). Values clamped to -20..20.</summary>
         public readonly Dictionary<int, int> Yielded = new Dictionary<int, int>(), Coercer = new Dictionary<int, int>(), Helped = new Dictionary<int, int>();
         /// <summary>A person it saw threaten someone it is tied to (kin, company, a familiar), the one threatened, when (to stand by them).</summary>
-        public int StandAgainst, StandVictim;
+        public int StandAgainst, StandVictim, StandNode; // StandNode: where the threat was heard, node + 1 (0: none)
         public long StandSeen;
         /// <summary>Its own experience of conflict (threats made or met, blows dealt or felt): what makes a weapon worth having to it.</summary>
         public int ArmsUse;
@@ -522,7 +522,7 @@ namespace God.Sim.Unified
             if (Yielded.Count > 0 || Coercer.Count > 0 || Helped.Count > 0 || StandAgainst != 0 || StandSeen != 0 || ArmsUse != 0) // D30 WP4 (SocialWP4 only)
             {
                 h.Add(0x5D30); AddMap(ref h, Yielded); AddMap(ref h, Coercer); AddMap(ref h, Helped);
-                h.Add(StandAgainst); h.Add(StandVictim); h.Add(StandSeen); h.Add(ArmsUse);
+                h.Add(StandAgainst); h.Add(StandVictim); h.Add(StandSeen); h.Add(ArmsUse); if (StandNode != 0) h.Add(StandNode);
             }
             if (Blows.Count > 0 || Deposited.Count > 0) { h.Add(0x5D31); AddMap(ref h, Blows); AddMap(ref h, Deposited); } // D30 WP4 batch 2 (SocialWP4 only)
             if (SitesSeen.Count > 0) { h.Add(0x5D26); h.Add(SitesSeen.Count); foreach (var x in SitesSeen) x.AddTo(ref h); } // D26.3 (SiteNeeds only)
