@@ -136,3 +136,38 @@ Remaining: 37 founders still share two seed nodes (3 at the start, 2 a day each)
 wheat is rarely milled or baked, so harvests do not yet turn into eaten food (made% stays under S2's 25%).
 - **Not evaluated yet:** communication of recipes and places beyond Tell; contention with other people (one-person tier only); the
   small-community tier.
+
+## Checkpoint 3 (d28-phase3 on unity/poc b3b80c04, build ac940542)
+
+**Chain-finishing valuation, part (a)** (aa11a664, fixed in 804e03d1). A further crop (seed fetched, laid out, tended) is worth only the
+share of the person's own eating, over the crop's growing time and a day, that the food it already knows of does not cover. Known food
+counts the crop's outputs and their intermediates (flour), carried or seen in stores, plus its own standing crops. Harvest, and planting
+a seed already laid out, are not discounted. With no eating rate felt yet, nothing is discounted. Any field it knows is used. The first
+version looked only within CropRange and divided by one planting's food, which capped the share near 0.1. The lone-person bread fixture
+caught this.
+
+Pins re-pinned once (ac940542): D18 default `e5a3a1cc319d92d7 -> 57693053d312d215`; `--hq 0` (default policy)
+`139d54a471d778ec -> fd41d727e003f021`; D27 dev3 / D28_MemoCrossCheck `9331021699656974858 -> 81238637793109645`; D28 C1 day ends
+`f478c2a6ed0a0dc1, 817e72cc4784020a, d11c9de664523f41, 20e9349b1c2251a6 -> a60a0da6a73a31aa, 01209e1c53b1e68d, 28260fea281ae144,
+8468b64d03bf2534`. OldDefault `7b1a76aef9be2349` unchanged.
+
+Verification:
+- **R151:** `research --preset C1/C6 --seed 900001 --days 20 --hash-every 1 --policy legacy` on b3b80c04 and on ac940542. Hashes and all
+  simulation files are identical. Only `run.json` (code hash, wall time) and `memory.csv` differ.
+- **R152:** 128/128 runner tests and 19/19 sim tests (Static*, Brain_Budget, D18, D20, D27Scenario, D28Day3, D28Memo, D28Planning,
+  D28Batch2, LiveRunEquivalence, HealthCommand, D30*, WP4*, Neutrality, Demog*).
+- **check-game-compile:** 0 errors.
+- **Health:** PASS. Crops 22 planted, 15 harvested; 2.4% made.
+
+| tier (3 seeds) | reference | legacy |
+|---|---|---|
+| individual, autonomous | 17/45 | 12/45 |
+| community, 12 days | 1/12 PASS; mean nut/fwt 1.90; made% sum 325 | 0/12; 1.74; 221 |
+| settlement, 12 days | 0/9; mean nut/fwt 1.57; made% sum 76; harvests 65 | 0/9; 1.72; 107; harvests 19 |
+
+The reference leads in the individual and community tiers. It is behind legacy in the settlement tier on food per food-work tick and
+on made share, although it harvests far more. Its new failure is agriculture at seed 900003 (flour 1110); legacy passes 3/3 there.
+Open causes:
+- Bread inputs are laid out but rarely worked (54 input steps against 17 recipe-work steps at 9 people).
+- "Obtain Sheep/Cattle -> look for a site" never ends; House BLD-002 loops the same way.
+- Harvest displaces held work (goal changed to Crop).
