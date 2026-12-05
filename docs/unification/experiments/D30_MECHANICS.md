@@ -199,3 +199,23 @@ it now passes `--food-accounting legacy` (its assertions unchanged). Legacy neut
   long batch, alone 0 bytes but the 2.3x timing ratio at 2.34 on the loaded machine).
 - `sim-health.ps1` (redirected to a file): PASS (89 s); food line: forage 1,254,620, made 31,500, spoiled 111,990 nutrition.
 - `god-train chain-bound`: the table above.
+### After merging unity/poc 6fa1ee4 (catalogue A batch 1, WP3, WP4) into checkpoint 2
+
+The catalogue was regenerated from the merged `catalogue.json` (`format`, `generate`, `validate` OK, `report`), catalogue hash
+`dcaebbf79a458d82...`; the workbook id (`f764df01...`, the trained artifacts' check) is unchanged. The pins unity/poc had re-pinned for
+catalogue A moved once more with explicit food accounting:
+
+| pin | unity/poc 6fa1ee4 | merged (explicit default) |
+|---|---|---|
+| `D18Tests.PinnedDefault2dValue` | `e939234d138f3563` | `e637d2bbbe203d1d` |
+| `D18Tests.PinnedPreHq2dValue` | `933742264b9d91c5` | `083665161324cda7` |
+| `D18Tests.PinnedOldDefault2dValue` | unity/poc's value | unchanged (legacy accounting) |
+| `D27ScenarioTests.PinnedDev3FullStock2d` | `14697173302842238117` | `5292744109958548457` |
+| `D28Day3HashTests` C1 day 1-4 | `0470941b2539cdb1`, `cbf6d93ffe4424a5`, `dd551b4a0be0c33f`, `6bd607df04afc328` | `f448f2aafff93807`, `49739ab9d11ecbe9`, `6e98793b1aca7c0c`, `6bf4f31be69d72ae` |
+| bench p12 minimal (10 d) | `e6d5820fc2a0d899` | `fdf85a102088bcc3` |
+| bench p72 minimal (10 d) | not measured | `5a2e2577d101037d` |
+| bench p225 minimal (5 d) | not measured | `96a98773b2aa7999` |
+
+R151 after the merge: `research --preset C1|C3 --seed 900001 --days 5 --hash-every 1`, unity/poc 6fa1ee4 against the merged build
+with `--food-accounting legacy`: 5/5 day-end hashes identical on both, every file byte-identical except `run.json` and `memory.csv`;
+bench p12 `--food-accounting legacy` `e6d5820fc2a0d899` = unity/poc.

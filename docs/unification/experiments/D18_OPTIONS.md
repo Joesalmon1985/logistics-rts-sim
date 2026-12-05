@@ -11,7 +11,7 @@ Every option is carried in `HRunSpec` and passed to world setup or to `Heuristic
 | `--forage-places N` | tuning value (4) | `UN1.ForagePlacesPerHex` |
 | `--forage-stock N`, `--forage-regen N` | 0 (infinite places) | **Not built.** Any non-zero value is refused (exit 2) until finite forage exists (D18.2, the next task). |
 | `--gear-every N` | 0 (off) | 1 in N founders (founder id % N == 0) starts carrying one lot of each `--gear-wares` ware. The lot is made like a crafted lot: no owner, no use limit. |
-| `--gear-wares A,B` | `Spear,StoneHammer` | the gear wares (an unknown name is refused) |
+| `--gear-wares A,B` | `IronSpear,StoneHammer` | the gear wares (an unknown name, or a ware with no catalogue object such as the legacy `Spear`, is refused; D30) |
 | `--know-every N` | 1 (every adult founder) | Only adult founders with id % N == 0 start knowing `--know-what`; the others start without it. |
 | `--know-what` | `recipes` | `recipes`, `designs` or `both` |
 | `--archetypes 0\|1` | 0 (seeded personalities) | 1 = experiment-only hawk/dove/retaliator mix: one extra keyed draw, values as in `SENSITIVITY_HOOKS_2026-11-29.patch` (D18.7: never a default) |

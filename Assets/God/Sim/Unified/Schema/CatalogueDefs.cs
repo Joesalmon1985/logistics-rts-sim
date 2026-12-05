@@ -19,7 +19,7 @@ namespace God.Sim.Unified
     }
 
     /// <summary>
-    /// UN0 (contracts 23.7): the physics effect kinds a catalogue interaction row may name. Append-only; 27-63 reserved.
+    /// UN0 (contracts 23.7): the physics effect kinds a catalogue interaction row may name. Append-only; 28-63 reserved (D30: 27 Shoot).
     /// Owners: UN1 (1, 2), UN3b (3-11, 19, 20), UN4 (12-14), UN7 (15), UN8a (16-18). Dispatch: <see cref="EffectRegistry"/>.
     /// </summary>
     public enum EffectKind : byte
@@ -40,6 +40,11 @@ namespace God.Sim.Unified
         /// <summary>D27 batch C: practise fighting (A 0 strike, 1 evasion; B practice points gained, up to <see cref="TrainHandler.Cap"/>;
         /// C Energy pressure the session costs). A blow reads the practice (<see cref="TrainHandler.PerPoint"/> points per attack point).</summary>
         Train = 26,
+        /// <summary>D30 WP1: a ranged shot (A the ammunition ware, B the units one shot spends, 1 if 0). <c>USE</c> of the launcher (the
+        /// row's Source) on a person within the row's Reach (the range): one unit of the ammunition leaves the carry and lands on the
+        /// target's node (moved, never destroyed: it can be picked up again), and the target takes a blow of the launcher's
+        /// <c>StrikeAttack</c> (plus strike practice), less its worn armour, cover and evasion, as a melee blow does.</summary>
+        Shoot = 27,
     }
 
     /// <summary>UN0 (contracts 23.7): what the actor must hold to use an interaction row.</summary>

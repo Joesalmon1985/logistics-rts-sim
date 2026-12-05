@@ -77,6 +77,7 @@ namespace God.Train.Heuristic
             if (heur != null) heur.SiteNeeds = spec.SiteNeeds != 0; // D26.3 (0: today)
             if (heur != null && spec.P3 >= 0) heur.P3Mask = spec.P3; // D28 WP4 (-1: the policy defaults)
             if (heur != null) heur.ForageOnlyFood = spec.FoodMode == 1; // D28 WP4 arm F (0: today)
+            if (heur != null && spec.Social != 0) heur.SocialWP4 = true; // D30 WP4 (0: today)
             if (heur != null) heur.Personality = spec.Personality; // D18.6: default none (minds are seeded at their first decision, after this)
             if (heur != null) heur.MemoCrossCheck = spec.MemoCheck; // D28 WP2 cross-check (diagnostics; off by default)
         }
@@ -103,12 +104,18 @@ namespace God.Train.Heuristic
                 foreach (var gw in GearList(spec.GearWares)) Goods.Produce(s, null, Holder.Carry(id), gw, 1, -1, 0, Owner.None, ProduceReason.Founder, id, 0);
         }
 
-        /// <summary>D18.6: the gear list ("Spear,StoneHammer") as wares; an unknown name is refused.</summary>
+        /// <summary>D18.6: the gear list ("IronSpear,StoneHammer") as wares; an unknown name is refused. D30 (catalogue A): so is a ware
+        /// with no catalogue object (a legacy stage-3 ware such as Spear 19 has no unified row: carried, it strikes, arms and protects
+        /// with nothing).</summary>
         public static List<Ware> GearList(string names)
         {
             var l = new List<Ware>();
             foreach (var x in (names ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
-                l.Add(Enum.TryParse<Ware>(x.Trim(), true, out var w) && w != Ware.None ? w : throw new ArgumentException("--gear-wares: unknown ware " + x));
+            {
+                var w = Enum.TryParse<Ware>(x.Trim(), true, out var p) && p != Ware.None ? p : throw new ArgumentException("--gear-wares: unknown ware " + x);
+                if (InteractionBook.Default.OfWare(w) == null) throw new ArgumentException("--gear-wares: " + x + " has no catalogue object (no unified row; the catalogue spear is IronSpear)");
+                l.Add(w);
+            }
             return l;
         }
 
@@ -154,6 +161,8 @@ namespace God.Train.Heuristic
             if (a.TryGetValue("take-mask", out var tmv)) { if (tmv == "whole") o.TakeMask = 1; else if (tmv == "carry") o.TakeMask = 0; else throw new ArgumentException("--take-mask carry|whole"); } // D30 WP1
             if (a.TryGetValue("food-accounting", out var fav)) { if (fav == "legacy") o.FoodAccounting = 1; else if (fav == "explicit") o.FoodAccounting = 0; else throw new ArgumentException("--food-accounting explicit|legacy"); } // D30 WP1
             if (a.TryGetValue("food-mode", out var fmv)) { if (fmv == "forage") o.FoodMode = 1; else if (fmv == "produce") o.FoodMode = 0; else throw new ArgumentException("--food-mode forage|produce"); }
+            o.Social = I("social", 0); // D30 WP4
+            if (o.Social != 0 && o.Social != 1) throw new ArgumentException("--social 0|1");
             o.Phase3Obs = a.ContainsKey("phase3-obs") ? a["phase3-obs"] != "0" : a.ContainsKey("time-budget") && a["time-budget"] != "0";
             GearList(o.GearWares);
             if (a.TryGetValue("know-what", out var kw)) o.KnowWhat = kw;
