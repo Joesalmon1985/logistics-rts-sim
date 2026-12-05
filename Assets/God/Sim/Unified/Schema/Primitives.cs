@@ -91,6 +91,6 @@ namespace God.Sim.Unified
     /// <summary>UN0 (contracts 23.5): why an action in progress was interrupted (<c>Motor.Interrupt</c>, UN2).</summary>
     public static class InterruptReason
     {
-        public const byte None = 0, Pain = 1, Collapse = 2, Strike = 3, Death = 4, Possession = 5, Divine = 6;
+        public const byte None = 0, Pain = 1, Collapse = 2, Strike = 3, Death = 4, Possession = 5, Divine = 6, Alarm = 7; // D30 WP2: woken by an alarm (Sound)
     }
 }

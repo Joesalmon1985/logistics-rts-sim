@@ -60,7 +60,7 @@ namespace God.Sim.Unified
                     },
                     new RecipeDef[]
                     {
-                        new RecipeDef(11054, 2001, new WareQty[] { new WareQty(Ware.Fish, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.CookedFish, 1) }, 60, 0), // Cooked fish at the hall hearth
+                        new RecipeDef(11054, 2001, new WareQty[] { new WareQty(Ware.Fish, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.CookedFish, 1, 6) }, 60, 0), // Cooked fish at the hall hearth
                     }),
                 // BLD-002 Fisher's shelter
                 new BuildingDef(2002,
@@ -360,8 +360,8 @@ namespace God.Sim.Unified
                     },
                     new RecipeDef[]
                     {
-                        new RecipeDef(1029, 2011, new WareQty[] { new WareQty(Ware.Wheat, 2), new WareQty(Ware.Water, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Bread, 2) }, 75, 0), // Bread
-                        new RecipeDef(11029, 2011, new WareQty[] { new WareQty(Ware.Flour, 2), new WareQty(Ware.Water, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Bread, 3) }, 75, 0), // Bread (flour)
+                        new RecipeDef(1029, 2011, new WareQty[] { new WareQty(Ware.Wheat, 2), new WareQty(Ware.Water, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Bread, 2, 12) }, 75, 0), // Bread
+                        new RecipeDef(11029, 2011, new WareQty[] { new WareQty(Ware.Flour, 2), new WareQty(Ware.Water, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Bread, 3, 18) }, 75, 0), // Bread (flour)
                     }),
                 // BLD-012 Barracks
                 new BuildingDef(2012,
@@ -651,8 +651,8 @@ namespace God.Sim.Unified
                     },
                     new RecipeDef[]
                     {
-                        new RecipeDef(1003, 2018, new WareQty[] { new WareQty(Ware.Wheat, 2), new WareQty(Ware.Water, 2) }, new WareQty[] { new WareQty(Ware.Beer, 2) }, 180, 0), // Beer
-                        new RecipeDef(1036, 2018, new WareQty[] { new WareQty(Ware.Wheat, 3), new WareQty(Ware.Water, 2) }, new WareQty[] { new WareQty(Ware.StrongBeer, 2) }, 180, 0, 0, 2), // Strong beer
+                        new RecipeDef(1003, 2018, new WareQty[] { new WareQty(Ware.Wheat, 2), new WareQty(Ware.Water, 2) }, new WareQty[] { new WareQty(Ware.Beer, 2, 12) }, 180, 0), // Beer
+                        new RecipeDef(1036, 2018, new WareQty[] { new WareQty(Ware.Wheat, 3), new WareQty(Ware.Water, 2) }, new WareQty[] { new WareQty(Ware.StrongBeer, 2, 12) }, 180, 0, 0, 2), // Strong beer
                     }),
                 // BLD-019 Reed Yard
                 new BuildingDef(2019,
@@ -809,13 +809,13 @@ namespace God.Sim.Unified
                     },
                     new RecipeDef[]
                     {
-                        new RecipeDef(1030, 2022, new WareQty[] { new WareQty(Ware.Bread, 1) }, new WareQty[] { new WareQty(Ware.Ration, 1) }, 60, 0), // Ration (bread)
-                        new RecipeDef(11030, 2022, new WareQty[] { new WareQty(Ware.CookedFish, 1) }, new WareQty[] { new WareQty(Ware.Ration, 1) }, 60, 0), // Ration (fish)
-                        new RecipeDef(21030, 2022, new WareQty[] { new WareQty(Ware.Meat, 1) }, new WareQty[] { new WareQty(Ware.Ration, 1) }, 60, 0), // Ration (meat)
-                        new RecipeDef(1035, 2022, new WareQty[] { new WareQty(Ware.Bread, 1), new WareQty(Ware.Beer, 1), new WareQty(Ware.CookedFish, 1) }, new WareQty[] { new WareQty(Ware.Snack, 1) }, 90, 0, 0, 2), // Snack (fish)
-                        new RecipeDef(11035, 2022, new WareQty[] { new WareQty(Ware.Bread, 1), new WareQty(Ware.Beer, 1), new WareQty(Ware.Meat, 1) }, new WareQty[] { new WareQty(Ware.Snack, 1) }, 90, 0, 0, 2), // Snack (meat)
-                        new RecipeDef(1026, 2022, new WareQty[] { new WareQty(Ware.Bread, 1), new WareQty(Ware.StrongBeer, 1), new WareQty(Ware.CookedFish, 1) }, new WareQty[] { new WareQty(Ware.Meal, 1) }, 90, 0, 0, 3), // Meal (fish)
-                        new RecipeDef(11026, 2022, new WareQty[] { new WareQty(Ware.Bread, 1), new WareQty(Ware.StrongBeer, 1), new WareQty(Ware.Meat, 1) }, new WareQty[] { new WareQty(Ware.Meal, 1) }, 90, 0, 0, 3), // Meal (meat)
+                        new RecipeDef(1030, 2022, new WareQty[] { new WareQty(Ware.Bread, 1) }, new WareQty[] { new WareQty(Ware.Ration, 1, 1) }, 60, 0), // Ration (bread)
+                        new RecipeDef(11030, 2022, new WareQty[] { new WareQty(Ware.CookedFish, 2) }, new WareQty[] { new WareQty(Ware.Ration, 1, 1) }, 60, 0), // Ration (fish)
+                        new RecipeDef(21030, 2022, new WareQty[] { new WareQty(Ware.Meat, 2) }, new WareQty[] { new WareQty(Ware.Ration, 1, 1) }, 60, 0), // Ration (meat)
+                        new RecipeDef(1035, 2022, new WareQty[] { new WareQty(Ware.Bread, 1), new WareQty(Ware.Beer, 1), new WareQty(Ware.CookedFish, 1) }, new WareQty[] { new WareQty(Ware.Snack, 1, 1) }, 90, 0, 0, 2), // Snack (fish)
+                        new RecipeDef(11035, 2022, new WareQty[] { new WareQty(Ware.Bread, 1), new WareQty(Ware.Beer, 1), new WareQty(Ware.Meat, 1) }, new WareQty[] { new WareQty(Ware.Snack, 1, 2) }, 90, 0, 0, 2), // Snack (meat)
+                        new RecipeDef(1026, 2022, new WareQty[] { new WareQty(Ware.Bread, 1), new WareQty(Ware.StrongBeer, 1), new WareQty(Ware.CookedFish, 1) }, new WareQty[] { new WareQty(Ware.Meal, 1, 1) }, 90, 0, 0, 3), // Meal (fish)
+                        new RecipeDef(11026, 2022, new WareQty[] { new WareQty(Ware.Bread, 1), new WareQty(Ware.StrongBeer, 1), new WareQty(Ware.Meat, 1) }, new WareQty[] { new WareQty(Ware.Meal, 1, 1) }, 90, 0, 0, 3), // Meal (meat)
                     }),
                 // BLD-023 Tower
                 new BuildingDef(2023,
@@ -1560,11 +1560,11 @@ namespace God.Sim.Unified
                     },
                     new RecipeDef[]
                     {
-                        new RecipeDef(1054, 2054, new WareQty[] { new WareQty(Ware.Fish, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.CookedFish, 1) }, 60, 0), // Cooked fish
-                        new RecipeDef(1027, 2054, new WareQty[] { new WareQty(Ware.RawMeat, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.Meat, 1) }, 60, 0), // Meat
+                        new RecipeDef(1054, 2054, new WareQty[] { new WareQty(Ware.Fish, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.CookedFish, 1, 6) }, 60, 0), // Cooked fish
+                        new RecipeDef(1027, 2054, new WareQty[] { new WareQty(Ware.RawMeat, 1), new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.Meat, 1, 6) }, 60, 0), // Meat
                         new RecipeDef(1051, 2054, new WareQty[] { new WareQty(Ware.Log, 2) }, new WareQty[] { new WareQty(Ware.Charcoal, 1) }, 45, 0), // Charcoal
                         new RecipeDef(1017, 2054, new WareQty[] { new WareQty(Ware.Stone, 1), new WareQty(Ware.Water, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.Mortar, 1) }, 90, 0), // Mortar
-                        new RecipeDef(1101, 2054, new WareQty[] { new WareQty(Ware.Water, 1), new WareQty(Ware.Herbs, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.HerbalInfusion, 1) }, 90, 0), // Herbal infusion
+                        new RecipeDef(1101, 2054, new WareQty[] { new WareQty(Ware.Water, 1), new WareQty(Ware.Herbs, 1), new WareQty(Ware.Charcoal, 1) }, new WareQty[] { new WareQty(Ware.HerbalInfusion, 1, 6) }, 90, 0), // Herbal infusion
                     }),
                 // BLD-055 Carpenter
                 new BuildingDef(2055,
@@ -1629,6 +1629,8 @@ namespace God.Sim.Unified
                         new RecipeDef(1126, 2055, new WareQty[] { new WareQty(Ware.Log, 3), new WareQty(Ware.Stone, 2) }, new WareQty[] { new WareQty(Ware.CoolChest, 1) }, 150, 0), // Cool storage chest
                         new RecipeDef(1094, 2055, new WareQty[] { new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.TallyToken, 1) }, 45, 0), // Tally token
                         new RecipeDef(1130, 2055, new WareQty[] { new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.MessageToken, 1) }, 45, 0), // Message token
+                        new RecipeDef(1096, 2055, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Reed, 1), new WareQty(Ware.FiredPottery, 1) }, new WareQty[] { new WareQty(Ware.RattleAlarm, 1) }, 90, 0), // Rattle alarm
+                        new RecipeDef(1128, 2055, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Reed, 1) }, new WareQty[] { new WareQty(Ware.FireWatch, 1) }, 90, 0), // Fire warning station
                         new RecipeDef(1111, 2055, new WareQty[] { new WareQty(Ware.Log, 3), new WareQty(Ware.Cloth, 1) }, new WareQty[] { new WareQty(Ware.FoodStall, 1) }, 150, 0), // Food stall
                         new RecipeDef(1071, 2055, new WareQty[] { new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.WoodTongs, 1) }, 60, 0), // Wood tongs
                         new RecipeDef(1005, 2055, new WareQty[] { new WareQty(Ware.Log, 1) }, new WareQty[] { new WareQty(Ware.BreadPaddle, 1) }, 60, 0), // Bread paddle

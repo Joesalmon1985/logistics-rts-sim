@@ -156,7 +156,7 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-093 | 97 | Sleeping mat | Furnishing | Carpenter: 2 hay + 1 reed -> 1 | install+use | Low-cost sleeping place; reusable [Energy; Comfort] | UB | AG | implemented |
 | OBJ-094 | 98 | Tally token | Portable record | Carpenter: 1 wood -> 1 | USE / display to NPC or notice board | Records quantity or obligation; no currency creation | UB | C | implemented |
 | OBJ-095 | 99 | Record rack | Furnishing | Carpenter: 2 planks -> 1 | install+use | Stores knowledge artefacts [Room; Fun] | UB | E | implemented |
-| OBJ-096 | 100 | Rattle alarm | Furnishing | Carpenter: 1 wood + 1 reed + 1 pottery -> 1 | install+use | Physical local warning when disturbed [Safety] | UB |  | staged |
+| OBJ-096 | 100 | Rattle alarm | Furnishing | Carpenter: 1 wood + 1 reed + 1 pottery -> 1 | install+use | Physical local warning when disturbed [Safety] | UB |  | implemented |
 | OBJ-097 | 101 | Stool | Furnishing | Carpenter: 2 wood -> 1 | install+use | One seat [Comfort] | UA-initial |  | implemented |
 | OBJ-098 | 102 | Strategy board | Portable good | Carpenter: 1 wood + 1 stone -> 1 | handheld | Solo or consensual shared play [Fun; Social] | UB | D | implemented |
 | OBJ-099 | 103 | Sun marker | Fixture | Stone workshop: 2 stone -> 1 | fixture | Local daylight time cue | Later | G | deferred |
@@ -188,7 +188,7 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-125 | 129 | Target game | Fixture | Stone workshop: 2 stone + 1 wood -> 1 | fixture | Simple rolling/throwing game [Fun; Social] | UB |  | implemented |
 | OBJ-126 | 130 | Cool storage chest | Furnishing | Carpenter: 3 wood + 2 stone -> 1 | install+use | Slows spoilage; finite capacity [Hunger] | UB | AG | implemented |
 | OBJ-127 | 131 | Bench | Furnishing | Carpenter: 3 wood -> 1 | install+use | Multiple seats [Comfort; Social] | UA-initial |  | implemented |
-| OBJ-128 | 132 | Fire warning station | Fixture | Carpenter: 1 wood + 1 reed -> 1 | fixture | Staffed observation point; warning via gesture [Safety] | Later | IG | deferred |
+| OBJ-128 | 132 | Fire warning station | Fixture | Carpenter: 1 wood + 1 reed -> 1 | fixture | Staffed observation point; warning via gesture [Safety] | Later | IG | implemented |
 | OBJ-129 | 133 | Bathing pool | Fixture | Stone workshop: 4 stone + 2 clay -> 1 | fixture | Water-filled shallow basin; safe access [Hygiene; Fun] | Later |  | implemented |
 | OBJ-130 | 134 | Message token | Portable record | Carpenter: 1 wood -> 1 | USE / display to NPC or notice board | Carry a physical message; no telepathy [Social] | UB | E | implemented |
 | OBJ-131 | 135 | Story circle | Fixture | Stone workshop: 3 stone -> 1 | fixture | Multiple seats for live story or music [Fun; Social] | UB |  | implemented |

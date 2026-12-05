@@ -96,9 +96,14 @@ namespace God.Sim.Unified
         /// <c>D18.MadeFoodPortions</c> portions per catalogue unit (1 = today); every other output its catalogue count.</summary>
         public static int OutCount(GodState s, WareQty q)
         {
+            if (s.Tuning.Unification.D18.FoodAccounting != 0) return ExplicitOut(q); // D30 WP1: the catalogue's servings, no multiplier
             int k = s.Tuning.Unification.D18.MadeFoodPortions;
             return k > 1 && IsMadeFood(q.Ware) ? q.Count * k : q.Count;
         }
+
+        /// <summary>D30 WP1 (explicit food accounting): a recipe output of a processed food yields its row's stated servings
+        /// (<see cref="WareQty.Servings"/>; the static audit requires one on every such output); any other output its count.</summary>
+        public static int ExplicitOut(WareQty q) => q.Servings > 0 && IsMadeFood(q.Ware) ? q.Servings : q.Count;
 
         /// <summary>D18: a processed food: a catalogue food (nutrition) that no forage place yields.</summary>
         public static bool IsMadeFood(Ware w)

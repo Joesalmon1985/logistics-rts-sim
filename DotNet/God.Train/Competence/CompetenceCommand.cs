@@ -27,6 +27,15 @@ namespace God.Train.Competence
         {
             public string Mode, Chain;
             public bool Ran, Pass;
+            /// <summary>D30 WP6 (lead ruling 3): PASS by the named rows and product only (<see cref="Pass"/>: the family, any declared
+            /// alternative). Two columns, never pooled.</summary>
+            public bool PassStrict;
+            public long StrictUses;
+            /// <summary>Units made of each product (named and alternative): which product was made.</summary>
+            public SortedDictionary<string, long> MadeByWare = new SortedDictionary<string, long>();
+            /// <summary>D30 WP6 (lead ruling 2): the END-use buildings of the world, the threat world's second adult and its setup strike.</summary>
+            public List<string> Purposes = new List<string>();
+            public int Second; public string Strike;
             public string FirstMissing, Error;
             public List<CompetenceObserver.LinkCount> Links = new List<CompetenceObserver.LinkCount>();
             public long Uses, MadeUnits, LabourTicks, LabourToFirstUse = -1, NutritionEaten, Ticks;
@@ -38,9 +47,16 @@ namespace God.Train.Competence
             public int Person, Settlement; public long WorldSeed;
             public List<string> Stations = new List<string>(), Stocked = new List<string>(), Missing = new List<string>();
             public List<string> Probe = new List<string>(), Goals = new List<string>(), Script = new List<string>();
+            /// <summary>D30 WP6: the catalogue rows this run actually made, used, stored, worked at, placed and completed.</summary>
+            public Evidence Evidence;
         }
 
-        public sealed class ChainResult { public string Chain, Title, Use, SecondPerson, Note; public RunResult Mechanical, Autonomous; }
+        public sealed class ChainResult
+        {
+            public string Chain, Title, Use, SecondPerson, Note; public RunResult Mechanical, Autonomous;
+            /// <summary>D30 WP6 (lead rulings 1-3): the declared alternatives (recipe ids and products), the END-use note, no-purpose world.</summary>
+            public string Alternatives, Purpose; public bool NoPurpose;
+        }
 
         public sealed class Report
         {
@@ -49,6 +65,8 @@ namespace God.Train.Competence
             public List<ChainResult> Chains = new List<ChainResult>();
             public double Seconds;
             public bool AllAutonomousPass => Chains.Count > 0 && Chains.All(c => c.Autonomous != null && c.Autonomous.Pass);
+            /// <summary>D30 WP6: the policy the table was run with (default = the reference policy; legacy = <c>--policy legacy</c>).</summary>
+            public string Policy = "default";
         }
 
         public static int Command(Dictionary<string, string> a, TextWriter o, TextWriter e)
@@ -64,11 +82,27 @@ namespace God.Train.Competence
             string mode = Opt("mode", "both");
             bool full = Opt("full", "0") != "0";
             var keys = Opt("chain", "all");
-            var chains = keys == "all" ? CompetenceChains.All() : keys.Split(',').Select(k => CompetenceChains.Get(k.Trim())).ToList();
+            var chains = keys == "all" ? CompetenceChains.All() : keys == "stations" ? CompetenceChains.Families() : keys.Split(',').Select(k => CompetenceChains.Get(k.Trim())).ToList();
+            string stem = keys == "stations" ? "competence_stations" : "competence"; // D30 WP6: the station families are their own table and file
             var pass = new Dictionary<string, string>(a, StringComparer.Ordinal);
             foreach (var k in new[] { "tier", "chain", "seed", "seeds", "days", "mode", "out", "build", "full" }) pass.Remove(k);
+            // D30 WP6 (lead): --policy both runs every table for the default (reference) policy and for --policy legacy, one after the other
+            if (Opt("policy", "") == "both")
+            {
+                int rc = 0;
+                foreach (var pol in new[] { "default", "legacy" })
+                {
+                    var b = new Dictionary<string, string>(a, StringComparer.Ordinal);
+                    if (pol == "default") b.Remove("policy"); else b["policy"] = "legacy";
+                    if (b.TryGetValue("out", out var od)) b["out"] = Path.Combine(od, pol);
+                    o.WriteLine("==== policy " + pol + (pol == "default" ? " (reference)" : " (--policy legacy)") + " ====");
+                    rc |= Command(b, o, e);
+                    o.WriteLine();
+                }
+                return rc;
+            }
             var sw = Stopwatch.StartNew();
-            if (seeds.Count > 1) return MultiSeed(chains, seeds, days, mode, full, pass, Opt("build", "unlabelled"), Opt("out", null), o, sw);
+            if (seeds.Count > 1) return MultiSeed(chains, seeds, days, mode, full, pass, Opt("build", "unlabelled"), Opt("out", null), o, sw, stem);
             var rep = Run(chains, seed, days, mode, full, pass);
             rep.Build = Opt("build", "unlabelled");
             rep.Seconds = sw.Elapsed.TotalSeconds;
@@ -77,16 +111,17 @@ namespace God.Train.Competence
             if (outDir != null)
             {
                 Directory.CreateDirectory(outDir);
-                File.WriteAllText(Path.Combine(outDir, "competence.json"), JsonConvert.SerializeObject(rep, Formatting.Indented));
-                File.WriteAllText(Path.Combine(outDir, "competence.txt"), Text(rep));
+                File.WriteAllText(Path.Combine(outDir, stem + ".json"), JsonConvert.SerializeObject(rep, Formatting.Indented));
+                File.WriteAllText(Path.Combine(outDir, stem + ".txt"), Text(rep));
             }
             return mode == "mech" ? (rep.Chains.All(c => c.Mechanical != null && c.Mechanical.Pass) ? 0 : 1) : rep.AllAutonomousPass ? 0 : 1;
         }
 
         /// <summary>D30: several seeds (one seed can flatter or damn a policy): per chain K/N PASS per mode and each seed's cell; every report in the JSON.</summary>
-        static int MultiSeed(List<ChainDef> chains, List<long> seeds, int days, string mode, bool full, Dictionary<string, string> pass, string build, string outDir, TextWriter o, Stopwatch sw)
+        static int MultiSeed(List<ChainDef> chains, List<long> seeds, int days, string mode, bool full, Dictionary<string, string> pass, string build, string outDir, TextWriter o, Stopwatch sw, string stem)
         {
             var reps = seeds.Select(sd => { var r = Run(chains, sd, days, mode, full, pass); r.Build = build; return r; }).ToList();
+            // (Run sets each report's Policy from the options)
             double secs = sw.Elapsed.TotalSeconds;
             foreach (var r in reps) r.Seconds = secs;
             var text = MultiText(reps, secs);
@@ -94,8 +129,8 @@ namespace God.Train.Competence
             if (outDir != null)
             {
                 Directory.CreateDirectory(outDir);
-                File.WriteAllText(Path.Combine(outDir, "competence.json"), JsonConvert.SerializeObject(reps, Formatting.Indented));
-                File.WriteAllText(Path.Combine(outDir, "competence.txt"), text);
+                File.WriteAllText(Path.Combine(outDir, stem + ".json"), JsonConvert.SerializeObject(reps, Formatting.Indented));
+                File.WriteAllText(Path.Combine(outDir, stem + ".txt"), text);
             }
             bool all = mode == "mech" ? reps.All(r => r.Chains.All(c => c.Mechanical != null && c.Mechanical.Pass)) : reps.All(r => r.AllAutonomousPass);
             return all ? 0 : 1;
@@ -112,24 +147,61 @@ namespace God.Train.Competence
             sb.AppendLine("MECHANICAL = scripted fixture through the twelve controls (brain off). AUTONOMOUS = the heuristic person alone. Never pooled.");
             sb.AppendLine("Per seed: P = autonomous PASS, else the first failing link.");
             sb.AppendLine();
-            sb.AppendLine(string.Format(ci, "{0,-13}{1,-7}{2,-7}  {3}", "chain", "mech", "auto", "per seed (autonomous)"));
+            int ps = reps.Sum(r => r.Chains.Count(c => c.Autonomous != null && c.Autonomous.PassStrict));
+            sb.AppendLine($"auto = family count (a make link accepts the declared alternatives at its station; the use of any of them counts); strict = the named product only: {ps}/{na}. Never pooled.");
+            int cw = Math.Max(13, r0.Chains.Max(c => c.Chain.Length) + 2);
+            string fmt = "{0,-" + cw + "}{1,-7}{2,-7}{3,-8}  {4}";
+            sb.AppendLine(string.Format(ci, fmt, "chain", "mech", "auto", "strict", "per seed (autonomous; P = PASS, else the first failing link; made: products made)"));
             for (int i = 0; i < r0.Chains.Count; i++)
             {
                 var cs = reps.Select(r => r.Chains[i]).ToList();
-                int km = cs.Count(c => c.Mechanical != null && c.Mechanical.Pass), ka = cs.Count(c => c.Autonomous != null && c.Autonomous.Pass);
+                int km = cs.Count(c => c.Mechanical != null && c.Mechanical.Pass), ka = cs.Count(c => c.Autonomous != null && c.Autonomous.Pass), kst = cs.Count(c => c.Autonomous != null && c.Autonomous.PassStrict);
                 string M(int k, Func<ChainResult, RunResult> f) => cs.All(c => f(c) == null) ? "-" : k + "/" + cs.Count;
-                var cells = reps.Select(r => { var a = r.Chains[i].Autonomous; return a == null ? "-" : !a.Ran ? "error" : a.Pass ? "P" : a.FirstMissing; });
-                sb.AppendLine(string.Format(ci, "{0,-13}{1,-7}{2,-7}  {3}", r0.Chains[i].Chain, M(km, c => c.Mechanical), M(ka, c => c.Autonomous), string.Join(" | ", cells)));
+                var cells = reps.Select(r => { var c = r.Chains[i]; var a = c.Autonomous; return a == null ? "-" : !a.Ran ? "error" : (a.Pass ? "P" : NoPurposeCell(c) ?? a.FirstMissing) + Made(c); });
+                sb.AppendLine(string.Format(ci, fmt, r0.Chains[i].Chain, M(km, c => c.Mechanical), M(ka, c => c.Autonomous), M(kst, c => c.Autonomous), string.Join(" | ", cells)));
             }
+            sb.Append(Notes(r0));
+            return sb.ToString();
+        }
+
+        /// <summary>D30 WP6 (lead ruling 2): the cell of a no-purpose world whose product was not made: a correct outcome, never a PASS.</summary>
+        static string NoPurposeCell(ChainResult c) => c.NoPurpose && c.Autonomous != null && c.Autonomous.Ran && c.Autonomous.MadeUnits == 0 ? "no purpose: not made" : null;
+
+        /// <summary>Which product was made (only where alternatives are declared): " [made StrongBeer 2]".</summary>
+        static string Made(ChainResult c) => string.IsNullOrEmpty(c.Alternatives) || c.Autonomous == null || c.Autonomous.MadeByWare.Count == 0 ? "" : " [made " + string.Join(", ", c.Autonomous.MadeByWare.Select(kv => kv.Key + " " + kv.Value)) + "]";
+
+        /// <summary>D30 WP6 (lead rulings 1-3): the declared alternatives, the END-use buildings, the no-purpose and threat worlds.</summary>
+        static string Notes(Report rep)
+        {
+            var sb = new StringBuilder();
+            var alts = rep.Chains.Where(c => !string.IsNullOrEmpty(c.Alternatives)).ToList();
+            if (alts.Count > 0) { sb.AppendLine("declared alternatives (same station, same purpose, catalogue data):"); foreach (var c in alts) sb.AppendLine("  " + c.Chain + ": " + c.Alternatives); }
+            var pur = rep.Chains.Where(c => !string.IsNullOrEmpty(c.Purpose)).ToList();
+            if (pur.Count > 0)
+            {
+                sb.AppendLine("END use in the world (lead ruling 1):");
+                foreach (var c in pur)
+                {
+                    sb.AppendLine("  " + c.Chain + ": " + c.Purpose);
+                    var gaps = (c.Autonomous ?? c.Mechanical)?.Purposes.Where(x => x.Contains("(end use)")).ToList();
+                    if (gaps != null && gaps.Count > 0) sb.AppendLine("    gaps in this world (seed " + ((c.Autonomous ?? c.Mechanical).WorldSeed) + "): " + string.Join("; ", gaps));
+                }
+            }
+            foreach (var c in rep.Chains.Where(c => c.NoPurpose)) sb.AppendLine("  " + c.Chain + ": " + c.Note);
+            foreach (var c in rep.Chains.Where(c => c.Autonomous != null && c.Autonomous.Second != 0)) sb.AppendLine("  " + c.Chain + ": " + c.SecondPerson + "; second adult " + c.Autonomous.Second + ", setup strike " + c.Autonomous.Strike);
             return sb.ToString();
         }
 
         public static Report Run(List<ChainDef> chains, long seed, int days, string mode, bool full, Dictionary<string, string> pass)
         {
             var rep = new Report { Seed = seed, Days = days, Options = string.Join(" ", pass.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => "--" + kv.Key + " " + kv.Value)) };
+            rep.Policy = pass.TryGetValue("policy", out var pv) && pv == "legacy" ? "legacy" : "default";
             foreach (var c in chains)
             {
-                var cr = new ChainResult { Chain = c.Key, Title = c.Title, Use = c.Use.ToString(), SecondPerson = c.SecondPerson, Note = c.Note };
+                var cr = new ChainResult { Chain = c.Key, Title = c.Title, Use = c.Use.ToString(), SecondPerson = c.SecondPerson, Note = c.Note, NoPurpose = c.NoPurpose };
+                var alt = c.Links.Where(k => k.Alternatives.Length > 0).Select(k => k.Name + " or " + string.Join(", ", k.Alternatives.Select(id => id + " " + string.Join("+", CompetenceChains.Recipe(id).Outputs.Select(q => q.Ware)) + (CompetenceChains.Recipe(id).MinLevel > 1 ? " (L" + CompetenceChains.Recipe(id).MinLevel + ")" : "")))).ToList();
+                if (alt.Count > 0) cr.Alternatives = string.Join("; ", alt);
+                if (c.PurposeDesigns.Count > 0) cr.Purpose = c.PurposeNote;
                 int d = days > 0 ? days : c.Days;
                 if (mode != "auto") cr.Mechanical = Safe("mechanical", c, () => ChainScript.Run(c, seed, pass));
                 if (mode != "mech") cr.Autonomous = Safe("autonomous", c, () => Autonomous(c, seed, d, pass, full));
@@ -165,7 +237,7 @@ namespace God.Train.Competence
                 obs.Sample(heur, person);
                 events.Clear(); sim.DrainInto(events);
                 foreach (var ev in events) { obs.OnEvent(ev, s.Tick); p3o.OnEvent(ev); }
-                if (!full && obs.Passed) { t++; break; }
+                if (!full && obs.Passed && obs.PassedStrict) { t++; break; } // D30 WP6: both counts settled (an alternative's use first does not end the run)
                 if (!person.Alive) { t++; break; }
             }
             var r = Result("autonomous", c, w, obs, t, tpd);
@@ -191,11 +263,16 @@ namespace God.Train.Competence
             {
                 Mode = mode, Chain = c.Key, Ran = true, Ticks = ticks, DaysRun = (double)ticks / tpd, Person = w.Person, Settlement = w.Settlement, WorldSeed = w.WorldSeed,
                 Stations = w.Stations.Select(x => CatId.Code(x.design) + " d" + x.dist + (x.added ? " (added)" : "")).ToList(),
-                Stocked = w.Stocked.Select(x => x.ware + " " + x.count).Concat(w.Carried.Select(x => x.ware + " " + x.count + " carried")).ToList(),
+                Purposes = w.Purposes.Select(x => CatId.Code(x.design) + " d" + x.dist + (x.added ? " (added)" : "")).Concat(w.PurposeGaps).ToList(),
+                Second = w.Second, Strike = w.Strike,
+                Stocked = w.Stocked.Select(x => x.ware + " " + x.count).Concat(w.Carried.Select(x => x.ware + " " + x.count + " carried")).Concat(w.Grounded.Select(x => x + " of it on the ground at the hall (no store room)")).Concat(w.Raised.Select(x => "station raised to " + x)).ToList(),
                 Missing = new List<string>(w.Missing),
             };
             if (obs == null) return r;
             r.Pass = obs.Passed;
+            r.PassStrict = obs.PassedStrict; r.StrictUses = obs.StrictUses;
+            r.MadeByWare = new SortedDictionary<string, long>(obs.MadeByWare);
+            r.Evidence = obs.Ev;
             r.Links = obs.Links;
             r.FirstMissing = obs.Passed ? null : obs.FirstMissing() ?? "use (" + c.Use + ")";
             r.Uses = obs.UseCount; r.MadeUnits = obs.MadeUnits; r.LabourTicks = obs.LabourTicks; r.LabourToFirstUse = obs.LabourAtUse;
@@ -224,7 +301,8 @@ namespace God.Train.Competence
             var sb = new StringBuilder();
             int pa = rep.Chains.Count(c => c.Autonomous != null && c.Autonomous.Pass), na = rep.Chains.Count(c => c.Autonomous != null);
             int pm = rep.Chains.Count(c => c.Mechanical != null && c.Mechanical.Pass), nm = rep.Chains.Count(c => c.Mechanical != null);
-            sb.AppendLine($"COMPETENCE, individual tier: autonomous {pa}/{na} PASS, mechanical {pm}/{nm} PASS   (seed {rep.Seed}, build {rep.Build}, {rep.Seconds.ToString("0", ci)} s{(rep.Options.Length > 0 ? ", " + rep.Options : "")})");
+            int pst = rep.Chains.Count(c => c.Autonomous != null && c.Autonomous.PassStrict);
+            sb.AppendLine($"COMPETENCE, individual tier: autonomous {pa}/{na} PASS (strict, named product only: {pst}/{na}), mechanical {pm}/{nm} PASS   (seed {rep.Seed}, build {rep.Build}, {rep.Seconds.ToString("0", ci)} s{(rep.Options.Length > 0 ? ", " + rep.Options : "")})");
             sb.AppendLine("MECHANICAL = scripted fixture through the twelve controls (brain off). AUTONOMOUS = the heuristic person alone. Never pooled.");
             sb.AppendLine("labour = interaction ticks at the chain's stations, water points, raw nodes and sites (walking excluded); food: auto station = final product nutrition per labour tick;");
             sb.AppendLine("auto goal = final product nutrition per chain-goal tick (walking included) vs forage nutrition per forage-goal tick; mech = the fixture's per labour tick.");
@@ -233,7 +311,7 @@ namespace God.Train.Competence
             foreach (var c in rep.Chains)
             {
                 var a = c.Autonomous;
-                string fail = a == null ? "-" : !a.Ran ? "error" : a.Pass ? "" : a.FirstMissing;
+                string fail = a == null ? "-" : !a.Ran ? "error" : a.Pass ? (a.PassStrict ? "" : "strict FAIL") + Made(c) : (NoPurposeCell(c) ?? a.FirstMissing);
                 string mfail = c.Mechanical != null && c.Mechanical.Ran && !c.Mechanical.Pass ? " [mech fails at " + c.Mechanical.FirstMissing + "]" : c.Mechanical != null && !c.Mechanical.Ran ? " [mech error]" : "";
                 string F(double? v) => v.HasValue ? v.Value.ToString("0.00", ci) : "-";
                 string nut = !c.Use.Equals("Eaten") ? "" : F(a?.NutritionPerLabourTick) + " | " + F(a?.MadePerChainGoalTick) + " vs " + F(a?.ForagePerForageTick) + " | " + F(c.Mechanical?.NutritionPerLabourTick);
@@ -263,6 +341,7 @@ namespace God.Train.Competence
                 sb.AppendLine("    goals: " + string.Join("; ", a.Goals));
                 if (a.Missing.Count > 0) sb.AppendLine("    world: " + string.Join("; ", a.Missing));
             }
+            sb.Append(Notes(rep));
             foreach (var c in rep.Chains.Where(c => c.Mechanical != null && (!c.Mechanical.Ran || !c.Mechanical.Pass)))
                 sb.AppendLine("  " + c.Chain + " mechanical: " + (c.Mechanical.Error ?? c.Mechanical.FirstMissing) + (c.Mechanical.Script.Count > 0 ? " | " + c.Mechanical.Script.Last() : ""));
             var tools = rep.Chains.FirstOrDefault(c => c.Chain == "tools");

@@ -94,7 +94,7 @@ OBJ-092,1092,Bed,object,UA-initial,implemented,A
 OBJ-093,1093,Sleeping mat,object,UB,implemented,AG
 OBJ-094,1094,Tally token,object,UB,implemented,C
 OBJ-095,1095,Record rack,object,UB,implemented,E
-OBJ-096,1096,Rattle alarm,object,UB,staged,
+OBJ-096,1096,Rattle alarm,object,UB,implemented,
 OBJ-097,1097,Stool,object,UA-initial,implemented,
 OBJ-098,1098,Strategy board,object,UB,implemented,D
 OBJ-099,1099,Sun marker,object,Later,deferred,G
@@ -126,7 +126,7 @@ OBJ-124,1124,Drum,object,UB,implemented,
 OBJ-125,1125,Target game,object,UB,implemented,
 OBJ-126,1126,Cool storage chest,object,UB,implemented,AG
 OBJ-127,1127,Bench,object,UA-initial,implemented,
-OBJ-128,1128,Fire warning station,object,Later,deferred,IG
+OBJ-128,1128,Fire warning station,object,Later,implemented,IG
 OBJ-129,1129,Bathing pool,object,Later,implemented,
 OBJ-130,1130,Message token,object,UB,implemented,E
 OBJ-131,1131,Story circle,object,UB,implemented,

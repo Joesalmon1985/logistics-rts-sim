@@ -49,6 +49,7 @@ namespace God.Sim.Unified
                 case Ware.Hoop: weight = 6; break;
                 case Ware.TallyToken: weight = 1; break;
                 case Ware.RecordRack: weight = 10; break;
+                case Ware.RattleAlarm: weight = 3; break;
                 case Ware.StrategyBoard: weight = 3; break;
                 case Ware.InfusionPot: weight = 2; break;
                 case Ware.HerbalInfusion: weight = 1; break;
@@ -102,6 +103,7 @@ namespace God.Sim.Unified
                 case Ware.PottedPlant: weight = 4; break;
                 case Ware.BathingPool: weight = 20; break;
                 case Ware.Arrow: weight = 1; break;
+                case Ware.FireWatch: weight = 6; break;
                 case Ware.Ferry: weight = 30; break;
                 case Ware.Ship: weight = 60; break;
                 case Ware.FishBasin: weight = 4; break;

@@ -179,7 +179,51 @@ Shearing changes lot ids, and the board rows shift the frozen row indexes, so th
 Merge notes:
 - Batch A's ranged combat landed first. It holds `EffectKind.Shoot = 27` and `MoveReason.Shot = 19`, so my `MoveReason.Transport` is **30** (the coordinator's numbering: move reasons from 30).
 - Batch A also created `EffectHandlers.D30.cs`, so my handlers moved to `EffectHandlers.D30B.cs`.
+- Merge of a56d117b: batch A added `EffectHandlers.D30b.cs`, which differs from mine only in case and collides on Windows, so mine is now `EffectHandlers.D30CatB.cs`.
+- Effect kinds: A 28 Inscribe, 29 ReadRecord, 30 Sound; mine 40, 41; 31-39 reserved. Move reasons unchanged (A 19, mine 30, 31). Wares: A 110, 164; mine 200-203.
+- A made Occupy B (vantage) a required argument, so the ferry and ship board rows now state B 0.
+- Slots: A's only new Node row is the message token's mark (slot 1, source Ware). Mine are sail rows (slots 1-2, source EmptyHand), so the keys differ and nothing collides. No row of A's targets my vessels or the fish basin.
+- Recipes are now 128 of the 128 recipe knowledge bits (A +3: 1096, 1128, 1139; mine 1073, 1074, 1086). The next recipe needs the bit budget raised.
+- Food servings: none of my recipes outputs food. A living fish becomes raw fish (OBJ-012's ware) only at day end, by ConsumeReason.Died / ProduceReason.Carcass, not by a recipe, so Audits.FoodServings does not apply.
+- Catalogue: 137 objects, 49 buildings, 128 recipes, 721 rows; CatalogueHash af9f1f81.
 - Recipes are now **126 of the 128** knowledge bits.
+
+**Re-pin on the merge of a56d117b** (once). Cause: this batch's catalogue data (ferry, ship, port, ferry yard, shipyard, fish basin, living fish rows and recipes 1073/1074/1086; the cattle draught row at the farm), plus passengers and the kept sheep.
+
+| Pin | a56d117b | d30-catb |
+|---|---|---|
+| D18 default | da55ee86c5fdf7ef | e5a3a1cc319d92d7 |
+| D27 dev3 | 6671334477672091933 | 9331021699656974858 |
+| D28 day ends | 931e068418decda4, 5c95575c7776111d, 71c4ff2255220918, 5802b5bde05cd41a | f478c2a6ed0a0dc1, 817e72cc4784020a, d11c9de664523f41, 20e9349b1c2251a6 |
+
+**Legacy pins NOT re-pinned (held for the coordinator):**
+- OldDefault, pinned b28906f0fcd91834: a56d117b gives 81c380823beb71d9, d30-catb gives 7b1a76aef9be2349.
+- --hq 0, pinned 01effb08e8aeeb70: a56d117b gives 3fc72f4b8bbfccff, d30-catb gives 139d54a471d778ec.
+
+The a56d117b values come from a clean detached checkout, with each test run alone. **a56d117b does not reproduce its own OldDefault and --hq 0 pins.**
+
+Bisect, all on the merged tree:
+- My three code paths disabled together (kept sheep, the fish day end, the uninstall fix): the hashes are unchanged, so the code is neutral.
+- unity/poc's generated catalogue with all my code: exactly the a56d117b values.
+- My 7 rows deactivated (with the capture row and the recipes): a third value.
+- The draught row also removed: the a56d117b values.
+
+So what reaches the legacy configuration is **catalogue data, not code**. Both the cattle draught row (a Plant tool row on the farm BLD-033, with the cattle tool multiplier) and the new rows and recipes move it. Removing recipes alone moves the hash to yet another value.
+
+The likely mechanism is that inserted rows and recipes renumber the fixed catalogue indexes (CatalogueRefConverter.IndexOf; recipe positions used as knowledge bits) for every later row. That is inferred, not traced line by line.
+
+M4, M5, F1, Demog* and Neutrality: 60 of 60 passed on the merged tree, no edit.
+
+## Verification on the merge with unity/poc a56d117b (5 Dec)
+
+- `dotnet build DotNet -c Release --no-incremental`: succeeded.
+- `check-game-compile.ps1`: 0 errors.
+- Catalogue format, generate, validate and report: validate OK. CatalogueHash af9f1f81; 137 objects, 49 buildings, 128 recipes, 721 rows.
+- Neutrality, Demog*, M4, M5, F1 together with D18, D27Scenario and D28Day3: the 60 neutrality tests passed. The 3 failures were the expected pin moves, since re-pinned.
+- R152 set (Static*, UN6BrainTests.Brain_Budget, D18, D27Scenario, D28Day3, LiveRunEquivalence, HealthCommand), plus Catalogue*, D30*, UN3b*, WP4_OldDefault and D20_Hq0: 485 of 487 passed.
+  - The 2 failures are the held legacy pins, OldDefault and --hq 0 (see Pins).
+- `sim-health.ps1`, to a file: SIMULATION HEALTH (normal) PASS, all 8 checks.
+- Not run: the full suite (by instruction).
 
 ## Verification (what ran, 5 Dec, on the merge with unity/poc 2db4d4f8)
 

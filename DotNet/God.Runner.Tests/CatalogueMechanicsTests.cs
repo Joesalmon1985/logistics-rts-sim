@@ -268,6 +268,27 @@ namespace God.Runner.Tests
                     Assert.AreEqual(2, CarryCount(a, w), "the launcher is kept");
                     break;
                 }
+                case EffectKind.Inscribe:
+                {
+                    // D30 WP2: a count (A 1) on a lot in reach, or a mark (A 0) on a node with a building, is written on the token
+                    TargetRef on;
+                    if (row.Effects[0].A == Inscription.Count) on = T(TargetKind.Lot, Goods.Produce(f.S, null, Holder.Ground(a.Node), Ware.Log, 3, -1, 0, Owner.None, ProduceReason.Placed, 0, 0));
+                    else { var hall = Build(f, Hall, v); on = T(TargetKind.Node, hall.Node); }
+                    Assert.AreEqual(MotorStatus.Accepted, Use(f, a, on, lot, row.Slot), "inscribe " + CatId.Code(cat));
+                    Assert.IsTrue(Inscriptions.Of(f.S, lot, out var x), "the token carries a record");
+                    Assert.AreEqual(row.Effects[0].A, x.Kind);
+                    break;
+                }
+                case EffectKind.ReadRecord:
+                {
+                    // D30 WP2: a blank token reads nothing; a written one puts its place into the reader's memory
+                    Assert.AreEqual(MotorStatus.NotEnough, Use(f, a, target, lot, row.Slot), "a blank token");
+                    var hall = Build(f, Hall, v);
+                    Inscriptions.Put(f.S, new Inscription { Lot = lot, Node = hall.Node, Class = hall.Cat });
+                    Assert.AreEqual(MotorStatus.Accepted, Use(f, a, target, lot, row.Slot), "read " + CatId.Code(cat));
+                    Assert.IsTrue(f.U.PersonOf(a.Id).Brain.Places.Any(p => p.Node == hall.Node && p.Class == hall.Cat), "the place is remembered");
+                    break;
+                }
                 default:
                     Assert.Fail("Phase 2: no mechanical check for first effect " + k + " of " + CatId.Code(cat) + " row " + index + ": add one");
                     break;
@@ -408,6 +429,14 @@ namespace God.Runner.Tests
                     Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, 0, row.Slot), "train at the installed " + CatId.Code(furn.CatId));
                     Assert.AreEqual(before + tr.B, tr.A == TrainHandler.Strike ? ua.StrikePractice : ua.EvadePractice, "practice gained");
                     Assert.GreaterOrEqual(a.Drives[Drive.Fatigue] - fat, tr.C * 1000, "the session tires");
+                    break;
+                }
+                case EffectKind.Sound: // D30 WP2: the alarm reaches another person within its range
+                {
+                    var other = f.People().First(n => n.Id != a.Id);
+                    f.Place(other, a.Node); f.U.Index.MarkDirty();
+                    Assert.AreEqual(MotorStatus.Accepted, Use(f, a, fx, 0, row.Slot), "sound the installed " + CatId.Code(furn.CatId));
+                    Assert.IsTrue(f.U.PersonOf(other.Id).Brain.Places.Any(p => p.Class == furn.CatId), "the hearer remembers the alarm");
                     break;
                 }
                 default:

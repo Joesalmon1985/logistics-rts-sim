@@ -36,6 +36,9 @@ namespace God.Catalogue
         public List<string> Corrections { get; set; } = new List<string>();
         public string Status { get; set; }
         public string Reason { get; set; }
+        /// <summary>D30 WP6: the row that survives this one (an alias, a duplicate or a level retired into its design). Set only on a
+        /// rejected row; the validator requires it there, so an alias is never counted as a row of its own (omitted when null).</summary>
+        public string AliasOf { get; set; }
         /// <summary>The workbook's own cell text (superseded wording stays here for traceability; never active content).</summary>
         [JsonPropertyOrder(60)] public Dictionary<string, string> Workbook { get; set; } = new Dictionary<string, string>();
     }
@@ -69,6 +72,8 @@ namespace God.Catalogue
         public List<InteractionData> Interactions { get; set; } = new List<InteractionData>();
         /// <summary>P2-4b (D25.19): the uses a made unit lasts before it wears out (null or 0: never; omitted from the JSON when null).</summary>
         public int? Uses { get; set; }
+        /// <summary>D30 WP1: the days a made unit of this food keeps under the explicit food accounting (null: the historical rule; omitted when null). Provisional.</summary>
+        public int? KeepDays { get; set; }
     }
 
     /// <summary>A tool multiplier. P2-4: <c>targets</c> (null: any row of the effect) names buildings, objects, recipe ids or "*" (<see cref="ToolTargets"/>).</summary>
@@ -100,7 +105,8 @@ namespace God.Catalogue
         public object C { get; set; }
     }
 
-    public sealed class WareQtyData { public string Ware { get; set; } public int Count { get; set; } }
+    /// <summary>D30 WP1: <c>servings</c> on a recipe output of a food: the servings one batch yields under the explicit food accounting (null elsewhere; omitted from the JSON when null).</summary>
+    public sealed class WareQtyData { public string Ware { get; set; } public int Count { get; set; } public int? Servings { get; set; } }
 
     public sealed class LevelData
     {

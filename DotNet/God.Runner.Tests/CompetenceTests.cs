@@ -63,8 +63,9 @@ namespace God.Runner.Tests
             {
                 var w = CompetenceWorld.Build(c, Seed, 2);
                 var s = w.Sim.State;
-                var living = s.Population.Npcs.Where(Bodies.IsLivingPerson).ToList();
-                Assert.AreEqual(1, living.Count, c.Key + ": one person");
+                var living = s.Population.Npcs.Where(Bodies.IsLivingPerson).Where(n => n.Id != w.Second).ToList();
+                Assert.AreEqual(1, living.Count, c.Key + ": one person (besides a threat world's declared second adult)");
+                Assert.AreEqual(c.Threat, w.Second != 0, c.Key + ": a second adult only in a threat world");
                 Assert.AreEqual(w.Person, living[0].Id);
                 Assert.AreEqual(LifeStage.Adult, living[0].Stage, c.Key);
                 Assert.IsEmpty(w.Missing, c.Key + ": the world holds the chain (world seed " + w.WorldSeed + ")");
@@ -121,6 +122,85 @@ namespace God.Runner.Tests
                 Assert.AreEqual(bare.Ticks, observed.Ticks, key);
                 Assert.AreEqual(bare.StateHash, observed.StateHash, key + ": the observer and the planner probe are read-only");
             }
+        }
+
+        /// <summary>D30 WP6: one station family per building with recipes, every recipe of it a link (crop recipes planted and harvested);
+        /// each family's links are independent (one failing link does not hide the others).</summary>
+        [Test]
+        public void StationFamilies_OnePerStation_EveryRecipeALink()
+        {
+            var fam = CompetenceChains.Families();
+            var withRecipes = God.Sim.Unified.Catalogue.Buildings.Where(b => b.Recipes.Count > 0).Select(b => "station:" + CatId.Code(b.CatId)).ToList();
+            CollectionAssert.AreEquivalent(withRecipes, fam.Select(c => c.Key));
+            foreach (var c in fam)
+            {
+                Assert.IsTrue(c.Independent, c.Key);
+                var b = God.Sim.Unified.Catalogue.Buildings.First(x => "station:" + CatId.Code(x.CatId) == c.Key);
+                var linked = new HashSet<int>(c.Links.Where(k => k.Recipes != null).SelectMany(k => k.Recipes.Select(x => (int)x)));
+                foreach (var r in b.Recipes) Assert.IsTrue(linked.Contains(r.Id), c.Key + ": recipe " + r.Id + " is a link");
+                Assert.AreEqual(c.Key, CompetenceChains.Get(c.Key).Key, "a family is found by its key");
+            }
+        }
+
+        /// <summary>D30 WP6: the audit with no run results reads "not measured" in the three run columns, never yes; it is deterministic;
+        /// evidence of a fixture names the fixture and moves only the mechanical column.</summary>
+        [Test]
+        public void CatalogueAudit_NotMeasuredWithoutEvidence_EachColumnItsOwnSource()
+        {
+            var cat = CatalogueAudit.CatalogueJson();
+            var worlds = new List<string> { "one" };
+            var a = CatalogueAudit.Build(cat, new CatalogueAudit.Inputs(), worlds, Seed);
+            var b = CatalogueAudit.Build(cat, new CatalogueAudit.Inputs(), worlds, Seed);
+            Assert.AreEqual(a.ToString(), b.ToString(), "deterministic");
+            Assert.AreEqual(cat["objects"].Count(), a["objects"].Count());
+            Assert.AreEqual(cat["buildings"].Count(), a["buildings"].Count());
+            Assert.Greater(a["recipes"].Count(), 100);
+            foreach (var kind in new[] { "objects", "buildings", "recipes" })
+                foreach (var row in a[kind])
+                    foreach (var col in new[] { "mechanical", "autonomous", "integrated" })
+                        CollectionAssert.Contains(new[] { CatalogueAudit.NotMeasured, "n/a" }, row[col]["value"].ToString(), kind + " " + row["id"] + " " + col);
+            var bread = a["objects"].First(r => r["name"].ToString() == "Bread");
+            Assert.AreEqual(CatalogueAudit.Yes, bread["defined"]["value"].ToString());
+
+            var ev = new Evidence(); ev.Made.Add("Bread"); ev.Recipes.Add(1029);
+            var inp = new CatalogueAudit.Inputs(); inp.Mech.Add(("bread-fixture seed 1", ev));
+            var c = CatalogueAudit.Build(cat, inp, worlds, Seed);
+            var bread2 = c["objects"].First(r => r["name"].ToString() == "Bread");
+            Assert.AreEqual(CatalogueAudit.Yes, bread2["mechanical"]["value"].ToString());
+            StringAssert.Contains("bread-fixture", bread2["mechanical"]["evidence"].ToString());
+            foreach (var col in new[] { "defined", "reachable", "planner" }) Assert.AreEqual(bread[col].ToString(), bread2[col].ToString(), col + " does not read the fixture");
+            Assert.AreEqual(CatalogueAudit.NotMeasured, bread2["autonomous"]["value"].ToString());
+            Assert.AreEqual(CatalogueAudit.Yes, c["recipes"].First(r => r["id"].ToString() == "1029")["mechanical"]["value"].ToString());
+            StringAssert.Contains("Outstanding rows per column", CatalogueAudit.Markdown(c));
+        }
+
+        /// <summary>D30 WP6 lead rulings: (1) the END use is in the world (an iron bar can become a tool: the smithy stands); (2) the
+        /// weapon's threat world keeps a second adult whose setup strike is accepted, and the person then remembers a blow (its
+        /// struck-by memory); the lone weapon world has no purpose; (3) alternatives are declared from catalogue data at the same station
+        /// (jug or infusion pot, beer or strong beer), never for a chain whose product has no alternative.</summary>
+        [Test]
+        public void LeadRulings_EndUseInTheWorld_ThreatWorld_DeclaredAlternatives()
+        {
+            var met = CompetenceChains.Get("metallurgy");
+            var w = CompetenceWorld.Build(met, Seed, 2);
+            CollectionAssert.Contains(w.Purposes.Select(x => x.design), CompetenceChains.Smithy, "metallurgy: a smithy where the bar becomes a tool");
+            foreach (var x in w.Purposes) Assert.IsNotNull(Buildings.ById(w.Sim.State.Unification, x.id));
+            Assert.IsEmpty(SimInvariants.Check(w.Sim.State));
+
+            Assert.IsTrue(CompetenceChains.Get("weapon").NoPurpose);
+            var tw = CompetenceWorld.Build(CompetenceChains.Get("weapon-threat"), Seed, 2);
+            Assert.AreNotEqual(0, tw.Second, "a second adult");
+            Assert.AreEqual("Accepted", tw.Strike);
+            var s = tw.Sim.State;
+            Assert.AreEqual(2, s.Population.Npcs.Count(Bodies.IsLivingPerson));
+            for (int t = 0; t < 30; t++) tw.Sim.Step(1);
+            Assert.AreEqual(tw.Second, s.Unification.PersonOf(tw.Person).StruckBy, "the person was struck by the second adult");
+
+            var pot = CompetenceChains.Get("pottery").Links.Single(k => k.Recipes.Contains((ushort)1137));
+            CollectionAssert.Contains(pot.Alternatives, (ushort)1100);
+            CollectionAssert.Contains(CompetenceChains.Get("beer").AltProducts, Ware.StrongBeer);
+            Assert.IsEmpty(CompetenceChains.Get("agriculture").AltProducts);
+            Assert.IsEmpty(CompetenceChains.Get("water").AltProducts);
         }
 
         static class ScenarioIds

@@ -70,6 +70,14 @@ namespace God.Sim.Unified
                 if (!live.Contains(o.Lot)) bad.Add("U-C4: origin of lot " + o.Lot + " outlives its lot");
             }
             foreach (int id in live) if (!withOrigin.Contains(id)) bad.Add("U-C2: live lot " + id + " has no origin");
+            // D30 WP2: a record lives on a live token lot (sorted, one per lot)
+            int lastRec = 0;
+            foreach (var x in u.Inscriptions)
+            {
+                if (x.Lot <= lastRec) bad.Add("D30: records not sorted at lot " + x.Lot);
+                lastRec = x.Lot;
+                if (!live.Contains(x.Lot)) bad.Add("D30: the record of lot " + x.Lot + " outlives its lot");
+            }
             // people records sorted, each a person
             int lastNpc = 0;
             foreach (var r in u.People)
