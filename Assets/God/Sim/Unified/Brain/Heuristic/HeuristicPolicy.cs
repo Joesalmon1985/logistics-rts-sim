@@ -489,6 +489,10 @@ namespace God.Sim.Unified
                 // D30 (reference): not acted on while one use of its means would be mostly wasted (a drink at thirst 1, again every 20
                 // ticks, while hunger rose): the projection says it will press, not that relieving it now is worth anything
                 if (Reference) { int per = ReliefPerUse(ch); if (per > 0 && lv * 4 < per) continue; }
+                // WIP variant B (measured alone, not with the line above): the projection prepares, the felt need relieves; a need
+                // under a quarter of its trigger is no intention to relieve it now. Individual 20/45 (+2, tools 3/3); community nut/fwt
+                // 1.63 (from 1.87), made% 233 (from 359); settlement 1.56 (from 1.58), made% 78. Not kept: food per work fell.
+                // if (Reference && lv * 4 < trig) continue;
                 int urg = proj * proj / 1000 * ChannelWeight(ch, P) / 1000;
                 if ((ch == NeedChannel.Thirst || ch == NeedChannel.Hunger) && health < 700) urg = urg * 3 / 2;
                 // S1: a need is worth acting on as far as a known means relieves it per unit of time (generic over the catalogue rows):
