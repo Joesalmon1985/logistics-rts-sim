@@ -531,6 +531,10 @@ namespace God.Train.Heuristic
                     ("escalations", heur.Escalations), ("yield_takes", heur.YieldTakes), ("defends_chosen", heur.DefendsChosen), ("kin_defends_chosen", heur.KinDefendsChosen),
                     ("retaliations_chosen", heur.RetaliationsChosen), ("retreat_episodes", heur.RetreatEpisodes), ("retreat_steps", heur.RetreatsChosen), ("strikes_submitted", heur.StrikesTried), ("takes_submitted", heur.TakesTried), ("takes_declined_by_cost", heur.TakesDeclinedByCost) };
                 foreach (var (k, v) in c5) res.Conflict[k] = v;
+                if (heur.SocialWP4) // D30 WP4 counters (only with --social 1)
+                    foreach (var (k, v) in new (string, long)[] { ("wp4_demands", heur.Wp4Demands), ("wp4_demands_in_group", heur.Wp4DemandsInGroup), ("wp4_flees", heur.Wp4Flees), ("wp4_stand_bys", heur.Wp4StandBys),
+                        ("wp4_threats_witnessed", heur.Wp4ThreatsWitnessed), ("wp4_yield_grudges", heur.Wp4YieldGrudges), ("wp4_in_group_take_candidates", heur.Wp4InGroupTakes), ("wp4_kin_share_candidates", heur.Wp4KinShares) })
+                        res.Conflict[k] = v;
                 // E1b diagnostics: disputes started / escalated by ware, and started by the disputer's reason (its stack goal)
                 for (int wi5 = 0; wi5 < heur.DisputeStartsByWare.Length; wi5++)
                 {
