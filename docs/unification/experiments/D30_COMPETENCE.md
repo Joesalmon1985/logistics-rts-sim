@@ -506,37 +506,51 @@ Counts (the runs above, 3 seeds; the file lists every outstanding row with its b
   hay gatherer's shelter, primitive hearth; recipe charcoal.
 - The audit reads the default-policy runs (`out/competence`); the legacy runs are in `out/competence_legacy` and are not audited.
 
-### Catalogue A and B in the audit (merge of unity/poc b3b80c04)
+### Catalogue A and B in the audit (measured 5 Dec on unity/poc 9ab399c8)
 
-The catalogue is now 137 objects, 49 buildings, 128 recipes and 721 interaction rows (counted from the generated catalogue; the
-audit prints it). `CatalogueAudit.BatchFunctions` lists 19 functions that catalogue A and B made work. Each names its scripted
-fixtures in `D30CatalogueATests` / `D30CatalogueBTests` and copies the planner need from D30_CATALOGUE_A.md / D30_CATALOGUE_B.md.
+Measured on build 9ab399c8, catalogue A job 3 and R162, with the audit change of this section not yet committed. The catalogue is
+137 objects, 50 buildings, 128 recipes and 732 interaction rows (counted from the generated catalogue; the audit prints it).
+`CatalogueAudit.BatchFunctions` lists 21 functions that catalogue A and B made work. Each names its scripted fixtures in
+`D30CatalogueATests` / `D30CatalogueBTests` and copies the planner need from D30_CATALOGUE_A.md / D30_CATALOGUE_B.md.
 
 - **Mechanical yes**, from the named fixture. The audit checks that the test method exists; the verification set runs both classes.
   - A: bow with arrows, sling, message token, tally token, rattle alarm, watch post, stall exchange, shared play, hunting spear on
-    rabbit.
+    rabbit, market BLD-036 (a fixture venue; strangers exchange), memorial stone (name the dead, the reader remembers).
   - B: ferry, ship, ferry yard, shipyard, port, passengers, fish basin, living fish, cattle draught, shearing that keeps the sheep.
-- **Planner, autonomous and integrated read no** for every function, with the need as the blocker. A row whose only function is the
-  batch's (bow, sling, arrow, the tokens, alarm, watch post, ferry, ship, both yards, port, basin, living fish, recipes 1073, 1074,
-  1086, 1096, 1128, 1139) reads planner no. A row with other functions keeps its own planner cell plus the note "not planned"
-  (hunting spear, sheep, cattle, strategy board, food stall, recipe 1056).
-- **Reachable** is the rows' own fixpoint cell (seed 900001, worlds one/two/three). It is not yes for every row:
-  - The living fish was "no producer row". It is now reachable through its Capture row: a fish raw node, the fisher's shelter, and
-    water in a vessel. That capture step is new in the audit's reachability fixpoint.
-  - **Shipyard BLD-020, ship OBJ-074 / recipe 1074 and port BLD-050 are not reachable on 900001**: no legal Coast node in any shipped
-    world. On 900002 and 900003 the shipyard stands in world three (the scenario places it), so the ship is reachable there. The port
-    has no legal Coast node on any of the three seeds. A Coast node must be free land with no building, site, forage place or raw
-    node on it or next to it, and in HQ mode it must lie inside the faction's area (`Sites.SiteStatus`). Coast is scarce, as metal is (see WP5).
-- **Alias rows** (the catalogue's `aliasOf`, 14 rows: 12 level aliases, OBJ-120 and BLD-062) are labelled "alias row ... counted with
-  its parent". They are counted on their own `aliases` line and never as objects or buildings, so the buildings line now counts 52 rows (49 defined, 3 not defined)
-  instead of 65.
-- **Owner decisions** that block rows have their own table, and each blocked row's outstanding entry says
-  `[owner decision: ...]`: land vehicles / carts, Gamekeeper's Hut, Ranger's Hut, sun marker, seasons / weather, animal life cycle,
-  building wear and repair (M1), weapons for hunting, story circle, climbing frame, low jump platform.
-- BLD-036 market and the memorial stone's identity record arrive later on catalogue A's branch.
-- Outstanding rows (seed 900001): defined 6, mechanical 36, reachable 9, planner 100, autonomous 301, integrated 332. Each entry gives
-  its cell's evidence as the blocker. The run columns still read the earlier `out/competence` evidence files: no competence tier was
-  rerun for this merge.
+- **Planner, autonomous and integrated read no** for every function, with the need as the blocker.
+  - A row whose only function is the batch's reads planner no: bow, sling, arrow, the tokens, alarm, watch post, ferry, ship, both
+    yards, port, market, basin, living fish, and recipes 1073, 1074, 1086, 1096, 1128 and 1139.
+  - A row with other functions keeps its own planner cell plus the note "not planned": hunting spear, sheep, cattle, strategy board,
+    food stall, memorial stone and recipe 1056.
+  - The market needs Mortar and Blackwood, which the brain's depth-2 material gate never reaches.
+- **Reachable** is each row's own fixpoint cell (seed 900001, worlds one, two and three).
+  - The living fish is reachable through its Capture row: a fish raw node, the fisher's shelter, and water in a vessel. The capture
+    step is new in the audit's reachability fixpoint.
+  - With R162 (berths may stand on shore water points, and the scenario builder places them), more of the water-transport rows are
+    reachable:
+    - the ferry yard stands in world one;
+    - the shipyard stands in world three, so the ship and recipe 1074 are now reachable on 900001;
+    - the market stands in world one.
+  - **The port BLD-050 is still not reachable**: no world has a legal Coast node for it. A Coast node must be land with no building,
+    site, forage place or raw node on it or next to it, and in HQ mode it must lie inside the faction's area (`Sites.SiteStatus`).
+    The scenario builder places no port.
+- **Alias rows** (the catalogue's `aliasOf`, 14 rows: 12 level aliases, OBJ-120 and BLD-062):
+  - labelled "alias row ... counted with its parent";
+  - counted on their own `aliases` line, never as objects or buildings, so the buildings line counts 52 rows (50 defined, 2 not
+    defined: BLD-003 and BLD-007).
+- **Owner decisions** that block rows have their own table, and each blocked row's outstanding entry says `[owner decision: ...]`.
+  They are: land vehicles / carts, Gamekeeper's Hut, Ranger's Hut, sun marker, seasons / weather, animal life cycle, building wear
+  and repair (M1), weapons for hunting, story circle, climbing frame, low jump platform.
+- **Outstanding rows** (seed 900001; each entry gives its cell's evidence as the blocker):
+
+  | defined | mechanical | reachable | planner | autonomous | integrated |
+  |---|---|---|---|---|---|
+  | 5 | 36 | 3 | 103 | 302 | 331 |
+
+  - The run columns read the reference-policy tier runs of the same build: individual, station families, community and settlement,
+    seeds 900001-900003 (see "Tier tables on 9ab399c8" below).
+  - Reachable: the port (as a row and as the catalogue B function) and waste.
+  - Defined: the sun marker, Gamekeeper's Hut and Ranger's Hut (owner decisions), and the two retired alias rows.
 - Test: `CompetenceTests.CatalogueAudit_BatchFunctions_FixturesNamed_PlannerNo_AliasesCountedApart`. With no named functions the audit
   is unchanged (the existing not-measured test still holds).
 
@@ -719,5 +733,58 @@ Other notes:
   summary is fixed in the next commit.
 - World three reports "no room for BLD-033 in faction 2" (geography; the same as before).
 
-Catalogue A and B rows (ranged weapons, records, alarm, stall exchange, ferries, husbandry) get fixture evidence in the audit when
-their branches land.
+Catalogue A and B rows have fixture evidence in the audit (see "Catalogue A and B in the audit").
+
+## Tier tables on 9ab399c8 (measured 5 Dec)
+
+Build: unity/poc 9ab399c8 (catalogue A job 3: market and memorial stone; R162: berths on shore water points, and the scenario
+builder places them, so 110 of 276 developed3 building positions moved). The only uncommitted change was the audit, which the
+runs do not read ("+dirty" in the output).
+
+- Seeds: 900001-900003, both policies.
+- Reference (the default): `competence.ps1 -Seeds 900001,900002,900003 [-Tier ...]`, written to `out/competence`.
+- Legacy: the same command with `-Extra '--policy,legacy'`, written to `out/competence_legacy`.
+- The station families were run with the reference policy only.
+- The forage-only controls were rerun on the same build.
+
+| tier | reference | legacy | first failing criteria (reference) |
+|---|---|---|---|
+| individual (15 chains x 3 seeds) | autonomous 17/45, mechanical 45/45 | autonomous 12/45, mechanical 45/45 | 0/3: textiles (wool 1056), beer, ration, mining (collect iron ore), metallurgy (charcoal 1051), weapon (no purpose: correct, never a PASS), weapon-threat (iron spear 1077), construction (upgrade or site placed, not completed). Tools 1/3, agriculture 2/3, pottery 2/3 |
+| station families (23 x 3 seeds) | autonomous 5/69, mechanical 69/69 | not run | |
+| community (3, 6, 9, 15 people, 12 days) | 1/12 (3 people 1/3) | 0/12 | C3 (nutrition per food-work tick below the control) on 10 of 11 failing worlds; C1 and C6 in three worlds, C4 in four, C2 in three |
+| settlement (one, two, three, 12 days) | 0/9 | 0/9 | S2, S3 and S5 on every world, both policies. Made food is 3.4-15.4% of the nutrition eaten (reference), 7.0-17.1% (legacy). Nutrition per food-work tick: main 1.45-1.72 against the control's 1.92-2.37 (reference) |
+
+- Legacy individual: agriculture, cook-fish, cook-meat and armour pass 3/3; every other chain 0/3.
+- Reference against legacy:
+  - The reference policy is ahead on the individual tier (17 against 12) and the community tier (1 against 0).
+  - Both policies fail every settlement world.
+  - The reference policy's settlement made-food share is lower than legacy's on 8 of 9 worlds.
+
+## WP5 at 12 days on 9ab399c8 (measured 5 Dec, reference policy)
+
+`competence.ps1 -Tier wp5 -Scenario <name> -Days 12 -Policy reference`, written to `out/wp5_12`. The seeds are 900001-900003, except
+metal, which uses 900002, 900007 and 900013 from the forward search. Legacy was run only where a scenario passes or the comparison
+is diagnostic (developed, exchange, acquisition), written to `out/wp5_12_legacy`.
+
+Two entries were not run:
+- generations (the founders' deaths plus 200 days);
+- the 40-day investment, because its 12-day form does not pass (below).
+
+| entry | reference, 12 days | legacy, 12 days | first failing measure (reference) |
+|---|---|---|---|
+| developed | one 2/3, two 2/3, three 2/3 PASS | one 2/3, two 2/3, three 2/3 PASS (one 900003 gap -2.08; two 900001 and three 900001 one death by starvation each) | needs gap to the control: one 900003 -1.95, two 900001 -1.18. three 900001: one death by starvation. Other worlds within 1 point |
+| wilderness | FAIL 0/3 | not run | a shelter by day 0.2-0.4 on every seed, but no station, no recipe and no recipe-made food in 12 days |
+| agri | FAIL 0/3 | not run | C3: nutrition per food-work tick 1.41-1.46 against the control's 1.92-2.35. Crop food is 1.0-3.6% of the diet from 20-33 plantings and 13-20 harvests. 1,027-1,925 abandoned chain episodes |
+| metal | FAIL 0/3 | not run | no ore collected, no bar, no metal tool on any seed. World gaps: several deposit designs cannot be placed by faction 0 (geography) |
+| construction | FAIL 0/3 | not run | no upgrade and no road completed. New sites completed 4-9, sites placed 12-22, upgrades placed 5-7 |
+| exchange | two: plain 1/3, trade 1/3; three: plain 3/3, trade 3/3 | two: plain 2/3, trade 2/3; three: plain 2/3, trade 1/3 | two 900002: flows one way only (0 -> 1, 32). two 900003: no flow between factions. Made food eaten by another household is 42-59% everywhere (passes) |
+| investment | NOT EVALUABLE 3/3 (needs 40 days) | not run | at day 12 the no-recipes arm eats more per person-day (510.6-526.3) than the recipes arm (502.9-514.6). The recipes arm made 1-4 tools and completed 33-64 recipes. So the 40-day run was not made |
+| acquisition | cooperative 3/3 (social0 and social1); aggressive 0/3 (both) | cooperative 3/3 (both); aggressive 0/3 (both); one forced take (social1, 900003, 2 units) still fails the criterion | aggressive: no forced take of a person's goods on any seed (0 takes). Cooperative: 4-19 units handed over |
+| consequences | FAIL 0/9 | not run | no tool wore out on any seed-world, so replacement cannot be shown. Spoiled food 93-254 units per world; deaths: childbirth, one wound, one starvation |
+| generations | not run | not run | (instruction: not before the shorter entries pass) |
+
+Against the smoke baseline (54440aa4, 3-4 days):
+- Exchange world three now passes 3/3 in both variants; before it was 1/3.
+- Acquisition cooperative is now 3/3 with both social settings; before it was 2/3 and 0/3.
+- Agri, metal, construction and consequences still fail at 12 days for the reasons the smoke gave.
+- Wilderness is now evaluable and fails: no station in 12 days.
