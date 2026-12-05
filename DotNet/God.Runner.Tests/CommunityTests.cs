@@ -102,7 +102,10 @@ namespace God.Runner.Tests
                 Assert.IsNotNull(a);
                 Assert.AreEqual(a.FoodWorkTicks, a.FoodWorkForageSide.Values.Sum() + a.FoodWorkChainSide.Values.Sum(), "every food-work tick in exactly one class");
                 Assert.Greater(a.FoodWorkTicks, 0);
+                Assert.AreEqual(a.ChainEpisodesAbandoned, a.AbandonedByCause.Values.Sum(), "every abandoned episode has exactly one cause");
+                Assert.AreEqual(a.AbandonedTicks, a.AbandonedTicksByCause.Values.Sum(), "and its ticks");
             }
+            TestContext.WriteLine("abandoned by cause: " + string.Join(", ", observed.AbandonedByCause.Select(kv => kv.Key + " " + kv.Value)));
             Assert.AreEqual(CommunityCommand.ShortDays, observed.Short.Days);
             Assert.LessOrEqual(observed.Short.FoodWorkTicks, observed.FoodWorkTicks, "the investment phase is a prefix of the same run");
             Assert.Greater(observed.NutritionByClass.Values.Sum(), 0);

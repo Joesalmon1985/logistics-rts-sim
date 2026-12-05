@@ -71,6 +71,9 @@ namespace God.Train.Competence
             public SortedDictionary<string, long> FoodWorkForageSide = new SortedDictionary<string, long>(StringComparer.Ordinal), FoodWorkChainSide = new SortedDictionary<string, long>(StringComparer.Ordinal);
             public SortedDictionary<string, long> NutritionByClass = new SortedDictionary<string, long>(StringComparer.Ordinal);
             public long ChainEpisodesAbandoned, ChainEpisodesCompleted, AbandonedTicks;
+            /// <summary>D30 WP6 (lead): abandoned chain episodes by cause (<see cref="FoodWorkBreakdown.Causes"/>): episodes and ticks.</summary>
+            public SortedDictionary<string, long> GoalChangedTo = new SortedDictionary<string, long>(StringComparer.Ordinal);
+            public SortedDictionary<string, long> AbandonedByCause = new SortedDictionary<string, long>(StringComparer.Ordinal), AbandonedTicksByCause = new SortedDictionary<string, long>(StringComparer.Ordinal);
             public SortedDictionary<string, long> IdleByGoal = new SortedDictionary<string, long>(StringComparer.Ordinal);
             public double FirstPlantedDay = -1, FirstHarvestDay = -1, FirstCropFoodEatenDay = -1;
             public long InvestedCropsStart, InvestedStockStart, InvestedCropsEnd, InvestedStockEnd;
@@ -245,6 +248,9 @@ namespace God.Train.Competence
             }
             foreach (var kv in f.IdleByGoal) r.IdleByGoal[kv.Key] = kv.Value;
             r.ChainEpisodesAbandoned = f.Abandoned; r.ChainEpisodesCompleted = f.Completed; r.AbandonedTicks = f.AbandonedTicks;
+            var byCause = f.CausesNow(out var byCauseTicks);
+            r.GoalChangedTo = new SortedDictionary<string, long>(f.GoalChangedTo, StringComparer.Ordinal);
+            for (int i = 0; i < FoodWorkBreakdown.Causes.Length; i++) { r.AbandonedByCause[FoodWorkBreakdown.Causes[i]] = byCause[i]; r.AbandonedTicksByCause[FoodWorkBreakdown.Causes[i]] = byCauseTicks[i]; }
             r.FirstPlantedDay = f.FirstPlanted < 0 ? -1 : Math.Round(f.FirstPlanted / tpd, 2);
             r.FirstHarvestDay = f.FirstHarvest < 0 ? -1 : Math.Round(f.FirstHarvest / tpd, 2);
             r.FirstCropFoodEatenDay = f.FirstCropFoodEaten < 0 ? -1 : Math.Round(f.FirstCropFoodEaten / tpd, 2);
@@ -347,6 +353,8 @@ namespace God.Train.Competence
                     if (a == null || !a.Ran) continue;
                     sb.AppendLine($"  food-work ticks ({a.Arm_}), forage side: " + Join(a.FoodWorkForageSide) + "; chain side: " + Join(a.FoodWorkChainSide));
                     sb.AppendLine($"    chain episodes completed {a.ChainEpisodesCompleted}, abandoned {a.ChainEpisodesAbandoned} ({a.AbandonedTicks} ticks); nutrition obtained by class: " + Join(a.NutritionByClass));
+                    if (a.ChainEpisodesAbandoned > 0) sb.AppendLine("    abandoned by cause (episodes, ticks): " + string.Join(", ", FoodWorkBreakdown.Causes.Where(c => a.AbandonedByCause.TryGetValue(c, out long v) && v > 0).Select(c => c + " " + a.AbandonedByCause[c] + " (" + a.AbandonedTicksByCause[c] + ")"))
+                        + (a.GoalChangedTo.Count > 0 ? "; goal changed to (top 5): " + string.Join(", ", a.GoalChangedTo.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal).Take(5).Select(kv => kv.Key + " " + kv.Value)) : ""));
                     var idle = a.IdleByGoal.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal).Take(5).ToList();
                     if (idle.Count > 0) sb.AppendLine("    idle food-work ticks by goal held (top 5): " + string.Join(", ", idle.Select(kv => kv.Key + " " + kv.Value)));
                     sb.AppendLine($"    crop-to-food cycle: first planted day {D(a.FirstPlantedDay)}, first harvest day {D(a.FirstHarvestDay)}, first crop food eaten day {D(a.FirstCropFoodEatenDay)}");
