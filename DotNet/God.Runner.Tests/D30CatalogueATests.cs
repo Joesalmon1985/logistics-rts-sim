@@ -155,6 +155,42 @@ namespace God.Runner.Tests
             Assert.IsEmpty(Bad(f));
         }
 
+        /// <summary>
+        /// D30 (lead note): every weapon and armour is functional. An object with an attack has a Strike or Shoot row on a person; a
+        /// weapon or armour has an Equip row; an object with a defence is worn (Equip) in the defensive slot. The legacy stage-3 wares
+        /// with no catalogue object (Spear 19, Sword 18, BigShield 23, Helmet 24, Breastplate 26) have no unified row, so founder gear
+        /// refuses them; the default gear is the catalogue spear (IronSpear, OBJ-077), whose strike lands.
+        /// </summary>
+        [Test]
+        public void Weapons_AndArmour_HaveTheirRows_FounderGearIsFunctional()
+        {
+            foreach (var o in Cat.Objects)
+            {
+                bool strikes = o.Interactions.Any(r => r.TargetKind == TargetKind.Npc && r.Effects.Count > 0 && (r.Effects[0].Kind == EffectKind.Strike || r.Effects[0].Kind == EffectKind.Shoot));
+                bool worn = o.Interactions.Any(r => r.Effects.Count > 0 && r.Effects[0].Kind == EffectKind.Equip);
+                if (o.StrikeAttack > 0) Assert.IsTrue(strikes, CatId.Code(o.CatId) + " " + o.Ware + ": an attack and no strike or shoot row");
+                if (o.Defence > 0) Assert.IsTrue(worn, CatId.Code(o.CatId) + " " + o.Ware + ": a defence and no equip row");
+            }
+            foreach (var legacy in new[] { Ware.Spear, Ware.Sword, Ware.BigShield, Ware.Helmet, Ware.Breastplate })
+            {
+                Assert.IsNull(InteractionBook.Default.OfWare(legacy), legacy + " is a legacy ware without a catalogue object");
+                Assert.Throws<System.ArgumentException>(() => God.Train.Heuristic.RunSetup.GearList(legacy.ToString()), legacy + " refused as founder gear");
+            }
+            var gear = God.Train.Heuristic.RunSetup.GearList(new God.Train.Heuristic.HRunSpec().GearWares);
+            CollectionAssert.AreEqual(new[] { Ware.IronSpear, Ware.StoneHammer }, gear.ToArray());
+            // the default gear spear strikes with its attack and arms (USE on self) for the empty-hand blow
+            var f = Fx(); Rest(f);
+            int v = Site(f);
+            var a = f.Person(0); var b = f.Person(1);
+            SendAway(f, v, a, b); f.Place(a, v); f.Place(b, f.Grid.Neighbour(v, 0)); f.U.Index.MarkDirty(); Fresh(b);
+            int spear = Give(f, a, Ware.IronSpear);
+            byte strike = Cat.Object(1077).Interactions.First(r => r.Effects[0].Kind == EffectKind.Strike).Slot;
+            int from = f.Events.Count;
+            Assert.AreEqual(MotorStatus.Accepted, Use(f, a, T(TargetKind.Npc, b.Id), spear, strike), "spear strike");
+            Assert.AreEqual(Cat.Object(1077).StrikeAttack, f.Events.Skip(from).OfType<Struck>().Single().Attack);
+            Assert.IsEmpty(Bad(f));
+        }
+
         /// <summary>Determinism: a shot world saved and loaded has the same state hash, and the shot replays identically.</summary>
         [Test]
         public void Fixture_Shot_SaveLoadSameHash()
