@@ -469,7 +469,7 @@ Taken only from `D30_REFERENCE_POLICY.md` ("Not done (end of 5 Dec)", "Grain fac
 |---|---|
 | `--take-mask carry\|whole` | runner default `carry` (the TAKE bit is set if a one-unit take is legal); `whole` is the historical whole-lot probe. Tuning default stays historical, so bare `SimTuning` fixtures keep the old mask unless they set `UN2.TakeMaskCarry = 1`. |
 | `--food-accounting explicit\|legacy` | runner default `explicit` (catalogue servings, keep days, no `--food-portions` effect); `legacy` is the x6 portions per step, food never spoils. |
-| `--policy legacy` | the planner before D30 (mask `0xf`); the default is the reference policy (mask `0x3b7dcf`, LevelPlans on). `competence --policy both` runs default then legacy. |
+| `--policy legacy` | the planner before D30 (mask `0xf`); the default is the reference policy (mask `0x7b7dcf`, LevelPlans on). `competence --policy both` runs default then legacy. |
 | `--blow-by-body 0` | the historical flat blow (the default scales by age stage and health, R164). |
 | `--social 1` | SocialWP4 (default off). |
 | `god-train competence` | `--tier individual\|community\|settlement\|wp5`, `--chain ...\|stations`, `--seeds a,b,c`, `--days N`, `--mode both\|auto\|mech`, `--sizes`, `--worlds one,two,three\|agri\|metal`, `--scenario <name>\|list`, `--seed-search 1` (metal). Wrapper `AgentScripts/competence.ps1` (`-Tier`, `-Chain`, `-Seeds`, `-Days`, `-Mode`, `-Sizes`, `-Worlds`, `-Scenario`, `-Policy both`, `-Extra`, `-NoBuild`, `-Out`). Exit 0 only when every selected autonomous chain passes. |

@@ -63,7 +63,7 @@ per-ware case, and no new `--p3` bit was added.
 | 22 | DepositFood | folded in (c02e0b02) | feeding a fed deposit's store before collecting (the seed plot: food 1 per 4 seeds) |
 | 23 | BreadPlan | deleted | a per-chain derived value. It failed its retire rule (no bread baked) |
 
-Reference mask `0x3b7dcf` (`HeuristicPolicy.ReferenceMask`). Legacy mask `0xf` (`LegacyMask`).
+Reference mask `0x7b7dcf` (`HeuristicPolicy.ReferenceMask`). Legacy mask `0xf` (`LegacyMask`).
 
 ## Chain results (individual tier, `competence.ps1 -NoBuild -Seeds 900001,900002,900003`, build afab3fe4 = unity/poc 6fa1ee44 + this branch)
 

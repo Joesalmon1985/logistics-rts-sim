@@ -496,7 +496,7 @@ Counts (the runs above, 3 seeds; the file lists every outstanding row with its b
   level rows (no fixture upgrades a building). No mechanical fixture failed.
 - Reachable is yes for every defined row but waste (excreted, not produced by any row the means index reads). Shipped world one
   stands every design (full:1), so this column says the rows can exist, not that a settlement gets to them unaided.
-- Planner gaps (the reference default: LevelPlans on, P3 mask 0x3b7dcf; a vessel is worth what it holds): 34 objects and 33 recipes
+- Planner gaps (the reference default: LevelPlans on, P3 mask 0x7b7dcf; a vessel is worth what it holds): 34 objects and 33 recipes
   are not yes. All are goods nothing in the default planner values: the axes, swords, spears, bows, arrows, slings, shields and
   helmets (weapons are valued only by the social WP4 option, off by default; defence is not a value the planner reads), copper, tin,
   bronze, steel, and the records, storage, stall, wash basin, bathing pool, medicine box, notice board, toy box and training stone.
