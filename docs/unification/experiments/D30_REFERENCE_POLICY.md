@@ -252,6 +252,12 @@ on timing; no trace was taken to show it depended on a defect, so the relaxation
 - **Station location knowledge (wip dfdd94a3).** Telling where goods seen in a listener's hands are worked (none told in settlement one: nobody near the harvesters knows the mill), and searching the remembered buildings, oldest seen first, while a carried made good has no known station (one or two steps). One harvester found the mill, but no flour was made.
   Telling plus one-step search: community nut/fwt 1.893, made% 324 (from 359), harvests 77 (from 91); settlement 1.573. Two-step search alone: individual 18/45; community 1.837; settlement 1.578, made% 74.8.
   Not green, not kept. Build-as-route with the depth-2 gate was not started.
+- **Why the harvester that found the mill made no flour (trace, settlement one 900001, person 19, wip dfdd94a3 search, t12448-14399):**
+  1. It holds 6 wheat. That is load 12 of capacity 12, so it has room 0 for every food.
+  2. MakeRoom frees only raw wares, and wheat is not one, so the wheat is never set down. Every food plan fails (forage places known and not avoided: wild veg 2 nodes away, roots, seaweed, cactus fruit). Relieve Hunger is the top candidate at about 1150 but has no plan from t10650 on (NOPLAN every decision), and hunger sits at 1000 to the end.
+  3. No Make Flour candidate ever appears. Flour has no feasible purpose: the bakery BLD-011 is neither remembered nor told, and its build route fails the depth-2 material gate (Blackwood, Log and Reed unknown at depth 2; Stone known).
+  4. The mill USE was never tried, so its legality was never tested. It left the mill (distance 9 -> 28) for sleep, thirst and the Room search.
+  5. For milling to win, two things must hold: the hands must be freed of a good with no route (a one-line defect: MakeRoom's raw-ware filter), and a bread route must be known (bakery location, or a build route past the depth-2 gate). Then Make Bread could stand as the hunger means.
 Cause found and not fixed: in community 3 people seed 900002 the baker (17) re-chooses "relieve Thirst" every 20 ticks at thirst
 1 while hunger rises (a risk-averse projection passes the trigger) and never starts baking; the baseline run happened to eat and
 then bake. The community made share depends on this as much as on crops.
