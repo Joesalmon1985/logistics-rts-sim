@@ -228,36 +228,6 @@ namespace God.Sim.Unified
         /// <summary>Generic value of holding one more unit of a made ware (0: none now). Read from the catalogue rows only.</summary>
         private int GoodValueCore(Ware w)
         {
-            int v = GoodValueOwn(w, true);
-            if (BreadPlan && v == 0 && Carried(w) == 0) v = DerivedValue(w); // D28 BreadPlan: an intermediate's worth from its use
-            return v;
-        }
-
-        /// <summary>D28 BreadPlan: the best, over the made wares the ware is an input of (a known recipe at a reachable station), of that
-        /// ware's own worth divided by the units of this ware the recipe takes (0: no such use, or none worth anything now).</summary>
-        private int DerivedValue(Ware w)
-        {
-            var us = Means.UsersOf(w);
-            if (us == null) return 0;
-            int v = 0;
-            foreach (var u in us)
-            {
-                int own = -1;
-                for (int i = 0; i < u.Producers.Length; i++)
-                {
-                    var pr = u.Producers[i];
-                    if (pr.Recipe == null || !KnowsRecipe(pr.Recipe) || !StationReachable(pr.Cat)) continue;
-                    if (own < 0) own = GoodValueOwn(u.Made, false);
-                    if (own <= 0) break;
-                    int per = own / (u.Units[i] > 0 ? u.Units[i] : 1);
-                    if (per > v) v = per;
-                }
-            }
-            return v;
-        }
-
-        private int GoodValueOwn(Ware w, bool count)
-        {
             // S2b: a carried furnishing keeps its value while a slot to install it is believed free (its use is installing it)
             bool install = Means.Furnishing.ContainsKey((int)w) && InstallTarget() >= 0;
             // E1: a carried worn good keeps its value until it is worn (its use is putting it on)
@@ -303,7 +273,8 @@ namespace God.Sim.Unified
                 v = Max(v, f);
             }
             if (SocialWP4) v = Max(v, ArmsValue(w)); // D30 WP4 (social agent): a weapon is worth its owner's experience of conflict
-            if (PreserveSpoiling) { int pv = PreserveValue(w); if (pv > v) { v = pv; if (count) PreserveChosen++; } } // D19 WP3 (b)
+            if (PreserveSpoiling) { int pv = PreserveValue(w); if (pv > v) { v = pv; if (_purposeOff == 0) PreserveChosen++; } } // D19 WP3 (b) (counted for its own value only)
+            if (Reference) v = Max(v, PurposeValue(w, 0)); // D30: the value of a feasible purpose (a vessel of something valued)
             return v;
         }
 
@@ -445,7 +416,7 @@ namespace God.Sim.Unified
                 bool feasible = Carried(w) > 0 || WaitingOrSeen(w, tick);
                 if (!feasible && Means.Worn.ContainsKey((int)w) && Wearing(w)) continue;
                 if (!feasible) foreach (var pr in Means.Producers(w))
-                    if (pr.Effect == EffectKind.RecipeWork && KnowsRecipe(pr.Recipe) && StationReachable(pr.Cat) && InputsKnown(pr.Recipe, 0)) { feasible = true; break; }
+                    if (pr.Effect == EffectKind.RecipeWork && KnowsRecipe(pr.Recipe) && !RouteBlocked(pr.Recipe) && StationReachable(pr.Cat) && InputsKnown(pr.Recipe, 0)) { feasible = true; break; }
                 if (!feasible) { if (probe) { NoteProbe("infeasible"); ProbeInfeasible(w); } continue; }
                 if (probe) NoteProbe("candidate");
                 MakeCandidates++;
@@ -548,6 +519,7 @@ namespace God.Sim.Unified
                         }
                         continue;
                     default:
+                        if (SetRouteAside(top)) continue; // D30: another recipe route for the make frame below
                         Fail(goal, arg, "frame " + f.Kind + " " + (f.Ware != Ware.None ? f.Ware.ToString() : CatId.Code(f.Design)) + " failed");
                         return false;
                 }
@@ -637,7 +609,7 @@ namespace God.Sim.Unified
                 int bestCost = int.MaxValue;
                 foreach (var pr in Means.Producers(w))
                 {
-                    if (pr.Effect != EffectKind.RecipeWork || !KnowsRecipe(pr.Recipe)) continue;
+                    if (pr.Effect != EffectKind.RecipeWork || !KnowsRecipe(pr.Recipe) || RouteBlocked(pr.Recipe)) continue; // D30: a route set aside
                     int k = Known(TargetKind.Building, pr.Cat);
                     int tk = k < 0 && ToldStations ? ToldOf(pr.Cat) : -1; // D28 batch 3: a told station
                     int c = k >= 0 ? _g.Distance(_p.Node, _m.Memory[k].Node) : tk >= 0 ? _g.Distance(_p.Node, _m.Told[tk].Node) : Knowledge.KnowsDesign(_b, pr.Cat) && !FoundedOnly(pr.Cat) ? 1000 : int.MaxValue;
@@ -648,7 +620,7 @@ namespace God.Sim.Unified
                 if (LevelPlans) // D28 batch 3 (slice 8): a recipe of a higher level, at a station not believed below it
                     foreach (var pr in Means.LevelProducers(w))
                     {
-                        if (!KnowsRecipe(pr.Recipe)) continue;
+                        if (!KnowsRecipe(pr.Recipe) || RouteBlocked(pr.Recipe)) continue;
                         int k = LevelStation(pr.Cat, pr.Recipe.MinLevel);
                         if (k < 0) continue;
                         int c = _g.Distance(_p.Node, _m.Memory[k].Node);
@@ -887,7 +859,7 @@ namespace God.Sim.Unified
                 if (pr.Effect == EffectKind.RecipeWork && (Known(TargetKind.Building, pr.Cat) >= 0 || Knowledge.KnowsDesign(_b, pr.Cat)))
                     return Push(new HFrame { Kind = HFrameKind.Make, Ware = w, Count = have });
             // no known store or collectable source: go where its raw source was seen (its store stands near it), else look around, for a while
-            if (f.Steps < ObtainSearchSteps)
+            if (f.Steps < ObtainSearchSteps && (!Reference || Searchable(w))) // D30: an intermediate only recipes make is not searched for
             {
                 int cls = CatalogueMeans.ClassOfWare(w), src = -1, sd = int.MaxValue;
                 foreach (var x in mem) if (x.Kind == TargetKind.RawNode && x.Class == cls) { int dd = _g.Distance(_p.Node, x.Node); if (dd < sd) { sd = dd; src = x.Node; } }

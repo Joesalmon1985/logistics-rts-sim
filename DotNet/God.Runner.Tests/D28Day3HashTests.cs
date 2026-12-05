@@ -31,10 +31,12 @@ namespace God.Runner.Tests
             // D30 WP1 carry-sized TAKE mask (runner default) moved all four: a2ab29e805ab39b4, 9956381d589349c5, b7de507663d7695d,
             // 457a3e66c4c7296a -> the values below; --take-mask whole reproduces the set C values (R151, D30_MECHANICS.md).
             // D30 catalogue A batch 1 (ranged: Shoot rows, the supplement arrow and its recipe) moved all four: eb0c6e022a763b64,
-            // a41d6b4dd7e4aaf2, 3d937bbbee4093f9, 805bd8ba219fa7df -> 0470941b2539cdb1, cbf6d93ffe4424a5,
-            // dd551b4a0be0c33f, 6bd607df04afc328; D30 WP1 explicit food accounting (runner default) moved all four -> the values
-            // below (--food-accounting legacy reproduces the catalogue A values; R151, D30_MECHANICS.md).
-            CollectionAssert.AreEqual(new[] { "f448f2aafff93807", "49739ab9d11ecbe9", "6e98793b1aca7c0c", "6bf4f31be69d72ae" }, got);
+            // a41d6b4dd7e4aaf2, 3d937bbbee4093f9, 805bd8ba219fa7df -> the values below.
+            // D30 WP2 reference policy default (R160) moved all four: 0470941b2539cdb1, cbf6d93ffe4424a5, dd551b4a0be0c33f, 6bd607df04afc328
+            // -> the values below (on f88ffc8 the same step was eb0c6e022a763b64.. -> 62390f17ce7affc9..); --policy legacy keeps the old run.
+            // D30 WP1 explicit food accounting (runner default) and the R161 ration batch (11030, 21030: 2 inputs) moved all four:
+            // 27627f04e898899b, 8b8c46995b0235e9, 18cdac4604b3eb48, 42ec446737eb1410 -> the values below (D30_MECHANICS.md).
+            CollectionAssert.AreEqual(new[] { "8939ec8a48a15bf5", "92ff42fc85a70ceb", "7f88402b519430c9", "eb325b5f64e9ccb9" }, got);
         }
 
         [Test]

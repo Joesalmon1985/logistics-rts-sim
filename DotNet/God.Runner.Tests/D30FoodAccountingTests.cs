@@ -17,10 +17,11 @@ namespace God.Runner.Tests
         static int Nut(Ware w) => God.Sim.Unified.Catalogue.OfWare(w)?.Nutrition ?? 0;
 
         [Test]
-        public void D30_Food_Static_EveryMadeFoodOutputStatesServings_TheRationRule()
+        public void D30_Food_Static_EveryMadeFoodOutputStatesServings_NoFoodToFoodGain()
         {
-            // the static audit: every made-food output has servings; a recipe that turns made food into made food gives
-            // max(1, floor(input nutrition / output nutrition per serving)) servings (the ration rule); raw -> food rows are listed
+            // the static audit: every made-food output has servings (exactly what the catalogue says); a recipe that turns made
+            // food into made food never outputs more nutrition than its inputs contain (also the catalogue validator's
+            // FoodServings audit); raw -> food rows are listed
             int rows = 0, foodToFood = 0;
             TestContext.WriteLine("| recipe | inputs (nutrition) | output | servings | out nutrition | legacy x6 nutrition |");
             foreach (var b in God.Sim.Unified.Catalogue.Buildings)
@@ -35,7 +36,9 @@ namespace God.Runner.Tests
                         TestContext.WriteLine($"| {r.Id} | {string.Join(" + ", r.Inputs.Select(i => i.Count + " " + i.Ware))} ({inNut}) | {q.Ware} | {q.Servings} | {q.Servings * Nut(q.Ware)} | {q.Count * 6 * Nut(q.Ware)} |");
                         if (!ff) continue;
                         foodToFood++;
-                        Assert.AreEqual(System.Math.Max(1, inNut / Nut(q.Ware)), (int)q.Servings, $"recipe {r.Id}: the ration rule");
+                        // no compounding: a food -> food recipe never outputs more nutrition than its food inputs contain
+                        int outNut = r.Outputs.Where(x => Workstations.IsMadeFood(x.Ware)).Sum(x => x.Servings * Nut(x.Ware));
+                        Assert.LessOrEqual(outNut, inNut, $"recipe {r.Id}: servings x nutrition exceed the food inputs'");
                     }
             Assert.Greater(rows, 10); Assert.Greater(foodToFood, 5);
             // every made food produced by a recipe has a catalogue keeping time (provisional values)

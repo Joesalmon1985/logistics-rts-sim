@@ -736,8 +736,8 @@ namespace God.Sim.Unified
                     new RecipeDef[]
                     {
                         new RecipeDef(1030, 2022, new WareQty[] { new WareQty(Ware.Bread, 1) }, new WareQty[] { new WareQty(Ware.Ration, 1, 1) }, 60, 0), // Ration (bread)
-                        new RecipeDef(11030, 2022, new WareQty[] { new WareQty(Ware.CookedFish, 1) }, new WareQty[] { new WareQty(Ware.Ration, 1, 1) }, 60, 0), // Ration (fish)
-                        new RecipeDef(21030, 2022, new WareQty[] { new WareQty(Ware.Meat, 1) }, new WareQty[] { new WareQty(Ware.Ration, 1, 1) }, 60, 0), // Ration (meat)
+                        new RecipeDef(11030, 2022, new WareQty[] { new WareQty(Ware.CookedFish, 2) }, new WareQty[] { new WareQty(Ware.Ration, 1, 1) }, 60, 0), // Ration (fish)
+                        new RecipeDef(21030, 2022, new WareQty[] { new WareQty(Ware.Meat, 2) }, new WareQty[] { new WareQty(Ware.Ration, 1, 1) }, 60, 0), // Ration (meat)
                         new RecipeDef(1035, 2022, new WareQty[] { new WareQty(Ware.Bread, 1), new WareQty(Ware.Beer, 1), new WareQty(Ware.CookedFish, 1) }, new WareQty[] { new WareQty(Ware.Snack, 1, 1) }, 90, 0, 0, 2), // Snack (fish)
                         new RecipeDef(11035, 2022, new WareQty[] { new WareQty(Ware.Bread, 1), new WareQty(Ware.Beer, 1), new WareQty(Ware.Meat, 1) }, new WareQty[] { new WareQty(Ware.Snack, 1, 2) }, 90, 0, 0, 2), // Snack (meat)
                         new RecipeDef(1026, 2022, new WareQty[] { new WareQty(Ware.Bread, 1), new WareQty(Ware.StrongBeer, 1), new WareQty(Ware.CookedFish, 1) }, new WareQty[] { new WareQty(Ware.Meal, 1, 1) }, 90, 0, 0, 3), // Meal (fish)

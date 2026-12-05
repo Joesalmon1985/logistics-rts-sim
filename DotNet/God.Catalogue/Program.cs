@@ -138,6 +138,7 @@ namespace God.Catalogue
             r.Errors.AddRange(Audits.Closure(doc));
             r.Errors.AddRange(Audits.RecipesSelectableById(doc)); // D25.16 (replaces the E1b distinct-inputs audit)
             r.Errors.AddRange(Audits.SourceSink(doc)); // Phase 2 (D21.2)
+            r.Errors.AddRange(Audits.FoodServings(doc)); // D30 WP1: servings stated; food -> food never creates nutrition
             r.Errors.AddRange(Audits.Cycles(doc, out var cycles));
             r.Errors.AddRange(Audits.Reachability(doc, out var order));
             r.Errors.AddRange(Audits.Needs(doc, wares));
