@@ -178,6 +178,35 @@ namespace God.Runner.Tests
             God.Train.Heuristic.HeuristicRun.Run(spec);
         }
 
+        /// <summary>Diagnostics (explicit): a community world (D30PEOPLE, default 6; seed 900001; D30DAYS, default 4): counts of the
+        /// JUDGE outcomes (frame kind, step, motor status) and of the chosen chain steps (Make, Crop goals: step and reason).</summary>
+        [Test, Explicit]
+        public void D30_Diagnostics_CommunityChains()
+        {
+            int people = int.TryParse(System.Environment.GetEnvironmentVariable("D30PEOPLE"), out int pp) ? pp : 6;
+            int days = int.TryParse(System.Environment.GetEnvironmentVariable("D30DAYS"), out int dd) ? dd : 4;
+            var w = God.Train.Competence.CommunityWorld.Build(people, 900001, days, false);
+            var s = w.Sim.State;
+            var pol = (HeuristicPolicy)s.Unification.BrainRuntime.Policy;
+            var judge = new Dictionary<string, int>(); var chosen = new Dictionary<string, int>();
+            var rx = new System.Text.RegularExpressions.Regex(@"^t\d+ CHOOSE ((Make|Crop):\d+) score -?\d+ step (\S+) \S+ '([^']*)'");
+            var jx = new System.Text.RegularExpressions.Regex(@"^t\d+ JUDGE frame \d+ (\S+ \S+ \S+ \S+)");
+            var digits = new System.Text.RegularExpressions.Regex(@"\d+");
+            pol.Trace = (id, line) =>
+            {
+                var m = rx.Match(line);
+                if (m.Success) { string k = m.Groups[2].Value + " " + m.Groups[3].Value + " '" + digits.Replace(m.Groups[4].Value, "#") + "'"; chosen[k] = chosen.TryGetValue(k, out int c) ? c + 1 : 1; return; }
+                var j = jx.Match(line);
+                if (j.Success) { string k = j.Groups[1].Value; judge[k] = judge.TryGetValue(k, out int c) ? c + 1 : 1; }
+            };
+            long end = (long)days * s.Setup.TicksPerDay;
+            for (long t = 0; t < end; t++) w.Sim.Step(1);
+            TestContext.WriteLine("== chosen chain steps");
+            foreach (var kv in chosen.OrderByDescending(kv => kv.Value).Take(40)) TestContext.WriteLine(kv.Value + " " + kv.Key);
+            TestContext.WriteLine("== judged frames (kind, step, effect, status)");
+            foreach (var kv in judge.OrderByDescending(kv => kv.Value).Take(40)) TestContext.WriteLine(kv.Value + " " + kv.Key);
+        }
+
         [Test]
         public void D30_Diagnostics_BreadFromField()
         {
