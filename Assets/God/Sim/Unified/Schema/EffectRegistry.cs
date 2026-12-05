@@ -125,6 +125,8 @@ namespace God.Sim.Unified
                 case EffectKind.Play: case EffectKind.Herd:
                 case EffectKind.Plant: case EffectKind.Tend: case EffectKind.Harvest: // P2-3: crops at a Field building
                 case EffectKind.Inscribe: case EffectKind.ReadRecord: case EffectKind.Sound: return "UN3b"; // D30 WP2: records on tokens, the rattle alarm
+                case EffectKind.Transport: return "UN3b"; // D30 catalogue B: vessels between berths
+                case EffectKind.Capture: return "UN3b"; // D30 catalogue B: living display fish
                 case EffectKind.PlaceSite: case EffectKind.Contribute: case EffectKind.Labour: return "UN4";
                 case EffectKind.HoldOut: return "UN7";
                 case EffectKind.Strike: case EffectKind.Equip: case EffectKind.Treat: case EffectKind.Train: case EffectKind.Shoot: return "UN8a"; // D27 batch C: Train; D30: Shoot

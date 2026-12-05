@@ -23,7 +23,7 @@ namespace God.Train.Competence
         sealed class Drv
         {
             public GodSim Sim; public GodState S; public Npc A; public CompetenceWorld W; public CompetenceObserver Obs;
-            public long End; public List<string> Log = new List<string>();
+            public long End; public List<string> Log = new List<string>(), Failed = new List<string>();
             readonly EventBuffer _ev = new EventBuffer(); readonly List<SimEvent> _events = new List<SimEvent>();
             UnifiedState U => S.Unification;
             NodeGrid G => S.Territory.Grid;
@@ -159,6 +159,24 @@ namespace God.Train.Competence
                 return got;
             }
 
+            /// <summary>Takes up to <paramref name="n"/> units of a ware lying on the ground at <paramref name="node"/> (the fixture's stock overflow).</summary>
+            public int TakeGround(int node, Ware w, int n)
+            {
+                int got = 0;
+                foreach (var g in S.Population.Lots.Where(x => x.Node == node && !x.Lot.Empty && x.Lot.Ware == w).ToList())
+                {
+                    if (got >= n) break;
+                    int room = PopulationModule.Room(S, A, w);
+                    if (room <= 0) break;
+                    Walk(node);
+                    int before = Carried(w);
+                    var c = new PrimitiveControl { Control = Prim.Take, Target = new TargetRef(TargetKind.Lot, g.Lot.Id), Quantity = (short)Math.Min(Math.Min(n - got, g.Lot.Count), room) };
+                    if (Act(c, "take " + w + " from the ground") != MotorStatus.Accepted) break;
+                    got += Carried(w) - before;
+                }
+                return got;
+            }
+
             public bool Holds(God.Sim.Unified.Building b, Ware w)
             {
                 foreach (int bin in new[] { b.WorkOut, b.Storage })
@@ -206,7 +224,13 @@ namespace God.Train.Competence
             /// <summary>Lays <paramref name="n"/> units of a ware on a station's bench (from the carry, then the hall store; water from the well).</summary>
             public void Bring(God.Sim.Unified.Building st, Ware w, int n)
             {
-                byte slot = Slot(st.Cat, EffectKind.WorkInput);
+                if (st.WorkIn == 0 && st.Storage != 0) // a station without a work-input bin reads its recipe inputs from its store (Workstations.InputBin)
+                {
+                    var sb = Goods.BinById(S.Population, st.Storage);
+                    int there = sb == null ? 0 : sb.Lots.Where(l => !l.Empty && l.Ware == w).Sum(l => l.Count);
+                    if (there >= n) return;
+                }
+                byte slot = st.WorkIn == 0 ? Slot(st.Cat, EffectKind.Deposit) : Slot(st.Cat, EffectKind.WorkInput);
                 int placed = 0, trips = 0;
                 while (placed < n)
                 {
@@ -214,7 +238,9 @@ namespace God.Train.Competence
                     if (Carried(w) == 0)
                     {
                         if (w == Ware.Water) Fill();
-                        else if (TakeFrom(Hall, w, n - placed) == 0 && !W.Stations.Any(x => x.id != st.Id && Holds(B(x.id), w) && TakeFrom(B(x.id), w, n - placed) > 0)) throw new Stop("no " + w + " to take");
+                        else if (TakeFrom(Hall, w, n - placed) == 0 && !W.Stations.Any(x => x.id != st.Id && Holds(B(x.id), w) && TakeFrom(B(x.id), w, n - placed) > 0)
+                            && !W.Plan.Buildings.Any(x => x.id != st.Id && x.id != Hall.Id && Holds(B(x.id), w) && TakeFrom(B(x.id), w, n - placed) > 0)
+                            && TakeGround(Hall.Node, w, n - placed) == 0) throw new Stop("no " + w + " to take"); // the settlement's other stores, then the ground at the hall (stock overflow)
                     }
                     int have = Carried(w);
                     Walk(st.Node);
@@ -251,7 +277,7 @@ namespace God.Train.Competence
             try { Script(d, c); }
             catch (Stop x) { stop = x.Message; }
             var r = CompetenceCommand.Result("mechanical", c, w, obs, s.Tick, s.Setup.TicksPerDay);
-            r.Script = d.Log.Skip(Math.Max(0, d.Log.Count - 6)).ToList();
+            r.Script = c.Independent ? d.Failed.ToList() : d.Log.Skip(Math.Max(0, d.Log.Count - 6)).ToList();
             if (stop != null) r.Script.Add("stopped: " + stop);
             r.StateHash = w.Sim.StateHash();
             return r;
@@ -279,11 +305,12 @@ namespace God.Train.Competence
                     foreach (var q in rj.Inputs) foreach (var o in r.Outputs) if (o.Ware == q.Ware) need += runs[j] * q.Count;
                 }
                 int per = r.Outputs.Where(o => need > 0 && rjNeeds(c, i, o.Ware)).Select(o => (int)o.Count).DefaultIfEmpty(1).Max();
-                runs[i] = need == 0 ? 1 : (need + per - 1) / per;
+                runs[i] = need == 0 || c.Independent ? 1 : (need + per - 1) / per;
             }
             for (int i = 0; i < c.Links.Count; i++)
             {
                 var k = c.Links[i];
+                try { // a station family's links are independent: a failing link is logged and the next one runs
                 switch (k.Kind)
                 {
                     case LinkKind.Recipe:
@@ -352,6 +379,9 @@ namespace God.Train.Competence
                     case LinkKind.SitePlaced: Construct(d); break;
                     default: break; // the later construction links are driven by Construct
                 }
+                if (c.Independent) d.DropAllBut(keep); // a station family: the carry emptied (set down) before the next recipe
+                }
+                catch (Stop x) when (c.Independent && d.S.Tick < d.End && d.A.Alive) { d.Log.Add("link " + k.Name + " stopped: " + x.Message); d.Failed.Add(k.Name + ": " + x.Message); }
             }
             FinalUse(d, c, keep);
         }
@@ -449,6 +479,7 @@ namespace God.Train.Competence
             var p = c.Products.Length > 0 ? c.Products[0] : Ware.None;
             switch (c.Use)
             {
+                case UseKind.Made: break; // a station family: making is the evidence
                 case UseKind.Eaten:
                 {
                     var row = Drv.Row(p, EffectKind.Eat, TargetKind.Self, SourceReq.Ware) ?? throw new Stop("no eat row for " + p);

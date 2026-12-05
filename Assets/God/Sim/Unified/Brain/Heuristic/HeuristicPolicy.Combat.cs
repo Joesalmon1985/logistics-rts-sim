@@ -91,14 +91,35 @@ namespace God.Sim.Unified
             return theirs <= 0 ? 1000 : (int)(ours * 1000 / (ours + theirs));
         }
 
+        /// <summary>D30 WP4 batch 4: when resisting a person it remembers harming it does not pay (its deterrence less its risk is not positive),
+        /// keeping away is the remaining answer: worth a day's expected loss from that person (a horizon's loss / horizon) by its risk aversion,
+        /// less what leaving costs (half the opportunity). Only within 3; one retreat at a time.</summary>
+        private void FleeWp4(int e, int id, int myAttack, int injury, int opportunity, long tick)
+        {
+            var m = _m; var P = m.P;
+            if (Get(m.Harm, id) <= 0 || EntField(e, FDist) > 3 || m.RetreatFrom != 0 && m.RetreatFrom != id && tick <= m.RetreatUntil) return;
+            int odds = QuarrelOdds(e, myAttack, out _);
+            int deter = DeterWp4(id, odds, out int loss, out int pStop);
+            int risk = (1000 - odds) / 2 + injury / 2;
+            if (deter - risk * P.RiskAversion / 1000 > 0) return;
+            int horizon = 3 + P.Patience / 100;
+            int v = loss / horizon * (500 + P.RiskAversion) / 1000 - opportunity / 2;
+            if (Trace != null) Trace(_p.Actor, "WP4 flee? " + id + " loss " + loss + " pStop " + pStop + " deter " + deter + " risk " + risk + " opp " + opportunity + " v " + v);
+            if (v <= 0) return;
+            if (m.RetreatFrom != id || tick > m.RetreatUntil) { m.RetreatFrom = id; m.RetreatUntil = tick + RetreatTicks; Wp4DeterFlees++; }
+            _cands.Add(new Cand { Goal = HGoal.Retreat, Arg = id, Score = v });
+        }
+
         private void JudgeCombat(MotorStatus st)
         {
             var m = _m;
             if (st == MotorStatus.Accepted && m.LastControl == Prim.Use && m.LastEffect == EffectKind.Deposit && m.LastTargetKind == TargetKind.Building)
                 m.MyStores.Add(m.LastTargetId);
+            if (SocialWP4) DepositMemoryWp4(st); // D30 WP4: what it put where (its own memory; no ownership)
             // S5: a blow dealt in return satisfies part of the grudge (revenge is not endless; forgiveness shortens it)
             if (st == MotorStatus.Accepted && m.LastControl == Prim.Use && m.LastEffect == EffectKind.Strike && m.LastTargetKind == TargetKind.Npc && m.Grudge.TryGetValue(m.LastTargetId, out int g))
             {
+                if (SocialWP4) { Bump(m.Blows, m.LastTargetId, 1); if (m.Harm.ContainsKey(m.LastTargetId) && !m.ResistedAt.ContainsKey(m.LastTargetId)) m.ResistedAt[m.LastTargetId] = _p.Tick; } // D30 WP4: this quarrel has been answered once more (batch 4: resistance, to be judged)
                 g -= RevengeSatisfies + m.P.Forgiveness / 2;
                 if (g <= 0) { m.Grudge.Remove(m.LastTargetId); m.GrudgeWhy.Remove(m.LastTargetId); } else m.Grudge[m.LastTargetId] = g;
             }
@@ -113,7 +134,7 @@ namespace God.Sim.Unified
             if (m.Grudge.Count > 0)
             {
                 _keys.Clear(); _keys.AddRange(m.Grudge.Keys); _keys.Sort();
-                foreach (var k in _keys) { int g = m.Grudge[k] - 1 - P.Forgiveness / 250; if (g <= 0) { m.Grudge.Remove(k); m.GrudgeWhy.Remove(k); } else m.Grudge[k] = g; }
+                foreach (var k in _keys) { int g = m.Grudge[k] - 1 - P.Forgiveness / 250; if (g <= 0) { m.Grudge.Remove(k); m.GrudgeWhy.Remove(k); if (SocialWP4) m.Blows.Remove(k); } else m.Grudge[k] = g; }
             }
             if (m.OutsiderHostility > 0) m.OutsiderHostility -= 1 + P.Forgiveness / 250;
             if (m.OutsiderHostility < 0) m.OutsiderHostility = 0;
@@ -125,6 +146,7 @@ namespace God.Sim.Unified
                 if (ag > 0)
                 {
                     int g = m.Grudge.TryGetValue(id, out int old) ? old : 0;
+                    if (SocialWP4 && ag >= FreshTake) RecordHarmWp4(id, DefendHarm, _p.Tick); // D30 WP4 batch 4: a blow felt (fresh)
                     if (ag > g) { m.Grudge[id] = ag; m.GrudgeWhy[id] = StrikeWhy.Blow; if (SocialWP4 && g == 0) m.ArmsUse++; } // S5: the reason is remembered (D30 WP4: a blow felt is conflict experienced)
                     if (EntField(e, FKin) == 0 && ag / 2 > m.OutsiderHostility) m.OutsiderHostility = ag / 2;
                 }
@@ -158,7 +180,7 @@ namespace God.Sim.Unified
                 bool kin = EntField(e, FKin) != 0;
                 int grudge = m.Grudge.TryGetValue(id, out int gv) ? gv : 0;
                 if (!kin) OutsidersSeen++;
-                if (grudge == 0) continue; // S5: a gain is sought by a dispute first (a threat), never by an unannounced blow
+                if (grudge == 0) { if (SocialWP4 && Get(m.Harm, id) > 0) FleeWp4(e, id, myAttack, injury, opportunity, tick); continue; } // S5: a gain is sought by a dispute first (a threat), never by an unannounced blow
                 bool carrying = (EntField(e, FBits) & Percept.Bits.Carrying) != 0;
                 Count(_p.EntityNode[e], 2, id, out int allies, out int defenders);
                 if (kin) { int t = allies; allies = defenders; defenders = t; } // a quarrel with kin: the kin around are not on its side
@@ -170,6 +192,8 @@ namespace God.Sim.Unified
                 int risk = (1000 - odds) / 2 + injury / 2; // the chance of losing the exchange, half of it a wound
                 // retaliation is immediate (a blow just felt outweighs routine work); gain-driven strikes pay the opportunity cost
                 int score = baseValue * aggr / 1000 - risk * P.RiskAversion / 1000 - (grudge > 0 ? 0 : opportunity / 2) - EntField(e, FDist) * 20;
+                if (SocialWP4 && !Wp4BatchOneRetaliation) score = RetaliateScoreWp4(e, id, grudge, gain, myAttack, injury, aggr);
+                if (SocialWP4 && !Wp4BatchOneRetaliation && score <= 0) FleeWp4(e, id, myAttack, injury, opportunity, tick); // batch 4: resisting does not pay
                 if (score > 0) { StrikeCandidates++; _cands.Add(new Cand { Goal = HGoal.Strike, Arg = id, Score = score }); }
             }
             // ---- take: a sleeping outsider's carry (it cannot resist) or a store it never stocked
@@ -210,6 +234,7 @@ namespace God.Sim.Unified
                     if (score - cost <= 0) TakesDeclinedByCost++;
                     score -= cost;
                 }
+                if (SocialWP4 && score > 0) score -= SeenTakeCostWp4(_p.EntityNode[e], sleeperCarry ? id : 0); // D30 WP4 batch 5: being seen (watchers, the carrier)
                 if (score > 0) TakeCandidates++;
                 if (score > 0 && SocialWP4 && sleeperCarry && EntField(e, FKin) != 0) Wp4InGroupTakes++;
                 if (score > 0) _cands.Add(new Cand { Goal = sleeperCarry ? HGoal.TakeCarry : HGoal.TakeStore, Arg = id, Score = score });

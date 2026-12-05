@@ -13,6 +13,9 @@ namespace God.Catalogue
         {
             null, "Forage", "DrinkWash", "Eat", "NeedRelief", "CollectRaw", "Deposit", "Install", "Occupy", "WorkInput", "RecipeWork", "Fuel", "PlaceSite",
             "Contribute", "Labour", "HoldOut", "Strike", "Equip", "Treat", "Relieve", "Play", "Herd", "Fill", "Plant", "Tend", "Harvest", "Train", "Shoot", "Inscribe", "ReadRecord", "Sound",
+            null, null, null, null, null, null, null, null, null, // 31-39 reserved
+            "Transport", // 40 D30 catalogue B
+            "Capture",   // 41 D30 catalogue B
         };
 
         public static readonly string[] TargetKinds = { "None", "Self", "Npc", "Lot", "Node", "Facing", "Building", "Site", "Fixture", "ForagePlace", "RawNode", "WaterPoint", "Placement" };
@@ -52,6 +55,8 @@ namespace God.Catalogue
             ["Inscribe"] = new[] { ArgType.Int, ArgType.Unused, ArgType.Unused }, // D30 WP2: A 0 mark the place at a node, 1 count a lot, 2 name a dead person on an installed fixture
             ["ReadRecord"] = new[] { ArgType.Unused, ArgType.Unused, ArgType.Unused }, // D30 WP2: the reader's place memory takes the record
             ["Sound"] = new[] { ArgType.Int, ArgType.Int, ArgType.Unused }, // D30 WP2: A range in nodes, B Safety pressure
+            ["Transport"] = new[] { ArgType.Flag, ArgType.Int, ArgType.Cat }, // D30: A medium (1 water), B ticks per water node, C the vessel object
+            ["Capture"] = new[] { ArgType.Ware, ArgType.Int, ArgType.Cat }, // D30: A the living ware; on a RawNode it is captured alive (B units, C the collector building); on a Fixture it must be kept there in water (B, C 0)
         };
 
         public static ArgType[] ArgTypes(string kind) => Args.TryGetValue(kind, out var a) ? a : null;

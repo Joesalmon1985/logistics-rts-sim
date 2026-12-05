@@ -46,13 +46,14 @@ namespace God.Sim.Unified
         private void PerceiveConflict(long tick)
         {
             var m = _m; var p = _p;
-            if (SocialWP4) SelfMind(); // D30 WP4
+            if (SocialWP4) { SelfMind(); SeeMyDepositsWp4(); HarmDayWp4(tick); } // D30 WP4
             if (p.EntityStruck == null) return;
             for (int e = 0; e < p.EntityCount; e++)
             {
                 if (!IsNpc(e)) continue;
                 int id = p.EntityId[e];
                 int took = p.EntityTookMine[e];
+                if (SocialWP4 && took >= FreshTake) RecordHarmWp4(id, StoreTheftGrudge, tick); // D30 WP4: goods taken from its hands
                 if (took > 0)
                 {
                     int g = took * TheftGrudge / 1000;
@@ -60,6 +61,11 @@ namespace God.Sim.Unified
                     if (g > old) { m.Grudge[id] = g; m.GrudgeWhy[id] = StrikeWhy.Theft; }
                 }
                 int victim = p.EntityStruck[e];
+                if (SocialWP4 && victim != 0 && victim != id)
+                {
+                    if (victim == p.Actor) RecordHarmWp4(id, DefendHarm, tick); // D30 WP4: a blow felt
+                    else if (m.Harm.ContainsKey(victim) && !m.ResistedAt.ContainsKey(victim)) m.ResistedAt[victim] = tick; // one it remembers harming was resisted
+                }
                 if (victim == 0 || victim == p.Actor || victim == id) continue;
                 // who was struck: kin (by sight, or its company, its infant), else another it knows or a person of its own group by sight
                 int ve = NpcSlot(victim);
@@ -73,8 +79,19 @@ namespace God.Sim.Unified
                     akin = Tied(id) || akin && !vgroup; // an attacker of its group on an outsider: not its quarrel
                 }
                 int fam = m.Familiar.TryGetValue(victim, out int fv) ? fv : 0;
+                bool known = false;
+                if (SocialWP4 && !Tied(id))
+                {
+                    // D30 WP4: a blow seen on one who is not striking back is remembered as coercion (capped), and as harm by how much the
+                    // one struck matters to it; a stranger struck by one it remembers harming it or its own is its quarrel too (deterrence)
+                    if (ve >= 0 && p.EntityStruck[ve] != id && Get(m.Coercer, id) < 3) { Bump(m.Coercer, id, 1); Wp4BlowsWitnessed++; }
+                    int care = DefendCareWp4(victim);
+                    if (care > 0) RecordHarmWp4(id, DefendHarm * care / 1000, tick);
+                    known = Get(m.Harm, id) > 0 && ve >= 0 && p.EntityStruck[ve] != id;
+                }
                 if (akin && !vkin) continue; // its own kin struck an outsider: not its quarrel
-                if (!vkin && fam < 50 && (ve < 0 || EntField(ve, FKin) == 0)) continue; // a stranger struck a stranger
+                if (!vkin && fam < 50 && (ve < 0 || EntField(ve, FKin) == 0) && !known) continue; // a stranger struck a stranger
+                if (known && !vkin && fam < 50) Wp4BullyDefends++;
                 if (vkin)
                 {
                     int g = KinGrudge * (500 + m.P.Nurturing / 2) / 1000;
@@ -217,11 +234,22 @@ namespace God.Sim.Unified
                     Count(_p.EntityNode[e], 3, m.DefendAgainst, out int kinNear, out int othersNear);
                     bool akin = EntField(e, FKin) != 0;
                     int allies = akin ? othersNear : kinNear, foes = akin ? kinNear : othersNear;
-                    int odds = Odds(allies, myAttack, foes + 1);
+                    int odds = SocialWP4 ? DefendOddsWp4(e, myAttack) : Odds(allies, myAttack, foes + 1);
                     int baseV = m.DefendKin ? DefendKinBase + P.Nurturing / 2 : DefendOtherBase + P.Sociability / 3 + (m.Familiar.TryGetValue(m.DefendVictim, out int fv) ? (fv > 400 ? 200 : fv / 2) : 0);
                     int risk = (1000 - odds) / 2 + injury / 2;
                     int v = baseV * odds / 1000 * (700 + P.Aggression / 2) / 1000 - risk * P.RiskAversion / 1000 - EntField(e, FDist) * 15;
-                    if (v > 0) _cands.Add(new Cand { Goal = HGoal.Defend, Arg = m.DefendAgainst, Score = v });
+                    if (SocialWP4)
+                    {
+                        // D30 WP4: the blow it may avert now, as much as the victim matters to it (a blow to itself is DefendHarm), by its
+                        // odds; plus deterrence: the losses it expects from this attacker over its horizon (its own memory of the attacker's
+                        // harm to it and its own), as far as it expects resistance to stop it; less its own risk and the walk
+                        baseV = DefendCareWp4(m.DefendVictim);
+                        int deter = DeterWp4(m.DefendAgainst, odds, out int loss, out int pStop);
+                        v = DefendHarm * baseV / 1000 * odds / 1000 + deter - risk * P.RiskAversion / 1000 - EntField(e, FDist) * 15;
+                        if (Trace != null) Trace(_p.Actor, "WP4 deter? defend " + m.DefendAgainst + " harm " + Get(m.Harm, m.DefendAgainst) + " loss " + loss + " pStop " + pStop + " deter " + deter);
+                    }
+                    if (v > 0) _cands.Add(new Cand { Goal = HGoal.Defend, Arg = m.DefendAgainst, Score = v }); else if (SocialWP4) Wp4DefendNotWorth++;
+                    if (SocialWP4 && Trace != null) Trace(_p.Actor, "WP4 defend? " + m.DefendAgainst + " kin " + m.DefendKin + " base " + baseV + " odds " + odds + " risk " + risk + " dist " + EntField(e, FDist) + " aggr " + P.Aggression + " ra " + P.RiskAversion + " v " + v);
                 }
             }
             if (SocialWP4) AddStandByWp4(opportunity, tick, myAttack, injury); // D30 WP4
@@ -276,9 +304,10 @@ namespace God.Sim.Unified
             {
                 // D30 WP4: stand by a person threatened
                 int ve = NpcSlot(-arg);
-                if (ve < 0) return false;
+                int node = ve >= 0 ? _p.EntityNode[ve] : m.StandNode - 1;
+                if (node < 0) return false;
                 Wp4StandBys++;
-                step = new HPlanStep { Kind = HStep.Follow, Node = _p.EntityNode[ve], Mem = -1, Cost = _g.Distance(_p.Node, _p.EntityNode[ve]) * 7, Why = "stand by a person threatened" };
+                step = new HPlanStep { Kind = HStep.Follow, Node = node, Mem = -1, Cost = _g.Distance(_p.Node, node) * 7, Why = "stand by a person threatened" };
                 return true;
             }
             if (goal == HGoal.Defend)
@@ -408,7 +437,15 @@ namespace God.Sim.Unified
         /// the base value of standing by a person threatened, the trust a witnessed threat costs, how far a witness counts.</summary>
         public int WitnessCost = 40, YieldMemory = 120, StandByBase = 220, WitnessTrust = 60, WitnessRange = 4;
         /// <summary>WP4 counters (policy side).</summary>
-        public long Wp4DemandNear, Wp4DemandWanted, Wp4DemandPositive, Wp4Demands, Wp4DemandsInGroup, Wp4Flees, Wp4StandBys, Wp4ThreatsWitnessed, Wp4YieldGrudges, Wp4InGroupTakes, Wp4KinShares;
+        public long Wp4DemandNear, Wp4DemandWanted, Wp4DemandPositive, Wp4Demands, Wp4DemandsInGroup, Wp4Flees, Wp4StandBys, Wp4ThreatsWitnessed, Wp4YieldGrudges, Wp4InGroupTakes, Wp4KinShares, Wp4StandSet, Wp4StandGone, Wp4StandAdjacent, Wp4StandNotWorth, Wp4BlowsWitnessed, Wp4BullyDefends, Wp4DefendNotWorth;
+        /// <summary>WP4: coercions seen (threats, thefts, blows not returned) after which a person is a danger to strangers too.</summary>
+        /// <summary>WP4 batch 4 (deterrence): a take is counted as harm while it is this fresh (permille of the struck memory); harm by one person
+        /// is counted once per <see cref="HarmGap"/> ticks; the share of remembered harm kept each day (900: about ten days); resistance judged
+        /// after <see cref="CheckTicks"/> (kept away: it worked).</summary>
+        public int FreshTake = 960, HarmGap = 120, HarmKeep = 900, CheckTicks = 1200, HarmCap = 20000;
+        public long Wp4HarmRecorded, Wp4Checks, Wp4CheckFails, Wp4DeterFlees;
+        /// <summary>WP4: a blow averted from itself, in the units of its needs (defence weighs a blow to another by how much it matters to it).</summary>
+        public int DefendHarm = 1000;
 
         private God.Sim.Cognition.NpcMind _selfMind;
         private void SelfMind() { var self = State.Population.Find(_p.Actor); _selfMind = self?.Mind; }
@@ -442,7 +479,7 @@ namespace God.Sim.Unified
                 var w = _p.EntityShows[e * Percept.StoreShows + k];
                 if (w == Ware.None) continue;
                 var o = book.OfWare(w);
-                if (o != null && o.StrikeAttack > best && StrikeRow(w) != null) best = o.StrikeAttack;
+                if (o != null && o.StrikeAttack > best && ArmsRow(w)) best = o.StrikeAttack; // any row that harms a person (strike or shot)
             }
             return best;
         }
@@ -451,12 +488,46 @@ namespace God.Sim.Unified
         /// who are on its side (its relatives and company; its own group against an outsider) against the other's visible arms and those near
         /// it who would side with it (its own group, or, inside one group, half of the unrelated bystanders). Witnesses: awake people within
         /// <see cref="WitnessRange"/> of the other, not tied to it.</summary>
+        /// <summary>WP4: its odds stepping in against attacker <paramref name="e"/>: itself, the victim and those tied to it near the attacker,
+        /// against the attacker and those of the attacker's group by sight; strangers it cannot place are not counted on either side.
+        /// Arms and bodies as visible (the same terms as <see cref="QuarrelOdds"/>).</summary>
+        /// <summary>WP4: how much a blow to <paramref name="victim"/> by <paramref name="attacker"/> matters to it, permille of a blow to
+        /// itself (capped at 1000).</summary>
+        private int DefendCareWp4(int victim)
+        {
+            var m = _m; var P = m.P;
+            int care = Related(victim) * (500 + P.Nurturing) / 1000;
+            if (victim == m.Bond || victim == m.Ward) care += 250 * (500 + P.Nurturing) / 1000;
+            int fam = m.Familiar.TryGetValue(victim, out int fv) ? (fv > 400 ? 200 : fv / 2) : 0;
+            care += fam * (500 + P.Sociability) / 1000;
+            return care > 1000 ? 1000 : care;
+        }
+
+        private int DefendOddsWp4(int e, int myAttack)
+        {
+            var m = _m;
+            int node = _p.EntityNode[e];
+            bool attackerGroup = EntField(e, FKin) != 0;
+            long ours = (long)myAttack * OwnBody(), theirs = (long)VisibleAttack(e) * VisibleBody(e);
+            for (int f = 0; f < _p.EntityCount; f++)
+            {
+                if (!IsNpc(f) || !Awake(f) || f == e) continue;
+                if ((Look(f) & Percept.Look.Infant) != 0) continue;
+                int fid = _p.EntityId[f];
+                if (_g.Distance(node, _p.EntityNode[f]) > 2) continue;
+                int a = VisibleAttack(f) * VisibleBody(f);
+                if (fid == m.DefendVictim || Tied(fid)) ours += a;
+                else if (attackerGroup && EntField(f, FKin) != 0) theirs += a;
+            }
+            return (int)(ours * 1000 / (ours + theirs));
+        }
+
         private int QuarrelOdds(int e, int myAttack, out int witnesses)
         {
             witnesses = 0;
             int id = _p.EntityId[e], node = _p.EntityNode[e];
             bool outsider = EntField(e, FKin) == 0;
-            long ours = myAttack * 2L, theirs = VisibleAttack(e) * 2L;
+            long ours = (long)myAttack * OwnBody(), theirs = (long)VisibleAttack(e) * VisibleBody(e); // D30 WP4: by body (own stage and health; the other's visible stage)
             for (int f = 0; f < _p.EntityCount; f++)
             {
                 if (!IsNpc(f) || !Awake(f) || f == e) continue;
@@ -466,13 +537,41 @@ namespace God.Sim.Unified
                 bool mine = Tied(fid);
                 if (!mine) witnesses++;
                 if (d > 2) continue;
-                int a = VisibleAttack(f) * 2;
+                int a = VisibleAttack(f) * VisibleBody(f);
                 bool group = EntField(f, FKin) != 0;
                 if (mine || outsider && group) ours += a;
                 else if (!outsider && group) theirs += a / 2;
                 else theirs += a;
             }
             return (int)(ours * 1000 / (ours + theirs));
+        }
+
+        /// <summary>WP4: whether a ware has an interaction row that harms a person (its first person-targeted row strikes or shoots), read from
+        /// the catalogue generically, so a ranged weapon counts in the odds as a held weapon does.</summary>
+        private static bool ArmsRow(Ware w)
+        {
+            var book = InteractionBook.Default;
+            int r = Resolver.Match(book, TargetKind.Npc, 0, 0, w == Ware.None ? 0 : 1, w, out _);
+            if (r < 0) return false;
+            var row = book.Row(r);
+            return row.Effects.Count > 0 && (row.Effects[0].Kind == EffectKind.Strike || row.Effects[0].Kind == EffectKind.Shoot);
+        }
+
+        /// <summary>WP4: the permille of a full blow its own body gives (its own life stage and health: self-knowledge), 1000 when blows do not
+        /// depend on the body (<c>UN8.BlowByBody</c> 0).</summary>
+        private int OwnBody()
+        {
+            var me = State.Population.Find(_p.Actor);
+            return me == null ? 1000 : StrikeHandler.BodyPermille(State, me);
+        }
+
+        /// <summary>WP4: the same for a perceived person, from what is visible: its life stage only (another's health is not perceived).</summary>
+        private int VisibleBody(int e)
+        {
+            var tu = State.Tuning.Unification.UN8;
+            if (tu.BlowByBody == 0) return 1000;
+            int st = Look(e) & Percept.Look.StageMask;
+            return st == 2 ? tu.ChildBlowPermille : st == 3 ? tu.ElderBlowPermille : 1000;
         }
 
         /// <summary>WP4: the chance (permille) that the person yields, as it estimates it: its odds, moved by how this person answered it before.</summary>
@@ -523,15 +622,28 @@ namespace God.Sim.Unified
         {
             var m = _m; var P = m.P;
             if (m.StandAgainst == 0) return;
-            if (tick - m.StandSeen >= DefendTicks) { m.StandAgainst = 0; m.StandVictim = 0; return; }
+            if (tick - m.StandSeen >= DefendTicks) { m.StandAgainst = 0; m.StandVictim = 0; m.StandNode = 0; return; }
             int ve = NpcSlot(m.StandVictim), ae = NpcSlot(m.StandAgainst);
-            if (ve < 0 || ae < 0 || EntField(ve, FDist) <= 1) return;
+            int dist, odds;
+            if (ve < 0 || ae < 0)
+            {
+                // out of sight: go to where the threat was heard (its memory of the place, not a sighting); the odds it expects are
+                // its own against one demander
+                if (m.StandNode == 0 || m.StandNode - 1 == _p.Node) { Wp4StandGone++; return; }
+                dist = _g.Distance(_p.Node, m.StandNode - 1);
+                odds = Odds(1, myAttack, 1);
+            }
+            else
+            {
+                if (EntField(ve, FDist) <= 1) { Wp4StandAdjacent++; return; }
+                dist = EntField(ve, FDist);
+                odds = QuarrelOdds(ae, myAttack, out _);
+            }
             int r = Related(m.StandVictim), fam = m.Familiar.TryGetValue(m.StandVictim, out int fv) ? (fv > 400 ? 200 : fv / 2) : 0;
             int tie = r + (m.StandVictim == m.Bond ? 250 : 0) + fam;
-            int odds = QuarrelOdds(ae, myAttack, out _);
-            int v = (StandByBase + tie) * (500 + P.Nurturing / 2 + P.Reciprocity / 2) / 1000 - ((1000 - odds) / 2 + injury / 2) * P.RiskAversion / 1000 - EntField(ve, FDist) * 15;
+            int v = (StandByBase + tie) * (500 + P.Nurturing / 2 + P.Reciprocity / 2) / 1000 - ((1000 - odds) / 2 + injury / 2) * P.RiskAversion / 1000 - dist * 15;
             v -= opportunity / 2;
-            if (v > 0) _cands.Add(new Cand { Goal = HGoal.Defend, Arg = -m.StandVictim, Score = v });
+            if (v > 0) _cands.Add(new Cand { Goal = HGoal.Defend, Arg = -m.StandVictim, Score = v }); else Wp4StandNotWorth++;
         }
 
         /// <summary>WP4: a threat overheard (not addressed to it): less trust in the one who made it, remembered; stand by one tied to it.</summary>
@@ -543,7 +655,7 @@ namespace God.Sim.Unified
             Wp4ThreatsWitnessed++;
             if (!Tied(h.Speaker)) { AddTrust(h.Speaker, -WitnessTrust); Bump(m.Coercer, h.Speaker, 1); }
             bool tied = Tied(victim) || m.Familiar.TryGetValue(victim, out int fv) && fv >= 50;
-            if (tied && !Tied(h.Speaker)) { m.StandAgainst = h.Speaker; m.StandVictim = victim; m.StandSeen = tick; }
+            if (tied && !Tied(h.Speaker)) { m.StandAgainst = h.Speaker; m.StandVictim = victim; m.StandSeen = tick; m.StandNode = h.SpeakerNode + 1; Wp4StandSet++; }
         }
 
         /// <summary>WP4: the answer to a threat (yield, refuse, or refuse and walk away), by the expected cost of each.</summary>
@@ -569,6 +681,7 @@ namespace God.Sim.Unified
             if (slot >= 0 && yieldCost < refuseCost)
             {
                 Yields++;
+                AddHarmWp4(by, keep, _p.Tick); // batch 4: what it gives up is harm by the demander
                 step = GestureStep(GestureAct.Surrender, by, _p.EntityNode[e], LotRef(w), new Referent { Kind = ReferentKind.Ware, Ware = (short)w }, Carried(w), m.ThreatCorr, 2, "yield " + w);
                 AddTrust(by, -200);
                 if (r < 125)
@@ -613,6 +726,160 @@ namespace God.Sim.Unified
             m.ArmsUse++;
             step.Why = "escalate a dispute";
             return true;
+        }
+
+        /// <summary>D30 WP4 batch 2: grudge (before forgiveness) toward a person it finds at a store where what it put there has gone.</summary>
+        public int StoreTheftGrudge = 400;
+        public long Wp4DepositsGone, Wp4DepositThievesBlamed;
+
+        /// <summary>WP4: possession by memory. A deposit it made into a building is remembered (the ware); taking from that building itself
+        /// forgets it (it took its own back, or used it).</summary>
+        private void DepositMemoryWp4(MotorStatus st)
+        {
+            var m = _m;
+            if (st != MotorStatus.Accepted || m.LastTargetKind != TargetKind.Building) return;
+            if (m.LastControl == Prim.Use && m.LastEffect == EffectKind.Deposit && m.LastSource != Ware.None)
+            {
+                if (!m.Deposited.ContainsKey(m.LastTargetId) && m.Deposited.Count >= HeuristicMind.SocialCap)
+                {
+                    int lo = int.MaxValue; foreach (var k in m.Deposited.Keys) if (k < lo) lo = k; // forget the oldest-numbered building (order-free)
+                    m.Deposited.Remove(lo);
+                }
+                m.Deposited[m.LastTargetId] = (int)m.LastSource;
+            }
+            else if (m.LastControl == Prim.Take) m.Deposited.Remove(m.LastTargetId);
+        }
+
+        /// <summary>WP4: a store it put something in, seen close (its shown wares, fewer than the shown maximum so the list is whole), no
+        /// longer shows that ware: it is gone. An awake person it is not tied to standing at the store is taken for the taker: a grudge (as aftera theft from its hands), less trust, coercion remembered. The memory is dropped either way.</summary>
+        private void SeeMyDepositsWp4()
+        {
+            var m = _m;
+            if (m.Deposited.Count == 0 || _p.EntityShows == null) return;
+            for (int e = 0; e < _p.EntityCount; e++)
+            {
+                if (_p.EntityKind[e] != SpatialKind.Building) continue;
+                int b = _p.EntityId[e];
+                if (!m.Deposited.TryGetValue(b, out int ware) || _g.Distance(_p.Node, _p.EntityNode[e]) > 2) continue;
+                int shown = 0; bool there = false;
+                for (int k = 0; k < Percept.StoreShows; k++) { var w = _p.EntityShows[e * Percept.StoreShows + k]; if (w == Ware.None) continue; shown++; if ((int)w == ware) there = true; }
+                if (there || shown >= Percept.StoreShows) continue;
+                m.Deposited.Remove(b); Wp4DepositsGone++;
+                int thief = 0, td = 99;
+                for (int f = 0; f < _p.EntityCount; f++)
+                {
+                    if (!IsNpc(f) || !Awake(f)) continue;
+                    int id = _p.EntityId[f], d = _g.Distance(_p.EntityNode[f], _p.EntityNode[e]);
+                    if (d > 1 || Tied(id) || (Look(f) & Percept.Look.Infant) != 0) continue;
+                    if (d < td || d == td && id < thief) { td = d; thief = id; }
+                }
+                if (thief == 0) continue;
+                Wp4DepositThievesBlamed++;
+                int g = StoreTheftGrudge * (1000 - m.P.Forgiveness / 2) / 1000;
+                int old = m.Grudge.TryGetValue(thief, out int gv) ? gv : 0;
+                if (g > old) { m.Grudge[thief] = g; m.GrudgeWhy[thief] = StrikeWhy.Theft; }
+                AddTrust(thief, -WitnessTrust); Bump(m.Coercer, thief, 1);
+                AddHarmWp4(thief, StoreTheftGrudge, _p.Tick); // batch 4
+            }
+        }
+
+        /// <summary>WP4 batch 4: harm by <paramref name="id"/> as it perceives it (once per <see cref="HarmGap"/>); harm again soon after it was
+        /// resisted means resistance did not stop it.</summary>
+        private void RecordHarmWp4(int id, int amount, long tick)
+        {
+            var m = _m;
+            if (id == 0 || amount <= 0) return;
+            if (m.HarmAt.TryGetValue(id, out long at) && tick - at < HarmGap) return;
+            AddHarmWp4(id, amount, tick);
+        }
+
+        private void AddHarmWp4(int id, int amount, long tick)
+        {
+            var m = _m;
+            if (id == 0 || amount <= 0) return;
+            Wp4HarmRecorded++;
+            if (Trace != null) Trace(_p.Actor, "WP4 harm " + id + " +" + amount + " why " + (m.GrudgeWhy.TryGetValue(id, out int gw) ? gw : 0));
+            if (m.ResistedAt.TryGetValue(id, out long r)) { m.ResistedAt.Remove(id); if (tick - r < CheckTicks) { Bump(m.Checked, id, -1); Wp4CheckFails++; } else { Bump(m.Checked, id, 1); Wp4Checks++; } }
+            if (!m.Harm.ContainsKey(id) && m.Harm.Count >= HeuristicMind.SocialCap)
+            {
+                int low = 0, lv = int.MaxValue;
+                foreach (var kv in m.Harm) if (kv.Value < lv || kv.Value == lv && kv.Key > low) { lv = kv.Value; low = kv.Key; } // order-free
+                m.Harm.Remove(low); m.HarmAt.Remove(low); m.ResistedAt.Remove(low);
+            }
+            int h = Get(m.Harm, id) + amount;
+            m.Harm[id] = h > HarmCap ? HarmCap : h;
+            m.HarmAt[id] = tick;
+        }
+
+        /// <summary>WP4 batch 4: once a day remembered harm fades (<see cref="HarmKeep"/>); resistance not followed by harm within
+        /// <see cref="CheckTicks"/> counts as having stopped the person.</summary>
+        private void HarmDayWp4(long tick)
+        {
+            var m = _m;
+            if (m.ResistedAt.Count > 0)
+            {
+                _keys.Clear(); _keys.AddRange(m.ResistedAt.Keys); _keys.Sort();
+                foreach (int k in _keys) if (tick - m.ResistedAt[k] >= CheckTicks) { m.ResistedAt.Remove(k); Bump(m.Checked, k, 1); Wp4Checks++; }
+            }
+            long day = tick / State.Setup.TicksPerDay;
+            if (m.HarmDay == 0) { m.HarmDay = day + 1; return; }
+            long days = day + 1 - m.HarmDay;
+            if (days <= 0 || m.Harm.Count == 0) { if (days > 0) m.HarmDay = day + 1; return; }
+            m.HarmDay = day + 1;
+            if (days > 30) days = 30;
+            _keys.Clear(); _keys.AddRange(m.Harm.Keys); _keys.Sort();
+            foreach (int k in _keys)
+            {
+                long h = m.Harm[k];
+                for (long d = 0; d < days && h > 0; d++) h = h * HarmKeep / 1000;
+                if (h <= 0) { m.Harm.Remove(k); m.HarmAt.Remove(k); } else m.Harm[k] = (int)h;
+            }
+        }
+
+        /// <summary>WP4 batch 4: what resisting <paramref name="id"/> is worth to it: the losses it expects from this person over its horizon
+        /// (remembered harm is about ten days' worth at <see cref="HarmKeep"/> 900, so a day's rate is its tenth; the horizon is 3 + patience / 100
+        /// days), times its estimate that resistance stops the person: how this person answered resistance it saw (+150 / -150 each) and how
+        /// often it yielded to it (+50 each), from 500, scaled by its odds now (even odds: as remembered).</summary>
+        private int DeterWp4(int id, int odds, out int loss, out int pStop)
+        {
+            var m = _m;
+            int harm = Get(m.Harm, id);
+            int horizon = 3 + m.P.Patience / 100;
+            loss = (int)((long)harm * (1000 - HarmKeep) / 1000 * horizon);
+            int prior = 500 + 150 * Get(m.Checked, id) + 50 * Get(m.Yielded, id);
+            prior = prior < 100 ? 100 : prior > 900 ? 900 : prior;
+            pStop = prior * odds / 500;
+            pStop = pStop < 50 ? 50 : pStop > 950 ? 950 : pStop;
+            return (int)((long)loss * pStop / 1000);
+        }
+
+        /// <summary>D30 WP4 batch 2: weight of a witness to its answering a blow (others see it does not take blows quietly).</summary>
+        public int WitnessDeter = 30;
+        public long Wp4RetaliateDeclined;
+        /// <summary>Diagnostics only (set by <c>god-train social</c> arm 2, never by a run spec): SocialWP4 with the retaliation rule of batch 1 (the
+        /// S5 rule), to show the quarrel lengths before and after.</summary>
+        public bool Wp4BatchOneRetaliation;
+
+        /// <summary>WP4: retaliation as an estimate. Answering a blow is worth its deterrence (this person, and the untied people who see it, strike
+        /// it less), by its grudge and reciprocity; a quarrel it has already answered with its own blows is worth less answering again (2 / (2 +
+        /// blows dealt since it last forgave), so a chain ends), and less to a forgiving person. Against that: the chance of losing the exchange (a
+        /// wound), and the cooperation it would spend (help received, trust, familiarity, believed relatedness). Plus any visible gain.</summary>
+        private int RetaliateScoreWp4(int e, int id, int grudge, int gain, int myAttack, int injury, int aggr)
+        {
+            var m = _m; var P = m.P;
+            int odds = QuarrelOdds(e, myAttack, out int witnesses);
+            int blows = Get(m.Blows, id);
+            // deterrence: the losses it expects from this person over its horizon, as far as answering stops it (batch 4; was the grudge);
+            // a quarrel it has already answered is worth less answering again, and less to a forgiving person
+            int deter = DeterWp4(id, odds, out int loss, out int pStop) * 2 / (2 + blows) * (1000 - P.Forgiveness / 2) / 1000;
+            deter += witnesses * WitnessDeter * P.Reciprocity / 1000 / (1 + blows);
+            int risk = (1000 - odds) / 2 + injury / 2;
+            int fam = m.Familiar.TryGetValue(id, out int fv) ? fv : 0, trust = TrustOf(id);
+            int coop = (Get(m.Helped, id) * 60 + (trust > 0 ? trust / 2 : 0) + fam / 16) * (500 + P.Sociability) / 1000 + Related(id) * (500 + P.Nurturing) / 2000;
+            int score = (gain * odds / 1000 + deter) * aggr / 1000 - risk * P.RiskAversion / 1000 - coop - EntField(e, FDist) * 20;
+            if (score <= 0) Wp4RetaliateDeclined++;
+            if (Trace != null) Trace(_p.Actor, "WP4 retaliate? " + id + " grudge " + grudge + " blows " + blows + " loss " + loss + " pStop " + pStop + " deter " + deter + " odds " + odds + " wit " + witnesses + " coop " + coop + " score " + score);
+            return score;
         }
 
         /// <summary>WP4: what a weapon better than the one it holds is worth to it (0 when the option is off, it holds one as good, or it has

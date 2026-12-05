@@ -177,7 +177,7 @@ namespace God.Sim.Unified
                 for (int i = 0; i < mem.Count; i++)
                 {
                     var x = mem[i];
-                    if (x.Kind != TargetKind.Building || x.ShowSeen <= 0 || tick - x.ShowSeen > StoreBeliefTicks) continue;
+                    if (x.Kind != TargetKind.Building || x.ShowSeen <= 0 || !Reference && tick - x.ShowSeen > StoreBeliefTicks) continue; // the same age rule as SeenSlot (D30: a sighting stands in the reference policy)
                     SeenAdd(x.Id, x.Show0, tick);
                     if (x.Show1 != x.Show0) SeenAdd(x.Id, x.Show1, tick);
                     if (x.Show2 != x.Show0 && x.Show2 != x.Show1) SeenAdd(x.Id, x.Show2, tick);

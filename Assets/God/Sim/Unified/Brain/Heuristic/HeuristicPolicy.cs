@@ -175,10 +175,14 @@ namespace God.Sim.Unified
             var m = _m;
             if (m.LastControl == Prim.None) return;
             var st = (MotorStatus)_obs[OLast];
+            if (Trace != null && st == MotorStatus.Accepted && m.LastControl == Prim.Use && m.LastRow != null && m.LastRow.Effects.Count > 0 && (m.LastEffect == EffectKind.CollectRaw || m.LastEffect == EffectKind.Plant))
+                Trace(_p.Actor, "t" + tick + " DONE " + m.LastEffect + " " + (Ware)m.LastRow.Effects[0].A + " " + m.LastTargetKind + "#" + m.LastTargetId); // diagnostics only
+            if (Trace != null && st == MotorStatus.Accepted && (m.LastControl == Prim.Take || m.LastControl == Prim.Use && m.LastEffect == EffectKind.Eat)) Trace(_p.Actor, "t" + tick + " DONE " + m.LastControl + " " + m.LastEffect + " src " + m.LastSource + " " + m.LastTargetKind + "#" + m.LastTargetId); // diagnostics only
             if (st != MotorStatus.Accepted)
             {
                 m.Refusals++;
                 string key = m.LastControl + ":" + st;
+                if (Trace != null) Trace(_p.Actor, "t" + tick + " REFUSED " + key + " " + m.LastEffect + " " + m.LastTargetKind + "#" + m.LastTargetId + " src " + m.LastSource + (m.LastRow != null && m.LastRow.Effects.Count > 0 ? " w " + (Ware)m.LastRow.Effects[0].A : "")); // diagnostics only
                 Refused[key] = Refused.TryGetValue(key, out int r) ? r + 1 : 1;
                 if (m.LastControl == Prim.Use)
                 {
@@ -209,8 +213,11 @@ namespace God.Sim.Unified
                                 : st == MotorStatus.NoRoom ? 300 : st == MotorStatus.OutOfReach ? 0 : 600;
                             if (FieldBinTake && st == MotorStatus.Full && m.LastEffect == EffectKind.Harvest) rest = 0; // D28 batch 3: the remedy is at the field itself (take out of its bin)
                             if (DepositFood && st == MotorStatus.NotEnough && m.LastEffect == EffectKind.CollectRaw && m.LastRow != null && m.LastRow.Effects.Count > 0
-                                && DepositFoodPer((ushort)m.LastRow.Effects[0].C) > 0 && !m.DepositHungry.ContainsKey(m.LastTargetId))
+                                && DepositFoodPer((ushort)m.LastRow.Effects[0].C) > 0 && !m.DepositHungry.ContainsKey(m.LastTargetId)
+                                && !(Reference && i >= 0 && FedSeenNear((Ware)m.LastRow.Effects[0].A, m.Memory[i].Node, tick)))
                             { m.DepositHungry[m.LastTargetId] = tick; rest = 0; } // D28 batch 3 (slice 9): fed first, then collected
+                            else if (Reference && st == MotorStatus.NotEnough && m.LastEffect == EffectKind.CollectRaw && m.LastRow != null && m.LastRow.Effects.Count > 0)
+                                rest = Max(rest, RegrowTicks((ushort)m.LastRow.Effects[0].C)); // D30: picked bare: back when a unit has regrown, not sooner
                             if (m.LastTargetKind == TargetKind.ForagePlace && st == MotorStatus.NotEnough) { e.Empty = true; rest = BareRestTicks; } // D18.2: picked bare
                             e.AvoidUntil = tick + rest; e.LastRefusal = (byte)st;
                             if (st == MotorStatus.Invalid) m.Memory.RemoveAt(i); else m.Memory[i] = e;
@@ -416,6 +423,7 @@ namespace God.Sim.Unified
                 if (seen == 0) continue;
                 if (_m.TakeMiss.TryGetValue(HeuristicMind.StoreKey(x.Id, w), out long miss) && miss > tick) continue;
                 int c = _g.Distance(_p.Node, x.Node) * 7 + 10;
+                if (SocialWP4 && !_m.MyStores.Contains(x.Id) && !_m.Deposited.ContainsKey(x.Id)) c += SeenTakeCostWp4(x.Node, 0); // D30 WP4 (social agent): being seen taking from a store it did not stock
                 if (c < best) { best = c; found = true; step = new HPlanStep { Kind = HStep.Take, TargetKind = TargetKind.Building, TargetId = x.Id, Node = x.Node, Mem = i, Source = w, Count = 1, Cost = c, Why = "take " + w + " from a store to eat" }; }
             }
             return found;
@@ -894,6 +902,7 @@ namespace God.Sim.Unified
             int lv = Need(ch);
             bool found = false; long bestScore = long.MinValue;
             var makeW = Ware.None; long makeScore = long.MinValue;
+            long madeKey = long.MinValue; var madeStep = default(HPlanStep); // D30: carried made food or drink, used first
             foreach (var nm in Means.ByNeed[(int)ch])
             {
                 if (Off(nm)) continue;
@@ -942,7 +951,11 @@ namespace God.Sim.Unified
                         if (sc > makeScore) { makeScore = sc; makeW = nm.Source; }
                         continue;
                     }
-                    if (slot >= 0) s = new HPlanStep { Kind = HStep.UseSelf, Row = nm.Row, Source = nm.Source, Effect = nm.Row.Effects[0].Kind, Cost = nm.Row.Ticks, Depth = depth, Why = "use " + nm.Source + " for " + ch };
+                    if (slot >= 0)
+                    {
+                        s = new HPlanStep { Kind = HStep.UseSelf, Row = nm.Row, Source = nm.Source, Effect = nm.Row.Effects[0].Kind, Cost = nm.Row.Ticks, Depth = depth, Why = "use " + nm.Source + " for " + ch };
+                        if (Reference) NoteCarriedMade(nm, lv, s, ref madeKey, ref madeStep);
+                    }
                     else if (Provision && ch == NeedChannel.Hunger && StoredFood(nm.Source, out var sf) && (depth >= MaxDepth || !PlanWare(nm.Source, depth + 1, out s) || sf.Cost < s.Cost)) s = sf; // D18: food it saw in a store
                     else if (depth >= MaxDepth || !PlanWare(nm.Source, depth + 1, out s)) continue;
                     if (Better(gain, s.Cost, ref bestScore)) { step = s; found = true; }
@@ -972,6 +985,8 @@ namespace God.Sim.Unified
                     if (Better(gain / 3, s.Cost, ref bestScore)) { step = s; found = true; }
                 }
             }
+            if (Reference) CarriedMadeSide(ch, lv, depth, ref madeKey, ref madeStep);
+            if (madeKey != long.MinValue) { step = madeStep; return true; }
             if (makeW != Ware.None && makeScore > bestScore)
             {
                 var kept = step;
@@ -1123,6 +1138,12 @@ namespace God.Sim.Unified
                         {
                             int c = _g.Distance(_p.Node, mem[bi].Node) * 7 + bdm.DepositRow.Ticks;
                             if (c < bestCost) { step = UseOf(bi, bdm.DepositRow, food, c, depth, "feed the " + w + " deposit with " + food); bestCost = c; found = true; }
+                            continue;
+                        }
+                        if (Reference && !fedSeen && bdm != null && bdm.DepositRow != null && food == Ware.None && depth < MaxDepth && FoodToGather(depth + 1, out var fs))
+                        {
+                            // D30: nothing to feed it with in hand: gather a food first (then fed, then collected)
+                            if (fs.Cost < bestCost) { step = fs; step.Why += " to feed the " + w + " deposit"; bestCost = fs.Cost; found = true; }
                             continue;
                         }
                     }

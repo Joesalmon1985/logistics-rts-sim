@@ -32,7 +32,7 @@ namespace God.Train.Heuristic
 
         private void Inc(string k, long by = 1) => C[k] = (C.TryGetValue(k, out long v) ? v : 0) + by;
 
-        private long Nutrition(Ware w, int units)
+        public long Nutrition(Ware w, int units)
         {
             var o = Catalogue.OfWare(w);
             long n = o == null ? 0 : (long)o.Nutrition * units;

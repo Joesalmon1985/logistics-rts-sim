@@ -119,20 +119,65 @@ namespace God.Sim.Unified
         /// <summary>Runs a recipe now (the caller checked it): inputs consumed exactly, outputs produced; returns the output units.</summary>
         public static int Run(GodState s, EventBuffer ev, Building b, RecipeDef r, int actor)
         {
-            ConsumeInputs(s, ev, b, r, actor);
-            int outs = 0;
-            foreach (var q in r.Outputs) outs += Produce(s, ev, b, q.Ware, OutCount(s, q), actor); // D18: portions of a processed food (catalogue count by default)
+            // D30 catalogue B (workbook "live animal identity"): a living animal that is both an input and an output of the recipe (the
+            // sheep that is shorn) is not consumed and remade: the same lot moves from the bench to the output, keeping its identity
+            int outs = KeepLiving(s, ev, b, r, actor);
+            ConsumeInputs(s, ev, b, r, actor, true);
+            foreach (var q in r.Outputs)
+            {
+                int n = OutCount(s, q) - Kept(r, q.Ware);
+                outs += Produce(s, ev, b, q.Ware, n, actor); // D18: portions of a processed food (catalogue count by default)
+            }
             UnifiedLife.RecipeDone(s, ev, actor, r); // S3 (D9.11): watchers nearby may learn the recipe
             return outs;
         }
 
         /// <summary>Consumes a recipe's inputs exactly from the input bin (<c>ProcessInput</c>; the caller checked they are there).</summary>
-        public static void ConsumeInputs(GodState s, EventBuffer ev, Building b, RecipeDef r, int actor)
+        public static void ConsumeInputs(GodState s, EventBuffer ev, Building b, RecipeDef r, int actor) => ConsumeInputs(s, ev, b, r, actor, false);
+
+        /// <summary>D30: the units of a living ware a recipe both takes and gives back (min of its input and output counts; 0 for any other ware).</summary>
+        public static int Kept(RecipeDef r, Ware w)
+        {
+            if (!UnifiedGoods.Led(w)) return 0;
+            int i = 0, o = 0;
+            foreach (var q in r.Inputs) if (q.Ware == w) i += q.Count;
+            foreach (var q in r.Outputs) if (q.Ware == w) o += q.Count;
+            return i < o ? i : o;
+        }
+
+        /// <summary>D30: moves the kept living units (<see cref="Kept"/>) from the input bin to the output bin as they are
+        /// (<c>MoveReason.Returned</c>); returns the units moved.</summary>
+        static int KeepLiving(GodState s, EventBuffer ev, Building b, RecipeDef r, int actor)
+        {
+            int moved = 0, inBin = InputBin(b);
+            for (int i = 0; i < r.Inputs.Count; i++)
+            {
+                var q = r.Inputs[i];
+                bool seen = false;
+                for (int j = 0; j < i; j++) if (r.Inputs[j].Ware == q.Ware) seen = true;
+                if (seen) continue; // a ware listed twice is kept once (Kept sums its lines)
+                int left = Kept(r, q.Ware);
+                while (left > 0)
+                {
+                    var x = Goods.BinById(s.Population, inBin);
+                    int lot = 0, have = 0;
+                    foreach (var l in x.Lots) if (!l.Empty && l.Ware == q.Ware) { lot = l.Id; have = l.Count; break; }
+                    if (lot == 0) break;
+                    int take = have < left ? have : left;
+                    var m = Goods.Move(s, ev, Holder.Bin(inBin), lot, take, Holder.Bin(OutputBin(b)), MoveReason.Returned, actor);
+                    if (!m.Ok) break;
+                    left -= take; moved += take;
+                }
+            }
+            return moved;
+        }
+
+        static void ConsumeInputs(GodState s, EventBuffer ev, Building b, RecipeDef r, int actor, bool keptLiving)
         {
             int inBin = InputBin(b);
             foreach (var q in r.Inputs)
             {
-                int left = q.Count;
+                int left = q.Count - (keptLiving ? Kept(r, q.Ware) : 0);
                 while (left > 0)
                 {
                     var x = Goods.BinById(s.Population, inBin);
@@ -159,6 +204,7 @@ namespace God.Sim.Unified
         /// <summary>The duration of a RecipeWork (P2-3: or Plant) row whose Ticks are 0: the selected recipe's <c>LabourTicks</c> (else <paramref name="ticks"/>).</summary>
         public static int Duration(GodState s, InteractionDef row, in PrimitiveControl c, int ticks)
         {
+            if (row != null && row.Effects.Count > 0 && row.Effects[0].Kind == EffectKind.Transport) return TransportHandler.Duration(s, row, in c, ticks); // D30: a voyage lasts by its route
             if (row == null || row.Ticks != 0 || row.Effects.Count == 0 || (row.Effects[0].Kind != EffectKind.RecipeWork && row.Effects[0].Kind != EffectKind.Plant)) return ticks;
             var r = SelectedRecipe(s, row, in c);
             return r != null && r.LabourTicks > 0 ? r.LabourTicks : ticks;

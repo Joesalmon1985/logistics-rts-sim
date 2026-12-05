@@ -622,11 +622,39 @@ namespace God.Sim.Unified
                     }, 100),
                 // OBJ-072 Cattle
                 new ObjectDef(1072, Ware.Cattle, true, 10, 0, 0, 0,
-                    new ToolMul[] {  },
+                    new ToolMul[] { new ToolMul(EffectKind.Plant, 400, 2033) },
                     new InteractionDef[]
                     {
                         new InteractionDef(TargetKind.RawNode, 1072, 1, SourceReq.EmptyHand, 0, 1, 120,
                             new EffectDef(EffectKind.Herd, (short)Ware.Cattle, (short)1, (short)2032))
+                    }),
+                // OBJ-073 Ferry
+                new ObjectDef(1073, Ware.Ferry, true, 30, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Fixture, 1073, 1, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.Deposit, (short)0, (short)24, (short)0)),
+                        new InteractionDef(TargetKind.Fixture, 1073, 2, SourceReq.EmptyHand, 0, 1, 15,
+                            new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Node, 0, 1, SourceReq.EmptyHand, 0, 255, 30,
+                            new EffectDef(EffectKind.Transport, (short)1, (short)6, (short)1073)),
+                        new InteractionDef(TargetKind.Fixture, 1073, 3, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.Occupy, (short)4, (short)0, (short)0))
+                    }),
+                // OBJ-074 Ship
+                new ObjectDef(1074, Ware.Ship, true, 60, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Fixture, 1074, 1, SourceReq.Any, 0, 1, 10,
+                            new EffectDef(EffectKind.Deposit, (short)0, (short)60, (short)0)),
+                        new InteractionDef(TargetKind.Fixture, 1074, 2, SourceReq.EmptyHand, 0, 1, 15,
+                            new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Node, 0, 2, SourceReq.EmptyHand, 0, 255, 40,
+                            new EffectDef(EffectKind.Transport, (short)1, (short)3, (short)1074)),
+                        new InteractionDef(TargetKind.Fixture, 1074, 3, SourceReq.EmptyHand, 0, 1, 10,
+                            new EffectDef(EffectKind.Occupy, (short)10, (short)0, (short)0))
                     }),
                 // OBJ-075 Herbs
                 new ObjectDef(1075, Ware.Herbs, false, 1, 0, 0, 0,
@@ -733,6 +761,30 @@ namespace God.Sim.Unified
                             new EffectDef(EffectKind.NeedRelief, (short)11, (short)200, (short)0)),
                         new InteractionDef(TargetKind.Fixture, 1085, 2, SourceReq.EmptyHand, 0, 1, 15,
                             new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0))
+                    }),
+                // OBJ-086 Fish basin
+                new ObjectDef(1086, Ware.FishBasin, true, 4, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.Fixture, 1086, 1, SourceReq.Ware, (int)Ware.Water, 1, 10,
+                            new EffectDef(EffectKind.Deposit, (short)Ware.Water, (short)6, (short)0)),
+                        new InteractionDef(TargetKind.Fixture, 1086, 1, SourceReq.Ware, (int)Ware.LiveFish, 1, 10,
+                            new EffectDef(EffectKind.Deposit, (short)Ware.LiveFish, (short)8, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)11, (short)40, (short)0)),
+                        new InteractionDef(TargetKind.Fixture, 1086, 2, SourceReq.EmptyHand, 0, 1, 15,
+                            new EffectDef(EffectKind.Install, (short)1, (short)0, (short)0)),
+                        new InteractionDef(TargetKind.Fixture, 1086, 3, SourceReq.EmptyHand, 0, 1, 60,
+                            new EffectDef(EffectKind.Capture, (short)Ware.LiveFish, (short)0, (short)0),
+                            new EffectDef(EffectKind.NeedRelief, (short)9, (short)200, (short)0))
+                    }),
+                // OBJ-087 Living display fish
+                new ObjectDef(1087, Ware.LiveFish, true, 2, 0, 0, 0,
+                    new ToolMul[] {  },
+                    new InteractionDef[]
+                    {
+                        new InteractionDef(TargetKind.RawNode, 1012, 2, SourceReq.EmptyHand, 0, 1, 90,
+                            new EffectDef(EffectKind.Capture, (short)Ware.LiveFish, (short)1, (short)2002))
                     }),
                 // OBJ-088 Drink counter
                 new ObjectDef(1088, Ware.DrinkCounter, true, 12, 0, 0, 0,

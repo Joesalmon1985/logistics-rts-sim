@@ -19,7 +19,7 @@ namespace God.Sim.Unified
             if (s.Tick % TerritoryTuning.DiceIntervalTicks == 0) Roll(s, ev, u, t);
             if (t.MaterialiseIntervalTicks > 0 && s.Tick % t.MaterialiseIntervalTicks == 0) Materialise(s, ev, u, t);
             var cal = SimCalendar.Of(s);
-            if (cal.IsDayEnd(s.Tick)) DayRow(s, ev, u, cal);
+            if (cal.IsDayEnd(s.Tick)) { DayRow(s, ev, u, cal); LiveAnimals.DayEnd(s, ev); } // D30: living display fish out of water die
             var d18 = s.Tuning.Unification.D18;
             if (d18.ForageStock > 0 && d18.ForageRegenIntervalTicks > 0 && s.Tick % d18.ForageRegenIntervalTicks == 0) RegrowForage(s, u, d18, cal);
             if (d18.ForageRegenIntervalTicks > 0 && s.Tick % d18.ForageRegenIntervalTicks == 0) RegrowDeposits(s, u, d18, cal);
