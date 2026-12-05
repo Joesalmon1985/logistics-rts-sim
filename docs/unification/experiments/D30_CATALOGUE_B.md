@@ -22,7 +22,7 @@ Branch `d30-catb` (from `unity/poc` dc439fc, merged with `unity/poc` 46a1d13). O
   - The target is the destination berth's node. That berth must be operational, have a free fixture slot and a passable landing node.
   - Both berths must be on water and joined by a water route. The route is a BFS over non-land nodes, run only when a voyage is validated or completes.
   - Duration = row ticks + B x water nodes.
-  - At completion the vessel lot moves into the destination's Fixtures bin (new `MoveReason.Transport = 19`). Its hold moves unchanged. The operator, with their carry, stands on the landing node.
+  - At completion the vessel lot moves into the destination's Fixtures bin (new `MoveReason.Transport = 20`). Its hold moves unchanged. The operator, with their carry, stands on the landing node.
   - There is no new state: a vessel's place is its lot's bin.
 - **EffectKind 41 Capture** (`CaptureHandler`, owner UN3b): A is the living ware. On a RawNode the animal is captured alive (B units, C the collector building). On a Fixture the row needs that animal kept there with water.
 - **`LiveAnimals.DayEnd`**, called at the day end from `UnifiedHooks.TickWorld`:
@@ -33,7 +33,7 @@ Branch `d30-catb` (from `unity/poc` dc439fc, merged with `unity/poc` 46a1d13). O
 - **Ids** (the lead may renumber):
   - Wares Ferry 200, Ship 201, FishBasin 202, LiveFish 203, all unique, with ware requests recorded. I chose them above the next free id (163) so they cannot collide with batch A.
   - EffectKinds 40 and 41; 27-39 are left for batch A.
-  - Recipes are now 125 of the 128 knowledge bits.
+  - Recipes are 126 of the 128 knowledge bits after the merge with batch A.
 - **Hooks outside my files:**
   - `Workstations.Duration` routes a Transport row to `TransportHandler.Duration`.
   - `Allowance.cs` `TickWorld` calls `LiveAnimals.DayEnd`.
@@ -74,19 +74,26 @@ Water transport is the smallest model that is honest:
 - **ROW_STATUS.md / .json:** not regenerated here. `god-train row-status` needs a run file of the default arm; run without one, it would zero the autonomous columns. That is left to the WP6 audit.
 - **Autonomous use:** none of these rows is shown autonomously. Mechanically functional and reachable is all that is claimed.
 
-## Pins (one re-pin, after merging unity/poc 46a1d13)
+## Pins
 
-| Pin | Old | New |
+The batch was re-pinned twice. The first re-pin, on top of unity/poc 46a1d13 (commit 56b99c8f), was superseded. The pins of record come from the second re-pin, after merging unity/poc 6fa1ee44 (catalogue A batch 1 and the TAKE mask). Old -> new for that re-pin:
+
+| Pin | Old (unity/poc 6fa1ee44) | New |
 |---|---|---|
-| D18 default (`PinnedDefault2dValue`) | 453a14c7106517c2 | ca8b090fe607ef92 |
-| OldDefault (`PinnedOldDefault2dValue`) | 188b2c4c66ba0317 | 5cb9a3c7714e6af4 |
-| --hq 0 (`PinnedPreHq2dValue`) | c352e90da4dfe433 | 90ea4a43cd09b3b1 |
-| D27 dev3 full stock 2 days | 9956381d589349c5 (11049080434491345349) | 81404dbeb0d1978f (9313529510807836559) |
-| D28 C1 day-end hashes | a2ab29e8.., 9956381d.., b7de5076.., 457a3e66.. | 0ff0ab975577a51c, 81404dbeb0d1978f, 5771427210d02aea, 7d65c782ee96d5f0 |
+| D18 default (`PinnedDefault2dValue`) | e939234d138f3563 | 18b3d31688b186ab |
+| OldDefault (`PinnedOldDefault2dValue`) | b28906f0fcd91834 | fe156a629fd4c852 |
+| --hq 0 (`PinnedPreHq2dValue`) | 933742264b9d91c5 | 7a7d5cf1906c3b1d |
+| D27 dev3 full stock 2 days | 14697173302842238117 (cbf6d93ffe4424a5) | 5527258846773487401 (4cb4c4a2ef91a729) |
+| D28 C1 day-end hashes | 0470941b.., cbf6d93f.., dd551b4a.., 6bd607df.. | 15ff482f9b1fda63, 4cb4c4a2ef91a729, 3400144c45388a9c, 1eafcabf439f0f2c |
 
-Cause: the catalogue content (draught plough row, the seven new rows, 47 interaction rows) shifts the frozen row indexes, and the uninstall fix applies. CatalogueHash 022dd47b.. -> 1b46a61a...
+Cause: the catalogue content (draught plough row, the seven new rows, 47 interaction rows) shifts the frozen row indexes, and the uninstall fix applies. CatalogueHash after the merge: 207ca7f6...
 
-Legacy neutrality pins (M4, M5, F1, Demog*): unchanged. They passed in the run below with no edit.
+Legacy neutrality pins (M4, M5, F1, Demog*): unchanged. They passed with no edit in both verification runs.
+
+Merge notes:
+- Batch A's ranged combat landed first. It holds `EffectKind.Shoot = 27` and `MoveReason.Shot = 19`, so my `MoveReason.Transport` is now **20**.
+- Batch A also created `EffectHandlers.D30.cs`, so my handlers moved to `EffectHandlers.D30B.cs`.
+- Recipes are now **126 of the 128** knowledge bits.
 
 ## Verification (what ran, 5 Dec)
 

@@ -359,7 +359,7 @@ namespace God.Sim.Tests
             Assert.AreEqual(8, (int)ConsumeReason.ProcessInput); Assert.AreEqual(14, (int)ConsumeReason.Drunk); Assert.AreEqual(15, (int)ConsumeReason.Washed);
             Assert.AreEqual(16, GoodsLedger.ProduceReasons); Assert.AreEqual(16, GoodsLedger.ConsumeReasons);
             Assert.AreEqual(7, (int)BinKind.Storage); Assert.AreEqual(12, (int)BinKind.Container);
-            Assert.AreEqual(14, (int)MoveReason.Contribute); Assert.AreEqual(18, (int)MoveReason.Grab);
+            Assert.AreEqual(14, (int)MoveReason.Contribute); Assert.AreEqual(18, (int)MoveReason.Grab); Assert.AreEqual(19, (int)MoveReason.Shot); // D30 WP1
             Assert.AreEqual(130, God.Sim.Learning.ObjClass.RawNode); Assert.AreEqual(137, God.Sim.Learning.ObjClass.Road);
             Assert.AreEqual(28, (int)God.Sim.Comms.GestureAct.Claim);
             Assert.AreEqual(5, (int)ControlInputKind.Primitive);
@@ -667,10 +667,10 @@ namespace God.Sim.Tests
             s.Tuning.Unification.Interactions = 1;
             Assert.AreEqual(MotorStatus.Disabled, t.Validate(Game(14, false).State, in call), "nothing applies outside a unified game");
             for (int k = 1; k <= 20; k++) Assert.IsNotNull(EffectRegistry.OwnerOf((EffectKind)k), "owner of kind " + k);
-            Assert.AreEqual("UN8a", EffectRegistry.OwnerOf(EffectKind.Train)); Assert.IsNull(EffectRegistry.OwnerOf((EffectKind)27)); // 21 is Herd (P1 / R90.1), 22 Fill (P2-2), 23-25 Plant, Tend, Harvest (P2-3), 26 Train (D27 batch C)
+            Assert.AreEqual("UN8a", EffectRegistry.OwnerOf(EffectKind.Train)); Assert.AreEqual("UN8a", EffectRegistry.OwnerOf(EffectKind.Shoot)); Assert.IsNull(EffectRegistry.OwnerOf((EffectKind)63)); // 21 is Herd (P1 / R90.1), 22 Fill (P2-2), 23-25 Plant, Tend, Harvest (P2-3), 26 Train (D27 batch C), 27 Shoot (D30 WP1); the reserved probe is the last reserved kind 63
             // UN3b hunk (flagged): the game's table now holds UN1's and UN3b's handlers; a reserved kind still answers Disabled
             Assert.IsTrue(EffectRegistry.Table.IsRegistered(EffectKind.Eat), "UN3b registered Eat");
-            Assert.AreEqual(MotorStatus.Disabled, EffectRegistry.Validate(s, new EffectCall { Actor = call.Actor, Effect = new EffectDef((EffectKind)27) }), "an unregistered (reserved) kind in the game's table");
+            Assert.AreEqual(MotorStatus.Disabled, EffectRegistry.Validate(s, new EffectCall { Actor = call.Actor, Effect = new EffectDef((EffectKind)63) }), "an unregistered (reserved) kind in the game's table");
             // slice 1: the game's table registers UN1's Forage/DrinkWash and UN3b's Eat (subset); an Eat call with no carried source lot is refused physically
             Assert.AreEqual(MotorStatus.Invalid, EffectRegistry.Validate(s, in call), "Eat is registered; nothing carried to eat");
             Assert.AreEqual(Catalogue.Objects.Count == 0 && Catalogue.Buildings.Count == 0, Catalogue.IsEmpty, "IsEmpty agrees with the tables (UN3a fills them)");

@@ -194,6 +194,8 @@ namespace God.Sim
         BathingPool = 162,    // OBJ-129 (prehistoric) (u)
         // ---- D27 WP2 batch C ----
         TrainingStone = 135,  // OBJ-135 (u; R88 id)
+        // ---- D30 WP1 supplement rows (not workbook rows; God.Catalogue next-ware Prehistoric) ----
+        Arrow = 163,          // OBJ-139 (prehistoric): bow ammunition
         // ---- D30 catalogue B (water transport, live fish): ids 200-203, not next-ware's lowest free, so a parallel batch's ids cannot collide ----
         Ferry = 200,          // OBJ-073 (prehistoric) (u)
         Ship = 201,           // OBJ-074 (prehistoric) (u)
@@ -444,6 +446,7 @@ namespace God.Sim
                 case Ware.PottedPlant: return "potted plant";
                 case Ware.BathingPool: return "bathing pool";
                 case Ware.TrainingStone: return "training stone";
+                case Ware.Arrow: return "arrow";
                 case Ware.Ferry: return "ferry";
                 case Ware.Ship: return "ship";
                 case Ware.FishBasin: return "fish basin";

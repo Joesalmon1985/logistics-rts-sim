@@ -5228,7 +5228,7 @@
         "toolMultipliers": [],
         "interactions": [
           {
-            "name": "strike",
+            "name": "shoot",
             "target": "Npc",
             "slot": 3,
             "source": "Ware",
@@ -5237,9 +5237,9 @@
             "ticks": 15,
             "effects": [
               {
-                "kind": "Strike",
-                "a": 3,
-                "b": 100
+                "kind": "Shoot",
+                "a": "Arrow",
+                "b": 1
               }
             ]
           },
@@ -5299,7 +5299,7 @@
         "toolMultipliers": [],
         "interactions": [
           {
-            "name": "strike",
+            "name": "shoot",
             "target": "Npc",
             "slot": 3,
             "source": "Ware",
@@ -5308,9 +5308,9 @@
             "ticks": 15,
             "effects": [
               {
-                "kind": "Strike",
-                "a": 2,
-                "b": 100
+                "kind": "Shoot",
+                "a": "Stone",
+                "b": 1
               }
             ]
           },
@@ -9085,6 +9085,38 @@
         "use": "USE on water source / self / compatible target",
         "effect": "Reusable cleaning implement; needs washing",
         "need": "Hygiene; Room"
+      }
+    },
+    {
+      "id": "OBJ-139",
+      "catId": 1139,
+      "name": "Arrow",
+      "aliases": [],
+      "workbookRow": 0,
+      "workbookSha256": "f764df01de6b98aa5cc61e612b300446cf87366bda971804428544d9455405a0",
+      "stage": "UB",
+      "fix": [],
+      "fixApplied": [],
+      "corrections": [],
+      "status": "implemented",
+      "reason": "D30 WP1 supplement (not a workbook row; D30 catalogue batch A): the bow's physical ammunition. Carpenter 1 wood + 1 stone -> 4 (provisional); a bow shot (Shoot row of OBJ-078) moves one arrow from the shooter's carry to the target's node, where it can be picked up again",
+      "def": {
+        "ware": "Arrow",
+        "weight": 1,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "input",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": []
+      },
+      "workbook": {
+        "type": "Ammunition",
+        "source": "Carpenter: 1 wood + 1 stone → 4",
+        "use": "carried with a bow; USE the bow on a target in range",
+        "effect": "Ranged combat ammunition; lands at the target's node",
+        "need": "Safety"
       }
     }
   ],
@@ -20658,6 +20690,28 @@
               }
             ],
             "labourTicks": 150,
+            "toolBonus": 0
+          },
+          {
+            "id": 1139,
+            "name": "Arrow",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 1
+              },
+              {
+                "ware": "Stone",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "Arrow",
+                "count": 4
+              }
+            ],
+            "labourTicks": 120,
             "toolBonus": 0
           },
           {

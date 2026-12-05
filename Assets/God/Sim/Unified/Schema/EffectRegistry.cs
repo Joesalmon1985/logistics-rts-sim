@@ -128,7 +128,7 @@ namespace God.Sim.Unified
                 case EffectKind.Capture: return "UN3b"; // D30 catalogue B: living display fish
                 case EffectKind.PlaceSite: case EffectKind.Contribute: case EffectKind.Labour: return "UN4";
                 case EffectKind.HoldOut: return "UN7";
-                case EffectKind.Strike: case EffectKind.Equip: case EffectKind.Treat: case EffectKind.Train: return "UN8a"; // D27 batch C: Train
+                case EffectKind.Strike: case EffectKind.Equip: case EffectKind.Treat: case EffectKind.Train: case EffectKind.Shoot: return "UN8a"; // D27 batch C: Train; D30: Shoot
                 default: return null;
             }
         }

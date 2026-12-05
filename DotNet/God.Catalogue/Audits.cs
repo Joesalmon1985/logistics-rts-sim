@@ -20,17 +20,25 @@ namespace God.Catalogue
             var e = new List<string>();
             if (d.Controls.Count != 12) e.Add("controls " + d.Controls.Count + " != 12");
             if (d.Needs.Count != 12) e.Add("needs " + d.Needs.Count + " != 12");
-            if (d.Objects.Count != 138) e.Add("objects " + d.Objects.Count + " != 138");
-            if (d.Buildings.Count != 65) e.Add("buildings " + d.Buildings.Count + " != 65");
-            Expect(e, "objects UA-initial", d.Objects.Count(o => o.Stage == "UA-initial"), 29);
-            Expect(e, "objects UB", d.Objects.Count(o => o.Stage == "UB"), 54);
-            Expect(e, "objects Later", d.Objects.Count(o => o.Stage == "Later"), 55);
-            Expect(e, "buildings UA-initial", d.Buildings.Count(o => o.Stage == "UA-initial"), 11);
-            Expect(e, "buildings UB", d.Buildings.Count(o => o.Stage == "UB"), 13);
-            Expect(e, "buildings Later", d.Buildings.Count(o => o.Stage == "Later"), 41);
+            // D30 WP1: the workbook rows stay exactly 138 objects and 65 buildings (in sheet order, the stage counts below); supplement
+            // rows (workbook row 0, a reason naming the supplement) may follow them, never sit between them
+            var wbObjects = d.Objects.Where(o => !Supplement(o)).ToList(); var wbBuildings = d.Buildings.Where(b => !Supplement(b)).ToList();
+            if (wbObjects.Count != 138) e.Add("workbook objects " + wbObjects.Count + " != 138");
+            if (wbBuildings.Count != 65) e.Add("workbook buildings " + wbBuildings.Count + " != 65");
+            for (int i = 0; i < d.Objects.Count; i++) if (Supplement(d.Objects[i]) != (i >= 138)) e.Add(d.Objects[i].Id + ": supplement rows (workbook row 0) follow the 138 workbook objects");
+            for (int i = 0; i < d.Buildings.Count; i++) if (Supplement(d.Buildings[i]) != (i >= 65)) e.Add(d.Buildings[i].Id + ": supplement rows (workbook row 0) follow the 65 workbook buildings");
+            foreach (var r in d.Objects.Cast<RowBase>().Concat(d.Buildings).Where(Supplement))
+                if (r.Reason == null || !r.Reason.Contains("supplement")) e.Add(r.Id + ": a supplement row (workbook row 0) must say 'supplement' in its reason");
+            Expect(e, "objects UA-initial", wbObjects.Count(o => o.Stage == "UA-initial"), 29);
+            Expect(e, "objects UB", wbObjects.Count(o => o.Stage == "UB"), 54);
+            Expect(e, "objects Later", wbObjects.Count(o => o.Stage == "Later"), 55);
+            Expect(e, "buildings UA-initial", wbBuildings.Count(o => o.Stage == "UA-initial"), 11);
+            Expect(e, "buildings UB", wbBuildings.Count(o => o.Stage == "UB"), 13);
+            Expect(e, "buildings Later", wbBuildings.Count(o => o.Stage == "Later"), 41);
             foreach (var r in AllRows(d))
             {
-                if (string.IsNullOrEmpty(r.Id) || r.WorkbookRow <= 0 || string.IsNullOrEmpty(r.Stage) || string.IsNullOrEmpty(r.Status) || string.IsNullOrEmpty(r.Reason)) e.Add(r.Id + ": missing id, row, stage, status or reason");
+                bool rowOk = r.WorkbookRow > 0 || ((r is ObjectRow || r is BuildingRow) && r.WorkbookRow == 0);
+                if (string.IsNullOrEmpty(r.Id) || !rowOk || string.IsNullOrEmpty(r.Stage) || string.IsNullOrEmpty(r.Status) || string.IsNullOrEmpty(r.Reason)) e.Add(r.Id + ": missing id, row, stage, status or reason");
                 if ((r is ObjectRow || r is BuildingRow) && r.CatId == 0) e.Add(r.Id + ": no catId");
                 if (r.WorkbookSha256 != d.WorkbookSha256) e.Add(r.Id + ": workbook sha differs");
                 var okStatus = new[] { "implemented", "staged", "deferred", "rejected" };
@@ -42,6 +50,10 @@ namespace God.Catalogue
         }
 
         static void Expect(List<string> e, string what, int got, int want) { if (got != want) e.Add(what + " " + got + " != " + want); }
+
+        /// <summary>D30 WP1: a supplement row: an object or building the workbook does not have (workbook row 0), added after the
+        /// workbook rows with its own manifest line (section 3.4), e.g. OBJ-139 Arrow (bow ammunition, owner D30 WP1).</summary>
+        public static bool Supplement(RowBase r) => (r is ObjectRow || r is BuildingRow) && r.WorkbookRow == 0;
 
         /// <summary>D27 batch C: the building has an Occupy row (cover and vantage act on occupants only).</summary>
         static bool OccupyRow(BuildingRow b) => b.Def.Interactions.Any(r => r.Effects.Any(f => f.Kind == "Occupy"));
@@ -110,6 +122,8 @@ namespace God.Catalogue
                     int k = Spec.KindId(f.Kind);
                     if (k < 1 || k >= Spec.EffectKinds.Length) { e.Add(at + ": effect kind " + f.Kind + " outside 1-" + (Spec.EffectKinds.Length - 1)); continue; }
                     if (f.Kind == "Fill" && (i.Target != "WaterPoint" || i.Source != "Tool" || Generator.Str(i.SourceArg) != owner)) e.Add(at + ": a Fill row targets a water point with its own object as the Source Tool (the vessel)"); // P2-2
+                    if (f.Kind == "Shoot" && (i.Target != "Npc" || i.Source != "Ware" || i.Reach < 2 || !d.Objects.Any(o => o.Id == owner && o.Def != null && o.Def.StrikeAttack > 0 && Generator.Str(i.SourceArg) == o.Def.Ware)))
+                        e.Add(at + ": a Shoot row targets a person at reach 2 or more, with its own object (a launcher with a strike attack) as the Source Ware"); // D30 WP1
                     var spec = Spec.ArgTypes(f.Kind);
                     var args = new[] { f.A, f.B, f.C };
                     for (int a = 0; a < 3; a++)
@@ -328,7 +342,7 @@ namespace God.Catalogue
         static int ArgInt(object a) => Spec.Resolve(a, ArgType.Int, null, null, out int v, out _) ? v : -1;
 
         static readonly HashSet<string> SourceKinds = new HashSet<string> { "CollectRaw", "Herd", "Forage", "DrinkWash" };
-        static readonly HashSet<string> UseKinds = new HashSet<string> { "Eat", "Treat", "Equip", "Play", "NeedRelief", "Occupy", "Relieve", "Strike", "Deposit", "DrinkWash", "Fill" }; // P2-2: a vessel's use is to hold water
+        static readonly HashSet<string> UseKinds = new HashSet<string> { "Eat", "Treat", "Equip", "Play", "NeedRelief", "Occupy", "Relieve", "Strike", "Deposit", "DrinkWash", "Fill", "Shoot" }; // P2-2: a vessel's use is to hold water; D30: a launcher shoots
 
         /// <summary>P2-2: an object with a Fill row of its own (Source Tool = itself) is a vessel: it may be a Tool source without a multiplier.</summary>
         static bool IsVessel(ObjectDefData d) => d.Interactions.Any(i => i.Source == "Tool" && i.Effects.Any(x => x.Kind == "Fill"));
@@ -350,6 +364,8 @@ namespace God.Catalogue
             ins.UnionWith(bld.SelectMany(b => b.Def.Interactions).Where(i => i.Source == "Ware" && i.SourceArg != null).Select(i => i.SourceArg.ToString()));
             // a ware another object's row takes (waste into a latrine) is used there
             ins.UnionWith(objs.SelectMany(o => o.Def.Interactions).Where(i => i.Source == "Ware" && i.SourceArg != null).Select(i => i.SourceArg.ToString()));
+            // D30 WP1: the ammunition a Shoot effect spends is used there
+            ins.UnionWith(objs.SelectMany(o => o.Def.Interactions).SelectMany(i => i.Effects).Where(f => f.Kind == "Shoot" && f.A != null).Select(f => Generator.Str(f.A)));
             var endow = new HashSet<string>(bld.SelectMany(b => b.Def.Endowment ?? new List<string>()));
             foreach (var o in objs)
             {

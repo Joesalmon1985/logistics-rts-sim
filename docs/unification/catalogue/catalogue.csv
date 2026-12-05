@@ -137,6 +137,7 @@ OBJ-135,1135,Training stone,object,UB,implemented,
 OBJ-136,1136,Latrine,object,UA-initial,implemented,A
 OBJ-137,1137,Water jug,object,UB,implemented,
 OBJ-138,1138,Cleaning cloth,object,UB,implemented,
+OBJ-139,1139,Arrow,object,UB,implemented,
 BLD-001,2001,Communal hall,building,UA-initial,implemented,AF
 BLD-002,2002,Fisher's shelter,building,UA-initial,implemented,FG
 BLD-003,2003,Gamekeeper's Hut,building,Later,deferred,E

@@ -1612,6 +1612,7 @@ namespace God.Sim.Unified
                         new RecipeDef(1124, 2055, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Leather, 1) }, new WareQty[] { new WareQty(Ware.Drum, 1) }, 90, 0), // Drum
                         new RecipeDef(1085, 2055, new WareQty[] { new WareQty(Ware.Log, 2), new WareQty(Ware.Cloth, 1) }, new WareQty[] { new WareQty(Ware.PaintingEasel, 1) }, 120, 0), // Painting board
                         new RecipeDef(1078, 2055, new WareQty[] { new WareQty(Ware.Log, 2), new WareQty(Ware.Cloth, 1) }, new WareQty[] { new WareQty(Ware.Bow, 1) }, 150, 0), // Bow
+                        new RecipeDef(1139, 2055, new WareQty[] { new WareQty(Ware.Log, 1), new WareQty(Ware.Stone, 1) }, new WareQty[] { new WareQty(Ware.Arrow, 4) }, 120, 0), // Arrow
                         new RecipeDef(1123, 2055, new WareQty[] { new WareQty(Ware.Cloth, 1), new WareQty(Ware.Pigment, 1) }, new WareQty[] { new WareQty(Ware.WallArt, 1) }, 90, 0), // Wall art
                         new RecipeDef(1102, 2055, new WareQty[] { new WareQty(Ware.Plank, 2) }, new WareQty[] { new WareQty(Ware.WorkSurface, 1) }, 120, 0), // Work surface
                         new RecipeDef(1088, 2055, new WareQty[] { new WareQty(Ware.Plank, 3) }, new WareQty[] { new WareQty(Ware.DrinkCounter, 1) }, 150, 0), // Drink counter

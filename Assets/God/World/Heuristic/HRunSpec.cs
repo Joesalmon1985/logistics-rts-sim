@@ -57,7 +57,7 @@ namespace God.Train.Heuristic
         public int Provision = 1; // R108 / D19.12: P is the unified default (--provision 0: the old default)
         /// <summary>Founder gear: 1 in N founders (founder id % N == 0) starts carrying one of each <see cref="GearWares"/> (0 = none).</summary>
         public int GearEvery;
-        public string GearWares = "Spear,StoneHammer";
+        public string GearWares = "IronSpear,StoneHammer"; // D30 (catalogue A): the catalogue spear (OBJ-077); the legacy Spear (19) has no unified row
         /// <summary>Initial knowledge: 1 in N adult founders (id % N == 0) starts knowing <see cref="KnowWhat"/> ("recipes", "designs",
         /// "both"); the others start without it (1 = every adult founder knows, today's start rule).</summary>
         public int KnowEvery = 1;
@@ -85,6 +85,8 @@ namespace God.Train.Heuristic
         /// <summary>D28 WP4: --p3 hex, the Phase 3 switches of the heuristic brain as a mask (bits: <c>HeuristicPolicy.P3Names</c>); -1 = the
         /// policy's defaults. --food-mode forage|produce: 1 = arm F (food from foraging only), 0 = today.</summary>
         public int P3 = -1, FoodMode;
+        /// <summary>D30 WP4: --social 0|1, the heuristic brain's social opportunism (<c>HeuristicPolicy.SocialWP4</c>; 0 = today).</summary>
+        public int Social;
         /// <summary>D28 WP4: attach the Phase3Observer (observer only; not part of the run).</summary>
         public bool Phase3Obs;
         /// <summary>D24: attach the TimeBudgetObserver (observer only; not part of the run, not in SpecMeta).</summary>
@@ -109,6 +111,10 @@ namespace God.Train.Heuristic
         /// <summary>D28 A2: <c>--overlay 0</c> makes no UN6 overlay store (heuristic-only brain only; refused for the trained and mixed
         /// brains). 1 (the default outside research) keeps today's behaviour. Run configuration, applied by <see cref="HeuristicRun.ApplyRunConfig"/>.</summary>
         public int Overlay = 1;
+        /// <summary>D30 WP1: <c>--take-mask carry|whole</c>: 0 (carry, the default since D30) = the legality mask allows a TAKE the motor
+        /// would execute for at least one unit; 1 (whole) = the historical whole-lot probe (<c>UN2.TakeMaskCarry</c> left at its tuning default 0, so the run and its
+        /// hashes are those of the build before D30).</summary>
+        public int TakeMask;
         /// <summary>Whether founder <paramref name="id"/> is treated by the gear or knowledge option.</summary>
         public bool GearOf(int id) => GearEvery > 0 && id % GearEvery == 0;
         public bool KnowsAtStart(int id) => KnowEvery <= 1 || id % KnowEvery == 0;
@@ -116,8 +122,8 @@ namespace God.Train.Heuristic
         public bool KnowDesigns(int id) => KnowWhat == "recipes" || KnowsAtStart(id);
         /// <summary>True when every D18.6 option is at its default (the run is today's run).</summary>
         /// <summary>Copies the world-economy options (D18.2 onwards) from <paramref name="o"/> (the command line's parsed options).</summary>
-        public HRunSpec WorldFrom(HRunSpec o) { ForageStock = o.ForageStock; ForageRegenPerDay = o.ForageRegenPerDay; LeanDays = o.LeanDays; LeanPermille = o.LeanPermille; BareRest = o.BareRest; ToolYield = o.ToolYield; MadeFood = o.MadeFood; Provision = o.Provision; FoodPortions = o.FoodPortions; LeanReserve = o.LeanReserve; MateHome = o.MateHome; KinFood = o.KinFood; SurvivalFirst = o.SurvivalFirst; SurplusOffers = o.SurplusOffers; TradeReach = o.TradeReach; TradeValue = o.TradeValue; Econ = o.Econ; Preserve = o.Preserve; Paternity = o.Paternity; Nurse = o.Nurse; Hq = o.Hq; EndowMissing = o.EndowMissing; D26 = o.D26; SiteNeeds = o.SiteNeeds; P3 = o.P3; FoodMode = o.FoodMode; BondThreshold = o.BondThreshold; EncounterNightOnly = o.EncounterNightOnly; BondSleep = o.BondSleep; return this; }
-        public bool D18Default => ForagePlaces == 0 && ForageStock == 0 && ForageRegenPerDay == 0 && LeanDays == 0 && ToolYield == 0 && MadeFood == 1000 && Provision == 1 && FoodPortions == 6 && LeanReserve == 2 && MateHome == 0 && KinFood == 0 && SurvivalFirst == 0 && SurplusOffers == 0 && TradeReach == 4 && TradeValue == 0 && GearEvery == 0 && KnowEvery <= 1 && Personality.IsDefault && Econ == 1 && Preserve == 0 && Paternity == 1 && Nurse == 1 && Hq == 1 && EndowMissing == 0 && D26 == 1 && SiteNeeds == 0 && P3 < 0 && FoodMode == 0 && BondThreshold == 0 && EncounterNightOnly < 0 && BondSleep == 0;
+        public HRunSpec WorldFrom(HRunSpec o) { ForageStock = o.ForageStock; ForageRegenPerDay = o.ForageRegenPerDay; LeanDays = o.LeanDays; LeanPermille = o.LeanPermille; BareRest = o.BareRest; ToolYield = o.ToolYield; MadeFood = o.MadeFood; Provision = o.Provision; FoodPortions = o.FoodPortions; LeanReserve = o.LeanReserve; MateHome = o.MateHome; KinFood = o.KinFood; SurvivalFirst = o.SurvivalFirst; SurplusOffers = o.SurplusOffers; TradeReach = o.TradeReach; TradeValue = o.TradeValue; Econ = o.Econ; Preserve = o.Preserve; Paternity = o.Paternity; Nurse = o.Nurse; Hq = o.Hq; EndowMissing = o.EndowMissing; D26 = o.D26; SiteNeeds = o.SiteNeeds; P3 = o.P3; FoodMode = o.FoodMode; Social = o.Social; BondThreshold = o.BondThreshold; EncounterNightOnly = o.EncounterNightOnly; BondSleep = o.BondSleep; TakeMask = o.TakeMask; return this; }
+        public bool D18Default => ForagePlaces == 0 && ForageStock == 0 && ForageRegenPerDay == 0 && LeanDays == 0 && ToolYield == 0 && MadeFood == 1000 && Provision == 1 && FoodPortions == 6 && LeanReserve == 2 && MateHome == 0 && KinFood == 0 && SurvivalFirst == 0 && SurplusOffers == 0 && TradeReach == 4 && TradeValue == 0 && GearEvery == 0 && KnowEvery <= 1 && Personality.IsDefault && Econ == 1 && Preserve == 0 && Paternity == 1 && Nurse == 1 && Hq == 1 && EndowMissing == 0 && D26 == 1 && SiteNeeds == 0 && P3 < 0 && FoodMode == 0 && Social == 0 && BondThreshold == 0 && EncounterNightOnly < 0 && BondSleep == 0 && TakeMask == 0;
         /// <summary>WP4 (R109): the unified heuristic default before the re-pin (pinned 6e77f230fca02912): P, econ, paternity and nursing off.</summary>
         public HRunSpec OldDefault() { Provision = 0; FoodPortions = 1; LeanReserve = 0; Econ = 0; Paternity = 0; Nurse = 0; Hq = 0; return this; }
     }

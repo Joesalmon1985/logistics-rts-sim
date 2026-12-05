@@ -272,6 +272,12 @@ Columns: ID; WB row; name; build/upgrade cost; upgrade from; produces / enables;
 | BLD-064 | 68 | Seed plot | 2 wood | - | 1 wheat seed | As required / space allows | UB | E | implemented |
 | BLD-065 | 69 | Tin Mine | 4 wood + 2 stone | - | 1 tin ore | As required / space allows | Later |  | implemented |
 
+### 3.4 Supplement rows (D30; not in the workbook, WB row 0)
+
+Rows the workbook lacks but a workbook mechanic needs; each follows the workbook rows of its kind and names "supplement" in its catalogue reason. The workbook counts above are unchanged.
+
+| OBJ-139 | 0 | Arrow | Ammunition | Carpenter: 1 wood + 1 stone -> 4 (provisional) | carried with a bow; consumed (moved to the target's node) by a bow shot | Ranged combat ammunition for OBJ-078 Bow (D30 WP1) [Safety] | UB |  | implemented |
+
 ### 3.3 The UA-initial subset (39 rows) and its closure
 
 Raws and forage (no inputs): Wood, Stone, Clay, Hay, Sheep, Fish (from the six collection shelters, labour-only L1, L2 10 wood, L3 20 wood + 10 stone); the seven forages (Mushrooms, Roots, Wild eggs, Rabbit, Wild vegetables, Cactus fruit, Seaweed); Water (Well, 4 wood); Herbs (environmental source, see G3).

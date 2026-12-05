@@ -24,12 +24,17 @@ namespace God.Runner.Tests
             var got = new List<string>();
             spec.AfterTick = (sim, t) => { if ((t + 1) % sim.State.Setup.TicksPerDay == 0) got.Add(sim.StateHash().ToString("x16")); };
             HeuristicRun.Run(spec);
+            TestContext.WriteLine("C1 day-end hashes: " + string.Join(", ", got));
             // Set C (owner D29, catalogue commit e4a291c: bread 800, wheat 6 a tended plot, labour halved on 1029/11029/1110/1051) moved
             // all four from B1's values (8942737, research --preset C1 --seed 900001 --hash-every 1): 97ff838c2d0a3db6,
             // cfd51207d9a9f5c2, 08e31a1e4be09a2a, 2afb1f0130956e95 -> the values below (re-pinned on d28-phase3 after e4a291c).
-            // D30 catalogue B (draught, water transport, living display fish rows; frozen row indexes shift) moved all four:
-            // a2ab29e805ab39b4, 9956381d589349c5, b7de507663d7695d, 457a3e66c4c7296a -> the values below.
-            CollectionAssert.AreEqual(new[] { "0ff0ab975577a51c", "81404dbeb0d1978f", "5771427210d02aea", "7d65c782ee96d5f0" }, got);
+            // D30 WP1 carry-sized TAKE mask (runner default) moved all four: a2ab29e805ab39b4, 9956381d589349c5, b7de507663d7695d,
+            // 457a3e66c4c7296a -> the values below; --take-mask whole reproduces the set C values (R151, D30_MECHANICS.md).
+            // D30 catalogue A batch 1 (ranged: Shoot rows, the supplement arrow and its recipe) moved all four: eb0c6e022a763b64,
+            // a41d6b4dd7e4aaf2, 3d937bbbee4093f9, 805bd8ba219fa7df -> the values below.
+            // D30 catalogue B (draught, water transport, living display fish rows) moved all four: 0470941b2539cdb1, cbf6d93ffe4424a5,
+            // dd551b4a0be0c33f, 6bd607df04afc328 -> the values below.
+            CollectionAssert.AreEqual(new[] { "15ff482f9b1fda63", "4cb4c4a2ef91a729", "3400144c45388a9c", "1eafcabf439f0f2c" }, got);
         }
 
         [Test]

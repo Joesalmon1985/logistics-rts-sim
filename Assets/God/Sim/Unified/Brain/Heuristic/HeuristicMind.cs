@@ -405,6 +405,18 @@ namespace God.Sim.Unified
         public int StrikeWhyTarget, StrikeWhyCode, RetreatFrom;
         public long RetreatUntil;
 
+        // ---- D30 WP4 (HeuristicPolicy.SocialWP4; empty / zero while it is off, hashed only when not) ----
+        /// <summary>Its own record of people (at most <see cref="SocialCap"/> each; the weakest entry is forgotten first): how a person
+        /// answered its demands (+1 per yield, -1 per refusal), how often it saw or felt a person coerce (threats, escalations), and hand-overs it
+        /// received from a person in exchanges (reciprocity). Values clamped to -20..20.</summary>
+        public readonly Dictionary<int, int> Yielded = new Dictionary<int, int>(), Coercer = new Dictionary<int, int>(), Helped = new Dictionary<int, int>();
+        /// <summary>A person it saw threaten someone it is tied to (kin, company, a familiar), the one threatened, when (to stand by them).</summary>
+        public int StandAgainst, StandVictim;
+        public long StandSeen;
+        /// <summary>Its own experience of conflict (threats made or met, blows dealt or felt): what makes a weapon worth having to it.</summary>
+        public int ArmsUse;
+        public const int SocialCap = 16;
+
         // ---- S6: crowding and new places (its own percept: others near where it drinks, eats and sleeps) ----
         /// <summary>Crowding belief 0-1000; where it last lay under a roof at night; a chosen new place (water point node, -1 none), since
         /// when, the design it would build there, one it gave up; where it lives after founding (-1: where it was born or started).</summary>
@@ -504,6 +516,11 @@ namespace God.Sim.Unified
             if (StoreFull.Count > 0) { h.Add(0x57A3); AddMap(ref h, StoreFull); }
             if (LabourFull.Count > 0) { h.Add(0x57A5); AddMap(ref h, LabourFull); }
             if (RoadBelief.Count > 0) { h.Add(0x25B1); h.Add(RoadBelief.Count); foreach (int e in RoadBelief) h.Add(e); } // D25 WP2.1 (HqMode 1 only)
+            if (Yielded.Count > 0 || Coercer.Count > 0 || Helped.Count > 0 || StandAgainst != 0 || StandSeen != 0 || ArmsUse != 0) // D30 WP4 (SocialWP4 only)
+            {
+                h.Add(0x5D30); AddMap(ref h, Yielded); AddMap(ref h, Coercer); AddMap(ref h, Helped);
+                h.Add(StandAgainst); h.Add(StandVictim); h.Add(StandSeen); h.Add(ArmsUse);
+            }
             if (SitesSeen.Count > 0) { h.Add(0x5D26); h.Add(SitesSeen.Count); foreach (var x in SitesSeen) x.AddTo(ref h); } // D26.3 (SiteNeeds only)
             if (SiteMiss.Count > 0 || TerrainKnown != 0)
             {

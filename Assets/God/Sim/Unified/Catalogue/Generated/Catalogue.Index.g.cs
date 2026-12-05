@@ -8,7 +8,7 @@ namespace God.Sim.Unified
     public static partial class Catalogue
     {
         /// <summary>The SHA-256 of the canonical active-row JSON (catalogue.json, rows sorted by CatId); recorded by UN6t's artifact header.</summary>
-        public const string CatalogueHash = "1b46a61a8dc7039d6e0f0aafc6d5f04fd9f5429650c6752ec6e8fdac8ba68bc9";
+        public const string CatalogueHash = "207ca7f627ca5e28b65b9bf62ca64640323967b19138f4aa4455cc13bfb849f0";
 
         /// <summary>The strike attack of an empty hand (manifest fix E); held objects carry their own <c>ObjectDef.StrikeAttack</c>.</summary>
         public const int EmptyHandStrikeAttack = 1;
@@ -29,6 +29,7 @@ namespace God.Sim.Unified
         /// <summary>Lower-case object names and aliases, sorted ordinal; binary-searched by <see cref="ObjectIdOfName"/>.</summary>
         private static readonly ReadOnlyArray<string> ObjectKeys = new ReadOnlyArray<string>(new string[]
         {
+            "arrow",
             "ball target",
             "bathing pool",
             "battle axe",
@@ -182,19 +183,19 @@ namespace God.Sim.Unified
 
         private static readonly ReadOnlyArray<ushort> ObjectIds = new ReadOnlyArray<ushort>(new ushort[]
         {
-            1091, 1129, 1001, 1092, 1084, 1093, 1003, 1127, 1080, 1004, 1078, 1029,
-            1005, 1082, 1065, 1006, 1061, 1007, 1066, 1049, 1108, 1072, 1051, 1041,
-            1138, 1117, 1008, 1009, 1054, 1089, 1126, 1126, 1058, 1057, 1103, 1088,
-            1124, 1085, 1010, 1073, 1011, 1128, 1128, 1012, 1086, 1013, 1110, 1111,
-            1014, 1015, 1109, 1018, 1043, 1002, 1019, 1025, 1101, 1075, 1055, 1090,
-            1091, 1091, 1020, 1100, 1021, 1022, 1105, 1023, 1136, 1067, 1083, 1087,
-            1105, 1026, 1027, 1118, 1115, 1130, 1106, 1017, 1044, 1121, 1085, 1085,
-            1028, 1122, 1063, 1116, 1064, 1047, 1030, 1096, 1053, 1095, 1031, 1045,
-            1032, 1050, 1033, 1042, 1074, 1034, 1093, 1079, 1081, 1035, 1077, 1062,
-            1016, 1069, 1068, 1070, 1097, 1107, 1131, 1098, 1036, 1099, 1099, 1076,
-            1094, 1091, 1125, 1060, 1059, 1132, 1133, 1119, 1135, 1120, 1123, 1037,
-            1038, 1104, 1114, 1113, 1134, 1039, 1112, 1112, 1137, 1040, 1052, 1046,
-            1048, 1024, 1071, 1056, 1102,
+            1139, 1091, 1129, 1001, 1092, 1084, 1093, 1003, 1127, 1080, 1004, 1078,
+            1029, 1005, 1082, 1065, 1006, 1061, 1007, 1066, 1049, 1108, 1072, 1051,
+            1041, 1138, 1117, 1008, 1009, 1054, 1089, 1126, 1126, 1058, 1057, 1103,
+            1088, 1124, 1085, 1010, 1073, 1011, 1128, 1128, 1012, 1086, 1013, 1110,
+            1111, 1014, 1015, 1109, 1018, 1043, 1002, 1019, 1025, 1101, 1075, 1055,
+            1090, 1091, 1091, 1020, 1100, 1021, 1022, 1105, 1023, 1136, 1067, 1083,
+            1087, 1105, 1026, 1027, 1118, 1115, 1130, 1106, 1017, 1044, 1121, 1085,
+            1085, 1028, 1122, 1063, 1116, 1064, 1047, 1030, 1096, 1053, 1095, 1031,
+            1045, 1032, 1050, 1033, 1042, 1074, 1034, 1093, 1079, 1081, 1035, 1077,
+            1062, 1016, 1069, 1068, 1070, 1097, 1107, 1131, 1098, 1036, 1099, 1099,
+            1076, 1094, 1091, 1125, 1060, 1059, 1132, 1133, 1119, 1135, 1120, 1123,
+            1037, 1038, 1104, 1114, 1113, 1134, 1039, 1112, 1112, 1137, 1040, 1052,
+            1046, 1048, 1024, 1071, 1056, 1102,
         });
 
         /// <summary>The CatId of a object name or alias (lower case, as written in the catalogue), or <see cref="CatId.None"/>. Binary search, no allocation.</summary>

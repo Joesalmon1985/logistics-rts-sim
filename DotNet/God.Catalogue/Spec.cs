@@ -6,14 +6,14 @@ namespace God.Catalogue
 {
     public enum ArgType { Unused, Int, Ware, WareOrZero, Cat, Channel, Permille, Flag, WaterMode }
 
-    /// <summary>The schema facts the tool checks against (UN0 enums, contracts 23.7): kinds 1-26 (P2-2: Fill; P2-3: Plant, Tend, Harvest; D27 batch C: Train), target kinds, source requirements, argument types.</summary>
+    /// <summary>The schema facts the tool checks against (UN0 enums, contracts 23.7): kinds 1-27 (P2-2: Fill; P2-3: Plant, Tend, Harvest; D27 batch C: Train; D30: Shoot), target kinds, source requirements, argument types.</summary>
     public static class Spec
     {
         public static readonly string[] EffectKinds =
         {
             null, "Forage", "DrinkWash", "Eat", "NeedRelief", "CollectRaw", "Deposit", "Install", "Occupy", "WorkInput", "RecipeWork", "Fuel", "PlaceSite",
-            "Contribute", "Labour", "HoldOut", "Strike", "Equip", "Treat", "Relieve", "Play", "Herd", "Fill", "Plant", "Tend", "Harvest", "Train",
-            null, null, null, null, null, null, null, null, null, null, null, null, null, // 27-39 reserved (D30: a parallel batch's kinds)
+            "Contribute", "Labour", "HoldOut", "Strike", "Equip", "Treat", "Relieve", "Play", "Herd", "Fill", "Plant", "Tend", "Harvest", "Train", "Shoot",
+            null, null, null, null, null, null, null, null, null, null, null, null, // 28-39 reserved
             "Transport", // 40 D30 catalogue B
             "Capture",   // 41 D30 catalogue B
         };
@@ -51,6 +51,7 @@ namespace God.Catalogue
             ["Tend"] = new[] { ArgType.Int, ArgType.Unused, ArgType.Unused },    // P2-3: A the tends a full yield takes
             ["Harvest"] = new[] { ArgType.Int, ArgType.Unused, ArgType.Unused }, // P2-3: A the tends a full yield takes (0 = always full)
             ["Train"] = new[] { ArgType.Int, ArgType.Int, ArgType.Int }, // D27 batch C: A 0 strike / 1 evasion, B practice points, C Energy pressure
+            ["Shoot"] = new[] { ArgType.Ware, ArgType.Int, ArgType.Unused }, // D30 WP1: A the ammunition ware, B units one shot spends (0 = 1)
             ["Transport"] = new[] { ArgType.Flag, ArgType.Int, ArgType.Cat }, // D30: A medium (1 water), B ticks per water node, C the vessel object
             ["Capture"] = new[] { ArgType.Ware, ArgType.Int, ArgType.Cat }, // D30: A the living ware; on a RawNode it is captured alive (B units, C the collector building); on a Fixture it must be kept there in water (B, C 0)
         };

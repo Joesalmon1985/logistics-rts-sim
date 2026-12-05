@@ -53,13 +53,23 @@ namespace God.Runner.Tests
         {
             var p = P; var d = Doc();
             Assert.AreEqual(12, d.Controls.Count); Assert.AreEqual(12, d.Needs.Count);
-            Assert.AreEqual(138, d.Objects.Count); Assert.AreEqual(65, d.Buildings.Count);
-            Assert.AreEqual(29, d.Objects.Count(o => o.Stage == "UA-initial")); Assert.AreEqual(54, d.Objects.Count(o => o.Stage == "UB")); Assert.AreEqual(55, d.Objects.Count(o => o.Stage == "Later"));
-            Assert.AreEqual(11, d.Buildings.Count(o => o.Stage == "UA-initial")); Assert.AreEqual(13, d.Buildings.Count(o => o.Stage == "UB")); Assert.AreEqual(41, d.Buildings.Count(o => o.Stage == "Later"));
+            // D30 WP1: the workbook rows stay exactly 138 objects and 65 buildings; supplement rows (workbook row 0) follow them
+            var wbObjects = d.Objects.Where(o => !Audits.Supplement(o)).ToList(); var wbBuildings = d.Buildings.Where(b => !Audits.Supplement(b)).ToList();
+            Assert.AreEqual(138, wbObjects.Count); Assert.AreEqual(65, wbBuildings.Count);
+            CollectionAssert.AreEqual(new[] { "OBJ-139" }, d.Objects.Where(o => Audits.Supplement(o)).Select(o => o.Id).ToArray(), "the supplement objects (D30 WP1: the arrow)");
+            Assert.AreEqual(0, d.Buildings.Count(b => Audits.Supplement(b)), "no supplement buildings");
+            Assert.AreEqual(29, wbObjects.Count(o => o.Stage == "UA-initial")); Assert.AreEqual(54, wbObjects.Count(o => o.Stage == "UB")); Assert.AreEqual(55, wbObjects.Count(o => o.Stage == "Later"));
+            Assert.AreEqual(11, wbBuildings.Count(o => o.Stage == "UA-initial")); Assert.AreEqual(13, wbBuildings.Count(o => o.Stage == "UB")); Assert.AreEqual(41, wbBuildings.Count(o => o.Stage == "Later"));
             Assert.IsEmpty(Audits.Counts(d));
+            // a supplement row between workbook rows, or one without 'supplement' in its reason, is caught
+            var misplaced = Store.Clone(d); var sup = misplaced.Objects[138]; misplaced.Objects.RemoveAt(138); misplaced.Objects.Insert(5, sup);
+            Assert.IsNotEmpty(Audits.Counts(misplaced));
+            var unnamed = Store.Clone(d); unnamed.Objects[138].Reason = "no reason given";
+            Assert.IsNotEmpty(Audits.Counts(unnamed));
             foreach (var r in Audits.AllRows(d))
             {
-                Assert.IsNotEmpty(r.Id); Assert.Greater(r.WorkbookRow, 0, r.Id); Assert.IsNotEmpty(r.Stage, r.Id); Assert.IsNotEmpty(r.Status, r.Id); Assert.IsNotEmpty(r.Reason, r.Id);
+                Assert.IsNotEmpty(r.Id); if (Audits.Supplement(r)) Assert.AreEqual(0, r.WorkbookRow, r.Id); else Assert.Greater(r.WorkbookRow, 0, r.Id);
+                Assert.IsNotEmpty(r.Stage, r.Id); Assert.IsNotEmpty(r.Status, r.Id); Assert.IsNotEmpty(r.Reason, r.Id);
                 Assert.AreEqual(d.WorkbookSha256, r.WorkbookSha256, r.Id);
             }
             foreach (var r in d.Objects.Cast<RowBase>().Concat(d.Buildings)) Assert.Greater(r.CatId, 1000, r.Id);
@@ -79,7 +89,8 @@ namespace God.Runner.Tests
             var p = P; var d = Doc();
             Assert.IsEmpty(Audits.ManifestJoin(d, p.Manifest));
             var om = Manifest.Parse(p.Manifest, "OBJ"); var bm = Manifest.Parse(p.Manifest, "BLD");
-            Assert.AreEqual(138, om.Count); Assert.AreEqual(65, bm.Count);
+            Assert.AreEqual(138, om.Count(m => m.WorkbookRow > 0)); Assert.AreEqual(65, bm.Count(m => m.WorkbookRow > 0)); // D30 WP1: the workbook rows
+            Assert.AreEqual(d.Objects.Count, om.Count); Assert.AreEqual(d.Buildings.Count, bm.Count); // + the supplement rows (section 3.4)
             // the manifest's own status column equals the catalogue's
             foreach (var m in om.Concat(bm)) Assert.AreEqual(d.Objects.Cast<RowBase>().Concat(d.Buildings).First(r => r.Id == m.Id).Status, m.Cells[9], m.Id + " status column");
             // a seeded mismatch (a renamed row, a changed stage) is caught
@@ -256,7 +267,7 @@ namespace God.Runner.Tests
             var p = P; var d = Doc();
             Assert.IsEmpty(Audits.Wording(d));
             var active = Rows.ActiveObjects(d).Count() + Rows.ActiveBuildings(d).Count();
-            Assert.AreEqual(183, active); // D30 catalogue B: + ferry, ship, fish basin, living display fish, ferry yard, shipyard, port; D27 WP2 batch C: + training stone, barrier, sentry, tower, fortress, training camp, battle arena (citadel rejected as the fortress's level 2); D27 WP2 batch B: + cattle, water feature, potted plant, bathing pool, cattle farm, warehouse, barracks (unusual plant an alias, market blocked); D27 WP2 batch A: + 11 objects (copper ore, copper, tin ore, tin, bronze, six axes), copper and tin mines (BLD-026/030/044-049 rejected as levels); P2-3: + scythe, shovel, strong beer, snack, meal (BLD-027/028/029 rejected as station levels, staged before); P2-2: + fired pottery, brick, building block, infusion pot, wash basin, water jug, the pottery (BLD-056); QW-B/C: + 20 objects, 6 buildings; P2-4: + wood tongs, bread paddle, grinding stone; P2-1/QW-A: + coal, coal mine, granite mine; D23: + the road (BLD-063); S5: + the dwelling (BLD-008); E1 tier 1: + 8 objects, 4 buildings; Phase 2 T3: + 7 objects; T4: + 17 objects; T5: + 7 objects, 5 buildings
+            Assert.AreEqual(184, active); // D30 catalogue B: + ferry, ship, fish basin, living display fish, ferry yard, shipyard, port; D30 WP1: + the supplement arrow (OBJ-139); D27 WP2 batch C: + training stone, barrier, sentry, tower, fortress, training camp, battle arena (citadel rejected as the fortress's level 2); D27 WP2 batch B: + cattle, water feature, potted plant, bathing pool, cattle farm, warehouse, barracks (unusual plant an alias, market blocked); D27 WP2 batch A: + 11 objects (copper ore, copper, tin ore, tin, bronze, six axes), copper and tin mines (BLD-026/030/044-049 rejected as levels); P2-3: + scythe, shovel, strong beer, snack, meal (BLD-027/028/029 rejected as station levels, staged before); P2-2: + fired pottery, brick, building block, infusion pot, wash basin, water jug, the pottery (BLD-056); QW-B/C: + 20 objects, 6 buildings; P2-4: + wood tongs, bread paddle, grinding stone; P2-1/QW-A: + coal, coal mine, granite mine; D23: + the road (BLD-063); S5: + the dwelling (BLD-008); E1 tier 1: + 8 objects, 4 buildings; Phase 2 T3: + 7 objects; T4: + 17 objects; T5: + 7 objects, 5 buildings
             // every UA row with fix codes has them applied, with a recorded correction each
             foreach (var r in d.Objects.Cast<RowBase>().Concat(d.Buildings).Where(r => r.Stage == "UA-initial"))
             {
@@ -289,7 +300,7 @@ namespace God.Runner.Tests
         {
             var p = P; var d = Doc(); var wares = p.Wares();
             Assert.IsEmpty(Audits.Effects(d, wares));
-            Assert.AreEqual(134, Cat.Objects.Count); Assert.AreEqual(49, Cat.Buildings.Count); Assert.AreEqual(125, Cat.Recipes.Count); // D30 catalogue B: + 4 objects (ferry, ship, fish basin, living display fish), 3 buildings (ferry yard, shipyard, port), 3 recipes (ferry 1073, ship 1074, fish basin 1086); D27 WP2 batch C: + training stone, 6 buildings, 1 recipe (training stone); D27 WP2 batch B: + 4 objects, 3 buildings, 5 recipes (breeding, cattle slaughter, water feature, potted plant, bathing pool); D27 WP2 batch A: + 11 objects, 2 mines, 9 recipes (copper, tin, bronze, six axes); P2-3: + 5 objects, + 7 recipes (scythe, shovel, strong beer, snack 2, meal 2), - the seed plot's hay recipe 1052; P2-2: + 6 objects, the pottery, 7 recipes (5 pottery, building block, lime kiln coal mortar 21017); QW-B/C: + 20 objects (ores, metals, iron tools, weapons, armour, cooking grate), 6 buildings (iron and gold mines, forge, smelting works, metal workshop, helm smithy), 20 recipes; P2-4: + wood tongs, bread paddle, grinding stone and their 3 recipes; P2-1/QW-A: + coal, + coal mine and granite mine, - the reed yard's hay recipe 1031; D23: + the road; Phase 2 T5: + 7 objects, 5 stations, 10 recipes; E1 tier 1: + 8 objects, 4 stations, 8 recipes; Phase 2 T3: + 7 objects (sleeping mat now implemented), 10 recipes; T1/T2: + 10 objects, 5 stations, 13 recipes; T4: + 17 objects, 17 recipes
+            Assert.AreEqual(135, Cat.Objects.Count); Assert.AreEqual(49, Cat.Buildings.Count); Assert.AreEqual(126, Cat.Recipes.Count); // D30 catalogue B: + 4 objects (ferry, ship, fish basin, living display fish), 3 buildings (ferry yard, shipyard, port), 3 recipes (ferry 1073, ship 1074, fish basin 1086); D30 WP1: + the arrow (OBJ-139) and its carpenter recipe 1139; D27 WP2 batch C: + training stone, 6 buildings, 1 recipe (training stone); D27 WP2 batch B: + 4 objects, 3 buildings, 5 recipes (breeding, cattle slaughter, water feature, potted plant, bathing pool); D27 WP2 batch A: + 11 objects, 2 mines, 9 recipes (copper, tin, bronze, six axes); P2-3: + 5 objects, + 7 recipes (scythe, shovel, strong beer, snack 2, meal 2), - the seed plot's hay recipe 1052; P2-2: + 6 objects, the pottery, 7 recipes (5 pottery, building block, lime kiln coal mortar 21017); QW-B/C: + 20 objects (ores, metals, iron tools, weapons, armour, cooking grate), 6 buildings (iron and gold mines, forge, smelting works, metal workshop, helm smithy), 20 recipes; P2-4: + wood tongs, bread paddle, grinding stone and their 3 recipes; P2-1/QW-A: + coal, + coal mine and granite mine, - the reed yard's hay recipe 1031; D23: + the road; Phase 2 T5: + 7 objects, 5 stations, 10 recipes; E1 tier 1: + 8 objects, 4 stations, 8 recipes; Phase 2 T3: + 7 objects (sleeping mat now implemented), 10 recipes; T1/T2: + 10 objects, 5 stations, 13 recipes; T4: + 17 objects, 17 recipes
             Assert.IsFalse(Cat.IsEmpty);
             for (int i = 1; i < Cat.Objects.Count; i++) Assert.Less(Cat.Objects[i - 1].CatId, Cat.Objects[i].CatId);
             for (int i = 1; i < Cat.Buildings.Count; i++) Assert.Less(Cat.Buildings[i - 1].CatId, Cat.Buildings[i].CatId);
@@ -322,9 +333,9 @@ namespace God.Runner.Tests
                 Assert.Greater(row.Effects.Count, 0, who);
                 foreach (var e in row.Effects)
                 {
-                    bool d30 = e.Kind == EffectKind.Transport || e.Kind == EffectKind.Capture; // D30 catalogue B: 40 and 41 (27-39 reserved for a parallel batch)
-                    Assert.IsTrue(Enum.IsDefined(typeof(EffectKind), e.Kind) && (e.Kind >= EffectKind.Forage && e.Kind <= EffectKind.Train || d30), who + " " + e.Kind);
-                    Assert.That((int)e.Kind, d30 ? Is.InRange(40, 41) : Is.InRange(1, 26)); // P2-2: + Fill; P2-3: + Plant, Tend, Harvest; D27 batch C: + Train; D30: + Transport 40, Capture 41
+                    bool d30 = e.Kind == EffectKind.Transport || e.Kind == EffectKind.Capture; // D30 catalogue B: 40 and 41 (28-39 reserved)
+                    Assert.IsTrue(Enum.IsDefined(typeof(EffectKind), e.Kind) && (e.Kind >= EffectKind.Forage && e.Kind <= EffectKind.Shoot || d30), who + " " + e.Kind);
+                    Assert.That((int)e.Kind, d30 ? Is.InRange(40, 41) : Is.InRange(1, 27)); // D30 WP1: + Shoot; P2-2: + Fill; P2-3: + Plant, Tend, Harvest; D27 batch C: + Train; D30 catalogue B: + Transport 40, Capture 41
                 }
                 if (row.Source == SourceReq.Ware) Assert.IsTrue(Enum.IsDefined(typeof(Ware), (Ware)row.SourceArg), who);
                 if (row.Source == SourceReq.Tool) { var tool = Cat.Object((ushort)row.SourceArg); Assert.IsNotNull(tool, who); Assert.IsTrue(tool.ToolMultiplier.Count > 0 || tool.StrikeAttack > 0 || Vessels.CapOf(InteractionBook.Default, tool.Ware) > 0, who); } // P2-2: or a vessel (its own Fill row)
@@ -416,8 +427,8 @@ namespace God.Runner.Tests
             Assert.IsTrue((well.Capabilities & Capabilities.Water) != 0);
             // the carpenter: 3 wood + 1 stone; the twelve UA products are separate recipes
             var carp = Cat.Building(2055);
-            Assert.AreEqual(2, carp.Levels[0].Materials.Count); Assert.AreEqual(36, carp.Recipes.Count); // P2-4: + wood tongs, bread paddle; Phase 2 T4: + 16 furniture, toy and token recipes; Phase 2 T2: + wall art; E1: + stone pick; Phase 2 T3: + sleeping mat, drum, painting board, bow
-            CollectionAssert.AreEquivalent(new[] { 1063, 1084, 1092, 1097, 1127, 1132, 1108, 1107, 1103, 1136, 1068, 1069, 1070, 1093, 1124, 1085, 1078, 1123, 1102, 1088, 1121, 1095, 1118, 1133, 1119, 1106, 1117, 1105, 1091, 1098, 1126, 1094, 1130, 1111, 1071, 1005 }, carp.Recipes.Select(r => (int)r.Id).ToArray());
+            Assert.AreEqual(2, carp.Levels[0].Materials.Count); Assert.AreEqual(37, carp.Recipes.Count); // D30 WP1: + arrow (1139); P2-4: + wood tongs, bread paddle; Phase 2 T4: + 16 furniture, toy and token recipes; Phase 2 T2: + wall art; E1: + stone pick; Phase 2 T3: + sleeping mat, drum, painting board, bow
+            CollectionAssert.AreEquivalent(new[] { 1063, 1084, 1092, 1097, 1127, 1132, 1108, 1107, 1103, 1136, 1068, 1069, 1070, 1093, 1124, 1085, 1078, 1123, 1102, 1088, 1121, 1095, 1118, 1133, 1119, 1106, 1117, 1105, 1091, 1098, 1126, 1094, 1130, 1111, 1071, 1005, 1139 }, carp.Recipes.Select(r => (int)r.Id).ToArray());
             var latrine = carp.Recipes.First(r => r.Id == 1136); Assert.AreEqual(2, latrine.Inputs.First(q => q.Ware == Ware.Log).Count); Assert.AreEqual(1, latrine.Inputs.First(q => q.Ware == Ware.Clay).Count);
             var planks = carp.Recipes.First(r => r.Id == 1063); Assert.AreEqual(1, planks.Inputs[0].Count); Assert.AreEqual(2, planks.Outputs[0].Count);
             var bed = carp.Recipes.First(r => r.Id == 1092); Assert.AreEqual(3, bed.Inputs.First(q => q.Ware == Ware.Log).Count); Assert.AreEqual(1, bed.Inputs.First(q => q.Ware == Ware.Bedding).Count);
@@ -566,7 +577,7 @@ namespace God.Runner.Tests
             // counts equal T2
             StringAssert.Contains("| Controls | 12 | 12 | 0 | 0 | 0 | 12 | 0 | 0 | 0 |", a);
             StringAssert.Contains("| Needs | 12 | 12 | 0 | 0 | 0 | 12 | 0 | 0 | 0 |", a);
-            StringAssert.Contains("| Objects | 138 | 29 | 54 | 55 | 0 | 134 | 1 | 2 | 1 |", a); // D30 catalogue B: + ferry, ship, fish basin, living display fish; D27 WP2 batch C: + the training stone (UB staged); D27 WP2 batch B: + 4, the unusual plant rejected (alias); D27 WP2 batch A: + 11; P2-3: + scythe, shovel, strong beer, snack, meal; P2-2: + 6 (all six from UB staged); QW-B/C: + 20; P2-4: + wood tongs, bread paddle, grinding stone; E1: 8 UB rows implemented; Phase 2 T3: + 8; P2-1 QW-A: + coal
+            StringAssert.Contains("| Objects | 139 | 29 | 55 | 55 | 0 | 135 | 1 | 2 | 1 |", a); // D30 catalogue B: + ferry, ship, fish basin, living display fish; D30 WP1: + the supplement arrow OBJ-139 (UB implemented; the workbook rows stay 138, Catalogue_RowCounts); D27 WP2 batch C: + the training stone (UB staged); D27 WP2 batch B: + 4, the unusual plant rejected (alias); D27 WP2 batch A: + 11; P2-3: + scythe, shovel, strong beer, snack, meal; P2-2: + 6 (all six from UB staged); QW-B/C: + 20; P2-4: + wood tongs, bread paddle, grinding stone; E1: 8 UB rows implemented; Phase 2 T3: + 8; P2-1 QW-A: + coal
             StringAssert.Contains("| Buildings | 65 | 11 | 13 | 41 | 0 | 49 | 0 | 3 | 13 |", a); // D30 catalogue B: + ferry yard, shipyard, port; D27 WP2 batch C: + barrier, sentry, tower, fortress, training camp, battle arena; BLD-039 (citadel) rejected as the fortress's level 2; D27 WP2 batch B: + cattle farm, warehouse, barracks; D27 WP2 batch A: + copper and tin mines, BLD-026/030 (metal workshop L2/L3) and BLD-044-049 (mine L2/L3) rejected as levels; P2-3: BLD-027/028/029 rejected (levels of the tavern and the micro brewery, OQ-3); P2-2: + the pottery (UB staged); QW-B/C: + iron and gold mines, forge, smelting works, metal workshop, helm smithy; P2-1 QW-A: + coal mine, granite mine; D25.11: BLD-062 rejected (retired duplicate of BLD-001); D23: + the road (BLD-063); E1: 4 UB rows implemented
             // every row appears with its status
             foreach (var r in d.Objects.Cast<RowBase>().Concat(d.Buildings))
@@ -579,7 +590,7 @@ namespace God.Runner.Tests
             StringAssert.Contains("Social and Safety have no catalogue relief row", a);
             // the manifest status column equals the report's status
             var csv = Store.ReadLf(p.Json.Replace("catalogue.json", "catalogue.csv")).Split('\n', StringSplitOptions.RemoveEmptyEntries);
-            Assert.AreEqual(1 + 138 + 65, csv.Length);
+            Assert.AreEqual(1 + 138 + 1 + 65, csv.Length); // D30 WP1: + the supplement arrow (OBJ-139)
         }
 
 

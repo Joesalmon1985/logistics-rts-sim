@@ -27,8 +27,8 @@ namespace God.Sim.Unified
             r.Register(EffectKind.Plant, new PlantHandler());     // P2-3: crops over days (EffectHandlers.P23.cs)
             r.Register(EffectKind.Tend, new TendHandler());
             r.Register(EffectKind.Harvest, new HarvestHandler());
-            r.Register(EffectKind.Transport, new TransportHandler()); // D30 catalogue B (EffectHandlers.D30.cs)
-            r.Register(EffectKind.Capture, new CaptureHandler()); // D30 catalogue B (EffectHandlers.D30.cs)
+            r.Register(EffectKind.Transport, new TransportHandler()); // D30 catalogue B (EffectHandlers.D30B.cs)
+            r.Register(EffectKind.Capture, new CaptureHandler()); // D30 catalogue B (EffectHandlers.D30B.cs)
         }
     }
 

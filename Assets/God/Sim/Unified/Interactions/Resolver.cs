@@ -129,7 +129,7 @@ namespace God.Sim.Unified
             if (row.Effects.Count == 0) return true;
             switch (row.Effects[0].Kind)
             {
-                case EffectKind.Strike: case EffectKind.Eat: case EffectKind.DrinkWash: case EffectKind.Treat: case EffectKind.Occupy: case EffectKind.Relieve: return true;
+                case EffectKind.Strike: case EffectKind.Shoot: case EffectKind.Eat: case EffectKind.DrinkWash: case EffectKind.Treat: case EffectKind.Occupy: case EffectKind.Relieve: return true; // D30: a shot is a blow
                 default: return false;
             }
         }
