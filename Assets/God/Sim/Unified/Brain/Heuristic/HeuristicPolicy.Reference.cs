@@ -37,6 +37,16 @@ namespace God.Sim.Unified
         /// <summary>The <see cref="HeuristicMind.MakeGaveUp"/> key of a recipe route (above every ware id and below no building key).</summary>
         private static int RouteKey(RecipeDef r) => (1 << 24) + r.Id;
 
+        /// <summary>Until when a failed make (or its recipe route) is set aside: <see cref="MakeGiveUpTicks"/> plus patience, but under the
+        /// reference policy no later than the ripening of its own crop that feeds it (D30: the bread is back in view when the wheat is ripe).</summary>
+        private long GiveUpUntil(Ware made)
+        {
+            long until = _p.Tick + MakeGiveUpTicks + _m.P.Patience;
+            if (!Reference || made == Ware.None) return until;
+            long ripe = OwnCropRipeFor(made);
+            return ripe > _p.Tick && ripe < until ? ripe : until;
+        }
+
         private bool RouteBlocked(RecipeDef r) => Reference && r != null && _m.MakeGaveUp.TryGetValue(RouteKey(r), out long until) && until > _p.Tick;
 
         /// <summary>
@@ -53,7 +63,7 @@ namespace God.Sim.Unified
                 var p = m.Stack[i];
                 if (p.Kind != HFrameKind.Make || p.Recipe == null) continue;
                 if (p.Fed0 + p.Fed1 + p.Fed2 + p.Fed3 != 0 || p.Worked) return false;
-                m.MakeGaveUp[RouteKey(p.Recipe)] = _p.Tick + MakeGiveUpTicks + m.P.Patience;
+                m.MakeGaveUp[RouteKey(p.Recipe)] = GiveUpUntil(p.Ware);
                 m.Stack.RemoveRange(i + 1, m.Stack.Count - i - 1);
                 p.Recipe = null; p.Building = 0; p.Design = 0;
                 m.Stack[i] = p;

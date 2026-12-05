@@ -171,6 +171,22 @@ namespace God.Sim.Unified
             return best;
         }
 
+        /// <summary>D30: the ware is a vessel a ware the stack still needs is drawn into (the jug for the bread's water).</summary>
+        private bool HoldsNeeded(Ware vessel)
+        {
+            foreach (var f in _m.Stack)
+            {
+                if (f.Kind != HFrameKind.Make || f.Recipe == null) continue;
+                for (int i = 0; i < f.Recipe.Inputs.Count && i < 4; i++)
+                {
+                    var q = f.Recipe.Inputs[i];
+                    if (f.Fed(i) >= q.Count) continue;
+                    foreach (var pr in Means.Producers(q.Ware)) if (pr.Effect == EffectKind.Fill && pr.Vessel == vessel) return true;
+                }
+            }
+            return false;
+        }
+
         /// <summary>True when a frame of the stack needs the ware (its output, an input, a material, an item to install).</summary>
         private bool StackNeeds(Ware w)
         {
@@ -538,7 +554,7 @@ namespace God.Sim.Unified
             Finding("S2 " + goal + ": " + why);
             if (goal == HGoal.Crop) { GrowFailed(); m.Stack.Clear(); return; } // D28 slice 1: the field is left for a while
             if (goal == HGoal.Build) m.GaveUpUntil[(ushort)arg] = _p.Tick + MakeGiveUpTicks + m.P.Patience; // E1
-            else m.MakeGaveUp[goal == HGoal.Make ? arg : goal == HGoal.House || goal == HGoal.Found ? HouseKey(arg) : -arg] = _p.Tick + MakeGiveUpTicks + m.P.Patience;
+            else m.MakeGaveUp[goal == HGoal.Make ? arg : goal == HGoal.House || goal == HGoal.Found ? HouseKey(arg) : -arg] = goal == HGoal.Make ? GiveUpUntil((Ware)arg) : _p.Tick + MakeGiveUpTicks + m.P.Patience;
             m.Stack.Clear();
         }
 
@@ -898,6 +914,7 @@ namespace God.Sim.Unified
                 if (c == Ware.None || c == w || _carryCount[k] <= 0 || StackNeeds(c) || Wearing(c)) continue;
                 bool tool = false; foreach (var tr in Means.ToolRows) if (tr.Tool == c) { tool = true; break; }
                 if (tool || KeptForUse(c)) continue; // E1b: a good its use leaves in the hand (a toy) is kept like a tool
+                if (Reference && HoldsNeeded(c)) continue; // D30: the vessel the stack's water is drawn into is kept like a tool
                 if (Means.RawWares.Contains(c) && PlanDeposit(c, out step)) return true;
                 step = new HPlanStep { Kind = HStep.Drop, Source = c, Cost = 2, Why = "set down " + c + " to carry " + w };
                 return true;
