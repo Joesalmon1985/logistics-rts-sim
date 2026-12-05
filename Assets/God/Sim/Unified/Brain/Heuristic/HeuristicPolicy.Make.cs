@@ -854,7 +854,8 @@ namespace God.Sim.Unified
                 }
             }
             // forage or collect it, or build the collection shelter its source needs (never a step that sets goods down: the stack may need them)
-            if (PlanWare(w, 1, out var s) && s.Kind != HStep.Drop && (s.Effect != EffectKind.Deposit || FeedStep(in s)) && s.Cost < bestCost) { step = s; found = true; }
+            if (PlanWare(w, 1, out var s) && s.Kind != HStep.Drop && (s.Effect != EffectKind.Deposit || FeedStep(in s)) && s.Cost < bestCost) { step = s; bestCost = s.Cost; found = true; }
+            if (Reference) ExchangeRoute(w, Min(f.Count - have, room), ref step, ref bestCost, ref found); // D30: exchange from a known holder or stall (filled in by the social code)
             if (found) return Ex.Step;
             if (CropChains && CropObtain(ref f, out step, out var cx)) return cx; // D28 slice 2: harvest its own crop, wait for it, or grow it
             // P2-2 (D25.1 minimal step): water needs a vessel in the hand: come by one first (a store of it, or make it)

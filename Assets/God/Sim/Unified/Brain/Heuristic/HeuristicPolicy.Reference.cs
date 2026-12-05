@@ -172,6 +172,15 @@ namespace God.Sim.Unified
             return best;
         }
 
+        /// <summary>
+        /// D30 (hook for the social code, HeuristicPolicy.Social/Conflict): obtaining <paramref name="count"/> of <paramref name="w"/> by
+        /// exchange from a holder or stall the person knows is one more route of the dependency resolver (<c>ExpandObtain</c>), after
+        /// stores, collecting and foraging and before making it. An implementation offers its step only when cheaper than
+        /// <paramref name="bestCost"/> (ticks, the walk included, as the other routes) and then sets <paramref name="step"/>,
+        /// <paramref name="bestCost"/> and <paramref name="found"/>. Left unimplemented it compiles away (no effect on any run).
+        /// </summary>
+        partial void ExchangeRoute(Ware w, int count, ref HPlanStep step, ref int bestCost, ref bool found);
+
         private bool MadeByRecipe(Ware w)
         {
             foreach (var pr in Means.Producers(w)) if (pr.Effect == EffectKind.RecipeWork) return true;
