@@ -364,7 +364,7 @@ namespace God.Train.Health
 
         // ---------------------------------------------------------------- output
 
-        public const string OneTribeNote = "Note: worlds built with --tribes 1 fail the invariants on day 1 ('dead npc N has no cause'): the run harness removes the second faction at tick 0 without a death cause. The health worlds use two tribes; not fixed.";
+        public const string OneTribeNote = "Note: worlds built with --tribes 1 remove the unused faction at tick 0 without a death cause; since D30 the invariants accept a death at tick 0 with no cause (setup removal) and still flag any later one. The health worlds use two tribes.";
 
         public static string Text(Report r)
         {

@@ -164,7 +164,11 @@ namespace God.Train.Heuristic
         }
 
         /// <summary>The run's sim before tick 1: the same calls in the same order as <see cref="Run"/> (heuristic arm).</summary>
-        public static GodSim Build(HRunSpec spec)
+        public static GodSim Build(HRunSpec spec) => Build(spec, out _);
+
+        /// <summary><see cref="Build(HRunSpec)"/> that also returns the scenario report (null without a scenario). D30: the competence
+        /// worlds read the settlements from it; the calls and their order are unchanged.</summary>
+        public static GodSim Build(HRunSpec spec, out God.Train.Scenario.ScenarioReport report)
         {
             var tuning = new SimTuning();
             ApplyTuning(spec, tuning);
@@ -175,7 +179,7 @@ namespace God.Train.Heuristic
             God.Train.Scenario.ScenarioBuilder.Configure(spec.Scenario, setup, spec.PerTribe);
             var sim = GodSim.Create(setup, tuning);
             var s = sim.State;
-            God.Train.Scenario.ScenarioBuilder.Apply(spec.Scenario, s);
+            report = God.Train.Scenario.ScenarioBuilder.Apply(spec.Scenario, s);
             var ids = new List<int>();
             foreach (var n in s.Population.Npcs.ToArray())
             {

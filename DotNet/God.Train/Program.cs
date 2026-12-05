@@ -60,6 +60,7 @@ namespace God.Train
                     case "time-budget": return God.Train.Heuristic.TimeBudgetCommand.Command(a, o, e);
                     case "bios": return God.Train.Heuristic.Bios.Command(a, o, e);
                     case "row-status": return God.Train.Heuristic.RowStatus.Command(a, o, e);
+                    case "competence": return God.Train.Competence.CompetenceCommand.Command(a, o, e); // D30 WP3: competence benchmarks (individual tier: chains x {mechanical, autonomous})
                     case "health": return God.Train.Health.HealthCommand.Command(a, o, e); // one-screen PASS/FAIL: determinism, save/load, cross-checks, release, invariants, vital signs
                     case "bench": return God.Train.Bench.BenchCommand.Command(a, o, e); // D28 WP1: performance baseline (one run per process)
                     case "research": return God.Train.Research.ResearchRunner.Command(a, o, e); // D28 WP3 W3-4: long-run research runner (checkpoints, lineage, statistics)
