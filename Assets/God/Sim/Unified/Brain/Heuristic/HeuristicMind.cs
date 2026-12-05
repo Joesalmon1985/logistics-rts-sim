@@ -315,6 +315,8 @@ namespace God.Sim.Unified
         [Newtonsoft.Json.JsonConverter(typeof(CatalogueRefConverter))] public InteractionDef LastRow;
         /// <summary>Accepted uses of rows a tool would shorten, by the tool's ware (the value of making that tool).</summary>
         public readonly Dictionary<int, int> ToolableUses = new Dictionary<int, int>();
+        /// <summary>D30 (reference policy): the tick of its first use counted in <see cref="ToolableUses"/> (-1: none; its rate of use).</summary>
+        public long ToolSince = -1;
         /// <summary>What it believes of buildings: their level (from upgrades it saw placed), and until when one has no fixture room.</summary>
         public readonly Dictionary<int, int> LevelBelief = new Dictionary<int, int>();
         public readonly Dictionary<int, long> NoFixtureRoom = new Dictionary<int, long>();
@@ -484,7 +486,7 @@ namespace God.Sim.Unified
                 h.Add((f.Worked ? 1 : 0) | (f.LabourDone ? 2 : 0) | (f.Placed ? 4 : 0) | (f.Clear ? 8 : 0) | (f.HandsFull ? 16 : 0) | (f.ClearOut ? 32 : 0) | (f.Hauled ? 64 : 0) | ((int)f.Cleared << 8) | ((int)f.Haul << 16)); h.Add(f.Since); h.Add(f.Steps); // WP3 bits: 0 when off
             }
             h.Add((int)StackGoal); h.Add(StackArg); h.Add(LastFrame); h.Add((int)LastSource); h.Add(LastSourceCount); h.Add(CatalogueRefConverter.IndexOf(LastRow));
-            AddMap(ref h, ToolableUses); AddMap(ref h, LevelBelief); AddMap(ref h, NoFixtureRoom); AddMap(ref h, MakeGaveUp); AddMap(ref h, TakeMiss);
+            AddMap(ref h, ToolableUses); if (ToolSince >= 0) h.Add(ToolSince); AddMap(ref h, LevelBelief); AddMap(ref h, NoFixtureRoom); AddMap(ref h, MakeGaveUp); AddMap(ref h, TakeMiss);
             if (ChainTried.Count > 0) { AddMap(ref h, ChainTried); AddMap(ref h, ChainDone); } // D28 batch 3: only when used
             if (FieldFull.Count > 0) AddMap(ref h, FieldFull);
             if (DepositHungry.Count > 0) AddMap(ref h, DepositHungry);

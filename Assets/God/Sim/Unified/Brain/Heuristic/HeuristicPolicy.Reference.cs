@@ -23,8 +23,8 @@ namespace God.Sim.Unified
         public const int LegacyMask = 0xf;
         /// <summary>D30: the reference policy's switches (its field defaults): the D28 capabilities folded in; not in it: CropDemand (4),
         /// GrowFrame (5), StoreVisible (9), ChainOdds (15, an experimental alternative), PartialTake (18, redundant under the motor's
-        /// carry-sized TAKE mask, f88ffc8), DepositFood (22).</summary>
-        public const int ReferenceMask = 0x3b7dcf;
+        /// carry-sized TAKE mask, f88ffc8). DepositFood (22) is in it since the crop trace (wild seed at a fed seed plot).</summary>
+        public const int ReferenceMask = 0x7b7dcf;
 
         /// <summary>D30 (R160): the legacy planner, as the default before D30 (byte-identical to dc439fc): <c>--policy legacy</c>.</summary>
         public void UseLegacy() { Reference = false; P3Mask = LegacyMask; }
@@ -76,6 +76,114 @@ namespace God.Sim.Unified
         private bool Relieves(Ware w, int channel)
         {
             foreach (var nm in Means.ByNeed[channel]) if (nm.Kind == TargetKind.Self && nm.Source == w) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// D30: a carried food or drink a recipe made, whose relief of the planned channel the need takes whole (nothing wasted), is used
+        /// before any other means of the need: the work in it is spent and it keeps less long than the ground's food. Among several, the one
+        /// that keeps the fewest days, then the one relieving most over all its effects (strong beer relieves Thirst as well as Hunger).
+        /// </summary>
+        private void NoteCarriedMade(NeedMeans nm, int lv, HPlanStep s, ref long bestKey, ref HPlanStep best)
+        {
+            if (nm.Amount <= 0 || nm.Amount > lv || !MadeByRecipe(nm.Source)) return;
+            long relief = 0;
+            foreach (var e in nm.Row.Effects)
+            {
+                if (e.Kind == EffectKind.Eat) relief += nm.Channel == NeedChannel.Hunger ? nm.Amount : 0;
+                else if (e.Kind == EffectKind.NeedRelief && e.A >= 0 && e.A < NeedChannels.Count) relief += Min(Need((NeedChannel)e.A), (int)e.B);
+            }
+            if (nm.Channel != NeedChannel.Hunger && relief < nm.Amount) relief = nm.Amount;
+            int keep = KeepDays(State, nm.Source);
+            long key = -(long)(keep < 0 ? 100000 : keep) * 1000000L + relief;
+            if (key <= bestKey) return;
+            bestKey = key; best = s; best.Why = "use made " + nm.Source + " for " + nm.Channel;
+        }
+
+        /// <summary>D30: a carried made food whose row also relieves <paramref name="ch"/> (beer: Thirst beside Hunger), not indexed as a
+        /// means of that channel (the catalogue index keeps a row's first effect): offered to <see cref="NoteCarriedMade"/> the same way.</summary>
+        private void CarriedMadeSide(NeedChannel ch, int lv, int depth, ref long bestKey, ref HPlanStep best)
+        {
+            if (ch == NeedChannel.Hunger) return;
+            foreach (var w in Means.Foods)
+            {
+                if (Carried(w) == 0) continue;
+                var row = SelfRow(w);
+                if (row == null) continue;
+                foreach (var e in row.Effects)
+                {
+                    if (e.Kind != EffectKind.NeedRelief || e.A != (int)ch || e.B <= 0) continue;
+                    var nm = new NeedMeans { Channel = ch, Amount = e.B, Kind = TargetKind.Self, Row = row, Source = w };
+                    var s = new HPlanStep { Kind = HStep.UseSelf, Row = row, Source = w, Effect = row.Effects[0].Kind, Cost = row.Ticks, Depth = depth };
+                    NoteCarriedMade(nm, lv, s, ref bestKey, ref best);
+                    break;
+                }
+            }
+        }
+
+        /// <summary>D30: the ware's use on oneself (its Self row with the ware as source), or null.</summary>
+        private static InteractionDef SelfRow(Ware w)
+        {
+            var o = InteractionBook.Default.OfWare(w);
+            if (o == null) return null;
+            foreach (var r in o.Interactions) if (r.TargetKind == TargetKind.Self && r.Source == SourceReq.Ware && r.SourceArg == (int)w) return r;
+            return null;
+        }
+
+        /// <summary>
+        /// D30: units of a spoiling ware it expects to lose: what it knows it holds (carried and seen in stores) beyond what it will
+        /// eat or use (its own eating rate, its stack; uses for <paramref name="besides"/> left out) within the ware's keep days.
+        /// 0 for a ware that keeps.
+        /// </summary>
+        private int AtRisk(Ware w, Ware besides)
+        {
+            int keep = KeepDaysOf(w);
+            if (keep < 0) return 0;
+            int ticks = Max(keep * DayTicksI, DayTicksI / 2);
+            int r = KnownStock(w) - ExpectedUseBesides(w, ticks, besides);
+            return r > 0 ? r : 0;
+        }
+
+        /// <summary>
+        /// D30: what making one batch of a food that keeps longer than its inputs saves: per input that spoils sooner, the nutrition of
+        /// the units at risk it would take (half, the food scale of <see cref="GoodValueCore"/>). A ration from cooked fish that would
+        /// rot before it is eaten is worth that fish; with nothing at risk it is worth nothing by this rule (no flat bonus).
+        /// </summary>
+        private int SpoilSaving(Ware outW)
+        {
+            if (!Means.Foods.Contains(outW)) return 0;
+            int keepOut = KeepDaysOf(outW), best = 0;
+            foreach (var pr in Means.Producers(outW))
+            {
+                if (pr.Effect != EffectKind.RecipeWork || !KnowsRecipe(pr.Recipe)) continue;
+                int save = 0;
+                foreach (var q in pr.Recipe.Inputs)
+                {
+                    int keep = KeepDaysOf(q.Ware);
+                    if (keep < 0 || keepOut >= 0 && keepOut <= keep) continue;
+                    int risk = AtRisk(q.Ware, outW);
+                    if (risk <= 0) continue;
+                    var o = InteractionBook.Default.OfWare(q.Ware);
+                    if (o == null || o.Nutrition <= 0) continue;
+                    save += Min(risk, q.Count) * o.Nutrition / 2;
+                }
+                if (save > best) best = save;
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// D30 (hook for the social code, HeuristicPolicy.Social/Conflict): obtaining <paramref name="count"/> of <paramref name="w"/> by
+        /// exchange from a holder or stall the person knows is one more route of the dependency resolver (<c>ExpandObtain</c>), after
+        /// stores, collecting and foraging and before making it. An implementation offers its step only when cheaper than
+        /// <paramref name="bestCost"/> (ticks, the walk included, as the other routes) and then sets <paramref name="step"/>,
+        /// <paramref name="bestCost"/> and <paramref name="found"/>. Left unimplemented it compiles away (no effect on any run).
+        /// </summary>
+        partial void ExchangeRoute(Ware w, int count, ref HPlanStep step, ref int bestCost, ref bool found);
+
+        private bool MadeByRecipe(Ware w)
+        {
+            foreach (var pr in Means.Producers(w)) if (pr.Effect == EffectKind.RecipeWork) return true;
             return false;
         }
 
@@ -188,6 +296,34 @@ namespace God.Sim.Unified
             foreach (var w in Means.FillWares)
                 if (Relieves(w, channel) && PlanWare(w, 1, out var s) && (!ok || s.Cost < step.Cost)) { ok = true; step = s; }
             return ok;
+        }
+
+        /// <summary>D30: days ahead over which a person counts the uses a tool would see at its own rate of use.</summary>
+        public int ToolHorizonDays = 10;
+
+        /// <summary>D30: a use a tool would have shortened was counted: the first one starts its own rate of use.</summary>
+        private void NoteToolUse(HeuristicMind m) { if (Reference && m.ToolSince < 0) m.ToolSince = _p.Tick; }
+
+        /// <summary>D30: the uses of a tool's rows it expects over <see cref="ToolHorizonDays"/> at the rate it has used them (uses counted so
+        /// far over the time since the first, at least a day), not the count already past.</summary>
+        private int ExpectedUses(Ware w, int uses)
+        {
+            var m = _m;
+            if (uses <= 0) return 0;
+            if (m.ToolSince < 0) return uses; // no record of when: its count, not extrapolated
+            long day = DayTicksI, elapsed = _p.Tick - m.ToolSince;
+            long floor = day * ToolHorizonDays / 2; // a short record is not extrapolated: at least half the horizon is assumed seen
+            if (elapsed < floor) elapsed = floor;
+            long e = (long)uses * ToolHorizonDays * day / elapsed;
+            return e > 1000 ? 1000 : (int)e;
+        }
+
+        /// <summary>D30: its own Make of the ware has made it and it waits at the station (the root frame worked, not yet in hand): what
+        /// making it used up is spent, so the rest of the goal (taking it) is worth the ware's whole value, not its value net of inputs.</summary>
+        private bool MadeWaiting(Ware w)
+        {
+            var m = _m;
+            return Reference && m.StackGoal == HGoal.Make && m.StackArg == (int)w && m.Stack.Count > 0 && m.Stack[0].Kind == HFrameKind.Make && m.Stack[0].Worked && Carried(w) <= m.Stack[0].Count;
         }
 
         private sealed class CandOrder : System.Collections.Generic.IComparer<Cand>
