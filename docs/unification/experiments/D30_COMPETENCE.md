@@ -1,7 +1,8 @@
 # D30 WP3: competence benchmarks (individual, community and settlement tiers)
 
 Individual tier first table: build a8e4f6f, seed 900001. Multi-seed, community and settlement tables: build 7bc4436 (bf638a5 merged
-with unity/poc 9d141d3, the carry-sized TAKE mask). 5 Dec 2026.
+with unity/poc 9d141d3, the carry-sized TAKE mask). After merging unity/poc 2ca6133 (the social WP4 option, default off), at
+784a7b3 the three tables are identical line for line. 5 Dec 2026.
 
 ## Run
 
