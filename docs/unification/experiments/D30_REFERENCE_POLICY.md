@@ -249,6 +249,9 @@ nut/fwt 1.868, made% sum 359; settlement nut/fwt 1.577, made% sum 77.7), neither
   4 worlds (baseline 3); settlement nut/fwt 1.568, made% 81.1, harvests 68. Total individual fell: rejected under the rule.
 Agriculture 900003 is lost by every arbitration variant tried today; its pass at e63a10bf rests on the give-up-until-ripe fix and
 on timing; no trace was taken to show it depended on a defect, so the relaxation was not used.
+- **Station location knowledge (wip dfdd94a3).** Telling where goods seen in a listener's hands are worked (none told in settlement one: nobody near the harvesters knows the mill), and searching the remembered buildings, oldest seen first, while a carried made good has no known station (one or two steps). One harvester found the mill, but no flour was made.
+  Telling plus one-step search: community nut/fwt 1.893, made% 324 (from 359), harvests 77 (from 91); settlement 1.573. Two-step search alone: individual 18/45; community 1.837; settlement 1.578, made% 74.8.
+  Not green, not kept. Build-as-route with the depth-2 gate was not started.
 Cause found and not fixed: in community 3 people seed 900002 the baker (17) re-chooses "relieve Thirst" every 20 ticks at thirst
 1 while hunger rises (a risk-averse projection passes the trigger) and never starts baking; the baseline run happened to eat and
 then bake. The community made share depends on this as much as on crops.
