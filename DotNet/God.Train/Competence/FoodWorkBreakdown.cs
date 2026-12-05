@@ -73,6 +73,8 @@ namespace God.Train.Competence
         public readonly SortedDictionary<string, long> IdleByGoal = new SortedDictionary<string, long>(StringComparer.Ordinal);
         public long FirstPlanted = -1, FirstHarvest = -1, FirstCropFoodEaten = -1;
         private readonly HashSet<Ware> _cropFoods = new HashSet<Ware>();
+        /// <summary>D30 WP5: the foods made from a crop (read by the WP5 crop-food share).</summary>
+        public bool IsCropFood(Ware w) => _cropFoods.Contains(w);
 
         public FoodWorkBreakdown(GodState s)
         {
