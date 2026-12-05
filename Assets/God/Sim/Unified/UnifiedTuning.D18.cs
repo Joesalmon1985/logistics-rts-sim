@@ -27,5 +27,15 @@ namespace God.Sim.Unified
         /// <summary>D18 / D15.4: portions a recipe yields per catalogue output unit of a processed food (a food with no forage place:
         /// cooked fish, meat): one batch of inputs and labour gives this many portions (1 = today).</summary>
         public int MadeFoodPortions = 1;
+
+        // ---- food accounting (D30 WP1) ----
+        /// <summary>D30 WP1: 1 = the explicit food accounting: a recipe output of a food yields the servings its catalogue row states
+        /// (<c>WareQty.Servings</c>; no runner multiplier, so <see cref="MadeFoodPortions"/> is not applied and nothing compounds through
+        /// successive recipes), and a made food keeps the days its catalogue object states (<c>ObjectDef.KeepDays</c>; it then spoils, a
+        /// recorded sink). 0 (the tuning default) = the historical accounting (portions x catalogue count, made food keeps). The runner
+        /// sets 1 by default (<c>--food-accounting explicit</c>; <c>legacy</c> keeps 0). Omitted from the JSON at 0 so a historical run's
+        /// tuning record, and so its state hash, is byte-identical to the build before D30 (the block is written whenever portions differ).</summary>
+        [System.ComponentModel.DefaultValue(0), Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+        public int FoodAccounting;
     }
 }

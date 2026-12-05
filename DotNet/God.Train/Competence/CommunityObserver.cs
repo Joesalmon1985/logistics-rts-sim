@@ -38,6 +38,8 @@ namespace God.Train.Competence
         private readonly Dictionary<int, int> _lotFrom = new Dictionary<int, int>();
         private readonly List<int> _halls;
         private readonly HashSet<Ware> _tools = new HashSet<Ware>(), _foods;
+        /// <summary>D30 WP6 (maintenance, mechanics audit): tools worn out (Consumed Wear) not yet replaced, by ware.</summary>
+        private readonly Dictionary<Ware, long> _wornOpen = new Dictionary<Ware, long>();
         public readonly SortedDictionary<int, long[]> Labour = new SortedDictionary<int, long[]>();
         public readonly SortedDictionary<string, long> C = new SortedDictionary<string, long>(StringComparer.Ordinal);
         public readonly SortedDictionary<string, long> Flows = new SortedDictionary<string, long>(StringComparer.Ordinal);
@@ -45,6 +47,10 @@ namespace God.Train.Competence
         public long NeedSamples, NeedSum, NeedChannelSamples, UnmetSamples;
         public readonly long[] ChannelSum = new long[NeedChannels.Count], ChannelN = new long[NeedChannels.Count];
         public long FoodStockStart, GroundUnitsStart;
+        /// <summary>D30 WP6: where the food-work ticks go (C3/S3 explained), and the rows the run used (the row audit's integration evidence).</summary>
+        public readonly FoodWorkBreakdown Food;
+        public readonly Evidence Ev = new Evidence();
+        public (double crops, double stock) InvestedStart;
 
         public CommunityObserver(GodState s, CommunityWorld w)
         {
@@ -56,6 +62,8 @@ namespace God.Train.Competence
             _foods = new HashSet<Ware>(new CatalogueMeans().Foods);
             FoodStockStart = FoodStock();
             GroundUnitsStart = GroundUnits();
+            Food = new FoodWorkBreakdown(s);
+            InvestedStart = Food.Invested();
         }
 
         private void Inc(string k, long by = 1) => C[k] = (C.TryGetValue(k, out long v) ? v : 0) + by;
@@ -102,6 +110,7 @@ namespace God.Train.Competence
         public void Tick(HeuristicPolicy heur)
         {
             P3.Tick(heur);
+            Food.Tick(heur);
             bool sample = _s.Tick % 60 == 0;
             foreach (var n in _s.Population.Npcs)
             {
@@ -140,6 +149,8 @@ namespace God.Train.Competence
         public void OnEvent(SimEvent e)
         {
             P3.OnEvent(e);
+            Food.OnEvent(e);
+            Ev.OnEvent(_s, e);
             Social.OnEvent(e);
             switch (e)
             {
@@ -159,7 +170,28 @@ namespace God.Train.Competence
                 case CropPlanted _: Inc("farm planted"); break;
                 case CropHarvested ch: Inc("farm harvests"); Inc("farm harvest units", ch.Outputs); break;
                 case CropRotted cr: Inc("waste crop rotted units", cr.Units); break;
-                case RecipeCompleted rc: Inc("craft recipes"); Inc("craft output units", rc.Outputs); break;
+                case RecipeCompleted rc:
+                    Inc("craft recipes"); Inc("craft output units", rc.Outputs);
+                    // maintenance: a recipe that makes a ware of which a unit wore out and was not yet replaced is a replacement; its labour
+                    // is the recipe interaction's ticks
+                    foreach (var r in Catalogue.Recipes)
+                        if (r.Id == rc.Recipe)
+                        {
+                            foreach (var q in r.Outputs)
+                                if (_wornOpen.TryGetValue(q.Ware, out long open) && open > 0)
+                                {
+                                    long n = Math.Min(open, (long)Math.Max(1, (int)q.Count));
+                                    _wornOpen[q.Ware] = open - n;
+                                    Inc("maint replaced", n);
+                                    if (_startTicks.TryGetValue(rc.Actor, out int lt)) Inc("maint replacement labour ticks", lt);
+                                }
+                            break;
+                        }
+                    break;
+                case Consumed cw when cw.Reason == ConsumeReason.Wear && cw.Count > 0:
+                    Inc("maint worn out", cw.Count);
+                    _wornOpen[cw.Ware] = (_wornOpen.TryGetValue(cw.Ware, out long wo) ? wo : 0) + cw.Count;
+                    break;
                 case Produced p when p.Reason == ProduceReason.Crafted && p.Count > 0:
                     Inc("made " + p.Ware, p.Count);
                     if (_tools.Contains(p.Ware)) Inc("invest tools made", p.Count);

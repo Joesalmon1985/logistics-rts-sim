@@ -30,7 +30,7 @@ namespace God.Sim.Unified
             if (c.Target.Kind != TargetKind.ForagePlace) return MotorStatus.Invalid;
             var place = World.ForagePlaceById(s.Unification, c.Target.Id);
             if (place == null) return MotorStatus.Invalid;
-            if (c.SourceLot != 0) return MotorStatus.NoInteraction; // forage is done with an empty hand
+            if (c.SourceLot != 0 && (c.Row == null || c.Row.Source != SourceReq.Tool)) return MotorStatus.NoInteraction; // forage is done with an empty hand; D30: or with the tool a Tool row names (kept, it only shortens the time)
             if (s.Territory.Grid.Distance(npc.Node, place.Node) > ReachOf(in c)) return MotorStatus.OutOfReach;
             if (PopulationModule.Room(s, npc, (Ware)place.Ware) <= 0) return MotorStatus.NoRoom;
             if (place.Cap > 0 && place.Stock <= 0) return MotorStatus.NotEnough; // D18.2: a finite place picked bare

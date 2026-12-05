@@ -42,7 +42,7 @@ namespace God.Runner.Tests
             Assert.AreEqual(144, w.Ids["BreadPaddle"], "P2-4: the bread paddle took the next free prehistoric id (R120)");
             Assert.AreEqual(147, w.Ids["IronOre"], "QW-B: gold 145, gold ore 146, iron ore 147");
             Assert.AreEqual(163, w.Ids["Arrow"], "D30 WP1: the supplement arrow (OBJ-139) took the next free prehistoric id");
-            Assert.AreEqual(164, w.NextFree("Prehistoric", requested), "the R88 ids of staged rows stay taken; 143 coal, 144 the bread paddle, 145-147 gold, gold ore, iron ore, 148-149 fired pottery and brick (P2-2), 150-152 strong beer, snack, meal (P2-3), 153-158 bronze axe, copper ore, copper, tin ore, tin, bronze (D27 batch A), 159-162 cattle, water feature, potted plant, bathing pool (D27 batch B), 163 the arrow (D30 WP1), so 164 is the first free");
+            Assert.AreEqual(165, w.NextFree("Prehistoric", requested), "the R88 ids of staged rows stay taken; 143 coal, 144 the bread paddle, 145-147 gold, gold ore, iron ore, 148-149 fired pottery and brick (P2-2), 150-152 strong beer, snack, meal (P2-3), 153-158 bronze axe, copper ore, copper, tin ore, tin, bronze (D27 batch A), 159-162 cattle, water feature, potted plant, bathing pool (D27 batch B), 163 the arrow (D30 WP1), 164 the fire warning station (D30 WP2), so 165 is the first free");
             Assert.AreEqual(God.Sim.Wares.HistoricalFirst, w.Ids["FellingAxe"], "QW-C: the first historical good (R125: new goods get new ids)");
             Assert.AreEqual(God.Sim.Wares.HistoricalFirst + 24, w.NextFree("Historical"), "17 QW-B/C goods took 256-272, the scythe and shovel 273-274 (P2-3), five iron and steel axes 275-279 (D27 batch A)");
             Assert.AreEqual(God.Sim.Wares.ModernFirst, w.NextFree("Modern"));

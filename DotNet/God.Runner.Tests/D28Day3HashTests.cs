@@ -34,8 +34,9 @@ namespace God.Runner.Tests
             // a41d6b4dd7e4aaf2, 3d937bbbee4093f9, 805bd8ba219fa7df -> the values below.
             // D30 WP2 reference policy default (R160) moved all four: 0470941b2539cdb1, cbf6d93ffe4424a5, dd551b4a0be0c33f, 6bd607df04afc328
             // -> the values below (on f88ffc8 the same step was eb0c6e022a763b64.. -> 62390f17ce7affc9..); --policy legacy keeps the old run.
-            // D30 WP2 job 2 (tool value at its own rate of use; a made product waiting at the station is fetched): 27627f04e898899b, 8b8c46995b0235e9, 18cdac4604b3eb48, 42ec446737eb1410 -> the values below.
-            CollectionAssert.AreEqual(new[] { "c287d3e01b65be24", "446fd379edcbcf13", "e7af41eabe8f4a3e", "fe164619501e1124" }, got);
+            // D30 WP1 explicit food accounting (runner default) and the R161 ration batch (11030, 21030: 2 inputs) moved all four:
+            // 27627f04e898899b, 8b8c46995b0235e9, 18cdac4604b3eb48, 42ec446737eb1410 -> the values below (D30_MECHANICS.md).
+            CollectionAssert.AreEqual(new[] { "931e068418decda4", "5c95575c7776111d", "71c4ff2255220918", "5802b5bde05cd41a" }, got); // D30 catalogue A merged on 54e1e72e (batches 2-4 and the hunting spear forage tool row): 8939ec8a48a15bf5, 92ff42fc85a70ceb, 7f88402b519430c9, eb325b5f64e9ccb9 -> these
         }
 
         [Test]

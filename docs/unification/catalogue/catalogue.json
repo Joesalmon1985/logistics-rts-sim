@@ -66,7 +66,7 @@
     },
     {
       "key": "Occupy",
-      "text": "A sleeping or seating places offered (0 = the building's SleepSpots)"
+      "text": "A sleeping or seating places offered (0 = the building's SleepSpots); B extra sight (nodes) while a body occupies the installed fixture (D30, provisional)"
     },
     {
       "key": "WorkInput",
@@ -853,7 +853,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 10
       },
       "workbook": {
         "type": "Drink",
@@ -1773,7 +1774,7 @@
         "E: tools only change durations (P2-4 multiplier with catalogue targets; never a gate)"
       ],
       "status": "implemented",
-      "reason": "QW-C: metal workshop 1 iron + 1 wood -> 1 (workbook; the iron tools share this input set, selected by recipe id); game handling x0.7: recipe labour at the hunter's hut; wears out after 300 uses; strike attack 3",
+      "reason": "QW-C: metal workshop 1 iron + 1 wood -> 1 (workbook; the iron tools share this input set, selected by recipe id); game handling x0.7: recipe labour at the hunter's hut; wears out after 300 uses; strike attack 3. D30 (hunting; the workbook's use is hunting and handling game): the game of the workbook is the rabbit (OBJ-047, pasture forage); with the spear in hand catching one takes x0.7 the time (provisional, the generated tool row)",
       "def": {
         "ware": "HuntingSpear",
         "weight": 2,
@@ -1788,6 +1789,13 @@
             "permille": 700,
             "targets": [
               "BLD-004"
+            ]
+          },
+          {
+            "effect": "Forage",
+            "permille": 700,
+            "targets": [
+              "OBJ-047"
             ]
           }
         ],
@@ -2137,7 +2145,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 2
       },
       "workbook": {
         "type": "Food",
@@ -2206,7 +2215,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 2
       },
       "workbook": {
         "type": "Food",
@@ -2342,7 +2352,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 4
       },
       "workbook": {
         "type": "Food",
@@ -2411,7 +2422,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 30
       },
       "workbook": {
         "type": "Food",
@@ -2729,7 +2741,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 3
       },
       "workbook": {
         "type": "Food",
@@ -2782,7 +2795,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 20
       },
       "workbook": {
         "type": "Drink",
@@ -3989,7 +4003,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 2
       },
       "workbook": {
         "type": "Food",
@@ -5460,7 +5475,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 1
+                "a": 1,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -5896,7 +5912,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 1
+                "a": 1,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -5980,7 +5997,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 1
+                "a": 1,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -6042,7 +6060,7 @@
         "C: a stored lot or surface only; a hand-over is a separate physical transfer; no enforced debt, no atomic trade"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 1 log -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 1 plank + 1 clay: the station's recipes may share inputs and are selected by recipe id); stored as a lot in a notice board or record rack. It records nothing and is no currency (no information mechanic exists)",
+      "reason": "Phase 2 T4: carpenter 1 log -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 1 plank + 1 clay: the station's recipes may share inputs and are selected by recipe id); stored as a lot in a notice board or record rack. D30 WP2: USE the token on a lot within reach records that lot's place, ware and count on the token (Inscribe 1); USE it on oneself reads the record into place memory (ReadRecord); the record follows the token lot through every hand-over and ends with it. It is no currency and enforces nothing; reach and ticks provisional",
       "def": {
         "ware": "TallyToken",
         "weight": 1,
@@ -6052,7 +6070,37 @@
         "role": "input",
         "endowmentOnly": false,
         "toolMultipliers": [],
-        "interactions": []
+        "interactions": [
+          {
+            "name": "count",
+            "target": "Lot",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "TallyToken",
+            "reach": 1,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Inscribe",
+                "a": 1
+              }
+            ]
+          },
+          {
+            "name": "read",
+            "target": "Self",
+            "slot": 2,
+            "source": "Ware",
+            "sourceArg": "TallyToken",
+            "reach": 0,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "ReadRecord"
+              }
+            ]
+          }
+        ]
       },
       "workbook": {
         "type": "Portable record",
@@ -6080,7 +6128,7 @@
         "E: explicit deposit and install slots; tokens are stored lots, no information mechanic"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 2 plank -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 2 plank + 1 stone: the station's recipes may share inputs and are selected by recipe id); installed, it stores up to 20 tally and message tokens as lots and relieves Room 80 (provisional; knowledge artefacts are not modelled)",
+      "reason": "Phase 2 T4: carpenter 2 plank -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 2 plank + 1 stone: the station's recipes may share inputs and are selected by recipe id); installed, it stores up to 20 tally and message tokens as lots and relieves Room 80 (provisional). D30 WP2: the tokens carry their records (Inscribe, ReadRecord) while stored; anyone may TAKE one and read it",
       "def": {
         "ware": "RecordRack",
         "weight": 10,
@@ -6171,8 +6219,51 @@
       "fix": [],
       "fixApplied": [],
       "corrections": [],
-      "status": "staged",
-      "reason": "UB: staged: a rattle alarm needs a warning mechanic (a physical alarm that alerts those nearby when disturbed) that does not exist yet, and its pottery input has no active producer (pottery is staged)",
+      "status": "implemented",
+      "reason": "D30 WP2: carpenter 1 log + 1 reed + 1 fired pottery -> 1 (workbook inputs); installed, shaking it by hand (Sound) is heard by every other person within 6 nodes, awake or asleep: a sleeper wakes, each gains Safety 200 and remembers the alarm's place. Sound, not sight; range 6 and Safety 200 provisional",
+      "def": {
+        "ware": "RattleAlarm",
+        "weight": 3,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "shake",
+            "target": "Fixture",
+            "targetCat": "OBJ-096",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "Sound",
+                "a": 6,
+                "b": 200
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-096",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Furnishing",
         "source": "Carpenter: 1 wood + 1 reed + 1 pottery → 1",
@@ -6215,7 +6306,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 1
+                "a": 1,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -6267,7 +6359,7 @@
         "D: no flag gates play; shared play needs a second actor's actions"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 1 log + 1 stone -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 2 log + 1 stone: the station's recipes may share inputs and are selected by recipe id); a game on it relieves Fun 300 and it is kept (provisional; shared play against another person is not modelled)",
+      "reason": "Phase 2 T4: carpenter 1 log + 1 stone -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 2 log + 1 stone: the station's recipes may share inputs and are selected by recipe id); a game on it relieves Fun 300 and it is kept (provisional). D30 WP4: shared play is the Play rule: a second person's own game within PlayNodes and PlayWindowTicks relieves Social for both (a second body's own action, no flag)",
       "def": {
         "ware": "StrategyBoard",
         "weight": 3,
@@ -6426,7 +6518,8 @@
               }
             ]
           }
-        ]
+        ],
+        "keepDays": 1
       },
       "workbook": {
         "type": "Consumable",
@@ -6540,7 +6633,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 1
+                "a": 1,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -7027,7 +7121,7 @@
         "C: a stored lot or surface only; a hand-over is a separate physical transfer; no enforced debt, no atomic trade"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 3 log + 1 cloth -> 1; installed, it holds up to 20 lots and relieves Social 80 (provisional; voluntary exchange is not modelled; new ware id 139 from the free block)",
+      "reason": "Phase 2 T4: carpenter 3 log + 1 cloth -> 1; installed, it holds up to 20 lots and relieves Social 80 (provisional; new ware id 139 from the free block). D30 WP3: a person standing at the stall displays its lots: a GESTURE Offer with a correlation id names a displayed lot (referent 1) and what is asked (referent 2, quantity), the addressee TAKEs the lot from the stall as a hand-over and the payment moves by the same procedure the other way; nothing is priced, enforced or settled by the code",
       "def": {
         "ware": "FoodStall",
         "weight": 15,
@@ -7699,6 +7793,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D27 WP2 batch B (lead): an alias of OBJ-116 Potted plant (the same recipe, 1 pottery + 1 water at the pottery, the same use and needs; \"rare variant, no magic effect\"); retired as a separate good",
+      "aliasOf": "OBJ-116",
       "workbook": {
         "type": "Furnishing",
         "source": "Pottery: 1 pottery + 1 water → 1",
@@ -7725,7 +7820,7 @@
         "E: explicit deposit and install slots; tokens are stored lots, no information mechanic"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 2 plank -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 1 plank + 2 log: the station's recipes may share inputs and are selected by recipe id); installed, it stores up to 10 message and tally tokens as lots and relieves Social 80 (provisional; tokens are stored lots only, no reading or display of records is modelled)",
+      "reason": "Phase 2 T4: carpenter 2 plank -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 1 plank + 2 log: the station's recipes may share inputs and are selected by recipe id); installed, it stores up to 10 message and tally tokens as lots and relieves Social 80 (provisional). D30 WP2: the tokens keep their records (Inscribe, ReadRecord) while pinned up; anyone may TAKE one and read it",
       "def": {
         "ware": "NoticeBoard",
         "weight": 8,
@@ -8149,7 +8244,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 3
+                "a": 3,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -8197,10 +8293,59 @@
         "I",
         "G"
       ],
-      "fixApplied": [],
-      "corrections": [],
-      "status": "deferred",
-      "reason": "Later: staged: a staffed observation point with a warning gesture needs a post and alarm mechanic that does not exist yet",
+      "fixApplied": [
+        "I",
+        "G"
+      ],
+      "corrections": [
+        "I: no assigned operator or post; whoever chooses to stand at the installed station occupies it (first come first served)",
+        "G: the carpenter's \"fire watch\" is this object (alias)"
+      ],
+      "status": "implemented",
+      "reason": "D30 WP2: carpenter 1 log + 1 reed -> 1 (workbook inputs); installed, one person may stand at it (Occupy 1) and sees 4 nodes further while there (Occupy B, the same sight rule as a tower level's Vantage); the warning is the existing GESTURE to those in sight, or a rattle alarm. Vantage 4 provisional",
+      "def": {
+        "ware": "FireWatch",
+        "weight": 6,
+        "nutrition": 0,
+        "strikeAttack": 0,
+        "defence": 0,
+        "role": "furnishing",
+        "endowmentOnly": false,
+        "toolMultipliers": [],
+        "interactions": [
+          {
+            "name": "watch",
+            "target": "Fixture",
+            "targetCat": "OBJ-128",
+            "slot": 1,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 100,
+            "effects": [
+              {
+                "kind": "Occupy",
+                "a": 1,
+                "b": 4
+              }
+            ]
+          },
+          {
+            "name": "uninstall",
+            "target": "Fixture",
+            "targetCat": "OBJ-128",
+            "slot": 2,
+            "source": "EmptyHand",
+            "reach": 1,
+            "ticks": 15,
+            "effects": [
+              {
+                "kind": "Install",
+                "a": 1
+              }
+            ]
+          }
+        ]
+      },
       "workbook": {
         "type": "Fixture",
         "source": "Carpenter: 1 wood + 1 reed → 1",
@@ -8313,7 +8458,7 @@
         "E: explicit deposit and install slots; tokens are stored lots, no information mechanic"
       ],
       "status": "implemented",
-      "reason": "Phase 2 T4: carpenter 1 log -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 1 plank + 1 reed: the station's recipes may share inputs and are selected by recipe id); stored as a lot in a notice board or record rack. It carries no message content (no information mechanic exists)",
+      "reason": "Phase 2 T4: carpenter 1 log -> 1 (workbook inputs; D25.16 restored them from the T4 substitute 1 plank + 1 reed: the station's recipes may share inputs and are selected by recipe id); stored as a lot in a notice board or record rack. D30 WP2: USE the token on a node within reach marks that place and the class of what stands there on the token (Inscribe 0); USE it on oneself reads the mark into place memory (ReadRecord); the message travels only as the token is carried and handed over (no telepathy). Reach 6 and ticks provisional",
       "def": {
         "ware": "MessageToken",
         "weight": 1,
@@ -8323,7 +8468,37 @@
         "role": "input",
         "endowmentOnly": false,
         "toolMultipliers": [],
-        "interactions": []
+        "interactions": [
+          {
+            "name": "mark",
+            "target": "Node",
+            "slot": 1,
+            "source": "Ware",
+            "sourceArg": "MessageToken",
+            "reach": 6,
+            "ticks": 20,
+            "effects": [
+              {
+                "kind": "Inscribe",
+                "a": 0
+              }
+            ]
+          },
+          {
+            "name": "read",
+            "target": "Self",
+            "slot": 2,
+            "source": "Ware",
+            "sourceArg": "MessageToken",
+            "reach": 0,
+            "ticks": 10,
+            "effects": [
+              {
+                "kind": "ReadRecord"
+              }
+            ]
+          }
+        ]
       },
       "workbook": {
         "type": "Portable record",
@@ -9005,7 +9180,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -9215,7 +9391,8 @@
             "outputs": [
               {
                 "ware": "CookedFish",
-                "count": 1
+                "count": 1,
+                "servings": 6
               }
             ],
             "labourTicks": 60,
@@ -9365,7 +9542,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -9932,7 +10110,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -10250,7 +10429,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -10535,7 +10715,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -10779,7 +10960,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -11138,7 +11320,8 @@
             "outputs": [
               {
                 "ware": "Bread",
-                "count": 2
+                "count": 2,
+                "servings": 12
               }
             ],
             "labourTicks": 75,
@@ -11164,7 +11347,8 @@
             "outputs": [
               {
                 "ware": "Bread",
-                "count": 3
+                "count": 3,
+                "servings": 18
               }
             ],
             "labourTicks": 75,
@@ -11398,7 +11582,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -11578,7 +11763,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -13146,7 +13332,8 @@
             "outputs": [
               {
                 "ware": "Beer",
-                "count": 2
+                "count": 2,
+                "servings": 12
               }
             ],
             "labourTicks": 180,
@@ -13168,7 +13355,8 @@
             "outputs": [
               {
                 "ware": "StrongBeer",
-                "count": 2
+                "count": 2,
+                "servings": 12
               }
             ],
             "labourTicks": 180,
@@ -14059,7 +14247,8 @@
             "outputs": [
               {
                 "ware": "Ration",
-                "count": 1
+                "count": 1,
+                "servings": 1
               }
             ],
             "labourTicks": 60,
@@ -14071,13 +14260,14 @@
             "inputs": [
               {
                 "ware": "CookedFish",
-                "count": 1
+                "count": 2
               }
             ],
             "outputs": [
               {
                 "ware": "Ration",
-                "count": 1
+                "count": 1,
+                "servings": 1
               }
             ],
             "labourTicks": 60,
@@ -14089,13 +14279,14 @@
             "inputs": [
               {
                 "ware": "Meat",
-                "count": 1
+                "count": 2
               }
             ],
             "outputs": [
               {
                 "ware": "Ration",
-                "count": 1
+                "count": 1,
+                "servings": 1
               }
             ],
             "labourTicks": 60,
@@ -14121,7 +14312,8 @@
             "outputs": [
               {
                 "ware": "Snack",
-                "count": 1
+                "count": 1,
+                "servings": 1
               }
             ],
             "labourTicks": 90,
@@ -14148,7 +14340,8 @@
             "outputs": [
               {
                 "ware": "Snack",
-                "count": 1
+                "count": 1,
+                "servings": 2
               }
             ],
             "labourTicks": 90,
@@ -14175,7 +14368,8 @@
             "outputs": [
               {
                 "ware": "Meal",
-                "count": 1
+                "count": 1,
+                "servings": 1
               }
             ],
             "labourTicks": 90,
@@ -14202,7 +14396,8 @@
             "outputs": [
               {
                 "ware": "Meal",
-                "count": 1
+                "count": 1,
+                "servings": 1
               }
             ],
             "labourTicks": 90,
@@ -14381,7 +14576,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -14837,6 +15033,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 2 of BLD-017 (Metal Workshop), upgraded in place",
+      "aliasOf": "BLD-017",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Metal Workshop",
@@ -14861,6 +15058,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "P2-3c (OQ-3 default): retired as a separate design; it is level 3 of BLD-022 (Tavern), upgraded in place",
+      "aliasOf": "BLD-022",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Inn",
@@ -14884,6 +15082,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "P2-3c (OQ-3 default): retired as a separate design; it is level 2 of BLD-018 (Micro Brewery), upgraded in place",
+      "aliasOf": "BLD-018",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Micro Brewery",
@@ -14908,6 +15107,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "P2-3c (OQ-3 default): retired as a separate design; it is level 2 of BLD-022 (Tavern), upgraded in place",
+      "aliasOf": "BLD-022",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Tavern",
@@ -14931,6 +15131,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 3 of BLD-017 (Metal Workshop), upgraded in place",
+      "aliasOf": "BLD-017",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Ax Workshop",
@@ -15928,7 +16129,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -16812,6 +17014,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D27 WP2 batch C (OQ-3 pattern): retired as a separate design; it is level 2 of BLD-034 (Fortress), upgraded in place (cover 6, vantage 3; cost provisional, the workbook has TBD)",
+      "aliasOf": "BLD-034",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Fortress",
@@ -17829,6 +18032,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 2 of BLD-040 (Coal Mine), upgraded in place",
+      "aliasOf": "BLD-040",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Coal Mine",
@@ -17852,6 +18056,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 2 of BLD-041 (Gold Mine), upgraded in place",
+      "aliasOf": "BLD-041",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Gold Mine",
@@ -17875,6 +18080,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 2 of BLD-043 (Iron Mine), upgraded in place",
+      "aliasOf": "BLD-043",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Iron Mine",
@@ -17898,6 +18104,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 3 of BLD-040 (Coal Mine), upgraded in place",
+      "aliasOf": "BLD-040",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Deep Coal Mine",
@@ -17921,6 +18128,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 3 of BLD-041 (Gold Mine), upgraded in place",
+      "aliasOf": "BLD-041",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Deep Gold Mine",
@@ -17944,6 +18152,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D27 WP2 batch A (OQ-3 pattern of P2-3c): retired as a separate design; it is level 3 of BLD-043 (Iron Mine), upgraded in place",
+      "aliasOf": "BLD-043",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "Deep Iron Mine",
@@ -18105,7 +18314,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -18423,7 +18633,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -18741,7 +18952,8 @@
             "effects": [
               {
                 "kind": "Occupy",
-                "a": 0
+                "a": 0,
+                "b": 0
               },
               {
                 "kind": "NeedRelief",
@@ -19120,7 +19332,8 @@
             "outputs": [
               {
                 "ware": "CookedFish",
-                "count": 1
+                "count": 1,
+                "servings": 6
               }
             ],
             "labourTicks": 60,
@@ -19142,7 +19355,8 @@
             "outputs": [
               {
                 "ware": "Meat",
-                "count": 1
+                "count": 1,
+                "servings": 6
               }
             ],
             "labourTicks": 60,
@@ -19212,7 +19426,8 @@
             "outputs": [
               {
                 "ware": "HerbalInfusion",
-                "count": 1
+                "count": 1,
+                "servings": 6
               }
             ],
             "labourTicks": 90,
@@ -20066,6 +20281,54 @@
               }
             ],
             "labourTicks": 45,
+            "toolBonus": 0
+          },
+          {
+            "id": 1096,
+            "name": "Rattle alarm",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 1
+              },
+              {
+                "ware": "Reed",
+                "count": 1
+              },
+              {
+                "ware": "FiredPottery",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "RattleAlarm",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
+            "toolBonus": 0
+          },
+          {
+            "id": 1128,
+            "name": "Fire warning station",
+            "inputs": [
+              {
+                "ware": "Log",
+                "count": 1
+              },
+              {
+                "ware": "Reed",
+                "count": 1
+              }
+            ],
+            "outputs": [
+              {
+                "ware": "FireWatch",
+                "count": 1
+              }
+            ],
+            "labourTicks": 90,
             "toolBonus": 0
           },
           {
@@ -21708,6 +21971,7 @@
       "corrections": [],
       "status": "rejected",
       "reason": "D25.11: retired duplicate of BLD-001 (the settlement HQ, placement Settlement); one settlement mechanic",
+      "aliasOf": "BLD-001",
       "workbook": {
         "cost": "TBD",
         "upgradeFrom": "",

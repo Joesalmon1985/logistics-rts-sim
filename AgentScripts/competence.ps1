@@ -6,6 +6,9 @@
 #       [-Seed 900001] [-Seeds 900001,900002,900003] [-Days 0] [-Mode both|auto|mech] [-Out out/competence] [-NoBuild] [-Extra '--p3','0x80000f']
 #   ... -Tier community [-Sizes 3,6,9,15] [-Grow]   (each world paired with its forage-only control, arm F)
 #   ... -Tier settlement [-Worlds one,two,three]
+#   ... -Chain stations   (WP6: one family per station, every recipe a link; written to competence_stations.*)
+# Community and settlement: 12 days by default (two crop-to-food cycles); the same runs at day 4 are printed as the investment phase.
+# The WP6 row audit reads every <Out>/competence*.json: god-train row-status (regenerates docs/unification/catalogue/ROW_STATUS.*).
 # -Days 0 = each chain's own default. -Extra passes any heuristic run option through (--p3, --food-mode, ...).
 # Exit code 0 only when every selected autonomous chain passes (with -Mode mech: every mechanical chain); community and settlement:
 # when every world passes its criteria.

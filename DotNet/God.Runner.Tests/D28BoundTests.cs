@@ -18,7 +18,14 @@ namespace God.Runner.Tests
         static readonly ushort Farm = ChainBound.B(33), Bakery = ChainBound.B(11), Hearth = ChainBound.B(54);
 
         [Test]
-        public void D28_Bound_PerfectBreadChain_MatchesTheCalculator()
+        public void D28_Bound_PerfectBreadChain_MatchesTheCalculator() => PerfectBreadChain(false);
+
+        /// <summary>D30: the same perfect chain under explicit food accounting (the runner default): the bakery gives the catalogue's
+        /// servings (12 bread a batch of 1029), the portions multiplier is ignored, and the calculator's explicit mode agrees.</summary>
+        [Test]
+        public void D30_Bound_PerfectBreadChain_Explicit_MatchesTheCalculator() => PerfectBreadChain(true);
+
+        static void PerfectBreadChain(bool explicitFood)
         {
             // everything adjacent to one stand (no walking), logs and water handed over, eating not counted, no tools, no practice,
             // 6 portions: one plot of wheat tended twice (6 wheat since set C, D29; two plots of 3 before), 3 charcoal burnt, 3 batches of bread (1029). The busy ticks of every scripted
@@ -28,6 +35,7 @@ namespace God.Runner.Tests
             {
                 t.Unification.UN5.PracticeGain = 0;
                 t.Unification.D18.MadeFoodPortions = Portions;
+                if (explicitFood) t.Unification.D18.FoodAccounting = 1;
                 t.Population.CarryWeight = 60; t.Unification.UN5.CarryStrength = 60; // room for the bread made (setting down is not chain work)
             });
             Rest(f);
@@ -96,12 +104,14 @@ namespace God.Runner.Tests
                 Do(() => Use(f, a, bT, 0, Slot(Bakery, EffectKind.RecipeWork), 1029), "bake");
                 while (BinCount(f, Workstations.OutputBin(bakery), Ware.Bread) > 0) { Do(() => Take(f, a, bT), "take the bread"); made += CarryCount(a, Ware.Bread); SetDown(Ware.Bread); }
             }
-            Assert.AreEqual(3 * 2 * Portions, made, "3 batches of 2 bread x portions");
+            int perBatch = explicitFood ? Workstations.ExplicitOut(ChainBound.RecipeOf(1029).Outputs.First(q => q.Ware == Ware.Bread)) : 2 * Portions;
+            if (explicitFood) Assert.AreEqual(12, perBatch, "the catalogue's servings of 1029");
+            Assert.AreEqual(3 * perBatch, made, explicitFood ? "3 batches of the catalogue's servings" : "3 batches of 2 bread x portions");
 
             double measured = made * (double)God.Sim.Unified.Catalogue.OfWare(Ware.Bread).Nutrition / busy;
             var p = new BoundParams
             {
-                Portions = Portions, HandedRaw = true, NoEat = true,
+                Portions = Portions, Explicit = explicitFood, HandedRaw = true, NoEat = true,
                 HomeField = 0, FieldBakery = 0, BakeryWater = 0, BakeryWood = 0, BakeryHearth = 0, FieldMill = 0, MillBakery = 0,
             };
             var bound = ChainBound.BreadDirect(p);
@@ -125,6 +135,22 @@ namespace God.Runner.Tests
             var six = ChainBound.BreadDirect(new BoundParams { Portions = 6 });
             Assert.AreEqual(6 * c.Nutrition, six.Nutrition, "portions scale the made food");
             Assert.Greater(ChainBound.BreadFlour(new BoundParams { Portions = 6 }).Marginal, six.Marginal * 0.9, "flour bread is within reach of direct bread");
+        }
+
+        [Test]
+        public void D30_Bound_Explicit_NoCompounding()
+        {
+            // explicit: a batch of 1029 gives its catalogue servings; rations from that bread give 1 ration per bread (servings 1),
+            // so the ration chain's nutrition is bread x 500, never bread x portions x portions x 500 as the historical rule gave
+            int breadServ = Workstations.ExplicitOut(ChainBound.RecipeOf(1029).Outputs.First(q => q.Ware == Ware.Bread));
+            int nb = God.Sim.Unified.Catalogue.OfWare(Ware.Bread).Nutrition, nr = God.Sim.Unified.Catalogue.OfWare(Ware.Ration).Nutrition;
+            var e = new BoundParams { Explicit = true };
+            Assert.AreEqual(breadServ * nb, ChainBound.BreadDirect(e).Nutrition, "explicit bread: the catalogue servings");
+            Assert.AreEqual(breadServ * nr, ChainBound.Ration(e).Nutrition, "explicit ration: one per bread, no second multiplier");
+            Assert.LessOrEqual(ChainBound.Ration(e).Nutrition, ChainBound.BreadDirect(e).Nutrition, "a ration step does not create nutrition from bread");
+            var legacy = new BoundParams { Portions = 6 };
+            Assert.AreEqual(2 * 6 * 6 * nr, ChainBound.Ration(legacy).Nutrition, "historical: portions on each step (the compounding D30 removes)");
+            Assert.AreEqual(2 * 6 * nb, ChainBound.BreadDirect(legacy).Nutrition, "historical bread unchanged");
         }
 
         [Test]

@@ -138,6 +138,7 @@ namespace God.Sim.Unified
             var l = s.Unification.Origins;
             int i = Find(l, lot);
             if (i >= 0) l.RemoveAt(i);
+            Inscriptions.Ended(s, lot); // D30 WP2: a token's record ends with it
         }
 
         private static void Put(GodState s, LotOrigin o)
