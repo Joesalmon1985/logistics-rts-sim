@@ -100,13 +100,14 @@ namespace God.Catalogue
                 sb.Append(" },\n                    new InteractionDef[]\n                    {\n");
                 for (int k = 0; k < d.Interactions.Count; k++)
                     sb.Append(Interaction(d.Interactions[k], doc, wares, "                        ")).Append(k + 1 < d.Interactions.Count ? ",\n" : "\n");
-                sb.Append(d.Uses.HasValue && d.Uses.Value > 0 ? "                    }, " + N(d.Uses.Value) + "),\n" : "                    }),\n"); // P2-4b: uses only when set
+                if (d.KeepDays.HasValue) sb.Append("                    }, " + N(d.Uses ?? 0) + ", " + N(d.KeepDays.Value) + "),\n"); // D30 WP1: keep days only when set
+                else sb.Append(d.Uses.HasValue && d.Uses.Value > 0 ? "                    }, " + N(d.Uses.Value) + "),\n" : "                    }),\n"); // P2-4b: uses only when set
             }
             sb.Append("            };\n        }\n    }\n}\n");
             return sb.ToString();
         }
 
-        static string Quantities(List<WareQtyData> l) => "new WareQty[] { " + string.Join(", ", l.Select(q => "new WareQty(Ware." + q.Ware + ", " + N(q.Count) + ")")) + " }";
+        static string Quantities(List<WareQtyData> l) => "new WareQty[] { " + string.Join(", ", l.Select(q => "new WareQty(Ware." + q.Ware + ", " + N(q.Count) + (q.Servings.HasValue ? ", " + N(q.Servings.Value) : "") + ")")) + " }";
 
         static string Buildings(CatalogueDoc doc, WareTable wares)
         {

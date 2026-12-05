@@ -94,8 +94,12 @@ namespace God.Sim.Unified
     {
         public readonly Ware Ware;
         public readonly short Count;
+        /// <summary>D30 WP1 (food accounting): on a recipe output of a food, the servings (units) one batch yields under the explicit
+        /// food accounting (<c>D18.FoodAccounting</c> 1); 0 elsewhere. The historical accounting ignores it (count x the runner's portions).</summary>
+        public readonly short Servings;
 
-        public WareQty(Ware ware, short count) { Ware = ware; Count = count; }
+        public WareQty(Ware ware, short count) { Ware = ware; Count = count; Servings = 0; }
+        public WareQty(Ware ware, short count, short servings) { Ware = ware; Count = count; Servings = servings; }
     }
 
     /// <summary>
@@ -126,14 +130,17 @@ namespace God.Sim.Unified
         public readonly ReadOnlyArray<InteractionDef> Interactions;
         /// <summary>P2-4b (D25.19): the uses a made unit of this tool lasts (0: it never wears). A use whose tool multiplier applied costs one.</summary>
         public readonly short Uses;
+        /// <summary>D30 WP1 (food accounting): the days a made unit of this food keeps once produced, under the explicit food accounting
+        /// (<c>D18.FoodAccounting</c> 1; 0: the historical rule of <c>PhysFx.KeepDays</c>). Provisional values in the catalogue.</summary>
+        public readonly short KeepDays;
 
         public ObjectDef(ushort catId, Ware ware, bool unique, short weight, short nutrition, short strikeAttack, short defence,
-            ToolMul[] toolMultiplier, InteractionDef[] interactions, short uses = 0)
+            ToolMul[] toolMultiplier, InteractionDef[] interactions, short uses = 0, short keepDays = 0)
         {
             CatId = catId; Ware = ware; Unique = unique; Weight = weight; Nutrition = nutrition; StrikeAttack = strikeAttack; Defence = defence;
             ToolMultiplier = new ReadOnlyArray<ToolMul>(toolMultiplier ?? new ToolMul[0]);
             Interactions = new ReadOnlyArray<InteractionDef>(interactions ?? new InteractionDef[0]);
-            Uses = uses;
+            Uses = uses; KeepDays = keepDays;
         }
     }
 
