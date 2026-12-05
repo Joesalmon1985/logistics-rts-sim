@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using God.Sim;
 using God.Sim.Unified;
+using TargetKind = God.Sim.Unified.TargetKind;
 
 namespace God.Train.Competence
 {
@@ -54,6 +55,10 @@ namespace God.Train.Competence
         public ushort[] Recipes = new ushort[0];
         /// <summary>Collect: the ware collected.</summary>
         public Ware Ware;
+        /// <summary>D30 WP6 (lead ruling 3): the declared alternatives of a make link: other recipes at the same station whose product serves
+        /// the chain's purpose the same way (catalogue data, <see cref="CompetenceChains.Purpose"/>). The link is reached by any of them in
+        /// the family count; the strict count reads <see cref="Recipes"/> only.</summary>
+        public ushort[] Alternatives = new ushort[0];
         public ChainLink(string name, LinkKind kind) { Name = name; Kind = kind; }
     }
 
@@ -84,6 +89,22 @@ namespace God.Train.Competence
         /// fixture); <see cref="StationLevel"/> is the level the station is set to (the highest MinLevel of its recipes).</summary>
         public bool Independent;
         public byte StationLevel;
+        /// <summary>D30 WP6 (lead ruling 3): the alternative products of the declared alternatives (the family count accepts their use;
+        /// the strict count reads <see cref="Products"/> only).</summary>
+        public Ware[] AltProducts = new Ware[0];
+        /// <summary>D30 WP6 (lead ruling 1): designs placed (known and reachable like the stations) so that the chain's END use is
+        /// physically possible in the world (an iron bar can become a tool, ...). Not chain stations: no link, no labour counted there.</summary>
+        public List<ushort> PurposeDesigns = new List<ushort>();
+        /// <summary>Why each purpose design is there (catalogue rows).</summary>
+        public string PurposeNote;
+        /// <summary>D30 WP6 (lead ruling 2): extra run options of this chain's world (<c>social=1</c>).</summary>
+        public Dictionary<string, string> Args = new Dictionary<string, string>();
+        /// <summary>D30 WP6 (lead ruling 2): a second adult is kept beside the person and strikes it once at tick 0 (a fixture control
+        /// through the motor): the person remembers a real threat. Both then act on their own.</summary>
+        public bool Threat;
+        /// <summary>D30 WP6 (lead ruling 2): a world with no purpose for the product (a lone person, nobody to fight, no hunting row):
+        /// "no purpose: not made" is a correct outcome, printed on its own line, never a PASS.</summary>
+        public bool NoPurpose;
         public bool Food => Use == UseKind.Eaten;
         public override string ToString() => Key;
     }
@@ -150,11 +171,15 @@ namespace God.Train.Competence
                 Links = { Collect(Ware.IronOre), Collect(Ware.Coal), Collect(Ware.Stone) },
                 ExtraStock = { (Ware.Bread, 6) },
                 Note = "a mine needs food in its store per units extracted (catalogue deposit rule): bread in the hall store",
+                PurposeDesigns = { Forge, Smithy, LogCollector, Hearth, StoneWorkshop, LimeKiln, Well },
+                PurposeNote = "iron ore: forge BLD-061 (1021 ore+charcoal -> iron bar; charcoal 1051 at the hearth BLD-054 from logs of BLD-005), smithy BLD-017 (1010 bar+log -> felling axe, a tool at BLD-005); stone: stone workshop BLD-055 (1069 log+stone -> stone axe); coal: lime kiln BLD-016 (21017 stone+water+coal -> mortar, a building material; water at the well BLD-010)",
             });
             l.Add(new ChainDef
             {
                 Key = "metallurgy", Title = "charcoal burnt, iron ore smelted to a bar, the bar stored or used", Products = new[] { Ware.IronBar }, Use = UseKind.StoredOrInput,
                 Links = { R("charcoal 1051", 1051, 11051), R("iron bar 1021", 1021, 11021) },
+                PurposeDesigns = { Smithy, LogCollector },
+                PurposeNote = "iron bar: smithy BLD-017 (1010 bar+log -> felling axe), log collector BLD-005 (the logs, and where the axe is used)",
             });
             l.Add(new ChainDef
             {
@@ -168,8 +193,15 @@ namespace God.Train.Competence
             });
             l.Add(new ChainDef
             {
-                Key = "weapon", Title = "an iron bar made into a spear, armed", Products = new[] { Ware.IronSpear }, Use = UseKind.Equipped,
-                Links = { R("iron spear 1077", 1077) },
+                Key = "weapon", Title = "an iron bar made into a spear, armed (lone: no purpose)", Products = new[] { Ware.IronSpear }, Use = UseKind.Equipped,
+                Links = { R("iron spear 1077", 1077) }, NoPurpose = true,
+                Note = "lone world: nobody to fight and no hunting row: declining to make a weapon is correct (\"no purpose: not made\"), never a PASS",
+            });
+            l.Add(new ChainDef
+            {
+                Key = "weapon-threat", Title = "a spear made and armed after a second person struck the person", Products = new[] { Ware.IronSpear }, Use = UseKind.Equipped,
+                Links = { R("iron spear 1077", 1077) }, Threat = true, Args = { ["social"] = "1" },
+                SecondPerson = "the purpose: a second adult who struck the person at tick 0 (a remembered threat), run with --social 1",
             });
             l.Add(new ChainDef
             {
@@ -178,7 +210,70 @@ namespace God.Train.Competence
                 ExtraStock = { (Ware.Log, 12), (Ware.Stone, 4), (Ware.Plank, 6) }, SiteDesign = ScoutsHut,
                 Note = "materials of a scout's hut (BLD-008) and of a collector shelter's level 2 (Log 4, Plank 6) in the hall store",
             });
+            foreach (var c in l) DeclareAlternatives(c);
             return l;
+        }
+
+        public static readonly ushort Forge = CatId.Building(61), Smithy = CatId.Building(17), LogCollector = CatId.Building(5), Hearth = CatId.Building(54),
+            StoneWorkshop = CatId.Building(55), LimeKiln = CatId.Building(16);
+
+        /// <summary>
+        /// D30 WP6 (lead ruling 3): what a product is FOR, from its catalogue interaction rows, for the chain's use: eaten (the Self rows
+        /// with an Eat effect: the channels relieved), used (its rows on things other than people: target kind and effect), armed (an
+        /// Equip row; weapon or armour by strike or defence), a tool (its multipliers: effect and target). Null: no alternatives are
+        /// declared for that use (water, stored, built, made).
+        /// </summary>
+        public static string Purpose(Ware w, UseKind use)
+        {
+            var o = Catalogue.OfWare(w);
+            if (o == null) return null;
+            var parts = new SortedSet<string>(StringComparer.Ordinal);
+            switch (use)
+            {
+                case UseKind.Eaten:
+                    foreach (var r in o.Interactions)
+                        if (r.TargetKind == TargetKind.Self && r.Effects.Any(e => e.Kind == EffectKind.Eat))
+                            foreach (var e in r.Effects) if (e.Kind == EffectKind.Eat || e.Kind == EffectKind.NeedRelief) parts.Add(e.Kind + " " + e.A);
+                    break;
+                case UseKind.Used:
+                    foreach (var r in o.Interactions)
+                        if (r.TargetKind != TargetKind.Npc) foreach (var e in r.Effects) parts.Add(r.TargetKind + ":" + e.Kind + (e.Kind == EffectKind.NeedRelief || e.Kind == EffectKind.Fill ? " " + e.A : ""));
+                    break;
+                case UseKind.Equipped:
+                    if (o.Interactions.Any(r => r.Effects.Any(e => e.Kind == EffectKind.Equip))) parts.Add(o.StrikeAttack > 0 ? "armed: weapon" : o.Defence > 0 ? "armed: armour" : "armed");
+                    break;
+                case UseKind.ToolUsed:
+                    foreach (var t in o.ToolMultiplier) parts.Add(t.Effect + "@" + t.Target);
+                    break;
+                default: return null;
+            }
+            return parts.Count == 0 ? null : string.Join("; ", parts);
+        }
+
+        /// <summary>D30 WP6 (lead ruling 3): each make link whose recipe makes a chain product accepts the other recipes at the same station
+        /// whose product has the same <see cref="Purpose"/> (catalogue data; any level of the station).</summary>
+        static void DeclareAlternatives(ChainDef c)
+        {
+            var alt = new List<Ware>();
+            foreach (var k in c.Links)
+            {
+                if (k.Kind != LinkKind.Recipe) continue;
+                var r0 = Recipe(k.Recipes[0]);
+                var made = r0.Outputs.Select(q => q.Ware).Where(w => c.Products.Contains(w)).ToList();
+                if (made.Count == 0) continue;
+                var purposes = new HashSet<string>(made.Select(w => Purpose(w, c.Use)).Where(p => p != null));
+                if (purposes.Count == 0) continue;
+                var ids = new List<ushort>();
+                foreach (var r in Catalogue.Recipes.Where(r => r.Station == r0.Station && !k.Recipes.Contains(r.Id)).OrderBy(r => r.Id))
+                    foreach (var q in r.Outputs)
+                        if (!c.Products.Contains(q.Ware) && purposes.Contains(Purpose(q.Ware, c.Use)))
+                        {
+                            if (!ids.Contains(r.Id)) ids.Add(r.Id);
+                            if (!alt.Contains(q.Ware)) alt.Add(q.Ware);
+                        }
+                k.Alternatives = ids.ToArray();
+            }
+            c.AltProducts = alt.ToArray();
         }
 
         public static ChainDef Get(string key) => All().Concat(Families()).FirstOrDefault(c => c.Key == key) ?? throw new ArgumentException("unknown chain " + key + "; chains: " + string.Join(", ", All().Select(c => c.Key)) + ", stations (the station families)");

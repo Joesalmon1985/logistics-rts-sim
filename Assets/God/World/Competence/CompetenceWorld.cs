@@ -20,6 +20,10 @@ namespace God.Train.Competence
         public int Person, Settlement, Hall, HallId;
         /// <summary>The chain's stations: design, node, distance from the hall, building id, whether it was added for the chain.</summary>
         public List<(ushort design, int node, int dist, int id, bool added)> Stations = new List<(ushort, int, int, int, bool)>();
+        /// <summary>D30 WP6 (lead ruling 1): the buildings of the chain's END use (<see cref="ChainDef.PurposeDesigns"/>), placed the same way.</summary>
+        public List<(ushort design, int node, int dist, int id, bool added)> Purposes = new List<(ushort, int, int, int, bool)>();
+        /// <summary>D30 WP6 (lead ruling 2): the second adult of a threat world (0: none) and the setup strike's motor status.</summary>
+        public int Second; public string Strike;
         public List<(Ware ware, int count)> Stocked = new List<(Ware, int)>(), Carried = new List<(Ware, int)>();
         /// <summary>What could not be provided (a design with no legal node, stock beyond the store's room): the world's own limits.</summary>
         public List<string> Missing = new List<string>();
@@ -43,19 +47,22 @@ namespace God.Train.Competence
         /// (<c>RunSetup.FromArgs</c>: --p3, --food-mode, --forage-stock, ...); the scenario and tribes are the competence world's.</summary>
         public static CompetenceWorld Build(ChainDef chain, long seed, int days, Dictionary<string, string> args = null)
         {
-            CompetenceWorld first = null;
+            CompetenceWorld first = null, chainOnly = null;
             for (int k = 0; k < SeedTries; k++)
             {
                 var w = BuildOnce(chain, seed + k, days, args);
                 if (w.Missing.Count == 0 || w.Missing.All(m => m.StartsWith("stock", StringComparison.Ordinal))) return w;
                 if (first == null) first = w;
+                // D30 WP6: a world that holds every station of the chain but not every END-use building is the fallback before the first
+                if (chainOnly == null && w.Missing.All(m => m.StartsWith("stock", StringComparison.Ordinal) || m.Contains("(end use)"))) chainOnly = w;
             }
-            return first; // no seed in reach holds the chain: the first world, its gaps reported
+            return chainOnly ?? first; // no seed in reach holds the chain: the first world, its gaps reported
         }
 
         static CompetenceWorld BuildOnce(ChainDef chain, long seed, int days, Dictionary<string, string> args)
         {
             var a = new Dictionary<string, string>(args ?? new Dictionary<string, string>(), StringComparer.Ordinal);
+            foreach (var kv in chain.Args) a[kv.Key] = kv.Value; // D30 WP6: the chain's own world options (--social 1 for the threat world)
             a.Remove("scenario"); a.Remove("tribes"); a.Remove("persons"); a.Remove("days");
             var spec = RunSetup.FromArgs(a, seed, "heuristic", days);
             spec.Scenario = ScenarioSpec.Parse(BaseScenario); spec.Tribes = spec.Scenario.Total; spec.PerTribe = 1; spec.Days = days;
@@ -90,6 +97,18 @@ namespace God.Train.Competence
                 var b = best.Buildings[best.Buildings.Count - 1];
                 w.Stations.Add((d, node, g.Distance(node, best.Hall), b.id, true));
             }
+            // D30 WP6 (lead ruling 1): the END use's buildings, existing or placed like the stations (not in the settlement choice: the
+            // chain's world is unchanged where they already stand)
+            foreach (var d in chain.PurposeDesigns)
+            {
+                if (stations.Contains(d)) continue;
+                var have = Existing(s, best, d);
+                if (have != null) { w.Purposes.Add((d, have.Node, g.Distance(have.Node, best.Hall), have.Id, false)); continue; }
+                int node = Candidate(s, rep, best, d);
+                if (node < 0 || !ScenarioBuilder.Place(s, rep, best, d, node)) { w.Missing.Add(CatId.Code(d) + " (end use): no legal node in the faction's area"); continue; }
+                var b = best.Buildings[best.Buildings.Count - 1];
+                w.Purposes.Add((d, node, g.Distance(node, best.Hall), b.id, true));
+            }
 
             // a station family's station at the level its recipes need (a completed upgrade, through the sim's own level setter)
             if (chain.StationLevel > 1)
@@ -106,9 +125,18 @@ namespace God.Train.Competence
             if (chain.SiteDesign != 0 && Candidate(s, rep, best, chain.SiteDesign) < 0) w.Missing.Add(CatId.Code(chain.SiteDesign) + ": no legal site node in the settlement");
             w.Person = best.Founders.Count > 0 ? best.Founders[0] : 0;
             if (w.Person == 0) throw new InvalidOperationException("competence world: the settlement has no founder");
+            // D30 WP6 (lead ruling 2): a threat world keeps a second adult (the founder of the nearest other settlement), set beside the person
+            if (chain.Threat)
+            {
+                var other = rep.Settlements.Where(q => q.Index != best.Index && q.Founders.Count > 0).OrderBy(q => g.Distance(q.Hall, best.Hall)).ThenBy(q => q.Index).FirstOrDefault();
+                var sn = other == null ? null : s.Population.Find(other.Founders[0]);
+                var pn = s.Population.Find(w.Person);
+                if (sn == null || !Bodies.IsLivingPerson(sn) || pn == null) w.Missing.Add("threat: no second adult");
+                else { sn.Node = pn.Node; w.Second = sn.Id; }
+            }
             var ev = new EventBuffer();
             foreach (var n in s.Population.Npcs.ToArray())
-                if (Bodies.IsLivingPerson(n) && n.Id != w.Person) { PopulationModule.Kill(s, ev, n, DeathCause.None); w.Removed++; }
+                if (Bodies.IsLivingPerson(n) && n.Id != w.Person && n.Id != w.Second) { PopulationModule.Kill(s, ev, n, DeathCause.None); w.Removed++; }
 
             // goods: the derived raw inputs in the hall store, the carried vessel
             var hall = Buildings.ById(s.Unification, best.HallId);
@@ -142,6 +170,16 @@ namespace God.Train.Competence
             }
             s.Population.IndexDirty = true;
             s.Unification.Index.MarkDirty(); s.Unification.Index.Reset();
+            // D30 WP6 (lead ruling 2): the second adult strikes the person once with the empty hand (a fixture control through the motor, the
+            // world's history; the strike's ordinary effects follow: pain, the struck-by memory the person perceives). Nothing else is set.
+            if (w.Second != 0)
+            {
+                var c = new PrimitiveControl { Actor = w.Second, Control = Prim.Use, Target = new TargetRef(God.Sim.Unified.TargetKind.Npc, w.Person), Slot = 3 };
+                ev.CurrentTick = s.Tick;
+                var st = Motor.Submit(s, ev, in c, ControlOrigin.Fixture);
+                w.Strike = st.ToString();
+                if (st != MotorStatus.Accepted) w.Missing.Add("threat: the setup strike was " + st);
+            }
             return w;
         }
 

@@ -173,6 +173,35 @@ namespace God.Runner.Tests
             StringAssert.Contains("Outstanding rows per column", CatalogueAudit.Markdown(c));
         }
 
+        /// <summary>D30 WP6 lead rulings: (1) the END use is in the world (an iron bar can become a tool: the smithy stands); (2) the
+        /// weapon's threat world keeps a second adult whose setup strike is accepted, and the person then remembers a blow (its
+        /// struck-by memory); the lone weapon world has no purpose; (3) alternatives are declared from catalogue data at the same station
+        /// (jug or infusion pot, beer or strong beer), never for a chain whose product has no alternative.</summary>
+        [Test]
+        public void LeadRulings_EndUseInTheWorld_ThreatWorld_DeclaredAlternatives()
+        {
+            var met = CompetenceChains.Get("metallurgy");
+            var w = CompetenceWorld.Build(met, Seed, 2);
+            CollectionAssert.Contains(w.Purposes.Select(x => x.design), CompetenceChains.Smithy, "metallurgy: a smithy where the bar becomes a tool");
+            foreach (var x in w.Purposes) Assert.IsNotNull(Buildings.ById(w.Sim.State.Unification, x.id));
+            Assert.IsEmpty(SimInvariants.Check(w.Sim.State));
+
+            Assert.IsTrue(CompetenceChains.Get("weapon").NoPurpose);
+            var tw = CompetenceWorld.Build(CompetenceChains.Get("weapon-threat"), Seed, 2);
+            Assert.AreNotEqual(0, tw.Second, "a second adult");
+            Assert.AreEqual("Accepted", tw.Strike);
+            var s = tw.Sim.State;
+            Assert.AreEqual(2, s.Population.Npcs.Count(Bodies.IsLivingPerson));
+            for (int t = 0; t < 30; t++) tw.Sim.Step(1);
+            Assert.AreEqual(tw.Second, s.Unification.PersonOf(tw.Person).StruckBy, "the person was struck by the second adult");
+
+            var pot = CompetenceChains.Get("pottery").Links.Single(k => k.Recipes.Contains((ushort)1137));
+            CollectionAssert.Contains(pot.Alternatives, (ushort)1100);
+            CollectionAssert.Contains(CompetenceChains.Get("beer").AltProducts, Ware.StrongBeer);
+            Assert.IsEmpty(CompetenceChains.Get("agriculture").AltProducts);
+            Assert.IsEmpty(CompetenceChains.Get("water").AltProducts);
+        }
+
         static class ScenarioIds
         {
             public static readonly ushort Farm = CatId.Building(33), StoneWorkshop = CatId.Building(57), Hearth = CatId.Building(54), Bakery = CatId.Building(11);
