@@ -19,7 +19,7 @@ namespace God.Sim.Unified
     }
 
     /// <summary>
-    /// UN0 (contracts 23.7): the physics effect kinds a catalogue interaction row may name. Append-only; 27-63 reserved.
+    /// UN0 (contracts 23.7): the physics effect kinds a catalogue interaction row may name. Append-only; 27-39 and 42-63 reserved (D30: 40 Transport, 41 Capture).
     /// Owners: UN1 (1, 2), UN3b (3-11, 19, 20), UN4 (12-14), UN7 (15), UN8a (16-18). Dispatch: <see cref="EffectRegistry"/>.
     /// </summary>
     public enum EffectKind : byte
@@ -40,6 +40,14 @@ namespace God.Sim.Unified
         /// <summary>D27 batch C: practise fighting (A 0 strike, 1 evasion; B practice points gained, up to <see cref="TrainHandler.Cap"/>;
         /// C Energy pressure the session costs). A blow reads the practice (<see cref="TrainHandler.PerPoint"/> points per attack point).</summary>
         Train = 26,
+        /// <summary>D30 catalogue B: a vessel carries its operator, their carry and its hold to another berth over water (A medium: 1 water;
+        /// B ticks per water node; C the vessel's object CatId; target: the destination berth's node). Numbered 40 (not 27) so a
+        /// parallel catalogue batch's new kinds cannot collide; <see cref="TransportHandler"/>.</summary>
+        Transport = 40,
+        /// <summary>D30 catalogue B: a living animal (A its ware). On a RawNode target it is captured alive (B units of the node's stock,
+        /// C the collector building as CollectRaw) with water in a carried vessel; on a Fixture target the row needs that animal kept in
+        /// the fixture's container with water (B 0, C 0); <see cref="CaptureHandler"/>, <see cref="LiveAnimals"/>.</summary>
+        Capture = 41,
     }
 
     /// <summary>UN0 (contracts 23.7): what the actor must hold to use an interaction row.</summary>

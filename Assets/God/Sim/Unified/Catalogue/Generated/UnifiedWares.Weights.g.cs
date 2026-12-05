@@ -101,6 +101,10 @@ namespace God.Sim.Unified
                 case Ware.WaterFeature: weight = 6; break;
                 case Ware.PottedPlant: weight = 4; break;
                 case Ware.BathingPool: weight = 20; break;
+                case Ware.Ferry: weight = 30; break;
+                case Ware.Ship: weight = 60; break;
+                case Ware.FishBasin: weight = 4; break;
+                case Ware.LiveFish: weight = 2; break;
                 case Ware.FellingAxe: weight = 3; break;
                 case Ware.FireTongs: weight = 2; break;
                 case Ware.FishingRod: weight = 1; break;

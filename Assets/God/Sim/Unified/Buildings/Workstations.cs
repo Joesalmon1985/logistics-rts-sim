@@ -154,6 +154,7 @@ namespace God.Sim.Unified
         /// <summary>The duration of a RecipeWork (P2-3: or Plant) row whose Ticks are 0: the selected recipe's <c>LabourTicks</c> (else <paramref name="ticks"/>).</summary>
         public static int Duration(GodState s, InteractionDef row, in PrimitiveControl c, int ticks)
         {
+            if (row != null && row.Effects.Count > 0 && row.Effects[0].Kind == EffectKind.Transport) return TransportHandler.Duration(s, row, in c, ticks); // D30: a voyage lasts by its route
             if (row == null || row.Ticks != 0 || row.Effects.Count == 0 || (row.Effects[0].Kind != EffectKind.RecipeWork && row.Effects[0].Kind != EffectKind.Plant)) return ticks;
             var r = SelectedRecipe(s, row, in c);
             return r != null && r.LabourTicks > 0 ? r.LabourTicks : ticks;

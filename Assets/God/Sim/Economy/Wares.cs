@@ -194,6 +194,11 @@ namespace God.Sim
         BathingPool = 162,    // OBJ-129 (prehistoric) (u)
         // ---- D27 WP2 batch C ----
         TrainingStone = 135,  // OBJ-135 (u; R88 id)
+        // ---- D30 catalogue B (water transport, live fish): ids 200-203, not next-ware's lowest free, so a parallel batch's ids cannot collide ----
+        Ferry = 200,          // OBJ-073 (prehistoric) (u)
+        Ship = 201,           // OBJ-074 (prehistoric) (u)
+        FishBasin = 202,      // OBJ-086 (prehistoric) (u)
+        LiveFish = 203,       // OBJ-087 (prehistoric) (u)
     }
 
     /// <summary>How urgently a consumer wants one input ware. Stop means it asks for none.</summary>
@@ -268,6 +273,7 @@ namespace God.Sim
                 case Ware.Scythe: case Ware.Shovel:
                 case Ware.Cattle: case Ware.WaterFeature: case Ware.PottedPlant: case Ware.BathingPool:
                 case Ware.TrainingStone:
+                case Ware.Ferry: case Ware.Ship: case Ware.FishBasin: case Ware.LiveFish:
                     return true;
                 default: return false;
             }
@@ -438,6 +444,10 @@ namespace God.Sim
                 case Ware.PottedPlant: return "potted plant";
                 case Ware.BathingPool: return "bathing pool";
                 case Ware.TrainingStone: return "training stone";
+                case Ware.Ferry: return "ferry";
+                case Ware.Ship: return "ship";
+                case Ware.FishBasin: return "fish basin";
+                case Ware.LiveFish: return "living display fish";
                 default: return "none";
             }
         }

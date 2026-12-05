@@ -133,8 +133,8 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-070 | 74 | Stone pick | Tool | Carpenter: 1 wood + 1 stone -> 1 | tool | Early mineral extraction | UB | E | implemented |
 | OBJ-071 | 75 | Wood tongs | Tool | Carpenter: 1 wood -> 1 | tool | Early heated material handling | UB | E | implemented |
 | OBJ-072 | 76 | Cattle | Animal | Cattle Farm: Existing suitable adult animals -> 1 / Cattle Farm: Wild cattle population -> 1 | USE hand on animal / enclosure | Herd, care or process through valid animal interaction; living identity | Later | F | implemented |
-| OBJ-073 | 77 | Ferry | Vehicle | Ferry Yard: 6 wood + 3 cloth -> 1 | USE hand on vehicle | Operate / transport people or goods; needs operator | Later | I | deferred |
-| OBJ-074 | 78 | Ship | Vehicle | Shipyard: 10 blackwood + 4 cloth + 2 wood -> 1 | USE hand on vehicle | Operate / transport people or goods; needs operator | Later | I | deferred |
+| OBJ-073 | 77 | Ferry | Vehicle | Ferry Yard: 6 wood + 3 cloth -> 1 | USE hand on vehicle | Operate / transport people or goods; needs operator | Later | I | implemented |
+| OBJ-074 | 78 | Ship | Vehicle | Shipyard: 10 blackwood + 4 cloth + 2 wood -> 1 | USE hand on vehicle | Operate / transport people or goods; needs operator | Later | I | implemented |
 | OBJ-075 | 79 | Herbs | Medical supply | No building: Root habitat -> 1 | USE on injured NPC / self | Treatment subject to knowledge and consent [Pain / Health] | UA-initial | D | implemented |
 | OBJ-076 | 80 | Sword | Equipment | Metal Workshop: 2 iron + 1 wood -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | H | implemented |
 | OBJ-077 | 81 | Spear | Equipment | Metal Workshop: 1 wood + 1 iron -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | Later | H | implemented |
@@ -146,8 +146,8 @@ Columns: **ID**; **WB row** (sheet row); name; category/type; inputs or source -
 | OBJ-083 | 87 | Light armour | Equipment | Metal Workshop: 2 cloth + 1 leather -> 1 | equip/strike | Protection or combat / training, future NPC military [Safety] | UB | F | implemented |
 | OBJ-084 | 88 | Bedding | Material | Carpenter: 2 hay -> 1 | input |  | UA-initial |  | implemented |
 | OBJ-085 | 89 | Painting board / easel | Furnishing | Carpenter: 2 wood + 1 cloth -> 1 | install+use | Supports art creation using pigment [Fun] | UB | G | implemented |
-| OBJ-086 | 90 | Fish basin | Furnishing | Pottery: 3 clay + 1 charcoal -> 1 | install+use | Display living fish; requires water and animal care [Fun; Room] | Later |  | deferred |
-| OBJ-087 | 91 | Living display fish | Living animal | Fisher's shelter (capture route TBD) [route TBD] | USE / place in fish basin | Keep a separately tracked live fish; not an edible fish lot at same time [Fun] | Later | F | deferred |
+| OBJ-086 | 90 | Fish basin | Furnishing | Pottery: 3 clay + 1 charcoal -> 1 | install+use | Display living fish; requires water and animal care [Fun; Room] | Later |  | implemented |
+| OBJ-087 | 91 | Living display fish | Living animal | Fisher's shelter (capture route TBD) [route TBD] | USE / place in fish basin | Keep a separately tracked live fish; not an edible fish lot at same time [Fun] | Later | F | implemented |
 | OBJ-088 | 92 | Drink counter | Furnishing | Carpenter: 3 planks -> 1 | install+use | Supports serving stored drinks [Social; Thirst] | UB | E | implemented |
 | OBJ-089 | 93 | Cooking grate | Furnishing | Primitive forge: 2 iron -> 1 | install+use | Supports food cooking over hearth [Hunger] | Later |  | implemented |
 | OBJ-090 | 94 | Hide ball | Portable good | Tannery: 1 leather + 1 hay -> 1 | handheld | Manipulable ball for play [Fun] | UB |  | implemented |
@@ -220,12 +220,12 @@ Columns: ID; WB row; name; build/upgrade cost; upgrade from; produces / enables;
 | BLD-012 | 16 | Barracks | 2 stone + 4 mortar + 4 wood + 1 reed | - | Equip recruit | As required / space allows | Later | BH | implemented |
 | BLD-013 | 17 | Barrier | 5 blackwood + 2 mortar | - | Defensive asset | As required / space allows | Later | H | implemented |
 | BLD-014 | 18 | Charcoal Kiln | 2 mortar + 3 wood + 2 reed | - | 1 charcoal | As required / space allows | UB |  | implemented |
-| BLD-015 | 19 | Ferry Yard | 2 blackwood + 2 cloth + 3 stone + 3 wood | - | 1 ferry | As required / space allows | Later |  | deferred |
+| BLD-015 | 19 | Ferry Yard | 2 blackwood + 2 cloth + 3 stone + 3 wood | - | 1 ferry | As required / space allows | Later |  | implemented |
 | BLD-016 | 20 | Lime Kiln | 1 blackwood + 2 stone + 4 wood | - | 2 mortar | As required / space allows | UB |  | implemented |
 | BLD-017 | 21 | Metal Workshop | 1 blackwood + 2 stone + 1 mortar + 1 wood + 1 reed | - | 1 bread paddle; 1 felling axe; 1 fire tongs; 1 fishing rod; 1 hammer; 1 hunting spear; 1 kitchen tools; 1 pick; 1 scythe; 1 shovel; 1 sword; 1 spear; 1 bow; 1 sling; 1 big shield; 1 small shield; 1 breastplate; 1 light armour | Work surface; tools; fuel storage | Later | FG | implemented |
 | BLD-018 | 22 | Micro Brewery | 2 blackwood + 3 stone + 3 wood + 2 reed | - | 2 beer | Infusion pot / brewing vessels; counter | Later |  | implemented |
 | BLD-019 | 23 | Reed Yard | 2 stone + 5 wood | - | 2 reed | As required / space allows | UB |  | implemented |
-| BLD-020 | 24 | Shipyard | 2 blackwood + 2 cloth + 3 stone + 3 wood | - | 1 ship | As required / space allows | Later |  | deferred |
+| BLD-020 | 24 | Shipyard | 2 blackwood + 2 cloth + 3 stone + 3 wood | - | 1 ship | As required / space allows | Later |  | implemented |
 | BLD-021 | 25 | Smelting Works | 1 blackwood + 1 stone + 1 mortar + 3 wood + 2 reed | - | 2 iron; 2 gold; 2 copper; 1 bronze; 1 steel; 2 tin | As required / space allows | Later |  | implemented |
 | BLD-022 | 26 | Tavern | 2 blackwood + 1 stone + 3 wood + 1 reed | - | 1 ration | Counter; work surface; benches; hearth | Later | BF | implemented |
 | BLD-023 | 27 | Tower | 7 blackwood + 4 stone + 1 wood | - | Observation and defence | As required / space allows | Later | H | implemented |
@@ -255,7 +255,7 @@ Columns: ID; WB row; name; build/upgrade cost; upgrade from; produces / enables;
 | BLD-047 | 51 | Deeper Coal Mine | TBD | Deep Coal Mine | 3 coal | As required / space allows | Later | F | rejected |
 | BLD-048 | 52 | Deeper Gold Mine | TBD | Deep Gold Mine | 3 gold ore | As required / space allows | Later | F | rejected |
 | BLD-049 | 53 | Deeper Iron Mine | TBD | Deep Iron Mine | 3 iron ore | As required / space allows | Later | F | rejected |
-| BLD-050 | 54 | Port | 3 blackwood + 2 gold + 5 stone + 2 mortar + 2 iron + 3 wood + 4 reed | - | Berthing, storage, trade and shelter | As required / space allows | Later | C | deferred |
+| BLD-050 | 54 | Port | 3 blackwood + 2 gold + 5 stone + 2 mortar + 2 iron + 3 wood + 4 reed | - | Berthing, storage, trade and shelter | As required / space allows | Later | C | implemented |
 | BLD-051 | 55 | Clay gatherer's shelter | L1: labour only; L2: 10 wood; L3: 20 wood + 10 stone (draft) | - | 1 clay | Sleeping mat / bed; store; stool | UA-initial | FG | implemented |
 | BLD-052 | 56 | Shepherd's shelter | L1: labour only; L2: 10 wood; L3: 20 wood + 10 stone (draft) | - | 1 sheep | Sleeping mat / bed; store; stool | UA-initial | FG | implemented |
 | BLD-053 | 57 | Hay gatherer's shelter | L1: labour only; L2: 10 wood; L3: 20 wood + 10 stone (draft) | - | 1 hay | Sleeping mat / bed; store; stool | UA-initial | FG | implemented |
