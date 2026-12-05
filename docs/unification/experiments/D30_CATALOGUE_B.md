@@ -22,7 +22,7 @@ Branch `d30-catb` (from `unity/poc` dc439fc, merged with `unity/poc` 46a1d13). O
   - The target is the destination berth's node. That berth must be operational, have a free fixture slot and a passable landing node.
   - Both berths must be on water and joined by a water route. The route is a BFS over non-land nodes, run only when a voyage is validated or completes.
   - Duration = row ticks + B x water nodes.
-  - At completion the vessel lot moves into the destination's Fixtures bin (new `MoveReason.Transport = 20`). Its hold moves unchanged. The operator, with their carry, stands on the landing node.
+  - At completion the vessel lot moves into the destination's Fixtures bin (new `MoveReason.Transport = 30`, numbered after the gap the coordinator set). Its hold moves unchanged. The operator, with their carry, stands on the landing node.
   - There is no new state: a vessel's place is its lot's bin.
 - **EffectKind 41 Capture** (`CaptureHandler`, owner UN3b): A is the living ware. On a RawNode the animal is captured alive (B units, C the collector building). On a Fixture the row needs that animal kept there with water.
 - **`LiveAnimals.DayEnd`**, called at the day end from `UnifiedHooks.TickWorld`:
@@ -76,35 +76,45 @@ Water transport is the smallest model that is honest:
 
 ## Pins
 
-The batch was re-pinned twice. The first re-pin, on top of unity/poc 46a1d13 (commit 56b99c8f), was superseded. The pins of record come from the second re-pin, after merging unity/poc 6fa1ee44 (catalogue A batch 1 and the TAKE mask). Old -> new for that re-pin:
+The batch was re-pinned three times as unity/poc moved:
+- on 46a1d13 (commit 56b99c8f);
+- on 6fa1ee44 (merge a8a2d975);
+- finally on **2db4d4f8** (the reference policy default). These pins are the ones of record.
 
-| Pin | Old (unity/poc 6fa1ee44) | New |
+Old -> new for the final re-pin:
+
+| Pin | Old (unity/poc 2db4d4f8) | New |
 |---|---|---|
-| D18 default (`PinnedDefault2dValue`) | e939234d138f3563 | 18b3d31688b186ab |
+| D18 default (`PinnedDefault2dValue`) | 9a99607603016970 | 25be78c0d6216a14 |
 | OldDefault (`PinnedOldDefault2dValue`) | b28906f0fcd91834 | fe156a629fd4c852 |
-| --hq 0 (`PinnedPreHq2dValue`) | 933742264b9d91c5 | 7a7d5cf1906c3b1d |
-| D27 dev3 full stock 2 days | 14697173302842238117 (cbf6d93ffe4424a5) | 5527258846773487401 (4cb4c4a2ef91a729) |
-| D28 C1 day-end hashes | 0470941b.., cbf6d93f.., dd551b4a.., 6bd607df.. | 15ff482f9b1fda63, 4cb4c4a2ef91a729, 3400144c45388a9c, 1eafcabf439f0f2c |
+| --hq 0 (`PinnedPreHq2dValue`) | 4f3ef0cb5bd67fd6 | becbdd74f7d5cbcc |
+| D27 dev3 full stock 2 days | 10055489692482287081 | 470866301230258182 (0688da67fd881806) |
+| D28 C1 day-end hashes | 27627f04e898899b, 8b8c46995b0235e9, 18cdac4604b3eb48, 42ec446737eb1410 | c0221f96413a0682, 0688da67fd881806, 9af18c65383fb2b6, 8dfe335aecfb6122 |
+
+Earlier re-pins, superseded and recorded for the history:
+- On 46a1d13: default 453a14c7106517c2 -> ca8b090fe607ef92; OldDefault 188b2c4c66ba0317 -> 5cb9a3c7714e6af4; --hq 0 c352e90da4dfe433 -> 90ea4a43cd09b3b1.
+- On 6fa1ee44: default e939234d138f3563 -> 18b3d31688b186ab; OldDefault b28906f0fcd91834 -> fe156a629fd4c852; --hq 0 933742264b9d91c5 -> 7a7d5cf1906c3b1d.
 
 Cause: the catalogue content (draught plough row, the seven new rows, 47 interaction rows) shifts the frozen row indexes, and the uninstall fix applies. CatalogueHash after the merge: 207ca7f6...
 
 Legacy neutrality pins (M4, M5, F1, Demog*): unchanged. They passed with no edit in both verification runs.
 
 Merge notes:
-- Batch A's ranged combat landed first. It holds `EffectKind.Shoot = 27` and `MoveReason.Shot = 19`, so my `MoveReason.Transport` is now **20**.
+- Batch A's ranged combat landed first. It holds `EffectKind.Shoot = 27` and `MoveReason.Shot = 19`, so my `MoveReason.Transport` is **30** (the coordinator's numbering: move reasons from 30).
 - Batch A also created `EffectHandlers.D30.cs`, so my handlers moved to `EffectHandlers.D30B.cs`.
 - Recipes are now **126 of the 128** knowledge bits.
 
-## Verification (what ran, 5 Dec)
+## Verification (what ran, 5 Dec, on the merge with unity/poc 2db4d4f8)
 
 - `dotnet build DotNet -c Release`: 0 errors.
 - `check-game-compile.ps1`: 0 errors.
 - `God.Catalogue validate`: OK.
-- Generated with the tool: `report` and `manifest-status`.
+- Generated with the tool: `report` and `manifest-status`. ROW_STATUS is left to the bench agent.
 - `dotnet test` filtered runs:
-  - God.Sim.Tests, filter Static|UN6BrainTests.Brain_Budget|D18|D27Scenario|D28Day3Hash|LiveRunEquivalence|HealthCommand|Catalogue|P2|Save|Hash|Determinis|D30|D20|WP4|D19|D25TimeBudget|M4|M5|F1|Demog|UN0|UN3b|Competence|S2World|HeuristicBrainTests: **176/176 passed**.
-  - God.Runner.Tests, the same filter: **625 passed, 2 failed**.
-    - `HeuristicBrainTests.H1_H2_H3` is the known gate and was left untouched.
-    - `UN3bFurnishingTests.Latrine_And_Waste` was the test-row slot clash above. After the fix, UN3bFurnishingTests and D30CatalogueBTests ran again: 21/21 passed. P5CombatTests: 4/4 passed.
-- `AgentScripts/sim-health.ps1`, redirected to a file: **PASS** (determinism, save/load at a day boundary and mid-day, memo checks, release of the dead, invariants at 41 day ends, vital signs).
+  - God.Sim.Tests, filter Static|UN6BrainTests.Brain_Budget|D18|D27Scenario|D28Day3Hash|LiveRunEquivalence|HealthCommand|Catalogue|P2|Save|Hash|Determinis|D30|D20|WP4|D19|D25TimeBudget|M4|M5|F1|Demog|UN0|UN3b|Competence|S2World|HeuristicBrainTests|P5Combat: **176/176 passed**.
+  - God.Runner.Tests, the same filter: **643 passed, 1 failed**. The failure is `HeuristicBrainTests.H1_H2_H3`, the known gate, left untouched.
+  - After `MoveReason.Transport` was renumbered 20 -> 30: D30CatalogueBTests, the five pin tests and Row_OBJ-07x ran again, 30/30 passed.
+- Legacy neutrality pins (M4, M5, F1, Demog*): passed with no edit.
+- `AgentScripts/sim-health.ps1`, redirected to a file: **PASS**.
 - The full suite was not run.
+- Earlier run, on 46a1d13, kept for the record: `UN3bFurnishingTests.Latrine_And_Waste` failed on the Node slot clash. It was fixed by moving that test's own row to slot 3.

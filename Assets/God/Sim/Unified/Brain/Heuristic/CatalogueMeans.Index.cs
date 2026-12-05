@@ -117,6 +117,41 @@ namespace God.Sim.Unified
 
         private RecipeUser[][] _usersOf; private int _usersMade = -1;
 
+        // ---------------------------------------------------------------- fill rows of a vessel
+        private Dictionary<int, List<WareMeans>> _fills;
+        /// <summary>D30: the Fill rows (water drawn at a point) that need the vessel ware (catalogue order; built once).</summary>
+        public List<WareMeans> FillsOf(Ware vessel)
+        {
+            if (_fills == null)
+            {
+                var d = new Dictionary<int, List<WareMeans>>();
+                var keys = new List<int>(ByWare.Keys); keys.Sort();
+                foreach (int key in keys)
+                    foreach (var pr in ByWare[key])
+                        if (pr.Effect == EffectKind.Fill && pr.Vessel != Ware.None)
+                        {
+                            if (!d.TryGetValue((int)pr.Vessel, out var l)) d[(int)pr.Vessel] = l = new List<WareMeans>();
+                            l.Add(pr);
+                        }
+                _fills = d;
+            }
+            return _fills.TryGetValue((int)vessel, out var r) ? r : Empty;
+        }
+
+        private List<Ware> _fillWares;
+        /// <summary>D30: the wares a Fill row draws (water), in ware order; built once.</summary>
+        public List<Ware> FillWares
+        {
+            get
+            {
+                if (_fillWares != null) return _fillWares;
+                var keys = new List<int>(ByWare.Keys); keys.Sort();
+                var l = new List<Ware>();
+                foreach (int key in keys) foreach (var pr in ByWare[key]) if (pr.Effect == EffectKind.Fill) { l.Add((Ware)key); break; }
+                return _fillWares = l;
+            }
+        }
+
         /// <summary>Per input ware: every made ware other than it (in <see cref="Made"/> order) with a recipe that takes it (D28 WP2
         /// index for the expected use of a ware; null for a ware id out of range). Key: the count of <see cref="Made"/> (the producer
         /// lists and recipes are fixed after construction).</summary>
