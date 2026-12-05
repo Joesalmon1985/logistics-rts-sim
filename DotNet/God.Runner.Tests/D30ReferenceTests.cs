@@ -148,6 +148,24 @@ namespace God.Runner.Tests
             TestContext.WriteLine("probe " + string.Join(", ", pol.MakeProbe.OrderBy(kv => kv.Key).Select(kv => kv.Key + " " + kv.Value)) + "; routes set aside " + pol.RoutesSetAside + ", need makes " + pol.NeedMakes);
         }
 
+        /// <summary>Regression (social agent's report): under the reference policy a store sighting stands until contradicted
+        /// (<c>SeenSlot</c>), but the memoised one-pass sightings still aged it out after StoreBeliefTicks, so KnownStock differed
+        /// (C1, actor 40, tick 3616: Fish 2 != 4). The cross-check must run clean past day 4 and change nothing.</summary>
+        [Test]
+        public void D30_MemoCrossCheck_C1_6Days_EqualsUnchecked()
+        {
+            ulong Hash(bool check)
+            {
+                var a = new Dictionary<string, string> { ["preset"] = "C1", ["seed"] = "900001", ["days"] = "6", ["quiet"] = "1", ["out"] = TestUtil.TempDir("d30-memo") };
+                if (check) a["memo-check"] = "1";
+                var r = God.Train.Research.ResearchRunner.FromArgs(a);
+                r.Run();
+                if (check) Assert.Greater(((HeuristicPolicy)r.Sim.State.Unification.BrainRuntime.Policy).MemoChecks, 10000, "the cross-check ran");
+                return r.Sim.StateHash();
+            }
+            Assert.AreEqual(Hash(false), Hash(true), "the cross-check changes nothing");
+        }
+
         [Test]
         public void D30_Diagnostics_BreadFromField()
         {
