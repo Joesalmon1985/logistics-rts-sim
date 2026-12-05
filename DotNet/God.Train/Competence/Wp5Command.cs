@@ -413,14 +413,15 @@ namespace God.Train.Competence
                     // several variants (and lines): count each "<label> [line] PASS|FAIL" part over the seeds
                     var parts = new SortedDictionary<string, int[]>(StringComparer.Ordinal);
                     foreach (var r in wg)
-                        foreach (var part in r.Verdict.Split(new[] { "; ", ", " }, StringSplitOptions.RemoveEmptyEntries))
+                        if (r.Verdict.StartsWith("NOT EVALUABLE", StringComparison.Ordinal) || r.Verdict == "ERROR") { if (!parts.TryGetValue(r.Verdict, out var ne)) parts[r.Verdict] = ne = new int[2]; ne[1]++; }
+                        else foreach (var part in r.Verdict.Split(new[] { "; ", ", " }, StringSplitOptions.RemoveEmptyEntries))
                         {
                             int sp = part.LastIndexOf(' '); if (sp < 0) continue;
                             string key = part.Substring(0, sp); string res = part.Substring(sp + 1);
                             if (!parts.TryGetValue(key, out var c)) parts[key] = c = new int[2];
                             c[1]++; if (res == "PASS") c[0]++;
                         }
-                    sb.AppendLine($"  {wg.Key}: " + string.Join(", ", parts.Select(kv => kv.Key + " PASS " + kv.Value[0] + "/" + kv.Value[1])));
+                    sb.AppendLine($"  {wg.Key}: " + string.Join(", ", parts.Select(kv => kv.Key.StartsWith("NOT EVALUABLE", StringComparison.Ordinal) || kv.Key == "ERROR" ? kv.Key + " " + kv.Value[1] + "/" + wg.Count() : kv.Key + " PASS " + kv.Value[0] + "/" + kv.Value[1])));
                 }
             }
             return sb.ToString();
