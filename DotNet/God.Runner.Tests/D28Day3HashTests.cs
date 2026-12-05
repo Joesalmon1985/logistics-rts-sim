@@ -32,7 +32,9 @@ namespace God.Runner.Tests
             // 457a3e66c4c7296a -> the values below; --take-mask whole reproduces the set C values (R151, D30_MECHANICS.md).
             // D30 catalogue A batch 1 (ranged: Shoot rows, the supplement arrow and its recipe) moved all four: eb0c6e022a763b64,
             // a41d6b4dd7e4aaf2, 3d937bbbee4093f9, 805bd8ba219fa7df -> the values below.
-            CollectionAssert.AreEqual(new[] { "0470941b2539cdb1", "cbf6d93ffe4424a5", "dd551b4a0be0c33f", "6bd607df04afc328" }, got);
+            // D30 WP2 reference policy default (R160) moved all four: 0470941b2539cdb1, cbf6d93ffe4424a5, dd551b4a0be0c33f, 6bd607df04afc328
+            // -> the values below (on f88ffc8 the same step was eb0c6e022a763b64.. -> 62390f17ce7affc9..); --policy legacy keeps the old run.
+            CollectionAssert.AreEqual(new[] { "27627f04e898899b", "8b8c46995b0235e9", "18cdac4604b3eb48", "42ec446737eb1410" }, got);
         }
 
         [Test]

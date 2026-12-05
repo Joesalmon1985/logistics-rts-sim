@@ -72,6 +72,7 @@ namespace God.Train.Heuristic
             if (heur != null) { heur.StockAware = heur.BinFlow = heur.SiteMemo = spec.Econ != 0; heur.PreserveSpoiling = spec.Preserve != 0; } // D19 WP3 arms (0: today)
             if (spec.SiteNeeds < 0 || spec.SiteNeeds > 1) throw new ArgumentException("--site-needs 0|1");
             if (heur != null) heur.SiteNeeds = spec.SiteNeeds != 0; // D26.3 (0: today)
+            if (heur != null && spec.LegacyPolicy) heur.UseLegacy(); // D30 (R160): --policy legacy, the planner before D30
             if (heur != null && spec.P3 >= 0) heur.P3Mask = spec.P3; // D28 WP4 (-1: the policy defaults)
             if (heur != null) heur.ForageOnlyFood = spec.FoodMode == 1; // D28 WP4 arm F (0: today)
             if (heur != null && spec.Social != 0) heur.SocialWP4 = true; // D30 WP4 (0: today)
@@ -154,6 +155,7 @@ namespace God.Train.Heuristic
             int I(string k, int def) => a.TryGetValue(k, out var v) ? int.Parse(v, System.Globalization.CultureInfo.InvariantCulture) : def;
             var o = new HRunSpec { ForagePlaces = I("forage-places", 0), ForageStock = I("forage-stock", 0), ForageRegenPerDay = I("forage-regen", 0), LeanDays = I("lean-days", 0), LeanPermille = I("lean-regen", 1000), BareRest = I("bare-rest", 1200), ToolYield = I("tool-yield", 0), MadeFood = I("made-food", 1000), Provision = I("provision", 1), FoodPortions = I("food-portions", 6), LeanReserve = I("lean-reserve", 2), MateHome = I("mate-home", 0), KinFood = I("kin-food", 0), SurvivalFirst = I("survival-first", 0), SurplusOffers = I("surplus-offers", 0), TradeReach = I("trade-reach", 4), TradeValue = I("trade-value", 0), GearEvery = I("gear-every", 0), KnowEvery = I("know-every", 1), Econ = I("econ", 1), Preserve = I("preserve", 0), Paternity = I("paternity", 1), Nurse = I("nurse", 1), Hq = I("hq", 1), EndowMissing = I("endow-missing", 0), D26 = I("d26", 1), SiteNeeds = I("site-needs", 0), BondThreshold = I("bond-threshold", 0), EncounterNightOnly = I("encounter-night", -1), BondSleep = I("bond-sleep", 0) };
             if (a.TryGetValue("gear-wares", out var gw)) o.GearWares = gw;
+            if (a.TryGetValue("policy", out var pol)) { if (pol == "legacy") o.LegacyPolicy = true; else if (pol == "reference") o.LegacyPolicy = false; else throw new ArgumentException("--policy reference|legacy"); } // D30
             if (a.TryGetValue("p3", out var p3v)) o.P3 = Convert.ToInt32(p3v.StartsWith("0x") ? p3v.Substring(2) : p3v, 16); // D28 WP4
             if (a.TryGetValue("take-mask", out var tmv)) { if (tmv == "whole") o.TakeMask = 1; else if (tmv == "carry") o.TakeMask = 0; else throw new ArgumentException("--take-mask carry|whole"); } // D30 WP1
             if (a.TryGetValue("food-mode", out var fmv)) { if (fmv == "forage") o.FoodMode = 1; else if (fmv == "produce") o.FoodMode = 0; else throw new ArgumentException("--food-mode forage|produce"); }
