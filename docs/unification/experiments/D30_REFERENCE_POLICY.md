@@ -258,6 +258,9 @@ on timing; no trace was taken to show it depended on a defect, so the relaxation
   3. No Make Flour candidate ever appears. Flour has no feasible purpose: the bakery BLD-011 is neither remembered nor told, and its build route fails the depth-2 material gate (Blackwood, Log and Reed unknown at depth 2; Stone known).
   4. The mill USE was never tried, so its legality was never tested. It left the mill (distance 9 -> 28) for sleep, thirst and the Room search.
   5. For milling to win, two things must hold: the hands must be freed of a good with no route (a one-line defect: MakeRoom's raw-ware filter), and a bread route must be known (bakery location, or a build route past the depth-2 gate). Then Make Bread could stand as the hunger means.
+- **MakeRoom for food (wip f61cfb4b).** When food needs room, a carried good that is not raw, not food and not needed by the stack is deposited or set down.
+  Individual 18/45; community nut/fwt 1.886 (from 1.868), made% sum 356 (from 359), 2/12 pass; health PASS. Deaths rose from 3 to 5: two starvations in 9 people 900001, and water jugs were among the goods set down.
+  Not kept. A next try would also keep a vessel or tool the person uses.
 Cause found and not fixed: in community 3 people seed 900002 the baker (17) re-chooses "relieve Thirst" every 20 ticks at thirst
 1 while hunger rises (a risk-averse projection passes the trigger) and never starts baking; the baseline run happened to eat and
 then bake. The community made share depends on this as much as on crops.
