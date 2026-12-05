@@ -47,6 +47,64 @@ namespace God.Sim.Unified
             return ripe > _p.Tick && ripe < until ? ripe : until;
         }
 
+        /// <summary>
+        /// D30 (reference): a good the person cannot itself turn into anything it values: an input of some recipe (so someone can use
+        /// it), not a food, not a raw ware (those go to a store already), not needed by its stack, not a tool or a kept good, of no food
+        /// to it through the recipes it knows at stations it can reach, and of no value to it otherwise.
+        /// </summary>
+        private bool NoOwnUse(Ware w)
+        {
+            if (w == Ware.None || Means.Foods.Contains(w) || Means.RawWares.Contains(w) || Means.UsersOf(w) == null) return false;
+            if (StackNeeds(w) || Wearing(w) || KeptForUse(w)) return false;
+            foreach (var tr in Means.ToolRows) if (tr.Tool == w) return false;
+            FoodOf(w, 0, out long nut, out _);
+            return nut <= 0 && !Valued(w);
+        }
+
+        /// <summary>
+        /// D30 (reference): where a good of no use to it goes: the nearest store it remembers taking a made food from (its own evidence
+        /// that what goes in comes back as food), not refused full for the ware lately. -1 none (the good is left where it lies: in the
+        /// field's bin, not carried about).
+        /// </summary>
+        private int PutAwayStore(Ware w)
+        {
+            if (_m.FedFrom.Count == 0) return -1;
+            int best = -1, bc = int.MaxValue;
+            var mem = _m.Memory;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                var x = mem[i];
+                if (x.Kind != TargetKind.Building || x.AvoidUntil > _p.Tick || !_m.FedFrom.ContainsKey(x.Id)) continue;
+                var d = Means.Design((ushort)x.Class);
+                if (d == null || d.DepositRow == null || d.Storage <= 0 || KnownFull(x.Id, w)) continue;
+                int c = _g.Distance(_p.Node, x.Node);
+                if (c < bc) { bc = c; best = i; }
+            }
+            return best;
+        }
+
+        private bool PlanPutAway(Ware w, out HPlanStep step)
+        {
+            step = default;
+            int k = PutAwayStore(w);
+            if (k < 0) return false;
+            var dm = Means.Design((ushort)_m.Memory[k].Class);
+            step = UseOf(k, dm.DepositRow, w, _g.Distance(_p.Node, _m.Memory[k].Node) * 7, 0, "put " + w + " where food comes from");
+            return true;
+        }
+
+        /// <summary>D30 (reference): carried goods of no use to it go to a store food comes back from (the transport candidate's terms).</summary>
+        private void AddPutAway(int opportunity)
+        {
+            for (int k = 0; k < ObsSchema.CarrySlots; k++)
+            {
+                var c = _carryWare[k];
+                if (c == Ware.None || _carryCount[k] <= 0 || !NoOwnUse(c) || PutAwayStore(c) < 0) continue;
+                bool dup = false; foreach (var x in _cands) if (x.Goal == HGoal.Collect && x.Arg == (int)c) { dup = true; break; }
+                if (!dup) _cands.Add(new Cand { Goal = HGoal.Collect, Arg = (int)c, Score = 300 + _m.P.Patience / 10 - opportunity });
+            }
+        }
+
         private bool RouteBlocked(RecipeDef r) => Reference && r != null && _m.MakeGaveUp.TryGetValue(RouteKey(r), out long until) && until > _p.Tick;
 
         /// <summary>

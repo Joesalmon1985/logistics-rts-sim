@@ -98,6 +98,7 @@ namespace God.Sim.Unified
                     {
                         // D28 batch 3: its harvest there was refused Full: first take the crop's outputs out of the field's bin
                         var ow = CropOutput(d.Crop);
+                        if (Reference && NoOwnUse(ow) && PutAwayStore(ow) < 0) return false; // D30: of no use to it and nowhere to put it: left in the field's bin
                         if (ow != Ware.None && Room(ow) > 0)
                         {
                             step = new HPlanStep { Kind = HStep.Take, TargetKind = TargetKind.Building, TargetId = _m.Memory[k].Id, Node = _m.Memory[k].Node, Mem = k, Source = ow,

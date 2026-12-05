@@ -178,6 +178,8 @@ namespace God.Sim.Unified
             if (Trace != null && st == MotorStatus.Accepted && m.LastControl == Prim.Use && m.LastRow != null && m.LastRow.Effects.Count > 0 && (m.LastEffect == EffectKind.CollectRaw || m.LastEffect == EffectKind.Plant))
                 Trace(_p.Actor, "t" + tick + " DONE " + m.LastEffect + " " + (Ware)m.LastRow.Effects[0].A + " " + m.LastTargetKind + "#" + m.LastTargetId); // diagnostics only
             if (Trace != null && st == MotorStatus.Accepted && (m.LastControl == Prim.Take || m.LastControl == Prim.Use && m.LastEffect == EffectKind.Eat)) Trace(_p.Actor, "t" + tick + " DONE " + m.LastControl + " " + m.LastEffect + " src " + m.LastSource + " " + m.LastTargetKind + "#" + m.LastTargetId); // diagnostics only
+            if (Reference && st == MotorStatus.Accepted && m.LastControl == Prim.Take && m.LastTargetKind == TargetKind.Building && MadeFood(m.LastSource))
+                m.FedFrom[m.LastTargetId] = tick; // D30: made food came back from this store
             if (st != MotorStatus.Accepted)
             {
                 m.Refusals++;
@@ -484,6 +486,9 @@ namespace God.Sim.Unified
                 int trig = Trigger(ch, P);
                 if (ch == NeedChannel.Energy && night) trig -= 200;
                 if (proj < trig) continue;
+                // D30 (reference): not acted on while one use of its means would be mostly wasted (a drink at thirst 1, again every 20
+                // ticks, while hunger rose): the projection says it will press, not that relieving it now is worth anything
+                if (Reference) { int per = ReliefPerUse(ch); if (per > 0 && lv * 4 < per) continue; }
                 int urg = proj * proj / 1000 * ChannelWeight(ch, P) / 1000;
                 if ((ch == NeedChannel.Thirst || ch == NeedChannel.Hunger) && health < 700) urg = urg * 3 / 2;
                 // S1: a need is worth acting on as far as a known means relieves it per unit of time (generic over the catalogue rows):
@@ -526,6 +531,7 @@ namespace God.Sim.Unified
             // ---- transport what it carries to a store ----
             foreach (var w in Means.RawWares)
                 if (Carried(w) > 0 && !StackNeeds(w) && !KeepInHand(w)) _cands.Add(new Cand { Goal = HGoal.Collect, Arg = (int)w, Score = 300 + P.Patience / 10 - opportunity });
+            if (Reference) AddPutAway(opportunity); // D30: a carried good of no use to it goes where food comes back from
             // ---- investment: build a known design ----
             foreach (var d in Means.Designs)
             {
@@ -666,6 +672,19 @@ namespace God.Sim.Unified
         /// <summary>S1: how effective the best known means of a need is, permille (generic over the catalogue rows): relief per 100 ticks
         /// of the row (a one-shot relief over its row ticks, a periodic relief per period), against <see cref="ReliefRateFull"/>. A body
         /// control (sleep) or a need with no known means counts in full (searching for a means is the planner's job).</summary>
+        /// <summary>D30: the largest relief one use of a known means of the need gives (0 none known).</summary>
+        private int ReliefPerUse(NeedChannel ch)
+        {
+            int best = 0;
+            foreach (var nm in Means.ByNeed[(int)ch])
+            {
+                if (Off(nm)) continue;
+                bool known = nm.Kind == TargetKind.None || nm.Kind == TargetKind.Self ? nm.Source == Ware.None || Carried(nm.Source) > 0 : Known(nm.Kind, nm.Cat) >= 0;
+                if (known && nm.Amount > best) best = nm.Amount;
+            }
+            return best;
+        }
+
         private int ReliefEfficacy(NeedChannel ch)
         {
             int best = -1;
@@ -861,7 +880,7 @@ namespace God.Sim.Unified
                 case HGoal.Collect:
                 {
                     var w = (Ware)arg;
-                    if (Carried(w) > 0) return PlanDeposit(w, out step);
+                    if (Carried(w) > 0) return Reference && NoOwnUse(w) ? PlanPutAway(w, out step) : PlanDeposit(w, out step);
                     if (!PlanWare(w, 0, out step)) return false;
                     if (step.Effect == EffectKind.CollectRaw || step.Effect == EffectKind.Herd) return true;
                     // P1 / R90.1: a led animal first needs empty hands (set down, or deposit a carried raw ware)

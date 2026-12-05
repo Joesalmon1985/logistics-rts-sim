@@ -185,7 +185,14 @@ namespace God.Sim.Unified
                         if (n2 > 0) supply += n2 * KnownStock(ru.Made);
                     }
             }
-            if (per <= 0) return 1000;
+            if (per <= 0)
+            {
+                // no food it can make of the crop: a further one is worth growing only where its output has a route: a purpose it knows,
+                // or a store it took made food from (what goes in comes back as food); grain with neither covers nothing (D30, settlement "one")
+                foreach (var o in crop.Outputs)
+                    if (YieldsNotInput(crop, o.Ware) && (Valued(o.Ware) || PutAwayStore(o.Ware) >= 0)) return 1000;
+                return 0;
+            }
             int standing = 0;
             foreach (var kv in _m.Crop) if ((kv.Key & 3) == 2 && kv.Value > _p.Tick) standing++; // its own crops not yet ripe
             supply += per * standing;
