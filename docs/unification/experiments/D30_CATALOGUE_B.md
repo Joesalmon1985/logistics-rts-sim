@@ -275,6 +275,62 @@ M4, M5, F1, Demog* and Neutrality: 60 of 60 passed on the merged tree, no edit.
 - A planner route between standing berths therefore exists only in worlds two and three, on those seeds.
 - A scenario port stands in only 2/20 seeds of world two and 3/20 of world three. The other standing berths are ferry yards and shipyards.
 
+## R162: a Coast design may stand on a water point (implemented 5 Dec, approved by the coordinator)
+
+**The rule.**
+- `Sites.SiteStatus` waives the water-point exclusion for every design placed by the Coast rule, as R122 does for raw collectors. The water point stays usable.
+- The code is `Sites.WaivesWaterPoint(def)`: a raw collector, or `Placement == PlacementRule.Coast`.
+- No building id appears in the code. Non-coast designs are untouched; Land and Any designs are still refused on a water point.
+
+**Tests**, in `D30CoastSiteTests`:
+- the waiver is decided by placement rule, for every catalogue building;
+- a fixture: a ferry yard is placed, contributed to and laboured on a fresh shore water point through USE. The point still exists, and drinking and washing at it work. A Land/Any design is still refused there (Occupied).
+- a regression on worlds one, two and three, seeds 900001-900003: the standing berths plus the legal free berth nodes must be at least the floors measured with R162.
+
+  | World | 900001 | 900002 | 900003 |
+  |---|---|---|---|
+  | one | 1 | 1 | 0 |
+  | two | 2 | 2 | 2 |
+  | three | 4 | 4 | 4 |
+
+  Before R162 the counts were one 1/0/0, two 2/2/0, three 3/4/2.
+
+**Effect on the shipped worlds** (seeds 900001-900020, tick 0, re-measured).
+- The scenario builder also sites by `Sites.SiteStatus`, so the developed scenarios now place the berths themselves. Those placements use up the freed shore nodes, so legal *free* nodes stay about 0.
+- What a planner needs, two berths on one water body, now exists far more often:
+
+  | World | Seeds with a ferry yard (before -> R162) | With a shipyard | With a port | Seeds with at least 2 standing berths |
+  |---|---|---|---|---|
+  | one | 9 -> 15 | 0 -> 4 | 0 -> 1 | 0 -> 4 |
+  | two | 12 -> 20 | 4 -> 12 | 2 -> 2 | 8 -> 18 |
+  | three | 20 -> 20 | 10 -> 19 | 3 -> 5 | 14 -> 20 |
+
+**R151 proof** (`research --hash-every 1`, 20 days, the build before R162 at 7a2fa307 against R162):
+- **C6, seed 900001:** day hashes 20/20 identical; the deterministic output files are byte-identical (memory.csv and run.json carry wall clock).
+- **C1 (developed3,stock:2), seed 900002:** 20/20 identical, files byte-identical. Its tick-0 layout is unchanged.
+- **C1, seed 900001:** differs from day 1. The tick-0 layout differs because the scenario builder now places a shipyard (0 -> 1); 110 of 276 building positions shift after it.
+- Tick-0 layouts across 9 scenario-seeds (developed3, developed2, dev:1) differ exactly where the builder places an extra berth:
+  - developed3 900001: +1 shipyard;
+  - developed3 900003: +2 ferry yards;
+  - developed2 900003: +2 ferry yards;
+  - dev:1 900002: +1 ferry yard.
+
+  The other five are identical.
+- In none of these 20-day runs did the heuristic site a berth.
+
+**Pins.**
+- Unchanged: D18 default, OldDefault and --hq 0 (wilderness).
+- Moved by the scenario's new shipyard on developed3 seed 900001, and not re-pinned (held for the coordinator):
+  - D27 dev3: 9331021699656974858 -> 16359584401094124632;
+  - D28 C1 day ends: -> 6c8874813f68a343, e308eb56043ca458, cb47d54a5f0799dd, e4363ef12aebc991.
+
+## Owner findings: coast and water transport (5 Dec)
+
+- **Wilderness:** no starting HQ area contains a shore node on any of 20 seeds (120 faction-seeds). A berth there needs an HQ founded at the coast later. This is geography and start placement, not a site rule.
+- **Water transport between settlements** exists at tick 0 only between scenario-placed berths in the developed worlds. Every shipped world has one water body, the sea.
+  - Before R162: seeds with at least 2 standing berths were one 0/20, two 8/20, three 14/20, wilderness 0/20.
+  - With R162: one 4/20, two 18/20, three 20/20, wilderness 0/20.
+
 ## Catalogue budgets and numbering (for future batches)
 
 - **Recipes are at 128 of the 128 recipe knowledge bits.** The next recipe needs `BrainState.RecipeBits` raised, which is a state-format change (saved minds and the hash).
