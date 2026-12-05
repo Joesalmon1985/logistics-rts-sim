@@ -171,3 +171,41 @@ Open causes:
 - Bread inputs are laid out but rarely worked (54 input steps against 17 recipe-work steps at 9 people).
 - "Obtain Sheep/Cattle -> look for a site" never ends; House BLD-002 loops the same way.
 - Harvest displaces held work (goal changed to Crop).
+
+## After checkpoint 3: where the grain goes (e63a10bf)
+
+`D30_Diagnostics_SettlementGrain` (explicit; D30WORLD, D30PEOPLE, D30SEED, D30DAYS, D30REF) counts every unit of Wheat, Flour
+and Bread: produced, consumed by the holder it left from, moved between holder kinds, left where at the end, and per harvester.
+
+Settlement "one", seed 900001, 12 days, before e63a10bf:
+
+| | reference | legacy |
+|---|---|---|
+| harvests | 9 (54 wheat) | 3 (16 wheat) |
+| wheat stored / laid out / baked / eaten | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 |
+| wheat at the end | 27 carried, 15 in the field bin, 12 on the ground | 16 in the field bin |
+| flour or bread made | 0 | 0 |
+
+No grain becomes food in settlement "one" under either policy: the settlement made share comes from other recipes (fish,
+meat). The extra harvests of the reference are wasted labour. The harvesters know the wheat recipes (bread 1029, flour
+1110, beer 1003) but no station for any of them is reachable to them, so the crop is food to nobody they know; the crop
+score still counts it (CropUncovered returns 1000 when the crop is no food to the person).
+
+Tried and not kept: a further crop worth 0 when the person can make no food of it and knows no other purpose. Settlement
+"one" then harvests 1 (no wasted grain) and settlement nut/fwt rose to 1.61 (made% sum 69.5), but the community tier fell to
+0/12 with no harvests and made% sum 219 (from 325): in a community the planter often knows no recipe while another person
+bakes (3 people, seed 900002: 88 plants, 17 bakes). Counting a known recipe chain without a reachable station brings the
+settlement waste back. Open: the crop's purpose needs what others do with it (knowledge transmission, exchange), not a
+gate on the planter's own knowledge.
+
+Kept (e63a10bf): a failed make is given up no later than the ripening of the person's own crop that feeds it, and the
+vessel its water is drawn into is kept in the hand (agriculture seed 900003: bread given up at t3213 while the wheat grew,
+then the jug set down to carry the harvest). Agriculture 3/3 again.
+
+| tier (3 seeds), reference | checkpoint 3 | e63a10bf |
+|---|---|---|
+| individual, autonomous | 17/45 | 18/45 |
+| community, 12 days | 1/12; nut/fwt 1.90; made% sum 325 | 1/12; 1.87; 359 |
+| settlement, 12 days | 0/9; 1.57; 76; harvests 65 | 0/9; 1.58; 78; harvests 67 |
+
+Legacy is behind on community and ahead on settlement (1.72; 107) as before. The settlement shortfall is not the bread chain.
