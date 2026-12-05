@@ -237,6 +237,18 @@ Kept on side branch `d28-phase3-wip` (not for merge), each measured on 3 seeds:
   prepares, the felt need relieves). Individual 20/45 (tools 3/3); community nut/fwt 1.63 (from 1.87), made% 233; settlement
   1.56, made% 78; needs satisfaction up and unmet down in both. Not kept: food per food-work tick fell.
 
+Need arbitration, two more variants in Choose() (5 Dec evening, 3 seeds, against e63a10bf: individual 18/45, community 1/12,
+nut/fwt 1.868, made% sum 359; settlement nut/fwt 1.577, made% sum 77.7), neither kept, no branch commit (each is a few lines):
+- **Felt urgency.** The projection still makes the need an intention (proj >= trigger), but the urgency is computed from the level
+  felt now (`felt = lv` in place of `proj` in `urg = felt*felt/1000*ChannelWeight/1000`). Individual 19/45 (beer +1 on 900001,
+  pottery +1; agriculture 900003 lost at flour 1110); community 1/12, nut/fwt 1.39, made% sum 308, unmet up; settlement nut/fwt
+  1.21, made% 82.5, needs 63.2 (from 67.8). Needs are relieved too late: rejected.
+- **Felt need first.** After the needs loop, a Relieve candidate whose level is under a quarter of its trigger is capped one point
+  below the best need felt past its trigger (the hungry person eats before a sip at thirst 1). Individual 17/45 (only change:
+  agriculture 900003 lost at flour 1110); community 2/12 (3p 900001 and 9p 900002 pass), nut/fwt 1.716, made% sum 297, deaths in
+  4 worlds (baseline 3); settlement nut/fwt 1.568, made% 81.1, harvests 68. Total individual fell: rejected under the rule.
+Agriculture 900003 is lost by every arbitration variant tried today; its pass at e63a10bf rests on the give-up-until-ripe fix and
+on timing; no trace was taken to show it depended on a defect, so the relaxation was not used.
 Cause found and not fixed: in community 3 people seed 900002 the baker (17) re-chooses "relieve Thirst" every 20 ticks at thirst
 1 while hunger rises (a risk-averse projection passes the trigger) and never starts baking; the baseline run happened to eat and
 then bake. The community made share depends on this as much as on crops.
