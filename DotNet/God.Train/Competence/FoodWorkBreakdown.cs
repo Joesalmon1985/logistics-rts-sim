@@ -39,6 +39,8 @@ namespace God.Train.Competence
         public readonly long[] ForageSide = new long[Activities.Length], ChainSide = new long[Activities.Length];
         public readonly double[] Nutrition = new double[Activities.Length];
         public long AbandonedTicks, Abandoned, Completed;
+        /// <summary>Walk and wait food-work ticks by side, class and the goal held ("chain side wait: Crop").</summary>
+        public readonly SortedDictionary<string, long> IdleByGoal = new SortedDictionary<string, long>(StringComparer.Ordinal);
         public long FirstPlanted = -1, FirstHarvest = -1, FirstCropFoodEaten = -1;
         private readonly HashSet<Ware> _cropFoods = new HashSet<Ware>();
 
@@ -116,6 +118,12 @@ namespace God.Train.Competence
                 if (side == 0) continue;
                 int cls = _busy.TryGetValue(n.Id, out var bz) && _s.Tick <= bz.until ? bz.cls : moved ? 11 : 12;
                 (side == 1 ? ForageSide : ChainSide)[cls]++;
+                if (cls >= 11) // idle food-work ticks (walk, wait) by the goal held: which intention the time goes to
+                {
+                    string g = m.Goal == HGoal.Make ? "Make " + (Ware)m.GoalArg : m.Goal == HGoal.Relieve ? "Relieve Hunger" : m.Goal.ToString();
+                    string k = (side == 1 ? "forage side " : "chain side ") + Activities[cls] + ": " + g;
+                    IdleByGoal.TryGetValue(k, out long v); IdleByGoal[k] = v + 1;
+                }
                 if (side == 2)
                 {
                     string key = m.Goal + ":" + m.GoalArg;

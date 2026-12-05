@@ -71,6 +71,7 @@ namespace God.Train.Competence
             public SortedDictionary<string, long> FoodWorkForageSide = new SortedDictionary<string, long>(StringComparer.Ordinal), FoodWorkChainSide = new SortedDictionary<string, long>(StringComparer.Ordinal);
             public SortedDictionary<string, long> NutritionByClass = new SortedDictionary<string, long>(StringComparer.Ordinal);
             public long ChainEpisodesAbandoned, ChainEpisodesCompleted, AbandonedTicks;
+            public SortedDictionary<string, long> IdleByGoal = new SortedDictionary<string, long>(StringComparer.Ordinal);
             public double FirstPlantedDay = -1, FirstHarvestDay = -1, FirstCropFoodEatenDay = -1;
             public long InvestedCropsStart, InvestedStockStart, InvestedCropsEnd, InvestedStockEnd;
             public Evidence Evidence;
@@ -242,6 +243,7 @@ namespace God.Train.Competence
                 if (f.ChainSide[c] > 0) r.FoodWorkChainSide[k] = f.ChainSide[c];
                 if (f.Nutrition[c] > 0) r.NutritionByClass[k] = (long)Math.Round(f.Nutrition[c]);
             }
+            foreach (var kv in f.IdleByGoal) r.IdleByGoal[kv.Key] = kv.Value;
             r.ChainEpisodesAbandoned = f.Abandoned; r.ChainEpisodesCompleted = f.Completed; r.AbandonedTicks = f.AbandonedTicks;
             r.FirstPlantedDay = f.FirstPlanted < 0 ? -1 : Math.Round(f.FirstPlanted / tpd, 2);
             r.FirstHarvestDay = f.FirstHarvest < 0 ? -1 : Math.Round(f.FirstHarvest / tpd, 2);
@@ -344,6 +346,8 @@ namespace God.Train.Competence
                     if (a == null || !a.Ran) continue;
                     sb.AppendLine($"  food-work ticks ({a.Arm_}), forage side: " + Join(a.FoodWorkForageSide) + "; chain side: " + Join(a.FoodWorkChainSide));
                     sb.AppendLine($"    chain episodes completed {a.ChainEpisodesCompleted}, abandoned {a.ChainEpisodesAbandoned} ({a.AbandonedTicks} ticks); nutrition obtained by class: " + Join(a.NutritionByClass));
+                    var idle = a.IdleByGoal.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal).Take(5).ToList();
+                    if (idle.Count > 0) sb.AppendLine("    idle food-work ticks by goal held (top 5): " + string.Join(", ", idle.Select(kv => kv.Key + " " + kv.Value)));
                     sb.AppendLine($"    crop-to-food cycle: first planted day {D(a.FirstPlantedDay)}, first harvest day {D(a.FirstHarvestDay)}, first crop food eaten day {D(a.FirstCropFoodEatenDay)}");
                     sb.AppendLine($"    invested, not yet eaten (food equivalent, never in C3/S3): standing crops {a.InvestedCropsStart} -> {a.InvestedCropsEnd}, unprocessed food stock {a.InvestedStockStart} -> {a.InvestedStockEnd}");
                 }
