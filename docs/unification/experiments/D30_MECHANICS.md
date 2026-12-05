@@ -258,8 +258,42 @@ C1 and C3. The accounting option itself is proven with the catalogue held fixed:
 4. compare: 5/5 day-end hashes identical on C1 and on C3; `events_daily.csv`, `events_tail.jsonl`, `hashes.csv`, `lineage.jsonl`,
    `population_daily.csv`, `stats.csv`, `stats_long.csv` byte-identical (`run.json` records the option, `memory.csv` is wall clock).
 
+### Competence after the 2db4d4f8 merge (`competence.ps1 -NoBuild -Seeds 900001,900002,900003`, build 6b8d1025)
+
+Autonomous 15/42 (pre-merge unity/poc 2db4d4f8: 17/42), mechanical 42/42. The same build with `-Extra '--food-accounting','legacy'`
+(current catalogue, R161 included) gives autonomous 17/42, so the drop comes from explicit accounting, not from the R161 input counts.
+
+| chain | explicit (default) | legacy accounting | per seed, explicit |
+|---|---|---|---|
+| agriculture | 2/3 | 3/3 | P, P, flour 1110 |
+| ration | 0/3 | 1/3 | ration 11030, cooked fish 1054, cooked fish 1054 |
+| pottery | 1/3 | 1/3 | P, fill vessel (legacy: water jug 1137), charcoal 1051 |
+| all other chains | unchanged | | water, cook-fish, cook-meat, armour 3/3; textiles, beer, mining, metallurgy, tools, weapon, construction 0/3 |
+
+- Ration: under explicit a ration is 2 CookedFish (800) -> 1 Ration (500); under legacy 1 ration step gave 6 x 500. Seed 900001
+  spends 1,404 ticks making cooked fish but never makes a ration (a reading of the goal log, not traced: the heuristic values the step by its yield, and
+  a nutrition loss for 30 keeping days does not pay against fish that is eaten within its 2 days). This is the owner's
+  no-compounding rule working as written; rations will only be made when keeping matters to the brain (open point).
+- Agriculture seed 900003: under explicit the person spends 12 days on logs, crops and stock-food without milling flour; under
+  legacy it passes in 4.2 days. Not traced to a single cause: the run diverges early (cooked fish and meat give 6 servings that
+  spoil in 2 days instead of keeping), which changes the goal sequence. An attribution, not a proven mechanism.
+
+### Verification (clean build of 6b8d1025)
+
+- A stale incremental build (the bisect restored source files with old timestamps, so God.Sim kept the ration inputs at 1)
+  made the first post-commit run fail six catalogue and pin tests; `dotnet build DotNet -c Release --no-incremental` fixed it, and every result
+  below comes from that clean build. The committed pins were right.
+- `dotnet build DotNet -c Release`: 0 errors. `check-game-compile.ps1`: 0 errors.
+- God.Runner.Tests (Static, Brain_Budget, D18, D19, D20, D27, D28Day3Hash, D28Bound, D28Batch2, LiveRunEquivalence, HealthCommand,
+  D30*, UN2Motor, UN2Interface, WP4, Neutrality, M4LifeCycle, DemogConception, SaveLoad, Determinism, CompetenceTests, P22Water,
+  P22Catalogue, P23Crop, Catalogue_*): 182/182. God.Sim.Tests `Static|Determinism|Save`: 54/54.
+- `sim-health.ps1` (redirected to a file): PASS (66 s); living 225 -> 287, food eaten: forage 1,229,780, made 27,600, spoiled 104,980.
+- bench re-measured on the clean build: p12 `fdf85a102088bcc3`, p72 `676eb91781197cb3`, p225 `49e06319fa63a092` (as in the table above).
+
 ### Open owner points
 
 - Keeping days of made foods (provisional): Bread 4, Beer 10, StrongBeer 20, CookedFish 2, Meat 2, HerbalInfusion 1, Ration 30, Snack 3, Meal 2.
 - R161 ration inputs (provisional): 2 CookedFish or 2 Meat -> 1 Ration (500), i.e. a ration keeps 30 days at a loss of 300 or 400.
 - Water points are inexhaustible; drinking or washing at the point books no ledger unit (declared rule).
+- Rations under explicit accounting: the heuristic never makes one (0/3) because the step loses nutrition; whether keeping (30 days)
+  should be valued by the brain is a WP2/brain decision, not a mechanics one.
